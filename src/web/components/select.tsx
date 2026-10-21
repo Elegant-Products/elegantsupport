@@ -1,8 +1,11 @@
-import { useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode, type RefObject } from "react";
+import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import { Check, ChevronDown, Search, X } from "lucide-react";
+import { ChevronDown, Search, X } from "lucide-react";
 import { cx } from "../lib/cx";
 import { borderFor, controlBase, describedBy, FieldShell } from "./fields";
+import { Popover } from "./popover";
+import { OptionRow } from "./select-option-row";
+import { MultiValue, SingleValue } from "./select-value";
 
 /**
  * Dropdowns: Select picks one option, MultiSelect picks any number.
@@ -93,45 +96,6 @@ export function MultiSelect<Value extends string>(props: MultiSelectProps<Value>
       selectedCount={values.length}
       trigger={<MultiValue options={selectedOptions} placeholder={props.placeholder} compact={props.compact} />}
     />
-  );
-}
-
-// ---------- What the closed dropdown shows ----------
-
-function SingleValue<Value extends string>({ option, placeholder }: { option: SelectOption<Value> | null; placeholder?: string }) {
-  const { t } = useTranslation();
-  if (!option) {
-    return <span className="truncate text-faint">{placeholder ?? t("select.placeholder")}</span>;
-  }
-  return (
-    <span className="flex min-w-0 items-center gap-2">
-      {option.icon ? <span className="flex shrink-0 text-muted">{option.icon}</span> : null}
-      <span className="truncate">{option.label}</span>
-    </span>
-  );
-}
-
-/** Up to two chips, then "+3 more". */
-function MultiValue<Value extends string>({ options, placeholder, compact }: { options: SelectOption<Value>[]; placeholder?: string; compact?: boolean }) {
-  const { t } = useTranslation();
-  if (options.length === 0) {
-    return <span className="truncate text-faint">{placeholder ?? t("select.placeholder")}</span>;
-  }
-  const shown = options.slice(0, 2);
-  const hiddenCount = options.length - shown.length;
-  return (
-    <span className="flex min-w-0 items-center gap-1">
-      {shown.map((option) => (
-        <span
-          key={option.value}
-          className={cx("inline-flex max-w-40 items-center gap-1 rounded-full bg-sunken px-2 text-xs font-medium text-ink", compact ? "h-5" : "h-6")}
-        >
-          {option.icon ? <span className="flex shrink-0 text-muted">{option.icon}</span> : null}
-          <span className="truncate">{option.label}</span>
-        </span>
-      ))}
-      {hiddenCount > 0 ? <span className="shrink-0 text-xs text-muted">{t("select.more", { count: hiddenCount })}</span> : null}
-    </span>
   );
 }
 
@@ -386,142 +350,4 @@ function filterOptions<Value extends string>(options: SelectOption<Value>[], que
 
 function optionId(listId: string, value: string): string {
   return `${listId}-${value.replace(/[^a-zA-Z0-9_-]/g, "_")}`;
-}
-
-interface OptionRowProps<Value extends string> {
-  id: string;
-  option: SelectOption<Value>;
-  multiple: boolean;
-  selected: boolean;
-  active: boolean;
-  onHover: () => void;
-  onPick: () => void;
-}
-
-function OptionRow<Value extends string>({ id, option, multiple, selected, active, onHover, onPick }: OptionRowProps<Value>) {
-  return (
-    <div
-      id={id}
-      role="option"
-      aria-selected={selected}
-      aria-disabled={option.disabled || undefined}
-      onMouseMove={onHover}
-      // Keep focus in the search box or list while clicking.
-      onMouseDown={(event) => event.preventDefault()}
-      onClick={onPick}
-      className={cx(
-        "flex min-h-9 cursor-pointer items-center gap-2.5 rounded-md px-2.5 py-1.5 text-[13px]",
-        active && "bg-sunken",
-        option.disabled && "cursor-not-allowed opacity-50",
-      )}
-    >
-      {multiple ? <CheckboxMark checked={selected} /> : null}
-      {option.icon ? <span className="flex shrink-0 text-muted">{option.icon}</span> : null}
-      <span className="flex min-w-0 flex-1 flex-col">
-        <span className={cx("truncate", selected ? "font-medium text-ink" : "text-text")}>{option.label}</span>
-        {option.description ? <span className="truncate text-xs text-muted">{option.description}</span> : null}
-      </span>
-      {!multiple && selected ? <Check className="size-4 shrink-0 text-brand-ink" aria-hidden="true" /> : null}
-    </div>
-  );
-}
-
-function CheckboxMark({ checked }: { checked: boolean }) {
-  return (
-    <span
-      aria-hidden="true"
-      className={cx(
-        "flex size-4 shrink-0 items-center justify-center rounded border",
-        checked ? "border-brand-500 bg-brand-500 text-white" : "border-line-strong bg-surface",
-      )}
-    >
-      {checked ? <Check className="size-3" strokeWidth={3} /> : null}
-    </span>
-  );
-}
-
-// ---------- The floating menu ----------
-
-interface PopoverProps {
-  anchorRef: RefObject<HTMLElement | null>;
-  open: boolean;
-  onDismiss: () => void;
-  children: ReactNode;
-}
-
-/**
- * A menu in the browser's top layer (the Popover API), placed under its
- * trigger, or above it when there isn't room below. Follows the trigger on
- * scroll and resize, and closes on an outside click.
- */
-function Popover({ anchorRef, open, onDismiss, children }: PopoverProps) {
-  const popoverRef = useRef<HTMLDivElement>(null);
-  // The latest dismiss handler, so the listeners below don't need re-adding on every render.
-  const dismissRef = useRef(onDismiss);
-  dismissRef.current = onDismiss;
-
-  useLayoutEffect(() => {
-    const popover = popoverRef.current;
-    const anchor = anchorRef.current;
-    if (!popover || !anchor) {
-      return;
-    }
-    if (!open) {
-      if (popover.matches(":popover-open")) {
-        popover.hidePopover();
-      }
-      return;
-    }
-
-    if (!popover.matches(":popover-open")) {
-      popover.showPopover();
-    }
-    const place = () => placeUnder(popover, anchor);
-    place();
-
-    function onPointerDown(event: PointerEvent) {
-      const target = event.target as Node;
-      if (!popover?.contains(target) && !anchor?.contains(target)) {
-        dismissRef.current();
-      }
-    }
-
-    window.addEventListener("resize", place);
-    window.addEventListener("scroll", place, true);
-    document.addEventListener("pointerdown", onPointerDown);
-    return () => {
-      window.removeEventListener("resize", place);
-      window.removeEventListener("scroll", place, true);
-      document.removeEventListener("pointerdown", onPointerDown);
-    };
-  }, [open, anchorRef]);
-
-  return (
-    <div
-      ref={popoverRef}
-      popover="manual"
-      className="m-0 overflow-hidden rounded-control border border-line bg-surface p-0 text-text shadow-menu"
-      style={{ position: "fixed", inset: "auto" }}
-    >
-      {open ? children : null}
-    </div>
-  );
-}
-
-const GAP = 4;
-const VIEWPORT_MARGIN = 8;
-
-function placeUnder(popover: HTMLElement, anchor: HTMLElement): void {
-  const anchorBox = anchor.getBoundingClientRect();
-  const width = Math.max(anchorBox.width, 220);
-  popover.style.width = `${width}px`;
-
-  const menuHeight = popover.offsetHeight;
-  const spaceBelow = window.innerHeight - anchorBox.bottom - VIEWPORT_MARGIN;
-  const opensAbove = menuHeight > spaceBelow && anchorBox.top > spaceBelow;
-  const top = opensAbove ? anchorBox.top - menuHeight - GAP : anchorBox.bottom + GAP;
-  const left = Math.min(anchorBox.left, window.innerWidth - width - VIEWPORT_MARGIN);
-
-  popover.style.top = `${Math.max(VIEWPORT_MARGIN, top)}px`;
-  popover.style.left = `${Math.max(VIEWPORT_MARGIN, left)}px`;
 }
