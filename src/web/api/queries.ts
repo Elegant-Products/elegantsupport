@@ -190,6 +190,7 @@ export const useDeleteTag = () => useApiMutation(api.deleteTag, [keys.tags, keys
 
 export const useUpdateTicket = () =>
   useApiMutation((input: { ticketId: Id; patch: TicketPatch }) => api.updateTicket(input.ticketId, input.patch), [keys.tickets, keys.inboxCounts]);
+
 interface NewMessageInput {
   ticketId: Id;
   kind: "reply" | "note";
@@ -239,6 +240,7 @@ export function useAddMessage() {
     onSettled: () => queryClient.invalidateQueries({ queryKey: keys.tickets }),
   });
 }
+
 export const useDraftAiReply = () => useMutation({ mutationFn: api.draftAiReply });
 
 export const useAcceptChat = () => useApiMutation(api.acceptChat, [keys.tickets, keys.inboxCounts]);
