@@ -1,0 +1,115 @@
+import type { FormEvent } from "react";
+import { useTranslation } from "react-i18next";
+import { BookOpen, MessageCircle, MessagesSquare, Search, Sparkles } from "lucide-react";
+import type { KbArticle, WidgetSettings } from "../../shared/types";
+import { cx } from "../lib/cx";
+import { matchArticles } from "./article-matching";
+import { WidgetButton } from "./widget-ui";
+
+/** A question shorter than this can't be asked yet. */
+const MIN_QUESTION_LENGTH = 3;
+
+interface HomeStepProps {
+  settings: WidgetSettings;
+  brandColor: string;
+  articles: KbArticle[];
+  question: string;
+  onQuestionChange: (value: string) => void;
+  onOpenArticle: (article: KbArticle) => void;
+  onAsk: () => void;
+  onContact: () => void;
+  teamOnline: boolean;
+  onChat: () => void;
+}
+
+/** The first screen: ask a question (with matching articles), start a live chat, or write to the team. */
+export function HomeStep({ settings, brandColor, articles, question, onQuestionChange, onOpenArticle, onAsk, onContact, teamOnline, onChat }: HomeStepProps) {
+  const { t } = useTranslation("widget");
+  const suggestions = settings.articleSuggestions ? matchArticles(articles, question) : [];
+  const hasQuestion = question.trim().length >= MIN_QUESTION_LENGTH;
+
+  function submit(event: FormEvent) {
+    event.preventDefault();
+    if (hasQuestion) {
+      onAsk();
+    }
+  }
+
+  return (
+    <div className="flex flex-col gap-4 px-4 pt-4 pb-4">
+      <form onSubmit={submit} className="flex flex-col gap-2 rounded-xl border border-widget-line bg-widget-bg p-3 shadow-sm">
+        <label htmlFor="widget-question" className="text-[13px] font-medium">
+          {t("home.questionLabel")}
+        </label>
+        <div className="flex items-center gap-2 rounded-lg border border-widget-line px-2.5">
+          <Search className="size-4 shrink-0 text-widget-muted" aria-hidden="true" />
+          <input
+            id="widget-question"
+            value={question}
+            onChange={(event) => onQuestionChange(event.target.value)}
+            placeholder={t("home.questionPlaceholder")}
+            className="h-9 w-full bg-transparent text-[13px] placeholder:text-widget-muted focus:outline-none focus-visible:shadow-none"
+          />
+        </div>
+        {hasQuestion ? (
+          <WidgetButton type="submit" brandColor={brandColor} className="self-end">
+            {settings.aiAnswers ? <Sparkles className="size-4" aria-hidden="true" /> : null}
+            {settings.aiAnswers ? t("home.getAnswer") : t("home.continue")}
+          </WidgetButton>
+        ) : null}
+      </form>
+
+      {suggestions.length > 0 ? (
+        <div className="flex flex-col gap-1">
+          <p className="px-1 text-xs font-medium text-widget-muted">{hasQuestion ? t("home.matching") : t("home.popular")}</p>
+          {suggestions.map((article) => (
+            <button
+              key={article.id}
+              type="button"
+              onClick={() => onOpenArticle(article)}
+              className="flex items-center gap-2.5 rounded-lg px-2 py-2 text-left text-[13px] hover:bg-widget-sunken"
+            >
+              <BookOpen className="size-4 shrink-0 text-widget-muted" aria-hidden="true" />
+              <span className="truncate">{article.title}</span>
+            </button>
+          ))}
+        </div>
+      ) : null}
+
+      {settings.liveChat ? <ChatEntryCard brandColor={brandColor} teamOnline={teamOnline} onChat={onChat} /> : null}
+
+      <button
+        type="button"
+        onClick={onContact}
+        className="flex items-center justify-between rounded-xl border border-widget-line px-3 py-3 text-left text-[13px] hover:bg-widget-sunken"
+      >
+        <span className="flex flex-col">
+          <span className="font-medium">{t("home.contactTitle")}</span>
+          <span className="text-xs text-widget-muted">{t("home.contactBody")}</span>
+        </span>
+        <MessageCircle className="size-4 shrink-0" style={{ color: brandColor }} aria-hidden="true" />
+      </button>
+    </div>
+  );
+}
+
+function ChatEntryCard({ brandColor, teamOnline, onChat }: { brandColor: string; teamOnline: boolean; onChat: () => void }) {
+  const { t } = useTranslation("widget");
+  const statusText = teamOnline ? t("home.chatOnline") : t("home.chatAway");
+  return (
+    <button
+      type="button"
+      onClick={onChat}
+      className="flex items-center justify-between gap-3 rounded-xl border border-widget-line px-3 py-3 text-left text-[13px] hover:bg-widget-sunken"
+    >
+      <span className="flex flex-col">
+        <span className="inline-flex items-center gap-1.5 font-medium">
+          <span className={cx("size-2 rounded-full", teamOnline ? "bg-[var(--es-green)]" : "bg-widget-muted")} aria-hidden="true" />
+          {t("home.chatTitle")}
+        </span>
+        <span className="text-xs text-widget-muted">{statusText}</span>
+      </span>
+      <MessagesSquare className="size-4 shrink-0" style={{ color: brandColor }} aria-hidden="true" />
+    </button>
+  );
+}
