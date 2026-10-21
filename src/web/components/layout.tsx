@@ -70,7 +70,8 @@ export function Panel({
     <section className={cx("flex flex-col rounded-panel border border-line bg-surface", className)}>
       {title ? (
         <div className="flex flex-wrap items-start justify-between gap-3 border-b border-line px-5 py-4">
-          <div className="flex min-w-0 flex-col gap-0.5">
+          {/* Grows beside the actions; wraps above them only when narrower than 14rem. */}
+          <div className="flex min-w-0 flex-[1_1_14rem] flex-col gap-0.5">
             <h2 className="text-[15px] font-semibold">{title}</h2>
             {description ? <p className="text-[13px] text-muted">{description}</p> : null}
           </div>
