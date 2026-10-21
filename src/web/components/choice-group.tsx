@@ -1,7 +1,7 @@
 import { useId, type KeyboardEvent, type ReactNode } from "react";
 import { cx } from "../lib/cx";
 import { nextRadioValue } from "../lib/radio";
-import { RequiredMark } from "./fields";
+import { describedBy, FieldMessage, RequiredMark } from "./fields";
 
 export interface ChoiceOption<Value extends string> {
   value: Value;
@@ -45,7 +45,6 @@ export function ChoiceGroup<Value extends string>({
   const generatedId = useId();
   const groupId = id ?? generatedId;
   const labelId = `${groupId}-label`;
-  const messageId = error ? `${groupId}-error` : `${groupId}-hint`;
   const values = options.map((option) => option.value);
   const optionsClass = layout === "grid" ? "grid grid-cols-1 gap-3 @xs:grid-cols-2 @xl:grid-cols-3" : "flex flex-col gap-2";
 
@@ -75,7 +74,7 @@ export function ChoiceGroup<Value extends string>({
     <div
       role="radiogroup"
       aria-labelledby={labelId}
-      aria-describedby={error || hint ? messageId : undefined}
+      aria-describedby={describedBy(groupId, error, hint)}
       aria-required={required || undefined}
       aria-invalid={error ? true : undefined}
       className="@container flex min-w-0 flex-col gap-2"
@@ -97,15 +96,7 @@ export function ChoiceGroup<Value extends string>({
           />
         ))}
       </div>
-      {error ? (
-        <p id={`${groupId}-error`} role="alert" className="text-[13px] text-danger">
-          {error}
-        </p>
-      ) : hint ? (
-        <p id={`${groupId}-hint`} className="text-[13px] text-muted">
-          {hint}
-        </p>
-      ) : null}
+      <FieldMessage id={groupId} error={error} hint={hint} />
     </div>
   );
 }

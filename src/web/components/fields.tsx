@@ -59,19 +59,31 @@ export function FieldShell({ id, label, hint, error, required, counter, labelAsi
         </div>
       ) : null}
       {children}
-      {error ? (
-        <p id={`${id}-error`} role="alert" className="text-[13px] text-danger">
-          {error}
-        </p>
-      ) : hint ? (
-        <p id={`${id}-hint`} className="text-[13px] text-muted">
-          {hint}
-        </p>
-      ) : null}
+      <FieldMessage id={id} error={error} hint={hint} />
     </div>
   );
 }
 
+/** The line under a control: its error when it has one, otherwise its hint. The ids are the ones describedBy() points to. */
+export function FieldMessage({ id, error, hint }: { id: string; error?: string | null; hint?: ReactNode }) {
+  if (error) {
+    return (
+      <p id={`${id}-error`} role="alert" className="text-[13px] text-danger">
+        {error}
+      </p>
+    );
+  }
+  if (hint) {
+    return (
+      <p id={`${id}-hint`} className="text-[13px] text-muted">
+        {hint}
+      </p>
+    );
+  }
+  return null;
+}
+
+/** The id of the line under a control, for its aria-describedby. */
 export function describedBy(id: string, error?: string | null, hint?: ReactNode): string | undefined {
   if (error) {
     return `${id}-error`;
