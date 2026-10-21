@@ -1,6 +1,5 @@
-import type { Agent, InboxView, KbArticle, LiveChat, Ticket, TicketSummary } from "../../../shared/types";
+import type { Agent, KbArticle, LiveChat, Ticket, TicketSummary } from "../../../shared/types";
 import { firstName } from "../../lib/format";
-import { waitingSince } from "../../lib/live-chat";
 import { ApiError, type ApiClient } from "../client";
 import * as data from "./fixtures";
 import { respond } from "./simulate";
@@ -8,6 +7,7 @@ import { searchEverything } from "./search";
 import { appendMessage, currentAgent, findTicket, newId, notFound, rememberAvailability, rememberPreferences, store } from "./store";
 import { simulateCustomerReply, subscribe } from "./live-chat";
 import { deleteTeam, removeFromAllTeams, saveTeam } from "./teams";
+import { countInView, newestFirst, ticketsMatching } from "./ticket-views";
 
 /**
  * In-memory ApiClient for the dummy frontend. Each call waits a little like
@@ -30,63 +30,8 @@ function summarise(ticket: Ticket): TicketSummary {
   return summary;
 }
 
-function isOpenChat(ticket: Ticket): boolean {
-  return ticket.status !== "closed" && ticket.chat !== null && ticket.chat.status !== "ended";
-}
-
-function matchesView(ticket: Ticket, view: InboxView): boolean {
-  switch (view) {
-    case "unassigned":
-      return ticket.status !== "closed" && ticket.assignee.kind === "none";
-    case "chats":
-      return isOpenChat(ticket);
-    case "mine":
-      return ticket.status !== "closed" && ticket.assignee.kind === "agent" && ticket.assignee.agentId === data.currentAgentId;
-    case "ai":
-      return ticket.status !== "closed" && ticket.assignee.kind === "ai";
-    case "pending":
-      return ticket.status === "pending";
-    case "closed":
-      return ticket.status === "closed";
-    default:
-      return ticket.status !== "closed";
-  }
-}
-
-function matchesSearch(ticket: Ticket, search: string): boolean {
-  const needle = search.trim().toLowerCase();
-  if (needle === "") {
-    return true;
-  }
-  const haystack = [ticket.subject, ticket.customerName, `#${ticket.number}`, ...ticket.messages.map((m) => m.body)].join(" ").toLowerCase();
-  return haystack.includes(needle);
-}
-
-function newestFirst(a: { lastMessageAt: string }, b: { lastMessageAt: string }): number {
-  return b.lastMessageAt.localeCompare(a.lastMessageAt);
-}
-
-/** Live chats: waiting ones first, longest wait first, then the rest newest first. */
-function chatQueueOrder(a: Ticket, b: Ticket): number {
-  const aWaiting = waitingSince(a);
-  const bWaiting = waitingSince(b);
-  if (aWaiting !== null && bWaiting !== null) {
-    return aWaiting.localeCompare(bWaiting);
-  }
-  if (aWaiting !== null) {
-    return -1;
-  }
-  if (bWaiting !== null) {
-    return 1;
-  }
-  return newestFirst(a, b);
-}
-
-function orderFor(view: InboxView): (a: Ticket, b: Ticket) => number {
-  if (view === "chats") {
-    return chatQueueOrder;
-  }
-  return newestFirst;
+function articlesIn(categoryId: string): KbArticle[] {
+  return store.kbArticles.filter((article) => article.categoryId === categoryId);
 }
 
 function chatOf(ticket: Ticket): LiveChat {
@@ -115,7 +60,7 @@ export function createMockApi(): ApiClient {
       }),
     signIn: ({ email, password }) =>
       respond("signIn", () => {
-        const agent = store.agents.find((a) => a.email.toLowerCase() === email.trim().toLowerCase());
+        const agent = store.agents.find((candidate) => candidate.email.toLowerCase() === email.trim().toLowerCase());
         // Demo rule: any known teammate's email works with any password of 8 or more characters.
         if (!agent || password.length < 8) {
           throw new ApiError("That email and password don't match. Check them and try again.", 401);
@@ -132,7 +77,7 @@ export function createMockApi(): ApiClient {
     listAgents: () => respond("listAgents", () => store.agents),
     inviteAgent: ({ email, role }) =>
       respond("inviteAgent", () => {
-        if (store.agents.some((a) => a.email.toLowerCase() === email.toLowerCase())) {
+        if (store.agents.some((existing) => existing.email.toLowerCase() === email.toLowerCase())) {
           throw new ApiError(`${email} is already on your team.`, 409);
         }
         const agent: Agent = {
@@ -151,13 +96,13 @@ export function createMockApi(): ApiClient {
       }),
     updateAgentRole: (agentId, role) =>
       respond("updateAgentRole", () => {
-        const agent = store.agents.find((a) => a.id === agentId) ?? notFound("teammate");
+        const agent = store.agents.find((candidate) => candidate.id === agentId) ?? notFound("teammate");
         agent.role = role;
         return agent;
       }),
     removeAgent: (agentId) =>
       respond("removeAgent", () => {
-        store.agents = store.agents.filter((a) => a.id !== agentId);
+        store.agents = store.agents.filter((agent) => agent.id !== agentId);
         removeFromAllTeams(agentId);
       }),
 
@@ -194,7 +139,7 @@ export function createMockApi(): ApiClient {
       }),
     deleteTag: (tagId) =>
       respond("deleteTag", () => {
-        store.tags = store.tags.filter((t) => t.id !== tagId);
+        store.tags = store.tags.filter((tag) => tag.id !== tagId);
         for (const ticket of store.tickets) {
           ticket.tagIds = ticket.tagIds.filter((id) => id !== tagId);
         }
@@ -203,23 +148,14 @@ export function createMockApi(): ApiClient {
     // ---------- Tickets ----------
     getInboxCounts: () =>
       respond("getInboxCounts", () => ({
-        unassigned: store.tickets.filter((t) => matchesView(t, "unassigned")).length,
-        chats: store.tickets.filter((t) => matchesView(t, "chats")).length,
-        mine: store.tickets.filter((t) => matchesView(t, "mine")).length,
-        ai: store.tickets.filter((t) => matchesView(t, "ai")).length,
-        all: store.tickets.filter((t) => matchesView(t, "all")).length,
-        pending: store.tickets.filter((t) => matchesView(t, "pending")).length,
+        unassigned: countInView(store.tickets, "unassigned"),
+        chats: countInView(store.tickets, "chats"),
+        mine: countInView(store.tickets, "mine"),
+        ai: countInView(store.tickets, "ai"),
+        all: countInView(store.tickets, "all"),
+        pending: countInView(store.tickets, "pending"),
       })),
-    listTickets: (filter) =>
-      respond("listTickets", () =>
-        store.tickets
-          .filter((t) => matchesView(t, filter.view))
-          .filter((t) => (filter.mailboxId ? t.mailboxId === filter.mailboxId : true))
-          .filter((t) => (filter.tagId ? t.tagIds.includes(filter.tagId) : true))
-          .filter((t) => matchesSearch(t, filter.search ?? ""))
-          .sort(orderFor(filter.view))
-          .map(summarise),
-      ),
+    listTickets: (filter) => respond("listTickets", () => ticketsMatching(store.tickets, filter).map(summarise)),
     getTicket: (ticketId) =>
       respond("getTicket", () => {
         const ticket = findTicket(ticketId);
@@ -285,7 +221,7 @@ export function createMockApi(): ApiClient {
     saveSavedReply: ({ id, name, body }) =>
       respond("saveSavedReply", () => {
         if (id) {
-          const existing = store.savedReplies.find((r) => r.id === id) ?? notFound("saved reply");
+          const existing = store.savedReplies.find((savedReply) => savedReply.id === id) ?? notFound("saved reply");
           existing.name = name;
           existing.body = body;
           return existing;
@@ -296,32 +232,30 @@ export function createMockApi(): ApiClient {
       }),
     deleteSavedReply: (savedReplyId) =>
       respond("deleteSavedReply", () => {
-        store.savedReplies = store.savedReplies.filter((r) => r.id !== savedReplyId);
+        store.savedReplies = store.savedReplies.filter((savedReply) => savedReply.id !== savedReplyId);
       }),
 
     // ---------- Customers ----------
     listCustomers: (search) =>
       respond("listCustomers", () => {
         const needle = search.trim().toLowerCase();
-        return store.customers.filter((c) => [c.name, c.email, c.company ?? ""].join(" ").toLowerCase().includes(needle));
+        return store.customers.filter((customer) => [customer.name, customer.email, customer.company ?? ""].join(" ").toLowerCase().includes(needle));
       }),
-    getCustomer: (customerId) => respond("getCustomer", () => store.customers.find((c) => c.id === customerId) ?? notFound("customer")),
+    getCustomer: (customerId) => respond("getCustomer", () => store.customers.find((customer) => customer.id === customerId) ?? notFound("customer")),
     listCustomerTickets: (customerId) =>
       respond("listCustomerTickets", () =>
         store.tickets
-          .filter((t) => t.customerId === customerId)
+          .filter((ticket) => ticket.customerId === customerId)
           .sort(newestFirst)
           .map(summarise),
       ),
 
     // ---------- Knowledge base ----------
     listKbCategories: () =>
-      respond("listKbCategories", () => store.kbCategories.map((c) => ({ ...c, articleCount: store.kbArticles.filter((a) => a.categoryId === c.id).length }))),
+      respond("listKbCategories", () => store.kbCategories.map((category) => ({ ...category, articleCount: articlesIn(category.id).length }))),
     listKbArticles: (categoryId) =>
-      respond("listKbArticles", () =>
-        store.kbArticles.filter((a) => (categoryId ? a.categoryId === categoryId : true)).sort((a, b) => b.updatedAt.localeCompare(a.updatedAt)),
-      ),
-    getKbArticle: (articleId) => respond("getKbArticle", () => store.kbArticles.find((a) => a.id === articleId) ?? notFound("article")),
+      respond("listKbArticles", () => (categoryId ? articlesIn(categoryId) : [...store.kbArticles]).sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))),
+    getKbArticle: (articleId) => respond("getKbArticle", () => store.kbArticles.find((article) => article.id === articleId) ?? notFound("article")),
     saveKbArticle: (input) =>
       respond("saveKbArticle", () => {
         const slug = input.title
@@ -330,7 +264,7 @@ export function createMockApi(): ApiClient {
           .replace(/^-|-$/g, "");
         const updatedAt = new Date().toISOString();
         if (input.id) {
-          const existing = store.kbArticles.find((a) => a.id === input.id) ?? notFound("article");
+          const existing = store.kbArticles.find((article) => article.id === input.id) ?? notFound("article");
           Object.assign(existing, input, { slug, updatedAt });
           return existing;
         }
@@ -360,7 +294,7 @@ export function createMockApi(): ApiClient {
     },
     deleteKbArticle: (articleId) =>
       respond("deleteKbArticle", () => {
-        store.kbArticles = store.kbArticles.filter((a) => a.id !== articleId);
+        store.kbArticles = store.kbArticles.filter((article) => article.id !== articleId);
       }),
 
     // ---------- Website widget ----------
@@ -395,13 +329,13 @@ export function createMockApi(): ApiClient {
       }),
     revokeApiKey: (apiKeyId) =>
       respond("revokeApiKey", () => {
-        store.apiKeys = store.apiKeys.filter((k) => k.id !== apiKeyId);
+        store.apiKeys = store.apiKeys.filter((apiKey) => apiKey.id !== apiKeyId);
       }),
     getMcpServerUrl: () => respond("getMcpServerUrl", () => data.mcpServerUrl),
     listMcpConnections: () => respond("listMcpConnections", () => store.mcpConnections),
     revokeMcpConnection: (connectionId) =>
       respond("revokeMcpConnection", () => {
-        store.mcpConnections = store.mcpConnections.filter((c) => c.id !== connectionId);
+        store.mcpConnections = store.mcpConnections.filter((connection) => connection.id !== connectionId);
       }),
   };
 }
