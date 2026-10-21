@@ -11,12 +11,14 @@ import { EmptyState, SectionError, SkeletonRows } from "../../components/states"
 import { relativeTime } from "../../lib/format";
 import { cx } from "../../lib/cx";
 import { inboxPath } from "./links";
+import { useShortcut } from "../../shortcuts/handlers";
 
 export function TicketList({ filter, selectedTicketId }: { filter: TicketFilter; selectedTicketId: string | undefined }) {
   const { t } = useTranslation("inbox");
   const tickets = useTickets(filter);
   const tags = useTags();
   const activeTag = tags.data?.find((tag) => tag.id === filter.tagId);
+  useTicketStepping(filter, tickets.data, selectedTicketId);
 
   return (
     <section
@@ -38,6 +40,29 @@ export function TicketList({ filter, selectedTicketId }: { filter: TicketFilter;
       </div>
     </section>
   );
+}
+
+/** Alt+↓ and Alt+↑ (or the agent's own keys) open the next and previous ticket in the list. */
+function useTicketStepping(filter: TicketFilter, tickets: TicketSummary[] | undefined, selectedTicketId: string | undefined) {
+  const navigate = useNavigate();
+
+  function step(direction: 1 | -1) {
+    if (!tickets || tickets.length === 0) {
+      return;
+    }
+    const currentIndex = tickets.findIndex((ticket) => ticket.id === selectedTicketId);
+    let nextIndex = currentIndex + direction;
+    if (currentIndex === -1) {
+      nextIndex = 0;
+    }
+    const next = tickets[nextIndex];
+    if (next) {
+      navigate(inboxPath(filter, next.id));
+    }
+  }
+
+  useShortcut("ticket.next", () => step(1));
+  useShortcut("ticket.previous", () => step(-1));
 }
 
 function ListHeader({ filter, count, activeTag }: { filter: TicketFilter; count: number | undefined; activeTag: Tag | undefined }) {

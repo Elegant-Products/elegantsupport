@@ -10,6 +10,8 @@ import { Menu, MenuDivider, MenuItem, MenuLabel } from "../../components/menu";
 import { useToast } from "../../components/toast";
 import { InlineMessage } from "../../components/states";
 import { cx } from "../../lib/cx";
+import { useShortcut } from "../../shortcuts/handlers";
+import { ShortcutHint } from "../../shortcuts/shortcut-hint";
 
 const statuses: TicketStatus[] = ["open", "pending", "closed"];
 const priorities: TicketPriority[] = ["low", "normal", "high", "urgent"];
@@ -21,10 +23,36 @@ export function TicketHeader({ ticket }: { ticket: Ticket }) {
   const params = useParams();
   const updateTicket = useUpdateTicket();
   const { showToast } = useToast();
+  const me = useCurrentAgent();
 
   function update(patch: TicketPatch, successMessage: string) {
     updateTicket.mutate({ ticketId: ticket.id, patch }, { onSuccess: () => showToast(successMessage) });
   }
+
+  function close() {
+    update({ status: "closed" }, t("ticket.statusChanged", { status: t("common:status.closed") }));
+  }
+
+  function reopen() {
+    update({ status: "open" }, t("ticket.statusChanged", { status: t("common:status.open") }));
+  }
+
+  function assignToMe() {
+    if (me.data) {
+      update({ assignee: { kind: "agent", agentId: me.data.id } }, t("ticket.assigned", { name: me.data.name }));
+    }
+  }
+
+  function closeOrReopen() {
+    if (ticket.status === "closed") {
+      reopen();
+      return;
+    }
+    close();
+  }
+
+  useShortcut("ticket.close", closeOrReopen);
+  useShortcut("ticket.assignToMe", assignToMe);
 
   return (
     <div className="flex flex-col gap-3 border-b border-line bg-surface px-6 py-4 max-sm:px-4">
@@ -36,17 +64,14 @@ export function TicketHeader({ ticket }: { ticket: Ticket }) {
           {ticket.subject} <span className="font-normal text-muted">{t("ticket.number", { number: ticket.number })}</span>
         </h2>
         {ticket.status === "closed" ? (
-          <Button size="small" onClick={() => update({ status: "open" }, t("ticket.statusChanged", { status: t("common:status.open") }))}>
+          <Button size="small" onClick={reopen}>
             {t("ticket.reopen")}
+            <ShortcutHint actionId="ticket.close" />
           </Button>
         ) : (
-          <Button
-            size="small"
-            variant="primary"
-            icon={<Check className="size-4" />}
-            onClick={() => update({ status: "closed" }, t("ticket.statusChanged", { status: t("common:status.closed") }))}
-          >
+          <Button size="small" variant="primary" icon={<Check className="size-4" />} onClick={close}>
             {t("ticket.close")}
+            <ShortcutHint actionId="ticket.close" />
           </Button>
         )}
       </div>
@@ -117,6 +142,7 @@ function AssigneeMenu({ ticket, onChange }: { ticket: Ticket; onChange: (assigne
           {ticket.assignee.kind === "none" ? <UserMinus className="size-4 text-muted" /> : null}
           <span className={cx(ticket.assignee.kind === "none" && "text-muted")}>{labelFor()}</span>
           <ChevronDown className="size-3.5 text-muted" />
+          <ShortcutHint actionId="ticket.assignToMe" />
         </Button>
       )}
     >

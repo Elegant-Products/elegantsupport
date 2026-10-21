@@ -18,6 +18,8 @@ export interface NavItem {
   order: number;
   /** Extra links shown under the item while its page is open, e.g. the inbox views. */
   subnav?: ComponentType;
+  /** The keyboard shortcut that opens this page, so the Shift overlay can show it on the item. */
+  shortcutId?: string;
 }
 
 export interface SettingsSection {
@@ -38,9 +40,30 @@ export interface ExtraRoute {
   insideShell: boolean;
 }
 
+/**
+ * An action a keyboard shortcut can run. The combo is a lowercase string,
+ * modifiers first in the order mod, alt, shift, then the key: "mod+k",
+ * "shift+i", "alt+arrowdown". `mod` is Cmd on a Mac and Ctrl elsewhere.
+ * Agents can rebind every action in Settings → Keyboard shortcuts.
+ */
+export interface ShortcutAction {
+  /** Stable; agents' custom bindings are saved against it. */
+  id: string;
+  labelKey: string;
+  descriptionKey: string;
+  /** Actions are grouped under this heading in the settings and the shortcuts list. */
+  categoryKey: string;
+  defaultCombo: string;
+  /** Lower comes first. Core actions use 10, 20, 30…; extensions fit between. */
+  order: number;
+  /** A page to open. Actions without one run whatever handler a screen registers with useShortcut. */
+  path?: string;
+}
+
 const navItems: NavItem[] = [];
 const settingsSections: SettingsSection[] = [];
 const extraRoutes: ExtraRoute[] = [];
+const shortcutActions: ShortcutAction[] = [];
 
 export function registerNavItem(item: NavItem): void {
   navItems.push(item);
@@ -54,6 +77,10 @@ export function registerRoute(route: ExtraRoute): void {
   extraRoutes.push(route);
 }
 
+export function registerShortcutAction(action: ShortcutAction): void {
+  shortcutActions.push(action);
+}
+
 export function getNavItems(): NavItem[] {
   return [...navItems].sort((a, b) => a.order - b.order);
 }
@@ -64,4 +91,8 @@ export function getSettingsSections(): SettingsSection[] {
 
 export function getExtraRoutes(): ExtraRoute[] {
   return [...extraRoutes];
+}
+
+export function getShortcutActions(): ShortcutAction[] {
+  return [...shortcutActions].sort((a, b) => a.order - b.order);
 }

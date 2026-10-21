@@ -248,5 +248,11 @@
     "submit": "Create workspace",
     "haveAccount": "Already have an account?",
     "signInLink": "Sign in"
+  },
+  "shortcuts": {
+    "reports": {
+      "label": "Reports",
+      "description": "Go to reports."
+    }
   }
 }

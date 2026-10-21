@@ -1,0 +1,80 @@
+{
+  "nav": "Keyboard shortcuts",
+  "filter": "Filter shortcuts",
+  "unbound": "Not set",
+  "noMatches": {
+    "title": "No shortcuts match “{{filter}}”",
+    "body": "Try a different word, or clear the filter to see them all."
+  },
+  "categories": {
+    "global": "Global",
+    "navigation": "Navigation",
+    "create": "Create",
+    "ticket": "Ticket"
+  },
+  "actions": {
+    "global": {
+      "search": { "label": "Search", "description": "Open the command palette to search everything or jump anywhere." },
+      "shortcuts": { "label": "Keyboard shortcuts", "description": "Show this list of shortcuts." },
+      "toggleTheme": { "label": "Light or dark", "description": "Switch between light and dark mode." }
+    },
+    "nav": {
+      "inbox": { "label": "Inbox", "description": "Go to the inbox." },
+      "customers": { "label": "Customers", "description": "Go to your customers." },
+      "kb": { "label": "Knowledge base", "description": "Go to the knowledge base." },
+      "settings": { "label": "Settings", "description": "Go to settings." }
+    },
+    "create": {
+      "article": { "label": "New article", "description": "Start a new knowledge base article." }
+    },
+    "ticket": {
+      "focusReply": { "label": "Write a reply", "description": "Put the cursor in the reply box of the open ticket." },
+      "send": { "label": "Send", "description": "Send the reply or add the note you're writing." },
+      "close": { "label": "Close or reopen", "description": "Close the open ticket, or reopen it if it's closed." },
+      "assignToMe": { "label": "Assign to me", "description": "Make yourself the owner of the open ticket." },
+      "next": { "label": "Next ticket", "description": "Open the next ticket in the list." },
+      "previous": { "label": "Previous ticket", "description": "Open the previous ticket in the list." }
+    }
+  },
+  "keys": {
+    "ctrl": "Ctrl",
+    "alt": "Alt",
+    "shift": "Shift",
+    "enter": "Enter",
+    "escape": "Esc",
+    "space": "Space",
+    "backspace": "Backspace",
+    "delete": "Delete",
+    "home": "Home",
+    "end": "End",
+    "pageup": "Page Up",
+    "pagedown": "Page Down"
+  },
+  "reference": {
+    "title": "Keyboard shortcuts",
+    "description": "Your shortcuts. Change any of them in Settings.",
+    "customise": "Customise",
+    "menuItem": "Keyboard shortcuts"
+  },
+  "settings": {
+    "title": "Keyboard shortcuts",
+    "description": "Click a shortcut and press the keys you want instead. Changes apply straight away and only for you.",
+    "reset": "Reset",
+    "resetOne": "Reset the shortcut for {{name}}",
+    "resetAll": "Reset all",
+    "saveFailed": "Your change wasn't saved, so we switched back. Check your connection and try again."
+  },
+  "recorder": {
+    "pressKeys": "Press keys…",
+    "change": "Change the shortcut for {{name}}",
+    "listening": "Press the new keys for {{name}}, or Escape to cancel"
+  },
+  "errors": {
+    "needsModifier": "Add Ctrl, Alt or Shift (⌘, ⌥ or ⇧ on a Mac), or use Esc, Enter, /, an arrow key or F1–F12.",
+    "reserved": "Your browser uses {{keys}} for itself. Pick another combination."
+  },
+  "conflict": {
+    "text": "{{keys}} is used by “{{name}}”. Swap the two shortcuts?",
+    "swap": "Swap"
+  }
+}

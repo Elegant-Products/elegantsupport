@@ -16,6 +16,8 @@ import { EmptyState, InlineMessage, SectionError, Skeleton, SkeletonRows, Spinne
 import { useToast } from "../../components/toast";
 import { RichTextEditor } from "../../components/rich-text-editor";
 import { SwatchGroup } from "../../components/swatch-group";
+import { Keys } from "../../components/keys";
+import { ShortcutHint } from "../../shortcuts/shortcut-hint";
 
 /**
  * Every shared component in each of its states. A new component or variant
@@ -35,6 +37,7 @@ export function ComponentsPage() {
       <TablesSection />
       <BadgesSection />
       <OverlaysSection />
+      <KeyboardSection />
       <StatesSection />
       <LayoutSection />
     </div>
@@ -363,6 +366,27 @@ function OverlaysSection() {
         confirmLabel={t("common:actions.delete")}
         danger
       />
+    </Specimen>
+  );
+}
+
+function KeyboardSection() {
+  const { t } = useTranslation("gallery");
+  return (
+    <Specimen title={t("sections.keyboard")}>
+      <Row label={t("labels.keys")}>
+        <Keys combo="mod+k" />
+        <Keys combo="mod+shift+k" />
+        <Keys combo="alt+arrowdown" />
+        <Keys combo="mod+enter" />
+        <Keys combo="escape" />
+      </Row>
+      <Row label={t("labels.shortcutHint")}>
+        <Button icon={<Inbox className="size-4" aria-hidden="true" />}>
+          {t("sample.inbox")}
+          <ShortcutHint actionId="nav.inbox" forceVisible />
+        </Button>
+      </Row>
     </Specimen>
   );
 }

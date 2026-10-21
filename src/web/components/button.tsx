@@ -29,7 +29,8 @@ const sizeClasses: Record<ButtonSize, string> = {
 /** The classes every button-looking control shares, so a Button and a ButtonLink can never drift apart. */
 function buttonClasses(variant: ButtonVariant, size: ButtonSize, className: string | undefined): string {
   return cx(
-    "inline-flex shrink-0 items-center justify-center rounded-control border font-medium whitespace-nowrap",
+    // Relative, so a ShortcutHint badge can sit on the corner.
+    "relative inline-flex shrink-0 items-center justify-center rounded-control border font-medium whitespace-nowrap",
     "transition-colors duration-150 disabled:cursor-not-allowed disabled:opacity-50",
     variantClasses[variant],
     sizeClasses[size],
@@ -107,7 +108,7 @@ export function IconButton({ label, size = "default", active = false, className,
       title={label}
       aria-pressed={active || undefined}
       className={cx(
-        "inline-flex shrink-0 items-center justify-center rounded-control text-muted transition-colors duration-150",
+        "relative inline-flex shrink-0 items-center justify-center rounded-control text-muted transition-colors duration-150",
         "hover:bg-sunken hover:text-ink active:bg-line disabled:cursor-not-allowed disabled:opacity-50",
         active && "bg-brand-50 text-brand-ink",
         size === "small" ? "size-control-sm" : "size-control",

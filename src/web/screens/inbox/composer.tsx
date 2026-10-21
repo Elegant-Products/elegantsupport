@@ -1,4 +1,4 @@
-import { useState, type KeyboardEvent } from "react";
+import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { MessageSquareText, Sparkles } from "lucide-react";
 import type { Ticket } from "../../../shared/types";
@@ -10,6 +10,9 @@ import { Menu, MenuItem } from "../../components/menu";
 import { InlineMessage } from "../../components/states";
 import { useToast } from "../../components/toast";
 import { cx } from "../../lib/cx";
+import { formatCombo } from "../../shortcuts/format";
+import { useShortcut } from "../../shortcuts/handlers";
+import { useShortcutBindings } from "../../shortcuts/use-shortcut-bindings";
 
 type Mode = "reply" | "note";
 
@@ -23,6 +26,9 @@ export function Composer({ ticket }: { ticket: Ticket }) {
   const addMessage = useAddMessage();
   const updateTicket = useUpdateTicket();
   const draftAiReply = useDraftAiReply();
+  const textareaRef = useRef<HTMLTextAreaElement>(null);
+  const { bindings } = useShortcutBindings();
+  const sendCombo = bindings["ticket.send"];
   const firstName = ticket.customerName.split(" ")[0];
 
   function send(closeAfter: boolean) {
@@ -45,17 +51,13 @@ export function Composer({ ticket }: { ticket: Ticket }) {
     );
   }
 
-  function onKeyDown(event: KeyboardEvent<HTMLTextAreaElement>) {
-    if (event.key === "Enter" && (event.metaKey || event.ctrlKey)) {
-      event.preventDefault();
-      send(false);
-    }
-  }
-
   function insert(text: string) {
     setBody((current) => (current.trim() === "" ? text : `${current}\n\n${text}`));
     setValidationError(null);
   }
+
+  useShortcut("ticket.focusReply", () => textareaRef.current?.focus());
+  useShortcut("ticket.send", () => send(false));
 
   function draftWithAi() {
     draftAiReply.mutate(ticket.id, { onSuccess: (draft) => insert(draft) });
@@ -88,13 +90,13 @@ export function Composer({ ticket }: { ticket: Ticket }) {
         </div>
 
         <Textarea
+          ref={textareaRef}
           aria-label={mode === "reply" ? t("composer.reply") : t("composer.note")}
           value={body}
           onChange={(event) => {
             setBody(event.target.value);
             setValidationError(null);
           }}
-          onKeyDown={onKeyDown}
           rows={4}
           placeholder={mode === "reply" ? t("composer.replyPlaceholder", { name: firstName }) : t("composer.notePlaceholder")}
           error={validationError}
@@ -105,7 +107,7 @@ export function Composer({ ticket }: { ticket: Ticket }) {
         {aiError ? <InlineMessage tone="error">{aiError}</InlineMessage> : null}
 
         <div className="flex flex-wrap items-center justify-end gap-2">
-          <span className="mr-auto text-xs text-muted max-sm:hidden">{t("composer.shortcut")}</span>
+          <span className="mr-auto text-xs text-muted max-sm:hidden">{sendCombo ? t("composer.shortcut", { keys: formatCombo(sendCombo) }) : null}</span>
           {mode === "reply" ? (
             <>
               <Button onClick={() => send(true)} disabled={addMessage.isPending}>

@@ -12,13 +12,17 @@ import type { AccentTheme, AgentPreferences, ColorScheme } from "../../shared/ty
 /** The palette, in the order the picker shows it. Each has a --es-<name> token. */
 export const accentThemes: AccentTheme[] = ["claret", "red", "orange", "amber", "green", "teal", "ocean", "indigo", "plum", "pink", "brown", "graphite"];
 
-export const defaultAppearance: AgentPreferences = { accent: "claret", scheme: "system" };
+/** The part of an agent's preferences that colours the dashboard. */
+export type Appearance = Pick<AgentPreferences, "accent" | "scheme">;
+
+export const defaultAppearance: Appearance = { accent: "claret", scheme: "system" };
 
 const STORAGE_KEY = "es-appearance";
 const darkQuery = window.matchMedia("(prefers-color-scheme: dark)");
-let current: AgentPreferences = defaultAppearance;
+let current: Appearance = defaultAppearance;
 
-function resolveScheme(scheme: ColorScheme): "light" | "dark" {
+/** What "Match system" means right now: light or dark. */
+export function resolveScheme(scheme: ColorScheme): "light" | "dark" {
   if (scheme === "system") {
     return darkQuery.matches ? "dark" : "light";
   }
@@ -31,11 +35,11 @@ function paint(): void {
   root.dataset.scheme = resolveScheme(current.scheme);
 }
 
-export function applyAppearance(appearance: AgentPreferences): void {
-  current = appearance;
+export function applyAppearance(appearance: Appearance): void {
+  current = { accent: appearance.accent, scheme: appearance.scheme };
   paint();
   try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(appearance));
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(current));
   } catch {
     // Storage can be blocked in private windows; the colours still apply for this visit.
   }
@@ -52,13 +56,13 @@ function readScheme(value: unknown): ColorScheme {
   return "system";
 }
 
-function readStoredAppearance(): AgentPreferences {
+function readStoredAppearance(): Appearance {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (!raw) {
       return defaultAppearance;
     }
-    const parsed = JSON.parse(raw) as Partial<AgentPreferences>;
+    const parsed = JSON.parse(raw) as Partial<Appearance>;
     return { accent: readAccent(parsed.accent), scheme: readScheme(parsed.scheme) };
   } catch {
     return defaultAppearance;

@@ -12,7 +12,8 @@
     "choices": "Choice cards",
     "tables": "Tables",
     "editor": "Rich text and colour swatches",
-    "dropdowns": "Dropdowns"
+    "dropdowns": "Dropdowns",
+    "keyboard": "Keyboard shortcuts and search"
   },
   "labels": {
     "variants": "Variants",
@@ -32,7 +33,9 @@
     "choiceStack": "Stacked, with descriptions",
     "choiceGrid": "Grid, with icons, a hint and nothing chosen yet",
     "choiceError": "Grid with an error",
-    "tablePlain": "A table without links"
+    "tablePlain": "A table without links",
+    "keys": "Key combos (Mac symbols, or words on Windows and Linux)",
+    "shortcutHint": "Shift overlay badge, shown here without holding Shift"
   },
   "sample": {
     "primary": "Send reply",

@@ -25,14 +25,14 @@ export function AppearanceSettings() {
   );
 }
 
-function AppearanceForm({ appearance, onChange }: { appearance: AgentPreferences; onChange: (next: AgentPreferences) => void }) {
+function AppearanceForm({ appearance, onChange }: { appearance: AgentPreferences; onChange: (patch: Partial<AgentPreferences>) => void }) {
   const { t } = useTranslation("appearance");
   const swatches = useAccentSwatches();
 
   return (
     <div className="flex flex-col gap-6">
       <div className="flex flex-col gap-2">
-        <SwatchGroup label={t("accent")} value={appearance.accent} swatches={swatches} onChange={(accent) => onChange({ ...appearance, accent })} />
+        <SwatchGroup label={t("accent")} value={appearance.accent} swatches={swatches} onChange={(accent) => onChange({ accent })} />
         <p className="text-[13px] text-muted">{t("accentHint")}</p>
       </div>
 
@@ -41,7 +41,7 @@ function AppearanceForm({ appearance, onChange }: { appearance: AgentPreferences
         <Segmented<ColorScheme>
           label={t("mode")}
           value={appearance.scheme}
-          onChange={(scheme) => onChange({ ...appearance, scheme })}
+          onChange={(scheme) => onChange({ scheme })}
           options={[
             { value: "light", label: t("light") },
             { value: "dark", label: t("dark") },

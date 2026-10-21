@@ -41,6 +41,11 @@ export type ColorScheme = "light" | "dark" | "system";
 export interface AgentPreferences {
   accent: AccentTheme;
   scheme: ColorScheme;
+  /**
+   * Keyboard shortcuts the agent changed, as action id → combo ("mod+k", "shift+i").
+   * Only overrides are stored; an action missing here uses its default.
+   */
+  shortcuts: Record<string, string>;
 }
 
 /** Who a ticket is assigned to: a person, the AI teammate, or nobody. */
@@ -294,4 +299,37 @@ export interface ReportSummary {
   /** One point per day, oldest first. */
   dailyCreated: number[];
   dailyResolved: number[];
+}
+
+// ---------- Website widget ----------
+
+/** How a ticket reached the inbox. */
+export type TicketChannel = "email" | "widget";
+
+export type WidgetFieldRule = "required" | "optional" | "hidden";
+
+export interface WidgetSettings {
+  enabled: boolean;
+  /** The key in the install snippet that ties the widget to this workspace. */
+  embedKey: string;
+  /** Sites allowed to show the widget, e.g. "lumenplugins.com". Empty means none yet. */
+  allowedDomains: string[];
+  position: "left" | "right";
+  launcherLabel: string;
+  welcomeMessage: string;
+  /** Suggest help articles while the customer types. */
+  articleSuggestions: boolean;
+  /** Let the AI teammate answer before the contact form. Needs the AI teammate turned on. */
+  aiAnswers: boolean;
+  nameField: WidgetFieldRule;
+  subjectField: WidgetFieldRule;
+  attachments: boolean;
+  /** Cloudflare Turnstile on the contact form. */
+  spamProtection: boolean;
+  /** Live chat in the widget. When nobody is online, chats become messages answered by email. */
+  liveChat: boolean;
+  /** The AI teammate answers a new chat first and brings in a person when needed. */
+  aiFirstResponder: boolean;
+  /** Ask for the customer's email before a chat starts. */
+  chatEmail: Exclude<WidgetFieldRule, "hidden">;
 }

@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { useMutation, useQuery, useQueryClient, type QueryKey } from "@tanstack/react-query";
 import type { AgentPreferences, AgentRole, Id, TagColor, TicketFilter } from "../../shared/types";
 import { api, type AiSettingsInput, type KbArticleInput, type TicketPatch } from "./index";
@@ -100,6 +101,37 @@ export function useApiMutation<TInput, TResult>(mutationFn: (input: TInput) => P
 export const useUpdateWorkspace = () => useApiMutation(api.updateWorkspace, [keys.workspace]);
 export const useSignIn = () => useMutation({ mutationFn: api.signIn });
 export const useSavePreferences = () => useApiMutation((preferences: AgentPreferences) => api.savePreferences(preferences), [keys.preferences]);
+
+/**
+ * Changes some of the signed-in agent's preferences (appearance, shortcuts).
+ * The change shows straight away: the cached preferences update first, so
+ * quick changes build on each other. Then it saves. If saving fails, the
+ * cache goes back to what was saved and `saveFailed` is true so the screen can say so.
+ */
+export function useChangePreferences() {
+  const queryClient = useQueryClient();
+  const savePreferences = useSavePreferences();
+  const [saveFailed, setSaveFailed] = useState(false);
+
+  function change(patch: Partial<AgentPreferences>) {
+    const previous = queryClient.getQueryData<AgentPreferences>(keys.preferences);
+    if (!previous) {
+      return;
+    }
+    const next: AgentPreferences = { ...previous, ...patch };
+    setSaveFailed(false);
+    queryClient.setQueryData(keys.preferences, next);
+    savePreferences.mutate(next, {
+      onError: () => {
+        setSaveFailed(true);
+        queryClient.setQueryData(keys.preferences, previous);
+      },
+    });
+  }
+
+  return { change, saveFailed };
+}
+
 export const useInviteAgent = () => useApiMutation((input: { email: string; role: AgentRole }) => api.inviteAgent(input), [keys.agents]);
 export const useUpdateAgentRole = () =>
   useApiMutation((input: { agentId: Id; role: AgentRole }) => api.updateAgentRole(input.agentId, input.role), [keys.agents]);

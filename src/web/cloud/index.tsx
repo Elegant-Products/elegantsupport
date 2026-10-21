@@ -4,7 +4,7 @@
  * and move to the private elegantsupport-cloud repo before launch.
  */
 import { BarChart3 } from "lucide-react";
-import { registerNavItem, registerRoute, registerSettingsSection } from "../extensions";
+import { registerNavItem, registerRoute, registerSettingsSection, registerShortcutAction } from "../extensions";
 import { BillingSettings } from "./billing";
 import { DomainSettings } from "./domain";
 import { ImportSettings } from "./import";
@@ -12,7 +12,16 @@ import { IntegrationsSettings } from "./integrations";
 import { ReportsPage } from "./reports";
 import { SignUpPage } from "./sign-up";
 
-registerNavItem({ id: "reports", labelKey: "common:nav.reports", path: "/reports", icon: BarChart3, order: 40 });
+registerNavItem({ id: "reports", labelKey: "common:nav.reports", path: "/reports", icon: BarChart3, order: 40, shortcutId: "nav.reports" });
+registerShortcutAction({
+  id: "nav.reports",
+  labelKey: "cloud:shortcuts.reports.label",
+  descriptionKey: "cloud:shortcuts.reports.description",
+  categoryKey: "shortcuts:categories.navigation",
+  defaultCombo: "shift+r",
+  order: 140,
+  path: "/reports",
+});
 registerRoute({ path: "/reports", element: <ReportsPage />, insideShell: true });
 
 registerSettingsSection({

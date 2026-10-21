@@ -105,7 +105,7 @@
     "sendFailed": "Your reply wasn't sent. Check your connection and try again.",
     "sent": "Reply sent",
     "noteAdded": "Note added",
-    "shortcut": "⌘ Enter to send"
+    "shortcut": "{{keys}} to send"
   },
   "customer": {
     "label": "Customer details",

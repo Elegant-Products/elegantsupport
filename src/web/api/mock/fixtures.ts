@@ -47,7 +47,7 @@ export const agents: Agent[] = [
   { id: "ag_jonas", name: "Jonas Berg", email: "jonas@lumenplugins.com", role: "agent", status: "invited", avatarUrl: null },
 ];
 
-export const preferences: AgentPreferences = { accent: "claret", scheme: "system" };
+export const preferences: AgentPreferences = { accent: "claret", scheme: "system", shortcuts: {} };
 
 /** The signed-in agent. */
 export const currentAgentId = "ag_sara";

@@ -11,6 +11,7 @@ import { Segmented } from "../../components/toggles";
 import { cx } from "../../lib/cx";
 import { formatNumber, relativeTime } from "../../lib/format";
 import { ArticleStatusBadge } from "./article-status-badge";
+import { ShortcutHint } from "../../shortcuts/shortcut-hint";
 
 type StatusFilter = "all" | ArticleStatus;
 
@@ -64,6 +65,7 @@ export function KnowledgeBasePage() {
             <HelpCentreButton />
             <ButtonLink variant="primary" to="/kb/articles/new" icon={<Plus className="size-4" aria-hidden="true" />}>
               {t("page.newArticle")}
+              <ShortcutHint actionId="create.article" />
             </ButtonLink>
           </>
         }

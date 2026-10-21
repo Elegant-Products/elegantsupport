@@ -1,20 +1,15 @@
-import { useEffect, useState } from "react";
-import { useQueryClient } from "@tanstack/react-query";
-import type { AgentPreferences } from "../../shared/types";
-import { keys, usePreferences, useSavePreferences } from "../api/queries";
-import { applyAppearance } from "./theme";
+import { useEffect } from "react";
+import { useChangePreferences, usePreferences } from "../api/queries";
+import { applyAppearance, resolveScheme } from "./theme";
 
 /**
- * The signed-in agent's appearance, and a way to change it.
- * A change shows straight away (the cached preferences update too, so quick
- * clicks build on each other), then saves. If saving fails, the colours go
- * back to what was saved and `saveFailed` is true so the screen can say so.
+ * The signed-in agent's appearance, and a way to change it. Changes show
+ * straight away and then save (see useChangePreferences); if saving fails,
+ * the colours go back to what was saved and `saveFailed` is true.
  */
 export function useAppearance() {
-  const queryClient = useQueryClient();
   const preferences = usePreferences();
-  const savePreferences = useSavePreferences();
-  const [saveFailed, setSaveFailed] = useState(false);
+  const { change, saveFailed } = useChangePreferences();
 
   // Saved preferences win over what this browser remembered.
   useEffect(() => {
@@ -23,18 +18,13 @@ export function useAppearance() {
     }
   }, [preferences.data]);
 
-  function change(next: AgentPreferences) {
-    const previous = preferences.data;
-    setSaveFailed(false);
-    queryClient.setQueryData(keys.preferences, next);
-    savePreferences.mutate(next, {
-      onError: () => {
-        setSaveFailed(true);
-        if (previous) {
-          queryClient.setQueryData(keys.preferences, previous);
-        }
-      },
-    });
+  /** Light to dark and back. "Match system" switches to the opposite of what shows now. */
+  function toggleScheme() {
+    if (!preferences.data) {
+      return;
+    }
+    const showing = resolveScheme(preferences.data.scheme);
+    change({ scheme: showing === "dark" ? "light" : "dark" });
   }
 
   return {
@@ -44,6 +34,7 @@ export function useAppearance() {
     isFetching: preferences.isFetching,
     retry: () => void preferences.refetch(),
     change,
+    toggleScheme,
     saveFailed,
   };
 }
