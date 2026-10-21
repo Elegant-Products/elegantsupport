@@ -11,7 +11,7 @@ import { SectionError } from "../../components/states";
 import { SwatchGroup, type Swatch } from "../../components/swatch-group";
 import { useToast } from "../../components/toast";
 import { normaliseHex, readableShade, readableWithWhiteText, tokenColor } from "../../lib/color";
-import { errorMessage } from "../../lib/validation";
+import { errorMessage, focusField } from "../../lib/validation";
 import { usePaletteSwatches } from "../../theme/palette-swatches";
 import { accentThemes } from "../../theme/theme";
 import { FormFooter } from "./settings-parts";
@@ -100,7 +100,7 @@ function BrandingForm({ workspace }: { workspace: Workspace }) {
     event.preventDefault();
     if (usingExactColour && normaliseHex(hexText) === null) {
       setHexError(t("branding.hexInvalid"));
-      document.getElementById(hexFieldId)?.focus();
+      focusField(hexFieldId);
       return;
     }
     updateWorkspace.mutate({ brandColor: colour }, { onSuccess: () => showToast(t("branding.saved")) });

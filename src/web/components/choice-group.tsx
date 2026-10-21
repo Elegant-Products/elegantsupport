@@ -1,6 +1,7 @@
 import { useId, type KeyboardEvent, type ReactNode } from "react";
 import { cx } from "../lib/cx";
 import { nextRadioValue } from "../lib/radio";
+import { focusField } from "../lib/validation";
 import { describedBy, FieldMessage, RequiredMark } from "./fields";
 
 interface ChoiceOption<Value extends string> {
@@ -67,7 +68,7 @@ export function ChoiceGroup<Value extends string>({
     }
     event.preventDefault();
     onChange(next);
-    document.getElementById(optionId(next))?.focus();
+    focusField(optionId(next));
   }
 
   return (
