@@ -69,7 +69,7 @@ function Sidebar() {
                 <Icon className="size-[18px] shrink-0" />
                 <span className="flex-1 truncate max-md:hidden">{t(item.labelKey)}</span>
                 {showCount ? (
-                  <span className="rounded-full bg-brand-500 px-1.5 text-[11px] leading-5 font-semibold text-white max-md:hidden">
+                  <span className="rounded-full bg-white px-1.5 text-[11px] leading-5 font-semibold text-deep max-md:hidden">
                     {counts.data?.unassigned}
                   </span>
                 ) : null}
