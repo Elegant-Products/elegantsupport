@@ -7,7 +7,6 @@ import { SavedReplySettings } from "./screens/settings/saved-replies";
 import { AiTeammateSettings } from "./screens/settings/ai-teammate";
 import { ApiAndMcpSettings } from "./screens/settings/api-and-mcp";
 import { InboxSubnav } from "./screens/inbox/inbox-subnav";
-import { PeopleSubnav } from "./screens/people/people-subnav";
 import { AppearanceSettings } from "./screens/settings/appearance";
 import { BrandingSettings } from "./screens/settings/branding";
 import { WidgetSettingsPage } from "./screens/settings/widget";
@@ -17,7 +16,7 @@ import { inboxViews } from "./screens/inbox/links";
 /** The open-source app's own navigation and settings sections. */
 
 registerNavItem({ id: "inbox", labelKey: "common:nav.inbox", path: "/inbox", icon: Inbox, order: 10, subnav: InboxSubnav, shortcutId: "nav.inbox" });
-registerNavItem({ id: "people", labelKey: "common:nav.people", path: "/people", icon: Users, order: 20, subnav: PeopleSubnav, shortcutId: "nav.people" });
+registerNavItem({ id: "people", labelKey: "common:nav.people", path: "/people", icon: Users, order: 20, shortcutId: "nav.people" });
 registerNavItem({ id: "kb", labelKey: "common:nav.knowledgeBase", path: "/kb", icon: BookOpen, order: 30, shortcutId: "nav.kb" });
 registerNavItem({ id: "settings", labelKey: "common:nav.settings", path: "/settings", icon: Settings, order: 90, shortcutId: "nav.settings" });
 

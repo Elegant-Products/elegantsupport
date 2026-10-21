@@ -7,7 +7,8 @@ import { useCustomers } from "../../../api/queries";
 import { Avatar } from "../../../components/badges";
 import { Button, ButtonLink } from "../../../components/button";
 import { TextInput } from "../../../components/fields";
-import { EmptyCard, LoadingCard, PageHeader } from "../../../components/layout";
+import { EmptyCard, LoadingCard } from "../../../components/layout";
+import { SectionPage } from "../../../components/section-layout";
 import { SectionError } from "../../../components/states";
 import { RowLink, Table, TableBody, TableHeader, TableRow, Td, Th } from "../../../components/table";
 import { relativeTime } from "../../../lib/format";
@@ -36,8 +37,7 @@ export function CustomersPage() {
   }, [searchText, search, setSearchParams]);
 
   return (
-    <div className="mx-auto flex max-w-5xl flex-col gap-6 p-6">
-      <PageHeader title={t("common:nav.customers")} description={t("list.description")} />
+    <SectionPage title={t("common:nav.customers")} description={t("list.description")}>
       <form role="search" onSubmit={(event) => event.preventDefault()}>
         <TextInput
           search
@@ -58,7 +58,7 @@ export function CustomersPage() {
         retrying={customers.isFetching}
         clearSearch={() => setSearchText("")}
       />
-    </div>
+    </SectionPage>
   );
 }
 

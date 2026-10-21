@@ -3,6 +3,7 @@ import type { Agent, AgentRole } from "../../../../shared/types";
 import { useAgents } from "../../../api/queries";
 import { Badge } from "../../../components/badges";
 import { LoadingCard, Panel } from "../../../components/layout";
+import { SectionPage } from "../../../components/section-layout";
 import { SectionError } from "../../../components/states";
 import { ExtensionSlot } from "../../../extensions";
 import { PermissionList } from "./permission-list";
@@ -13,11 +14,12 @@ import { fixedRoles, permissionsForRole } from "./roles";
  * Extensions add their own sections below (the cloud edition's custom roles).
  */
 export function RolesPage() {
+  const { t } = useTranslation("people");
   return (
-    <div className="flex flex-col gap-6">
+    <SectionPage title={t("roles.title")} description={t("roles.description")}>
       <FixedRoles />
       <ExtensionSlot name="people.roles" />
-    </div>
+    </SectionPage>
   );
 }
 

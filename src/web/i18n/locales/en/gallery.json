@@ -41,7 +41,7 @@
     "availabilityPill": "Availability pill, the menu trigger in the top bar",
     "presenceDots": "Presence dots, alone and on an avatar",
     "typing": "Typing indicator (the dots hold still when reduced motion is on)",
-    "tabs": "Tabs: links to the sub-pages of a page, the current one highlighted. Arrow keys move between them."
+    "sectionLayout": "Section layout: the page title and grouped links to its sections on the left, the chosen section on the right. Settings and People use it."
   },
   "sample": {
     "typing": "Priya is typing…",
@@ -139,10 +139,12 @@
     "withError": "Required, with an error",
     "chooseOne": "Choose a category.",
     "openPalette": "Open command palette",
-    "tabsLabel": "Example tabs",
-    "tabComponents": "Components",
-    "tabAgents": "Agents",
-    "tabTeams": "Teams"
+    "sectionTitle": "Example page",
+    "sectionGroup": "Sections",
+    "sectionComponents": "Components",
+    "sectionAgents": "Agents",
+    "sectionTeams": "Teams",
+    "sectionBody": "The chosen section shows here."
   },
   "widgetDemo": {
     "title": "Widget demo",

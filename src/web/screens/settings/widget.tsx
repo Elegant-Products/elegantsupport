@@ -12,7 +12,8 @@ import { useToast } from "../../components/toast";
 import { Segmented, Switch } from "../../components/toggles";
 import { errorMessage } from "../../lib/validation";
 import { WidgetPreview } from "../../widget/widget-preview";
-import { FormFooter, SettingsPage } from "./settings-parts";
+import { FormFooter } from "./settings-parts";
+import { SectionPage } from "../../components/section-layout";
 import { WidgetDomains } from "./widget-domains";
 
 type EditableSettings = Omit<WidgetSettings, "embedKey">;
@@ -30,11 +31,11 @@ export function WidgetSettingsPage() {
   const widget = useWidgetSettings();
 
   return (
-    <SettingsPage title={t("nav.widget")} description={t("widget.description")}>
+    <SectionPage title={t("nav.widget")} description={t("widget.description")}>
       {widget.isPending ? <LoadingCard rows={6} /> : null}
       {widget.isError ? <SectionError what={t("nav.widget")} onRetry={() => void widget.refetch()} retrying={widget.isFetching} /> : null}
       {widget.data ? <WidgetForm saved={widget.data} /> : null}
-    </SettingsPage>
+    </SectionPage>
   );
 }
 

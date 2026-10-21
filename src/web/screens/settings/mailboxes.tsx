@@ -9,7 +9,7 @@ import { Button } from "../../components/button";
 import { Card, CopyField, DetailList, EmptyCard, LoadingCard, Panel } from "../../components/layout";
 import { SectionError } from "../../components/states";
 import { AddMailboxModal } from "./mailbox-add-modal";
-import { SettingsPage } from "./settings-parts";
+import { SectionPage } from "../../components/section-layout";
 
 type BadgeTone = "success" | "warn" | "neutral";
 
@@ -32,7 +32,7 @@ export function MailboxSettings() {
   );
 
   return (
-    <SettingsPage title={t("nav.mailboxes")} description={t("mailboxes.description")} actions={addButton}>
+    <SectionPage title={t("nav.mailboxes")} description={t("mailboxes.description")} actions={addButton}>
       <ForwardingSteps />
       {mailboxes.isPending ? <LoadingCard rows={3} /> : null}
       {mailboxes.isError ? <SectionError what={t("mailboxes.what")} onRetry={() => void mailboxes.refetch()} retrying={mailboxes.isFetching} /> : null}
@@ -52,7 +52,7 @@ export function MailboxSettings() {
         <MailboxPanel key={mailbox.id} mailbox={mailbox} />
       ))}
       {addOpen ? <AddMailboxModal onClose={() => setAddOpen(false)} /> : null}
-    </SettingsPage>
+    </SectionPage>
   );
 }
 

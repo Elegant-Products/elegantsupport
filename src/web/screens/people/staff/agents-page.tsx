@@ -7,6 +7,7 @@ import { Badge } from "../../../components/badges";
 import { Button } from "../../../components/button";
 import { TextInput } from "../../../components/fields";
 import { EmptyCard, LoadingCard } from "../../../components/layout";
+import { SectionPage } from "../../../components/section-layout";
 import { SectionError } from "../../../components/states";
 import { Table, TableBody, TableHeader, Th } from "../../../components/table";
 import { useOpenOnNewParam } from "../../../lib/use-open-on-new-param";
@@ -59,8 +60,14 @@ export function AgentsPage() {
     );
   }
 
+  const addButton = (
+    <Button variant="primary" icon={<UserPlus className="size-4" aria-hidden="true" />} onClick={openInvite}>
+      {t("agents.add")}
+    </Button>
+  );
+
   return (
-    <div className="flex flex-col gap-4">
+    <SectionPage title={t("agents.title")} description={t("agents.description")} actions={addButton}>
       <div className="flex flex-wrap items-center gap-3">
         <form role="search" onSubmit={(event) => event.preventDefault()} className="w-full max-w-sm">
           <TextInput
@@ -72,16 +79,11 @@ export function AgentsPage() {
           />
         </form>
         {agents.data ? <Badge>{t("peopleCount", { count: agents.data.length })}</Badge> : null}
-        <div className="ml-auto">
-          <Button variant="primary" icon={<UserPlus className="size-4" aria-hidden="true" />} onClick={openInvite}>
-            {t("agents.add")}
-          </Button>
-        </div>
       </div>
       {renderList()}
       {inviteOpen ? <InviteAgentModal onClose={() => setInviteOpen(false)} /> : null}
       {agentToRemove ? <RemoveAgentDialog agent={agentToRemove} onClose={() => setAgentToRemove(null)} /> : null}
-    </div>
+    </SectionPage>
   );
 }
 

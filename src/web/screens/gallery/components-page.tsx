@@ -18,7 +18,7 @@ import { RichTextEditor } from "../../components/rich-text-editor";
 import { SwatchGroup } from "../../components/swatch-group";
 import { Keys } from "../../components/keys";
 import { AvailabilityPill, PresenceAvatar, PresenceDot, TypingIndicator } from "../../components/presence";
-import { Tabs } from "../../components/tabs";
+import { SectionLayout } from "../../components/section-layout";
 import { ShortcutHint } from "../../shortcuts/shortcut-hint";
 import { commandPalette } from "../../search/palette-state";
 
@@ -460,17 +460,22 @@ function StatesSection() {
 
 function LayoutSection() {
   const { t } = useTranslation("gallery");
+  const sampleSectionGroups = [
+    {
+      label: t("sample.sectionGroup"),
+      links: [
+        { to: "/dev/components", label: t("sample.sectionComponents") },
+        { to: "/people/staff/agents", label: t("sample.sectionAgents") },
+        { to: "/people/staff/teams", label: t("sample.sectionTeams") },
+      ],
+    },
+  ];
   return (
     <Specimen title={t("sections.layout")}>
-      <Row label={t("labels.tabs")}>
-        <Tabs
-          label={t("sample.tabsLabel")}
-          tabs={[
-            { to: "/dev/components", label: t("sample.tabComponents") },
-            { to: "/people/staff/agents", label: t("sample.tabAgents") },
-            { to: "/people/staff/teams", label: t("sample.tabTeams") },
-          ]}
-        />
+      <Row label={t("labels.sectionLayout")}>
+        <SectionLayout title={t("sample.sectionTitle")} groups={sampleSectionGroups}>
+          <p className="text-muted">{t("sample.sectionBody")}</p>
+        </SectionLayout>
       </Row>
       <CopyField label={t("sample.forwarding")} value="lumen-support@inbound.elegantsupport.ai" />
       <DetailList

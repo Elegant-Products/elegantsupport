@@ -5,6 +5,7 @@ import type { Agent, Team } from "../../../../shared/types";
 import { useAgents, useTeams } from "../../../api/queries";
 import { Button } from "../../../components/button";
 import { EmptyCard, LoadingCard } from "../../../components/layout";
+import { SectionPage } from "../../../components/section-layout";
 import { SectionError } from "../../../components/states";
 import { useOpenOnNewParam } from "../../../lib/use-open-on-new-param";
 import { TeamCard } from "./team-card";
@@ -61,17 +62,18 @@ export function TeamsPage() {
     return <TeamGrid teams={teams.data} agents={agents.data} onEdit={openEditTeam} onDelete={setTeamToDelete} />;
   }
 
+  const newTeamButton = (
+    <Button variant="primary" icon={<Plus className="size-4" aria-hidden="true" />} onClick={openNewTeam}>
+      {t("teams.new")}
+    </Button>
+  );
+
   return (
-    <div className="flex flex-col gap-4">
-      <div className="flex justify-end">
-        <Button variant="primary" icon={<Plus className="size-4" aria-hidden="true" />} onClick={openNewTeam}>
-          {t("teams.new")}
-        </Button>
-      </div>
+    <SectionPage title={t("teams.title")} description={t("teams.description")} actions={newTeamButton}>
       {renderTeams()}
       {modalOpen ? <TeamModal team={teamToEdit} onClose={() => setModalOpen(false)} /> : null}
       {teamToDelete ? <DeleteTeamDialog team={teamToDelete} onClose={() => setTeamToDelete(null)} /> : null}
-    </div>
+    </SectionPage>
   );
 }
 

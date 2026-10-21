@@ -1,17 +1,11 @@
 {
-  "subnav": {
+  "sections": {
     "customers": "Customers",
-    "staff": "Staff"
-  },
-  "staff": {
-    "title": "Staff",
-    "description": "The people who answer your tickets and chats, what their roles let them do, and the teams they work in.",
-    "tabsLabel": "Staff pages",
-    "tabs": {
-      "agents": "Agents",
-      "roles": "Roles",
-      "teams": "Teams"
-    }
+    "allCustomers": "All customers",
+    "staff": "Staff",
+    "agents": "Agents",
+    "roles": "Roles",
+    "teams": "Teams"
   },
   "peopleCount_one": "{{count}} person",
   "peopleCount_other": "{{count}} people",
@@ -21,6 +15,8 @@
     "agent": "Agent"
   },
   "agents": {
+    "title": "Agents",
+    "description": "The people who answer your tickets and chats.",
     "what": "Agents",
     "add": "Add agent",
     "searchLabel": "Search agents",
@@ -71,6 +67,8 @@
     }
   },
   "roles": {
+    "title": "Roles",
+    "description": "What each role lets people do in this workspace.",
     "what": "Roles",
     "descriptions": {
       "owner": "Everything, including billing and the workspace itself.",
@@ -96,6 +94,8 @@
     "tickets": "Tickets and chats"
   },
   "teams": {
+    "title": "Teams",
+    "description": "Groups of agents that tickets and chats are routed to.",
     "what": "Teams",
     "new": "New team",
     "edit": "Edit {{name}}",

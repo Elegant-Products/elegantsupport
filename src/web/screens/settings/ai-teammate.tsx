@@ -12,7 +12,8 @@ import { SectionError } from "../../components/states";
 import { Checkbox, Switch } from "../../components/toggles";
 import { useToast } from "../../components/toast";
 import { errorMessage, focusFirstError, hasErrors } from "../../lib/validation";
-import { FormFooter, SettingsPage } from "./settings-parts";
+import { FormFooter } from "./settings-parts";
+import { SectionPage } from "../../components/section-layout";
 
 type AiField = "provider" | "apiKey" | "model" | "handoffMessage";
 type AiErrors = Partial<Record<AiField, string>>;
@@ -34,11 +35,11 @@ export function AiTeammateSettings() {
   const settings = useAiSettings();
 
   return (
-    <SettingsPage title={t("nav.aiTeammate")} description={t("ai.description")}>
+    <SectionPage title={t("nav.aiTeammate")} description={t("ai.description")}>
       {settings.isPending ? <LoadingCard rows={5} /> : null}
       {settings.isError ? <SectionError what={t("ai.what")} onRetry={() => void settings.refetch()} retrying={settings.isFetching} /> : null}
       {settings.data ? <AiSettingsForm settings={settings.data} /> : null}
-    </SettingsPage>
+    </SectionPage>
   );
 }
 

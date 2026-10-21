@@ -9,7 +9,8 @@ import { LoadingCard, Panel } from "../../components/layout";
 import { SectionError } from "../../components/states";
 import { useToast } from "../../components/toast";
 import { errorMessage, focusFirstError, hasErrors, isValidUrl } from "../../lib/validation";
-import { FormFooter, SettingsPage } from "./settings-parts";
+import { FormFooter } from "./settings-parts";
+import { SectionPage } from "../../components/section-layout";
 
 type WorkspaceValues = Pick<Workspace, "name" | "helpCentreName" | "helpCentreUrl" | "defaultLanguage" | "timezone">;
 type WorkspaceField = keyof WorkspaceValues;
@@ -51,11 +52,11 @@ export function WorkspaceSettings() {
   const workspace = useWorkspace();
 
   return (
-    <SettingsPage title={t("nav.workspace")} description={t("workspace.description")}>
+    <SectionPage title={t("nav.workspace")} description={t("workspace.description")}>
       {workspace.isPending ? <LoadingCard rows={5} /> : null}
       {workspace.isError ? <SectionError what={t("workspace.what")} onRetry={() => void workspace.refetch()} retrying={workspace.isFetching} /> : null}
       {workspace.data ? <WorkspaceForm workspace={workspace.data} /> : null}
-    </SettingsPage>
+    </SectionPage>
   );
 }
 

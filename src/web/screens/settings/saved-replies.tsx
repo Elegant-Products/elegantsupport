@@ -11,7 +11,7 @@ import { SectionError } from "../../components/states";
 import { useToast } from "../../components/toast";
 import { errorMessage } from "../../lib/validation";
 import { SavedReplyModal } from "./saved-reply-modal";
-import { SettingsPage } from "./settings-parts";
+import { SectionPage } from "../../components/section-layout";
 
 /** The text of a saved reply up to the first line break. */
 function firstLine(body: string): string {
@@ -44,7 +44,7 @@ export function SavedReplySettings() {
   );
 
   return (
-    <SettingsPage title={t("nav.savedReplies")} description={t("savedReplies.description")} actions={newButton}>
+    <SectionPage title={t("nav.savedReplies")} description={t("savedReplies.description")} actions={newButton}>
       {savedReplies.isPending ? <LoadingCard rows={4} /> : null}
       {savedReplies.isError ? (
         <SectionError what={t("savedReplies.what")} onRetry={() => void savedReplies.refetch()} retrying={savedReplies.isFetching} />
@@ -66,7 +66,7 @@ export function SavedReplySettings() {
       ) : null}
       {modalOpen ? <SavedReplyModal reply={replyToEdit} onClose={() => setModalOpen(false)} /> : null}
       {replyToDelete ? <DeleteSavedReplyDialog reply={replyToDelete} onClose={() => setReplyToDelete(null)} /> : null}
-    </SettingsPage>
+    </SectionPage>
   );
 }
 

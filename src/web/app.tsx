@@ -7,7 +7,7 @@ import { AppShell } from "./shell/app-shell";
 import { InboxPage } from "./screens/inbox/inbox-page";
 import { CustomersPage } from "./screens/people/customers/customers-page";
 import { CustomerPage } from "./screens/people/customers/customer-page";
-import { StaffLayout } from "./screens/people/staff/staff-layout";
+import { PeopleLayout } from "./screens/people/people-layout";
 import { AgentsPage } from "./screens/people/staff/agents-page";
 import { RolesPage } from "./screens/people/staff/roles-page";
 import { TeamsPage } from "./screens/people/staff/teams-page";
@@ -27,17 +27,17 @@ function buildRoutes(): RouteObject[] {
     { index: true, element: <Navigate to="/inbox/unassigned" replace /> },
     { path: "inbox", element: <Navigate to="/inbox/unassigned" replace /> },
     { path: "inbox/:view/:ticketId?", element: <InboxPage /> },
-    { path: "people", element: <Navigate to="/people/customers" replace /> },
-    { path: "people/customers", element: <CustomersPage /> },
-    { path: "people/customers/:customerId", element: <CustomerPage /> },
     {
-      path: "people/staff",
-      element: <StaffLayout />,
+      path: "people",
+      element: <PeopleLayout />,
       children: [
-        { index: true, element: <Navigate to="/people/staff/agents" replace /> },
-        { path: "agents", element: <AgentsPage /> },
-        { path: "roles", element: <RolesPage /> },
-        { path: "teams", element: <TeamsPage /> },
+        { index: true, element: <Navigate to="/people/customers" replace /> },
+        { path: "customers", element: <CustomersPage /> },
+        { path: "customers/:customerId", element: <CustomerPage /> },
+        { path: "staff", element: <Navigate to="/people/staff/agents" replace /> },
+        { path: "staff/agents", element: <AgentsPage /> },
+        { path: "staff/roles", element: <RolesPage /> },
+        { path: "staff/teams", element: <TeamsPage /> },
       ],
     },
     { path: "kb", element: <KnowledgeBasePage /> },

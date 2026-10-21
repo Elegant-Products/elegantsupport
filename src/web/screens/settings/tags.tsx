@@ -11,7 +11,7 @@ import { SectionError } from "../../components/states";
 import { ConfirmDialog } from "../../components/modal";
 import { useToast } from "../../components/toast";
 import { errorMessage } from "../../lib/validation";
-import { SettingsPage } from "./settings-parts";
+import { SectionPage } from "../../components/section-layout";
 import { NewTagModal } from "./tag-new-modal";
 
 export function TagSettings() {
@@ -28,7 +28,7 @@ export function TagSettings() {
   );
 
   return (
-    <SettingsPage title={t("nav.tags")} description={t("tags.description")} actions={newTagButton}>
+    <SectionPage title={t("nav.tags")} description={t("tags.description")} actions={newTagButton}>
       {tags.isPending ? <LoadingCard rows={4} /> : null}
       {tags.isError ? <SectionError what={t("tags.what")} onRetry={() => void tags.refetch()} retrying={tags.isFetching} /> : null}
       {tags.data?.length === 0 ? (
@@ -46,7 +46,7 @@ export function TagSettings() {
       {tags.data && tags.data.length > 0 ? <TagList tags={tags.data} onDelete={setTagToDelete} /> : null}
       {newTagOpen && tags.data ? <NewTagModal existingTags={tags.data} onClose={() => setNewTagOpen(false)} /> : null}
       {tagToDelete ? <DeleteTagDialog tag={tagToDelete} onClose={() => setTagToDelete(null)} /> : null}
-    </SettingsPage>
+    </SectionPage>
   );
 }
 

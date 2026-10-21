@@ -12,7 +12,7 @@ import { checkCombo } from "../../shortcuts/combo";
 import { formatCombo } from "../../shortcuts/format";
 import { filterActions, groupByCategory } from "../../shortcuts/groups";
 import { useShortcutBindings } from "../../shortcuts/use-shortcut-bindings";
-import { SettingsPage } from "./settings-parts";
+import { SectionPage } from "../../components/section-layout";
 import { ShortcutRow, type ShortcutConflict } from "./shortcut-row";
 
 /** Settings → You → Keyboard shortcuts: every shortcut, and a way to change each one. */
@@ -29,7 +29,7 @@ export function KeyboardShortcutSettings() {
   ) : null;
 
   return (
-    <SettingsPage title={t("settings.title")} description={t("settings.description")} actions={resetAll}>
+    <SectionPage title={t("settings.title")} description={t("settings.description")} actions={resetAll}>
       {saveFailed ? <InlineMessage tone="error">{t("settings.saveFailed")}</InlineMessage> : null}
       {preferences.isPending ? (
         <Panel>
@@ -38,7 +38,7 @@ export function KeyboardShortcutSettings() {
       ) : null}
       {preferences.isError ? <SectionError what={t("settings.title")} onRetry={() => void preferences.refetch()} retrying={preferences.isFetching} /> : null}
       {preferences.data ? <ShortcutEditor actions={actions} overrides={overrides} bindings={bindings} onSave={(shortcuts) => change({ shortcuts })} /> : null}
-    </SettingsPage>
+    </SectionPage>
   );
 }
 

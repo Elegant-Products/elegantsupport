@@ -13,7 +13,8 @@ import { useToast } from "../../components/toast";
 import { normaliseHex, readableShade, readableWithWhiteText, tokenColor } from "../../lib/color";
 import { errorMessage } from "../../lib/validation";
 import { accentThemes } from "../../theme/theme";
-import { FormFooter, SettingsPage } from "./settings-parts";
+import { FormFooter } from "./settings-parts";
+import { SectionPage } from "../../components/section-layout";
 
 /**
  * Settings → Help centre & widget: the colour customers see on the help
@@ -25,11 +26,11 @@ export function BrandingSettings() {
   const workspace = useWorkspace();
 
   return (
-    <SettingsPage title={t("nav.branding")} description={t("branding.description")}>
+    <SectionPage title={t("nav.branding")} description={t("branding.description")}>
       {workspace.isPending ? <LoadingCard /> : null}
       {workspace.isError ? <SectionError what={t("nav.branding")} onRetry={() => void workspace.refetch()} retrying={workspace.isFetching} /> : null}
       {workspace.data ? <BrandingForm workspace={workspace.data} /> : null}
-    </SettingsPage>
+    </SectionPage>
   );
 }
 

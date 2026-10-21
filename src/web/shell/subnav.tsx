@@ -3,8 +3,8 @@ import { Link } from "react-router";
 import { cx } from "../lib/cx";
 
 /**
- * The extra links under a sidebar item while its page is open: the inbox
- * views, People's Customers and Staff. A NavItem's `subnav` is built from these.
+ * The extra links under a sidebar item while its page is open, like the
+ * inbox views. A NavItem's `subnav` is built from these.
  */
 
 export function Subnav({ children }: { children: ReactNode }) {
