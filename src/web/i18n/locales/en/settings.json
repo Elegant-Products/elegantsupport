@@ -11,7 +11,8 @@
     "tags": "Tags",
     "savedReplies": "Saved replies",
     "aiTeammate": "AI teammate",
-    "apiAndMcp": "API and MCP"
+    "apiAndMcp": "API and MCP",
+    "branding": "Help centre & widget"
   },
   "workspace": {
     "description": "Your workspace name, help centre and regional defaults.",
@@ -294,5 +295,22 @@
         "done": "Done"
       }
     }
+  },
+  "branding": {
+    "description": "The colour your customers see on your help centre, customer portal and chat widget.",
+    "palette": "Brand colour",
+    "useExact": "Use my exact brand colour",
+    "hexLabel": "Hex colour",
+    "hexHint": "From your brand guide, for example #2563A8.",
+    "hexInvalid": "Enter a hex colour like #2563A8.",
+    "lowContrastTitle": "White text will be hard to read on this colour",
+    "lowContrastBody": "Buttons and the help centre header use white text. Pick a darker colour, or let us find the nearest readable shade.",
+    "useReadableShade": "Use the nearest readable shade",
+    "preview": "Preview",
+    "previewHeading": "How can we help?",
+    "previewSearch": "Search articles",
+    "previewButton": "Contact support",
+    "previewHint": "Your help centre and chat widget use this colour. Your team's dashboard keeps each agent's own theme.",
+    "saved": "Brand colour saved"
   }
 }

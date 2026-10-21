@@ -9,6 +9,7 @@ import { AiTeammateSettings } from "./screens/settings/ai-teammate";
 import { ApiAndMcpSettings } from "./screens/settings/api-and-mcp";
 import { InboxSubnav } from "./screens/inbox/inbox-subnav";
 import { AppearanceSettings } from "./screens/settings/appearance";
+import { BrandingSettings } from "./screens/settings/branding";
 
 /** The open-source app's own navigation and settings sections. */
 
@@ -46,3 +47,4 @@ registerSettingsSection({
 registerSettingsSection({ id: "ai", labelKey: "settings:nav.aiTeammate", path: "ai", group: "workspace", element: <AiTeammateSettings />, order: 60 });
 registerSettingsSection({ id: "api", labelKey: "settings:nav.apiAndMcp", path: "api", group: "workspace", element: <ApiAndMcpSettings />, order: 70 });
 registerSettingsSection({ id: "appearance", labelKey: "appearance:nav", path: "appearance", group: "personal", element: <AppearanceSettings />, order: 10 });
+registerSettingsSection({ id: "branding", labelKey: "settings:nav.branding", path: "branding", group: "workspace", element: <BrandingSettings />, order: 15 });

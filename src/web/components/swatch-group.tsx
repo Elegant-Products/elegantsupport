@@ -12,7 +12,8 @@ export interface Swatch<Value extends string> {
 
 interface SwatchGroupProps<Value extends string> {
   label: string;
-  value: Value;
+  /** May match no swatch, e.g. when a custom colour is in use. */
+  value: Value | null;
   swatches: Swatch<Value>[];
   onChange: (value: Value) => void;
 }
@@ -23,6 +24,7 @@ interface SwatchGroupProps<Value extends string> {
  */
 export function SwatchGroup<Value extends string>({ label, value, swatches, onChange }: SwatchGroupProps<Value>) {
   const labelId = useId();
+  const hasSelection = swatches.some((swatch) => swatch.value === value);
 
   function onKeyDown(event: KeyboardEvent<HTMLButtonElement>) {
     const step = stepForKey(event.key);
@@ -30,7 +32,10 @@ export function SwatchGroup<Value extends string>({ label, value, swatches, onCh
       return;
     }
     event.preventDefault();
-    const index = swatches.findIndex((swatch) => swatch.value === value);
+    const index = Math.max(
+      0,
+      swatches.findIndex((swatch) => swatch.value === value),
+    );
     const next = swatches[(index + step + swatches.length) % swatches.length];
     onChange(next.value);
     const group = event.currentTarget.parentElement;
@@ -43,8 +48,10 @@ export function SwatchGroup<Value extends string>({ label, value, swatches, onCh
         {label}
       </span>
       <div role="radiogroup" aria-labelledby={labelId} className="grid w-fit grid-cols-6 gap-2.5">
-        {swatches.map((swatch) => {
+        {swatches.map((swatch, index) => {
           const selected = swatch.value === value;
+          // With nothing chosen yet, Tab still needs a way into the group.
+          const focusable = selected || (!hasSelection && index === 0);
           return (
             <button
               key={swatch.value}
@@ -54,7 +61,7 @@ export function SwatchGroup<Value extends string>({ label, value, swatches, onCh
               aria-label={swatch.label}
               title={swatch.label}
               data-value={swatch.value}
-              tabIndex={selected ? 0 : -1}
+              tabIndex={focusable ? 0 : -1}
               onClick={() => onChange(swatch.value)}
               onKeyDown={onKeyDown}
               style={{ backgroundColor: swatch.color }}
