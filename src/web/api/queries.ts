@@ -1,6 +1,18 @@
 import { useEffect, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient, type QueryKey } from "@tanstack/react-query";
-import type { Agent, AgentAvailability, AgentPreferences, AgentRole, Id, LiveEvent, TagColor, TicketFilter, WidgetSettings } from "../../shared/types";
+import type {
+  Agent,
+  AgentAvailability,
+  AgentPreferences,
+  AgentRole,
+  Id,
+  LiveEvent,
+  Message,
+  TagColor,
+  Ticket,
+  TicketFilter,
+  WidgetSettings,
+} from "../../shared/types";
 import { api, type AiSettingsInput, type KbArticleInput, type TeamInput, type TicketPatch } from "./index";
 
 /**
@@ -190,11 +202,55 @@ export const useDeleteTag = () => useApiMutation(api.deleteTag, [keys.tags, keys
 
 export const useUpdateTicket = () =>
   useApiMutation((input: { ticketId: Id; patch: TicketPatch }) => api.updateTicket(input.ticketId, input.patch), [keys.tickets, keys.inboxCounts]);
-export const useAddMessage = () =>
-  useApiMutation(
-    (input: { ticketId: Id; kind: "reply" | "note"; body: string }) => api.addMessage(input.ticketId, { kind: input.kind, body: input.body }),
-    [keys.tickets],
-  );
+interface NewMessageInput {
+  ticketId: Id;
+  kind: "reply" | "note";
+  body: string;
+}
+
+/** The message as it will look once saved, so it can show in the thread before the server answers. */
+function pendingMessage(input: NewMessageInput, author: Agent | undefined): Message {
+  return {
+    id: `pending-${Date.now()}`,
+    ticketId: input.ticketId,
+    kind: input.kind,
+    authorId: author?.id ?? "",
+    authorName: author?.name ?? "",
+    body: input.body,
+    event: null,
+    createdAt: new Date().toISOString(),
+    attachments: [],
+  };
+}
+
+/**
+ * Sends a reply or note. The message appears in the thread straight away
+ * (which is what makes chat feel instant); if sending fails, it's taken back
+ * out and the screen shows the error. The ticket and lists refresh afterwards.
+ */
+export function useAddMessage() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (input: NewMessageInput) => api.addMessage(input.ticketId, { kind: input.kind, body: input.body }),
+    onMutate: async (input) => {
+      const ticketKey = keys.ticket(input.ticketId);
+      await queryClient.cancelQueries({ queryKey: ticketKey });
+      const previous = queryClient.getQueryData<Ticket>(ticketKey);
+      if (previous) {
+        const author = queryClient.getQueryData<Agent>(keys.currentAgent);
+        const shown: Ticket = { ...previous, messages: [...previous.messages, pendingMessage(input, author)] };
+        queryClient.setQueryData(ticketKey, shown);
+      }
+      return { previous };
+    },
+    onError: (_error, input, context) => {
+      if (context?.previous) {
+        queryClient.setQueryData(keys.ticket(input.ticketId), context.previous);
+      }
+    },
+    onSettled: () => queryClient.invalidateQueries({ queryKey: keys.tickets }),
+  });
+}
 export const useDraftAiReply = () => useMutation({ mutationFn: api.draftAiReply });
 
 export const useAcceptChat = () => useApiMutation(api.acceptChat, [keys.tickets, keys.inboxCounts]);

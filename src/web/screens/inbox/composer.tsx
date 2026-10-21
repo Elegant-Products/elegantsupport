@@ -59,14 +59,17 @@ function ReplyComposer({ ticket }: { ticket: Ticket }) {
       return;
     }
     setValidationError(null);
+    // Clear the box straight away; the message is already in the thread. Put the text back if sending fails.
+    const sentText = body;
+    setBody("");
     addMessage.mutate(
-      { ticketId: ticket.id, kind: mode, body: body.trim() },
+      { ticketId: ticket.id, kind: mode, body: sentText.trim() },
       {
         onSuccess: () => {
-          setBody("");
           announceSent();
           afterSend?.();
         },
+        onError: () => setBody(sentText),
       },
     );
   }
@@ -209,12 +212,12 @@ function ReplyComposer({ ticket }: { ticket: Ticket }) {
           {mode === "reply" ? (
             <>
               {finishButton()}
-              <Button variant="primary" onClick={() => send()} loading={addMessage.isPending}>
+              <Button variant="primary" onClick={() => send()}>
                 {t("composer.send")}
               </Button>
             </>
           ) : (
-            <Button variant="primary" onClick={() => send()} loading={addMessage.isPending}>
+            <Button variant="primary" onClick={() => send()}>
               {t("composer.addNote")}
             </Button>
           )}

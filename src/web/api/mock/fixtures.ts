@@ -619,10 +619,14 @@ function buildChat(seed: ChatSeed | null): LiveChat | null {
   return { status: seed.status, customerOnline: seed.customerOnline, waitingSince, customerTyping: false };
 }
 
-/** The newest message that isn't a chat event, for the ticket's preview line. */
-function latestNonEvent(messages: Message[]): Message {
+/**
+ * The newest message the customer can see, for the ticket's preview line.
+ * Internal notes and chat events never become the preview.
+ */
+function latestCustomerVisible(messages: Message[]): Message {
   for (let index = messages.length - 1; index >= 0; index -= 1) {
-    if (messages[index].kind !== "event") {
+    const kind = messages[index].kind;
+    if (kind === "customer" || kind === "reply") {
       return messages[index];
     }
   }
@@ -631,7 +635,7 @@ function latestNonEvent(messages: Message[]): Message {
 
 function buildTicket(seed: TicketSeed): Ticket {
   const messages: Message[] = seed.thread.map((entry, index) => buildMessage(seed.id, entry, index));
-  const latest = latestNonEvent(messages);
+  const latest = latestCustomerVisible(messages);
   const customer = customers.find((c) => c.id === seed.customerId);
 
   return {
