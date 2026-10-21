@@ -1,6 +1,7 @@
 import { useId, type KeyboardEvent } from "react";
 import { Check, Plus } from "lucide-react";
 import { cx } from "../lib/cx";
+import { nextRadioValue } from "../lib/radio";
 
 export interface Swatch<Value extends string> {
   value: Value;
@@ -32,19 +33,17 @@ export function SwatchGroup<Value extends string>({ label, value, swatches, onCh
   const hasSelection = swatches.some((swatch) => swatch.value === value);
 
   function onKeyDown(event: KeyboardEvent<HTMLButtonElement>) {
-    const step = stepForKey(event.key);
-    if (step === 0) {
+    const values = swatches.map((swatch) => swatch.value);
+    // With nothing chosen, Tab landed on the first swatch, so the arrows move on from there.
+    const current = hasSelection ? value : values[0];
+    const next = nextRadioValue(event.key, values, current);
+    if (next === null) {
       return;
     }
     event.preventDefault();
-    const index = Math.max(
-      0,
-      swatches.findIndex((swatch) => swatch.value === value),
-    );
-    const next = swatches[(index + step + swatches.length) % swatches.length];
-    onChange(next.value);
+    onChange(next);
     const group = event.currentTarget.parentElement;
-    group?.querySelector<HTMLButtonElement>(`[data-value="${next.value}"]`)?.focus();
+    group?.querySelector<HTMLButtonElement>(`[data-value="${next}"]`)?.focus();
   }
 
   return (
@@ -86,14 +85,4 @@ export function SwatchGroup<Value extends string>({ label, value, swatches, onCh
       </div>
     </div>
   );
-}
-
-function stepForKey(key: string): number {
-  if (key === "ArrowRight" || key === "ArrowDown") {
-    return 1;
-  }
-  if (key === "ArrowLeft" || key === "ArrowUp") {
-    return -1;
-  }
-  return 0;
 }
