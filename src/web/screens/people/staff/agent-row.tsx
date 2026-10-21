@@ -1,16 +1,13 @@
 import { useTranslation } from "react-i18next";
 import { Trash2 } from "lucide-react";
-import type { Agent, AgentRole, Id } from "../../../../shared/types";
-import { useUpdateAgentRole } from "../../../api/queries";
+import type { Agent, Id } from "../../../../shared/types";
 import { Badge } from "../../../components/badges";
 import { IconButton } from "../../../components/button";
 import { PresenceAvatar } from "../../../components/presence";
-import { Select, type SelectOption } from "../../../components/select";
 import { TableRow, Td } from "../../../components/table";
-import { useToast } from "../../../components/toast";
 import { formatDuration, formatNumber } from "../../../lib/format";
-import { errorMessage } from "../../../lib/validation";
-import { assignableRoleOptions } from "./roles";
+import { getOverride } from "../../../extensions";
+import { RoleSelect } from "./role-select";
 
 interface AgentRowProps {
   agent: Agent;
@@ -23,6 +20,8 @@ interface AgentRowProps {
 export function AgentRow({ agent, isYou, teamNames, onRemove }: AgentRowProps) {
   const { t } = useTranslation("people");
   const canChange = agent.role !== "owner" && !isYou;
+  // The cloud edition swaps in a role picker that also offers custom roles.
+  const AgentRoleSelect = getOverride("people.agentRole", RoleSelect);
 
   return (
     <TableRow>
@@ -33,7 +32,7 @@ export function AgentRow({ agent, isYou, teamNames, onRemove }: AgentRowProps) {
         <AgentStatusBadge status={agent.status} />
       </Td>
       <Td>
-        <RoleSelect agent={agent} canChange={canChange} />
+        <AgentRoleSelect agent={agent} canChange={canChange} />
       </Td>
       <Td>
         <TeamChips agent={agent} teamNames={teamNames} />
@@ -79,40 +78,6 @@ function AgentStatusBadge({ status }: { status: Agent["status"] }) {
     return <Badge tone="warn">{t("agents.status.invited")}</Badge>;
   }
   return <Badge tone="success">{t("agents.status.active")}</Badge>;
-}
-
-function RoleSelect({ agent, canChange }: { agent: Agent; canChange: boolean }) {
-  const { t } = useTranslation("people");
-  const { showToast } = useToast();
-  const updateRole = useUpdateAgentRole();
-
-  // While the change is saving, show the role that was picked.
-  const roleBeingSaved = updateRole.isPending ? updateRole.variables.role : agent.role;
-  const roleError = updateRole.isError ? errorMessage(updateRole.error, t("common:states.saveFailed")) : null;
-
-  function changeRole(role: AgentRole) {
-    updateRole.mutate({ agentId: agent.id, role }, { onSuccess: () => showToast(t("agents.roleUpdated", { name: agent.name })) });
-  }
-
-  function roleOptions(): SelectOption<AgentRole>[] {
-    if (agent.role === "owner") {
-      return [{ value: "owner", label: t("roleNames.owner") }];
-    }
-    return assignableRoleOptions(t);
-  }
-
-  return (
-    <Select
-      compact
-      aria-label={t("agents.roleFor", { name: agent.name })}
-      options={roleOptions()}
-      value={roleBeingSaved}
-      disabled={!canChange || updateRole.isPending}
-      error={roleError}
-      fieldClassName="w-32"
-      onChange={changeRole}
-    />
-  );
 }
 
 function TeamChips({ agent, teamNames }: { agent: Agent; teamNames: Map<Id, string> }) {

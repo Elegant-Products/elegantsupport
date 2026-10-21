@@ -300,6 +300,7 @@
     "delete": "Delete {{name}}",
     "summary": "{{count}} of {{total}} permissions",
     "noPermissions": "No permissions",
+    "optionDescription": "Custom role",
     "empty": {
       "title": "No custom roles yet",
       "body": "Create one when the fixed roles don't fit, like a support lead who can delete tickets but can't touch billing.",
@@ -317,8 +318,13 @@
       "updated": "Role updated"
     },
     "deleteTitle": "Delete the role “{{name}}”?",
-    "deleteBody": "People with this role become agents. This can't be undone.",
+    "deleteBody": "This can't be undone.",
     "deleteConfirm": "Delete role",
-    "deleted": "{{name}} was deleted"
+    "deleted": "{{name}} was deleted",
+    "inUseTitle": "You can't delete “{{name}}” yet",
+    "inUseBody_one": "{{count}} person has this role. Give them another role first.",
+    "inUseBody_other": "{{count}} people have this role. Give them another role first.",
+    "membersLabel": "People with the role {{name}}",
+    "membersWhat": "The people with this role"
   }
 }

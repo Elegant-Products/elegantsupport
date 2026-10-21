@@ -56,7 +56,15 @@ export interface CloudApiClient {
   listCustomRoles(): Promise<CustomRole[]>;
   /** Creates a role, or updates it when `id` is given. */
   saveCustomRole(input: CustomRoleInput): Promise<CustomRole>;
+  /** Refuses with 409 while anyone has the role. */
   deleteCustomRole(roleId: Id): Promise<void>;
+  listCustomRoleAssignments(): Promise<CustomRoleAssignment[]>;
+  /**
+   * Gives an agent a custom role, or takes it away with null. Someone with a
+   * custom role has the base role Agent in the open app, so giving one also
+   * sets that.
+   */
+  setAgentCustomRole(agentId: Id, roleId: Id | null): Promise<void>;
 }
 
 /** A role the workspace defined itself, with the permissions it picked. */
@@ -64,7 +72,14 @@ export interface CustomRole {
   id: Id;
   name: string;
   permissions: Permission[];
+  /** How many agents have this role. */
   memberCount: number;
+}
+
+/** One agent's custom role. An agent has at most one. */
+export interface CustomRoleAssignment {
+  agentId: Id;
+  roleId: Id;
 }
 
 export interface CustomRoleInput {

@@ -1,7 +1,9 @@
 import type { Billing, CustomDomain, DataRegion, ImportJob, ImportSource, Integration, ReportSummary } from "../../shared/types";
 import { ApiError } from "../api";
 import { failingMethods } from "../api/mock/simulate";
-import type { CloudApiClient, CustomRole, CustomRoleInput, ImportCredentials, ReportRange, WorkspaceMembership } from "./api";
+// The open app's mock data, for the agents behind custom role assignments (one database on the real backend).
+import { store as appStore } from "../api/mock/store";
+import type { CloudApiClient, CustomRole, CustomRoleAssignment, CustomRoleInput, ImportCredentials, ReportRange, WorkspaceMembership } from "./api";
 
 /**
  * In-memory CloudApiClient for the dummy frontend, built the same way as
@@ -14,6 +16,7 @@ import type { CloudApiClient, CustomRole, CustomRoleInput, ImportCredentials, Re
  * - An API key that starts with "bad" makes the import fail part-way through.
  * - A new custom domain moves from waiting for DNS to active over a few polls.
  * - Signing up with sara@lumenplugins.com shows the "already registered" error.
+ * - Jonas Berg has the custom role Support lead, so deleting it is refused until he has another role.
  */
 
 const DAY = 24 * 60 * 60 * 1000;
@@ -214,15 +217,18 @@ const membershipsFixture: WorkspaceMembership[] = [
   { workspaceId: "ws_northwind", name: "Northwind Apps", role: "admin", region: "us", billingStatus: "active", current: false },
 ];
 
-const customRolesFixture: CustomRole[] = [
+/** A custom role as stored. Its member count comes from the assignments. */
+type StoredCustomRole = Omit<CustomRole, "memberCount">;
+
+const customRolesFixture: StoredCustomRole[] = [
   {
     id: "cr_support_lead",
     name: "Support lead",
     permissions: ["manageSettings", "editKnowledgeBase", "viewReports", "workTickets", "deleteTickets"],
-    // Nobody holds it yet: giving an agent a custom role isn't built.
-    memberCount: 0,
   },
 ];
+
+const customRoleAssignmentsFixture: CustomRoleAssignment[] = [{ agentId: "ag_jonas", roleId: "cr_support_lead" }];
 
 const store = {
   billing: structuredClone(billingFixture),
@@ -235,6 +241,7 @@ const store = {
   /** The demo account already used its trial on Lumen Plugins. */
   trialUsedOn: "Lumen Plugins" as string | null,
   customRoles: structuredClone(customRolesFixture),
+  customRoleAssignments: structuredClone(customRoleAssignmentsFixture),
 };
 
 let idCounter = 1;
@@ -278,6 +285,32 @@ function checkRoleNameIsFree(name: string, roleId: string | undefined): void {
   }
 }
 
+/** Assignments of agents who are still in the workspace; removing an agent drops theirs. */
+function currentAssignments(): CustomRoleAssignment[] {
+  const assignments: CustomRoleAssignment[] = [];
+  for (const assignment of store.customRoleAssignments) {
+    const agentExists = appStore.agents.some((agent) => agent.id === assignment.agentId);
+    if (agentExists) {
+      assignments.push(assignment);
+    }
+  }
+  return assignments;
+}
+
+function memberCount(roleId: string): number {
+  let count = 0;
+  for (const assignment of currentAssignments()) {
+    if (assignment.roleId === roleId) {
+      count += 1;
+    }
+  }
+  return count;
+}
+
+function withMemberCount(role: StoredCustomRole): CustomRole {
+  return { ...role, memberCount: memberCount(role.id) };
+}
+
 function saveCustomRole(input: CustomRoleInput): CustomRole {
   const name = input.name.trim();
   checkRoleNameIsFree(name, input.id);
@@ -285,11 +318,41 @@ function saveCustomRole(input: CustomRoleInput): CustomRole {
     const role = store.customRoles.find((customRole) => customRole.id === input.id) ?? notFound("role");
     role.name = name;
     role.permissions = [...input.permissions];
-    return role;
+    return withMemberCount(role);
   }
-  const role: CustomRole = { id: newId("cr"), name, permissions: [...input.permissions], memberCount: 0 };
+  const role: StoredCustomRole = { id: newId("cr"), name, permissions: [...input.permissions] };
   store.customRoles = [...store.customRoles, role];
-  return role;
+  return withMemberCount(role);
+}
+
+function peopleHaveThisRole(count: number): string {
+  if (count === 1) {
+    return "1 person has this role.";
+  }
+  return `${count} people have this role.`;
+}
+
+function deleteCustomRole(roleId: string): void {
+  const count = memberCount(roleId);
+  if (count > 0) {
+    throw new ApiError(`${peopleHaveThisRole(count)} Give them another role first.`, 409);
+  }
+  store.customRoles = store.customRoles.filter((role) => role.id !== roleId);
+}
+
+function setAgentCustomRole(agentId: string, roleId: string | null): void {
+  const agent = appStore.agents.find((candidate) => candidate.id === agentId) ?? notFound("teammate");
+  const otherAssignments = store.customRoleAssignments.filter((assignment) => assignment.agentId !== agentId);
+  if (roleId === null) {
+    store.customRoleAssignments = otherAssignments;
+    return;
+  }
+  const roleExists = store.customRoles.some((role) => role.id === roleId);
+  if (!roleExists) {
+    notFound("role");
+  }
+  agent.role = "agent";
+  store.customRoleAssignments = [...otherAssignments, { agentId, roleId }];
 }
 
 // ---------- Imports ----------
@@ -485,12 +548,11 @@ export function createCloudMockApi(): CloudApiClient {
       }),
 
     // ---------- Custom roles ----------
-    listCustomRoles: () => respond("listCustomRoles", () => store.customRoles),
+    listCustomRoles: () => respond("listCustomRoles", () => store.customRoles.map(withMemberCount)),
     saveCustomRole: (input) => respond("saveCustomRole", () => saveCustomRole(input)),
-    deleteCustomRole: (roleId) =>
-      respond("deleteCustomRole", () => {
-        store.customRoles = store.customRoles.filter((role) => role.id !== roleId);
-      }),
+    deleteCustomRole: (roleId) => respond("deleteCustomRole", () => deleteCustomRole(roleId)),
+    listCustomRoleAssignments: () => respond("listCustomRoleAssignments", currentAssignments),
+    setAgentCustomRole: (agentId, roleId) => respond("setAgentCustomRole", () => setAgentCustomRole(agentId, roleId)),
 
     signUp: (input) =>
       respond("signUp", () => {

@@ -1,4 +1,5 @@
 import { createElement, Fragment, type ComponentType, type ReactNode } from "react";
+import type { Agent } from "../shared/types";
 
 /**
  * Extension points. The open-source app registers its own screens here, and
@@ -166,4 +167,34 @@ export function ExtensionSlot({ name }: { name: SlotName }): ReactNode {
     index += 1;
   }
   return createElement(Fragment, null, elements);
+}
+
+// ---------- Overrides ----------
+
+/**
+ * Components an extension can swap for its own. Each name maps to the props
+ * the component receives; the open app renders getOverride(name, Default), so
+ * it never knows what replaced it. Add a name here when a page gains one.
+ * - "people.agentRole": the Role dropdown in an agent's row on People → Staff → Agents.
+ *   The cloud edition replaces it to offer custom roles as well.
+ */
+export interface OverrideProps {
+  "people.agentRole": { agent: Agent; canChange: boolean };
+}
+
+export type OverrideName = keyof OverrideProps;
+
+const overrides: { [Name in OverrideName]?: ComponentType<OverrideProps[Name]> } = {};
+
+export function registerOverride<Name extends OverrideName>(name: Name, component: ComponentType<OverrideProps[Name]>): void {
+  overrides[name] = component;
+}
+
+/** The component an extension registered for this name, or the open app's own. */
+export function getOverride<Name extends OverrideName>(name: Name, fallback: ComponentType<OverrideProps[Name]>): ComponentType<OverrideProps[Name]> {
+  const replacement = overrides[name];
+  if (replacement) {
+    return replacement;
+  }
+  return fallback;
 }
