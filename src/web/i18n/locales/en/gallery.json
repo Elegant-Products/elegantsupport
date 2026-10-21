@@ -10,7 +10,8 @@
     "states": "Loading, error and empty states",
     "layout": "Layout helpers",
     "choices": "Choice cards",
-    "tables": "Tables"
+    "tables": "Tables",
+    "editor": "Rich text and colour swatches"
   },
   "labels": {
     "variants": "Variants",
@@ -110,6 +111,12 @@
     "columnActions": "Actions",
     "twoHoursAgo": "2 hr ago",
     "yesterday": "Yesterday",
-    "noCompany": "No company"
+    "noCompany": "No company",
+    "articleBody": "Article body",
+    "editorHint": "Stored as Markdown. Try ## for a heading, - for a list, or paste an image.",
+    "emptyEditor": "Empty, required, with an error",
+    "editorPlaceholder": "Start writing…",
+    "editorError": "Write the article before publishing.",
+    "swatches": "Colour swatches"
   }
 }

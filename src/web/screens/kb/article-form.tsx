@@ -1,5 +1,4 @@
 import { useRef, useState } from "react";
-import { flushSync } from "react-dom";
 import { useBlocker, useNavigate } from "react-router";
 import { useTranslation } from "react-i18next";
 import { useQueryClient } from "@tanstack/react-query";
@@ -7,12 +6,12 @@ import { Trash2 } from "lucide-react";
 import type { ArticleStatus, KbArticle, KbCategory } from "../../../shared/types";
 import { keys, useDeleteKbArticle, useSaveKbArticle } from "../../api/queries";
 import { Button } from "../../components/button";
-import { Select, TextInput, Textarea } from "../../components/fields";
+import { Select, TextInput } from "../../components/fields";
+import { RichTextEditor } from "../../components/rich-text-editor";
 import { PageHeader } from "../../components/layout";
 import { ConfirmDialog } from "../../components/modal";
 import { InlineMessage } from "../../components/states";
 import { useToast } from "../../components/toast";
-import { Segmented } from "../../components/toggles";
 import { relativeTime } from "../../lib/format";
 import { errorMessage, firstErrorField, focusField } from "../../lib/validation";
 import { ArticleStatusBadge } from "./article-status-badge";
@@ -27,9 +26,6 @@ import {
   type FieldName,
   type SaveIntent,
 } from "./article-validation";
-import { MarkdownPreview } from "./markdown-preview";
-
-type BodyMode = "write" | "preview";
 
 function fieldsFromArticle(article: KbArticle | null): ArticleFields {
   if (!article) {
@@ -63,7 +59,6 @@ export function ArticleForm({ article, categories }: ArticleFormProps) {
   const [errors, setErrors] = useState<FieldErrors>(noErrors);
   // Which rules the shown errors follow. A failed Publish makes a missing body count; Save draft does not.
   const [checkedFor, setCheckedFor] = useState<SaveIntent>("draft");
-  const [bodyMode, setBodyMode] = useState<BodyMode>("write");
   const [pendingIntent, setPendingIntent] = useState<SaveIntent | null>(null);
   const [confirmingDelete, setConfirmingDelete] = useState(false);
 
@@ -89,10 +84,6 @@ export function ArticleForm({ article, categories }: ArticleFormProps) {
   }
 
   function focusInvalidField(name: FieldName) {
-    if (name === "body") {
-      // The body field is hidden while previewing; show it first so it can take focus.
-      flushSync(() => setBodyMode("write"));
-    }
     focusField(fieldIds[name]);
   }
 
@@ -172,12 +163,6 @@ export function ArticleForm({ article, categories }: ArticleFormProps) {
     categoryOptions.push({ value: category.id, label: category.name });
   }
 
-  const bodyModeOptions: Array<{ value: BodyMode; label: string }> = [
-    { value: "write", label: t("editor.write") },
-    { value: "preview", label: t("editor.preview") },
-  ];
-
-  const isWriting = bodyMode === "write";
   const description = savedArticle ? t("editor.meta", { time: relativeTime(savedArticle.updatedAt, t), author: savedArticle.authorName }) : undefined;
 
   return (
@@ -217,23 +202,17 @@ export function ArticleForm({ article, categories }: ArticleFormProps) {
           onChange={(event) => changeField("categoryId", event.target.value)}
           onBlur={() => checkField("categoryId")}
         />
-        <div className="flex flex-col gap-1.5">
-          <Textarea
-            id={fieldIds.body}
-            label={t("editor.bodyLabel")}
-            labelAside={<Segmented value={bodyMode} onChange={setBodyMode} options={bodyModeOptions} label={t("editor.bodyMode")} />}
-            required
-            hidden={!isWriting}
-            rows={16}
-            placeholder={t("editor.bodyPlaceholder")}
-            hint={isWriting ? t("editor.bodyHint") : undefined}
-            value={fields.body}
-            error={errors.body}
-            onChange={(event) => changeField("body", event.target.value)}
-            onBlur={() => checkField("body")}
-          />
-          {isWriting ? null : <MarkdownPreview source={fields.body} label={t("editor.previewLabel")} emptyText={t("editor.previewEmpty")} />}
-        </div>
+        <RichTextEditor
+          id={fieldIds.body}
+          label={t("editor.bodyLabel")}
+          required
+          placeholder={t("editor.bodyPlaceholder")}
+          hint={t("editor.bodyHint")}
+          value={fields.body}
+          error={errors.body}
+          onChange={(markdown) => changeField("body", markdown)}
+          onBlur={() => checkField("body")}
+        />
 
         <div className="flex flex-wrap items-center gap-3 border-t border-line pt-5">
           {savedArticle ? (

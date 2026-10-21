@@ -51,6 +51,15 @@ const store = {
   mcpConnections: [...data.mcpConnections],
 };
 
+function readAsDataUrl(file: File): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result));
+    reader.onerror = () => reject(new ApiError("We couldn't read that file. Try another one.", 400));
+    reader.readAsDataURL(file);
+  });
+}
+
 let idCounter = 1;
 function newId(prefix: string): string {
   idCounter += 1;
@@ -324,6 +333,16 @@ export function createMockApi(): ApiClient {
         store.kbArticles = [article, ...store.kbArticles];
         return article;
       }),
+    uploadImage: async (file) => {
+      // The mock keeps the image in the page as a data URL; the Worker will store it in R2.
+      const url = await readAsDataUrl(file);
+      return respond("uploadImage", () => {
+        if (!file.type.startsWith("image/")) {
+          throw new ApiError("That file isn't an image. Upload a PNG, JPG, GIF or WebP.", 415);
+        }
+        return { url };
+      });
+    },
     deleteKbArticle: (articleId) =>
       respond("deleteKbArticle", () => {
         store.kbArticles = store.kbArticles.filter((a) => a.id !== articleId);

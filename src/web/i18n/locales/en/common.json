@@ -78,5 +78,29 @@
   "mock": {
     "banner": "Demo data. Nothing you do here is saved.",
     "howToFail": "Add ?fail=listTickets to the URL to see error states."
+  },
+  "editor": {
+    "toolbar": "Formatting",
+    "heading2": "Heading",
+    "heading3": "Subheading",
+    "bold": "Bold",
+    "italic": "Italic",
+    "strike": "Strikethrough",
+    "code": "Inline code",
+    "bulletList": "Bulleted list",
+    "orderedList": "Numbered list",
+    "quote": "Quote",
+    "codeBlock": "Code block",
+    "link": "Link",
+    "image": "Add image",
+    "undo": "Undo",
+    "redo": "Redo",
+    "addLink": "Add link",
+    "editLink": "Edit link",
+    "linkUrl": "Link address",
+    "linkInvalid": "Enter a full address that starts with https://",
+    "applyLink": "Save link",
+    "removeLink": "Remove link",
+    "uploadFailed": "The image didn't upload. Check your connection and try again."
   }
 }

@@ -13,6 +13,8 @@ import { Menu, MenuDivider, MenuItem, MenuLabel } from "../../components/menu";
 import { CopyField, DetailList, PageHeader, Panel } from "../../components/layout";
 import { EmptyState, InlineMessage, SectionError, Skeleton, SkeletonRows, Spinner } from "../../components/states";
 import { useToast } from "../../components/toast";
+import { RichTextEditor } from "../../components/rich-text-editor";
+import { SwatchGroup } from "../../components/swatch-group";
 
 /**
  * Every shared component in each of its states. A new component or variant
@@ -25,6 +27,7 @@ export function ComponentsPage() {
       <PageHeader title={t("title")} description={t("description")} />
       <ButtonsSection />
       <FieldsSection />
+      <EditorSection />
       <TogglesSection />
       <ChoicesSection />
       <TablesSection />
@@ -421,6 +424,37 @@ function LayoutSection() {
         items={[
           { label: t("sample.email"), value: "ava@brightpixel.studio" },
           { label: t("sample.company"), value: "Bright Pixel Studio" },
+        ]}
+      />
+    </Specimen>
+  );
+}
+
+function EditorSection() {
+  const { t } = useTranslation("gallery");
+  const [markdown, setMarkdown] = useState(
+    "## Activate your licence\n\nGo to **Lumen → Licence** and paste your key.\n\n- Staging sites don't count\n- Multisite needs one activation",
+  );
+  const [swatch, setSwatch] = useState<"claret" | "ocean" | "green">("ocean");
+  return (
+    <Specimen title={t("sections.editor")}>
+      <RichTextEditor label={t("sample.articleBody")} value={markdown} onChange={setMarkdown} hint={t("sample.editorHint")} />
+      <RichTextEditor
+        label={t("sample.emptyEditor")}
+        value=""
+        onChange={() => undefined}
+        placeholder={t("sample.editorPlaceholder")}
+        error={t("sample.editorError")}
+        required
+      />
+      <SwatchGroup
+        label={t("sample.swatches")}
+        value={swatch}
+        onChange={setSwatch}
+        swatches={[
+          { value: "claret", label: "Claret", color: "var(--es-claret)" },
+          { value: "ocean", label: "Ocean", color: "var(--es-ocean)" },
+          { value: "green", label: "Green", color: "var(--es-green)" },
         ]}
       />
     </Specimen>

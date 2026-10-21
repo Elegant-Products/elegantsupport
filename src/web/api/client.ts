@@ -74,6 +74,8 @@ export interface ApiClient {
   getKbArticle(articleId: Id): Promise<KbArticle>;
   saveKbArticle(input: KbArticleInput): Promise<KbArticle>;
   deleteKbArticle(articleId: Id): Promise<void>;
+  /** Stores an image for an article or reply and returns its public URL (R2 in production). */
+  uploadImage(file: File): Promise<{ url: string }>;
 
   // AI teammate
   getAiSettings(): Promise<AiSettings>;

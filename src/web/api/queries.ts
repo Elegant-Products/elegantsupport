@@ -122,6 +122,7 @@ export const useSaveSavedReply = () => useApiMutation((input: { id?: Id; name: s
 export const useDeleteSavedReply = () => useApiMutation(api.deleteSavedReply, [keys.savedReplies]);
 
 export const useSaveKbArticle = () => useApiMutation((input: KbArticleInput) => api.saveKbArticle(input), [keys.kb]);
+export const useUploadImage = () => useMutation({ mutationFn: (file: File) => api.uploadImage(file) });
 export const useDeleteKbArticle = () => useApiMutation(api.deleteKbArticle, [keys.kb]);
 
 export const useSaveAiSettings = () => useApiMutation((input: AiSettingsInput) => api.saveAiSettings(input), [keys.aiSettings]);
