@@ -22,6 +22,7 @@ import type {
   TicketStatus,
   TicketSummary,
   Assignee,
+  WidgetSettings,
   Workspace,
 } from "../../shared/types";
 
@@ -77,6 +78,10 @@ export interface ApiClient {
   deleteKbArticle(articleId: Id): Promise<void>;
   /** Stores an image for an article or reply and returns its public URL (R2 in production). */
   uploadImage(file: File): Promise<{ url: string }>;
+
+  // Website widget
+  getWidgetSettings(): Promise<WidgetSettings>;
+  saveWidgetSettings(settings: Omit<WidgetSettings, "embedKey">): Promise<WidgetSettings>;
 
   // AI teammate
   getAiSettings(): Promise<AiSettings>;

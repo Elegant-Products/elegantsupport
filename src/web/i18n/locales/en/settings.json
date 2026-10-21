@@ -12,7 +12,8 @@
     "savedReplies": "Saved replies",
     "aiTeammate": "AI teammate",
     "apiAndMcp": "API and MCP",
-    "branding": "Help centre & widget"
+    "branding": "Branding",
+    "widget": "Website widget"
   },
   "workspace": {
     "description": "Your workspace name, help centre and regional defaults.",
@@ -297,7 +298,7 @@
     }
   },
   "branding": {
-    "description": "The colour your customers see on your help centre, customer portal and chat widget.",
+    "description": "The colour your customers see on your help centre, customer portal and website widget.",
     "palette": "Brand colour",
     "hexLabel": "Hex colour",
     "hexHint": "From your brand guide, for example #2563A8.",
@@ -312,5 +313,77 @@
     "previewHint": "Your help centre and chat widget use this colour. Your team's dashboard keeps each agent's own theme.",
     "saved": "Brand colour saved",
     "customSwatch": "Exact brand colour"
+  },
+  "widget": {
+    "description": "Put a help button on your website. Customers find answers, ask the AI teammate, chat with your team or send a message, all without leaving your site.",
+    "saved": "Widget settings saved",
+    "install": {
+      "title": "Install",
+      "description": "Paste this snippet before </body> on every page where the widget should appear.",
+      "enabled": "Show the widget",
+      "enabledHint": "Turn it off to hide the widget everywhere without removing the snippet.",
+      "snippet": "Install snippet"
+    },
+    "domains": {
+      "label": "Allowed websites",
+      "hint": "The widget only loads on these sites, so nobody can put your widget on theirs.",
+      "add": "Add",
+      "invalid": "Enter a website address like lumenplugins.com.",
+      "duplicate": "{{domain}} is already on the list.",
+      "empty": "No websites yet. Add the site where you pasted the snippet.",
+      "remove": "Remove {{domain}}"
+    },
+    "look": {
+      "title": "Look",
+      "description": "How the widget appears on your site.",
+      "position": "Position",
+      "left": "Bottom left",
+      "right": "Bottom right",
+      "launcher": "Button text",
+      "welcome": "Welcome message",
+      "colourNote": "The widget uses your brand colour, set in"
+    },
+    "answers": {
+      "title": "Answers before a message",
+      "description": "Help customers solve it themselves first, so fewer questions reach your inbox.",
+      "suggestions": "Suggest help articles",
+      "suggestionsHint": "Matching articles appear as the customer types.",
+      "ai": "Let the AI teammate answer",
+      "aiHint": "It answers from your knowledge base and offers to send a message if that didn't help.",
+      "aiOff": "The AI teammate is turned off, so it can't answer in the widget. Turn it on in"
+    },
+    "chat": {
+      "title": "Live chat",
+      "description": "Chat with customers in real time. When nobody is online, chats become messages you answer by email.",
+      "enabled": "Turn on live chat",
+      "enabledHint": "Adds \"Chat with us\" to the widget.",
+      "aiFirst": "AI teammate answers first",
+      "aiFirstHint": "It greets each chat, answers what it can and brings in a person when needed.",
+      "email": "Ask for email before a chat",
+      "emailHint": "With an email, you can follow up if the chat gets cut off."
+    },
+    "form": {
+      "title": "Contact form",
+      "description": "The message form that turns into a ticket.",
+      "name": "Name",
+      "subject": "Subject",
+      "alwaysAsked": "Email and message are always asked for.",
+      "attachments": "Allow attachments",
+      "attachmentsHint": "Customers can attach screenshots and files.",
+      "spam": "Spam protection",
+      "spamHint": "Cloudflare Turnstile checks each message without a puzzle for real people."
+    },
+    "fieldRules": {
+      "required": "Required",
+      "optional": "Optional",
+      "hidden": "Hidden"
+    },
+    "preview": {
+      "title": "Preview",
+      "teamStatus": "Team status in the preview",
+      "online": "Online",
+      "away": "Away",
+      "hint": "This is a working preview. Try it: search, ask the AI teammate, start a chat or send a message. Nothing is sent."
+    }
   }
 }

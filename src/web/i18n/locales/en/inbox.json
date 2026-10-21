@@ -123,5 +123,10 @@
     "otherTickets": "Other tickets",
     "noOtherTickets": "This is their first ticket.",
     "viewProfile": "View customer"
+  },
+  "channels": {
+    "email": "Email",
+    "widget": "Widget",
+    "chat": "Live chat"
   }
 }

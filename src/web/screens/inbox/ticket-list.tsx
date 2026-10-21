@@ -10,6 +10,7 @@ import { IconButton } from "../../components/button";
 import { EmptyState, SectionError, SkeletonRows } from "../../components/states";
 import { relativeTime } from "../../lib/format";
 import { cx } from "../../lib/cx";
+import { ChannelIcon } from "./channel-badge";
 import { inboxPath } from "./links";
 import { useShortcut } from "../../shortcuts/handlers";
 
@@ -183,7 +184,10 @@ function TicketRow({ ticket, tags, selected, to }: { ticket: TicketSummary; tags
       </div>
       <div className="flex min-w-0 flex-1 flex-col gap-0.5">
         <div className="flex items-baseline justify-between gap-2">
-          <span className={cx("truncate text-[13px]", ticket.unread ? "font-semibold text-ink" : "font-medium text-text")}>{ticket.customerName}</span>
+          <span className="flex min-w-0 items-center gap-1.5">
+            <span className={cx("truncate text-[13px]", ticket.unread ? "font-semibold text-ink" : "font-medium text-text")}>{ticket.customerName}</span>
+            <ChannelIcon channel={ticket.channel} />
+          </span>
           <span className="shrink-0 text-xs text-muted">{relativeTime(ticket.lastMessageAt, t)}</span>
         </div>
         <p className={cx("truncate text-[13px]", ticket.unread ? "font-semibold text-ink" : "text-ink")}>{ticket.subject}</p>

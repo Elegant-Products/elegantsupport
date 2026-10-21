@@ -7,7 +7,8 @@
     "reports": "Reports",
     "settings": "Settings",
     "components": "Components",
-    "mainNavigation": "Main navigation"
+    "mainNavigation": "Main navigation",
+    "widgetDemo": "Widget demo"
   },
   "topbar": {
     "account": "Your account",

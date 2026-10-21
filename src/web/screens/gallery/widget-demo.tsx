@@ -1,0 +1,92 @@
+import { useState } from "react";
+import { useTranslation } from "react-i18next";
+import { useKbArticles, useWidgetSettings, useWorkspace } from "../../api/queries";
+import { ButtonLink } from "../../components/button";
+import { PageHeader } from "../../components/layout";
+import { SectionError, Skeleton } from "../../components/states";
+import { Segmented } from "../../components/toggles";
+import { WidgetPreview } from "../../widget/widget-preview";
+
+/**
+ * /dev/widget: the widget on a pretend customer website, to try the whole
+ * flow (articles, AI answer, live chat, contact form) before the backend
+ * exists. Uses the workspace's real widget settings and brand colour.
+ */
+export function WidgetDemoPage() {
+  const { t } = useTranslation("gallery");
+  const widget = useWidgetSettings();
+  const workspace = useWorkspace();
+  const articles = useKbArticles(null);
+  const [teamOnline, setTeamOnline] = useState(true);
+  const isLoading = widget.isPending || workspace.isPending;
+  const failed = widget.isError || workspace.isError;
+
+  return (
+    <div className="mx-auto flex max-w-6xl flex-col gap-6 px-6 py-6">
+      <PageHeader
+        title={t("widgetDemo.title")}
+        description={t("widgetDemo.description")}
+        actions={
+          <>
+            <Segmented<"online" | "away">
+              label={t("widgetDemo.teamStatus")}
+              value={teamOnline ? "online" : "away"}
+              onChange={(status) => setTeamOnline(status === "online")}
+              options={[
+                { value: "online", label: t("widgetDemo.online") },
+                { value: "away", label: t("widgetDemo.away") },
+              ]}
+            />
+            <ButtonLink to="/settings/widget" size="small">
+              {t("widgetDemo.settings")}
+            </ButtonLink>
+          </>
+        }
+      />
+      {isLoading ? <Skeleton className="h-[640px] w-full" /> : null}
+      {failed ? <SectionError what={t("widgetDemo.title")} onRetry={() => void widget.refetch()} retrying={widget.isFetching} /> : null}
+      {widget.data && workspace.data ? (
+        <div className="relative min-h-[640px] overflow-hidden rounded-panel border border-line bg-widget-page">
+          <PretendWebsite name={workspace.data.name} />
+          <div className={widget.data.position === "left" ? "absolute bottom-5 left-5" : "absolute right-5 bottom-5"}>
+            <WidgetPreview
+              key={String(teamOnline)}
+              settings={widget.data}
+              brandColor={workspace.data.brandColor}
+              helpCentreName={workspace.data.helpCentreName}
+              articles={articles.data ?? []}
+              teamOnline={teamOnline}
+              startOpen={false}
+            />
+          </div>
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+/** Grey blocks standing in for the customer's own website behind the widget. */
+function PretendWebsite({ name }: { name: string }) {
+  return (
+    <div className="flex flex-col gap-6 p-8" aria-hidden="true">
+      <div className="flex items-center justify-between">
+        <span className="text-sm font-semibold text-widget-text">{name}</span>
+        <div className="flex gap-4">
+          <span className="h-2.5 w-14 rounded bg-widget-line" />
+          <span className="h-2.5 w-14 rounded bg-widget-line" />
+          <span className="h-2.5 w-14 rounded bg-widget-line" />
+        </div>
+      </div>
+      <div className="flex max-w-lg flex-col gap-3 pt-10">
+        <span className="h-6 w-3/4 rounded bg-widget-line" />
+        <span className="h-3 w-full rounded bg-widget-line" />
+        <span className="h-3 w-5/6 rounded bg-widget-line" />
+      </div>
+      <div className="grid max-w-3xl grid-cols-3 gap-4 pt-6">
+        <span className="h-28 rounded-lg bg-widget-bg" />
+        <span className="h-28 rounded-lg bg-widget-bg" />
+        <span className="h-28 rounded-lg bg-widget-bg" />
+      </div>
+    </div>
+  );
+}

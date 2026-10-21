@@ -12,6 +12,7 @@ import { ArticleEditorPage } from "./screens/kb/article-editor";
 import { SettingsLayout } from "./screens/settings/settings-layout";
 import { SignInPage } from "./screens/auth/sign-in";
 import { ComponentsPage } from "./screens/gallery/components-page";
+import { WidgetDemoPage } from "./screens/gallery/widget-demo";
 import { NotFoundPage } from "./screens/not-found";
 
 function buildRoutes(): RouteObject[] {
@@ -36,6 +37,7 @@ function buildRoutes(): RouteObject[] {
       ],
     },
     { path: "dev/components", element: <ComponentsPage /> },
+    { path: "dev/widget", element: <WidgetDemoPage /> },
     ...extraRoutes.filter((route) => route.insideShell).map((route) => ({ path: route.path, element: route.element })),
     { path: "*", element: <NotFoundPage /> },
   ];

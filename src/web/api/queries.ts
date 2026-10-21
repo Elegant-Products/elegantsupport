@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient, type QueryKey } from "@tanstack/react-query";
-import type { AgentPreferences, AgentRole, Id, TagColor, TicketFilter } from "../../shared/types";
+import type { AgentPreferences, AgentRole, Id, TagColor, TicketFilter, WidgetSettings } from "../../shared/types";
 import { api, type AiSettingsInput, type KbArticleInput, type TicketPatch } from "./index";
 
 /**
@@ -29,6 +29,7 @@ export const keys = {
   kbArticles: (categoryId: Id | null) => ["kb", "articles", categoryId] as QueryKey,
   kbArticle: (articleId: Id) => ["kb", "article", articleId] as QueryKey,
   aiSettings: ["ai-settings"] as QueryKey,
+  widgetSettings: ["widget-settings"] as QueryKey,
   apiKeys: ["api-keys"] as QueryKey,
   mcpServerUrl: ["mcp-server-url"] as QueryKey,
   mcpConnections: ["mcp-connections"] as QueryKey,
@@ -46,6 +47,7 @@ export const useTags = () => useQuery({ queryKey: keys.tags, queryFn: api.listTa
 export const useInboxCounts = () => useQuery({ queryKey: keys.inboxCounts, queryFn: api.getInboxCounts });
 export const useSavedReplies = () => useQuery({ queryKey: keys.savedReplies, queryFn: api.listSavedReplies });
 export const useKbCategories = () => useQuery({ queryKey: keys.kbCategories, queryFn: api.listKbCategories });
+export const useWidgetSettings = () => useQuery({ queryKey: keys.widgetSettings, queryFn: api.getWidgetSettings });
 export const useAiSettings = () => useQuery({ queryKey: keys.aiSettings, queryFn: api.getAiSettings });
 export const useApiKeys = () => useQuery({ queryKey: keys.apiKeys, queryFn: api.listApiKeys });
 export const useMcpServerUrl = () => useQuery({ queryKey: keys.mcpServerUrl, queryFn: api.getMcpServerUrl });
@@ -169,6 +171,8 @@ export const useSaveKbArticle = () => useApiMutation((input: KbArticleInput) => 
 export const useUploadImage = () => useMutation({ mutationFn: (file: File) => api.uploadImage(file) });
 export const useDeleteKbArticle = () => useApiMutation(api.deleteKbArticle, [keys.kb]);
 
+export const useSaveWidgetSettings = () =>
+  useApiMutation((settings: Omit<WidgetSettings, "embedKey">) => api.saveWidgetSettings(settings), [keys.widgetSettings]);
 export const useSaveAiSettings = () => useApiMutation((input: AiSettingsInput) => api.saveAiSettings(input), [keys.aiSettings]);
 
 export const useCreateApiKey = () => useApiMutation(api.createApiKey, [keys.apiKeys]);

@@ -1,6 +1,7 @@
 import { useNavigate, useParams } from "react-router";
 import { useTranslation } from "react-i18next";
 import { ArrowLeft, Bot, Check, ChevronDown, Plus, UserMinus } from "lucide-react";
+import { ChannelBadge } from "./channel-badge";
 import type { Assignee, Ticket, TicketPriority, TicketStatus } from "../../../shared/types";
 import { useAgents, useCurrentAgent, useTags, useUpdateTicket } from "../../api/queries";
 import type { TicketPatch } from "../../api";
@@ -77,6 +78,7 @@ export function TicketHeader({ ticket }: { ticket: Ticket }) {
       </div>
 
       <div className="flex flex-wrap items-center gap-2">
+        <ChannelBadge channel={ticket.channel} />
         <StatusMenu ticket={ticket} onChange={(status) => update({ status }, t("ticket.statusChanged", { status: t(`common:status.${status}`) }))} />
         <AssigneeMenu ticket={ticket} onChange={(assignee, message) => update({ assignee }, message)} />
         <PriorityMenu ticket={ticket} onChange={(priority) => update({ priority }, t("ticket.statusChanged", { status: t(`common:priority.${priority}`) }))} />

@@ -1,0 +1,82 @@
+{
+  "close": "Close",
+  "back": "Back",
+  "home": {
+    "questionLabel": "How can we help?",
+    "questionPlaceholder": "Describe your question",
+    "getAnswer": "Get an answer",
+    "continue": "Continue",
+    "matching": "Articles that might help",
+    "popular": "Popular articles",
+    "contactTitle": "Send us a message",
+    "contactBody": "We'll reply by email.",
+    "chatTitle": "Chat with us",
+    "chatOnline": "We're online and usually reply in a few minutes.",
+    "chatAway": "We're away right now. Leave a message and we'll email you."
+  },
+  "article": {
+    "stillNeedHelp": "Didn't answer your question?",
+    "contact": "Send us a message"
+  },
+  "answer": {
+    "from": "Answer from the help centre",
+    "noMatch": "I couldn't find an article about this. Send the team a message and they'll help.",
+    "sources": "Based on",
+    "helpful": "Did that answer your question?",
+    "yes": "Yes, thanks",
+    "no": "I still need help"
+  },
+  "form": {
+    "title": "Send us a message",
+    "name": "Name",
+    "email": "Email",
+    "subject": "Subject",
+    "message": "Message",
+    "attach": "Attach a file",
+    "protected": "Protected from spam by Cloudflare Turnstile",
+    "send": "Send message",
+    "errors": {
+      "name": "Enter your name.",
+      "email": "Enter an email address like name@company.com.",
+      "subject": "Enter a subject.",
+      "message": "Write your message."
+    }
+  },
+  "sent": {
+    "title": "We got your message",
+    "body": "We'll reply to {{email}}. You can answer that email to add more details."
+  },
+  "solved": {
+    "title": "Glad that helped",
+    "body": "If anything else comes up, we're here."
+  },
+  "done": {
+    "back": "Back to start"
+  },
+  "chat": {
+    "aiName": "AI teammate",
+    "aiGreeting": "Hi! I'm the AI teammate. Ask me anything and I'll answer from the help centre, or bring in a person.",
+    "aiReply": "Here's what usually fixes that: update to the latest version, then clear your site's cache. If it still happens, tell me and I'll bring in someone from the team.",
+    "waiting": "Someone from the team will be with you shortly.",
+    "joined": "{{name}} joined the chat",
+    "teammateReply": "Hi, {{name}} here. I've read the conversation and I'm looking into it now.",
+    "teammateFollowUp": "Thanks, that helps. Give me a moment to check.",
+    "typing": "{{name}} is typing…",
+    "inputLabel": "Your message",
+    "inputPlaceholder": "Write a message…",
+    "send": "Send",
+    "end": "End chat",
+    "detailsTitle": "Before we start",
+    "detailsBody": "Your email lets us follow up if the chat gets cut off.",
+    "start": "Start chat",
+    "awayTitle": "We're away right now",
+    "awayBody": "Leave a message and we'll reply by email as soon as we're back.",
+    "leaveMessage": "Leave a message",
+    "rateTitle": "How was this chat?",
+    "rateGood": "Good",
+    "rateBad": "Not good",
+    "skipRating": "Skip",
+    "endedTitle": "Chat ended",
+    "endedBody": "We've emailed you a copy of the conversation."
+  }
+}

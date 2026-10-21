@@ -86,6 +86,8 @@ export interface TicketSummary {
   priority: TicketPriority;
   assignee: Assignee;
   mailboxId: Id;
+  /** How the ticket arrived: an email, or the website widget's form or chat. */
+  channel: TicketChannel;
   tagIds: Id[];
   customerId: Id;
   customerName: string;
@@ -342,7 +344,7 @@ export interface ReportSummary {
 // ---------- Website widget ----------
 
 /** How a ticket reached the inbox. */
-export type TicketChannel = "email" | "widget";
+export type TicketChannel = "email" | "widget" | "chat";
 
 export type WidgetFieldRule = "required" | "optional" | "hidden";
 

@@ -139,6 +139,14 @@
   --es-note-bg: #fff8e6; /* internal notes in a conversation */
   --es-note-line: #f2dfae;
 
+  /* ---- The website widget: customer-facing, so always light, whatever the agent's theme ---- */
+  --es-widget-bg: #ffffff;
+  --es-widget-text: #1f2329;
+  --es-widget-muted: #6b7280;
+  --es-widget-line: #e5e7eb;
+  --es-widget-sunken: #f4f5f7;
+  --es-widget-page: #eef0f3; /* the pretend website behind the preview */
+
   /* ---- Type ---- */
   --es-font-sans: "Inter Variable", "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
   --es-font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;

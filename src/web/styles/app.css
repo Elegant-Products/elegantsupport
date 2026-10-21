@@ -42,6 +42,12 @@
   --color-note-bg: var(--es-note-bg);
   --color-note-line: var(--es-note-line);
   --color-backdrop: var(--es-backdrop);
+  --color-widget-bg: var(--es-widget-bg);
+  --color-widget-text: var(--es-widget-text);
+  --color-widget-muted: var(--es-widget-muted);
+  --color-widget-line: var(--es-widget-line);
+  --color-widget-sunken: var(--es-widget-sunken);
+  --color-widget-page: var(--es-widget-page);
 
   --font-sans: var(--es-font-sans);
   --font-mono: var(--es-font-mono);

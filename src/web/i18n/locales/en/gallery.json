@@ -133,5 +133,13 @@
     "withError": "Required, with an error",
     "chooseOne": "Choose a category.",
     "openPalette": "Open command palette"
+  },
+  "widgetDemo": {
+    "title": "Widget demo",
+    "description": "The website widget on a pretend customer site. Click the button in the corner to try it.",
+    "teamStatus": "Team status",
+    "online": "Team online",
+    "away": "Team away",
+    "settings": "Widget settings"
   }
 }

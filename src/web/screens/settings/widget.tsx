@@ -1,0 +1,269 @@
+import { useState, type FormEvent } from "react";
+import { useTranslation } from "react-i18next";
+import type { WidgetFieldRule, WidgetSettings } from "../../../shared/types";
+import { useAiSettings, useKbArticles, useSaveWidgetSettings, useWidgetSettings, useWorkspace } from "../../api/queries";
+import { Button, ButtonLink } from "../../components/button";
+import { Callout } from "../../components/callout";
+import { Textarea, TextInput } from "../../components/fields";
+import { CopyField, LoadingCard, Panel } from "../../components/layout";
+import { Select, type SelectOption } from "../../components/select";
+import { SectionError } from "../../components/states";
+import { useToast } from "../../components/toast";
+import { Segmented, Switch } from "../../components/toggles";
+import { errorMessage } from "../../lib/validation";
+import { WidgetPreview } from "../../widget/widget-preview";
+import { FormFooter, SettingsPage } from "./settings-parts";
+import { WidgetDomains } from "./widget-domains";
+
+type EditableSettings = Omit<WidgetSettings, "embedKey">;
+
+/** Where the production widget script will be served from. */
+const WIDGET_SCRIPT_URL = "https://widget.elegantsupport.ai/v1.js";
+
+/**
+ * Settings → Website widget: install it on your site, choose what customers
+ * see (article suggestions, AI answers, live chat, the contact form), with a
+ * working preview on the right.
+ */
+export function WidgetSettingsPage() {
+  const { t } = useTranslation("settings");
+  const widget = useWidgetSettings();
+
+  return (
+    <SettingsPage title={t("nav.widget")} description={t("widget.description")}>
+      {widget.isPending ? <LoadingCard rows={6} /> : null}
+      {widget.isError ? <SectionError what={t("nav.widget")} onRetry={() => void widget.refetch()} retrying={widget.isFetching} /> : null}
+      {widget.data ? <WidgetForm saved={widget.data} /> : null}
+    </SettingsPage>
+  );
+}
+
+function editableFrom(settings: WidgetSettings): EditableSettings {
+  const { embedKey, ...rest } = settings;
+  void embedKey;
+  return rest;
+}
+
+function WidgetForm({ saved }: { saved: WidgetSettings }) {
+  const { t } = useTranslation("settings");
+  const { showToast } = useToast();
+  const saveWidget = useSaveWidgetSettings();
+  const [settings, setSettings] = useState<EditableSettings>(() => editableFrom(saved));
+
+  function change<Key extends keyof EditableSettings>(key: Key, value: EditableSettings[Key]) {
+    setSettings((current) => ({ ...current, [key]: value }));
+  }
+
+  function submit(event: FormEvent) {
+    event.preventDefault();
+    saveWidget.mutate(settings, { onSuccess: () => showToast(t("widget.saved")) });
+  }
+
+  const saveError = saveWidget.isError ? errorMessage(saveWidget.error, t("common:states.saveFailed")) : null;
+  const snippet = `<script src="${WIDGET_SCRIPT_URL}" data-key="${saved.embedKey}" async></script>`;
+
+  return (
+    <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_380px]">
+      <form noValidate onSubmit={submit} className="flex min-w-0 flex-col gap-6">
+        <Panel title={t("widget.install.title")} description={t("widget.install.description")}>
+          <Switch
+            checked={settings.enabled}
+            onChange={(value) => change("enabled", value)}
+            label={t("widget.install.enabled")}
+            description={t("widget.install.enabledHint")}
+          />
+          <CopyField label={t("widget.install.snippet")} value={snippet} />
+          <WidgetDomains domains={settings.allowedDomains} onChange={(domains) => change("allowedDomains", domains)} />
+        </Panel>
+
+        <Panel title={t("widget.look.title")} description={t("widget.look.description")}>
+          <div className="flex flex-col gap-2">
+            <span className="text-[13px] font-medium text-ink">{t("widget.look.position")}</span>
+            <Segmented<"left" | "right">
+              label={t("widget.look.position")}
+              value={settings.position}
+              onChange={(position) => change("position", position)}
+              options={[
+                { value: "left", label: t("widget.look.left") },
+                { value: "right", label: t("widget.look.right") },
+              ]}
+            />
+          </div>
+          <TextInput
+            label={t("widget.look.launcher")}
+            maxLength={24}
+            value={settings.launcherLabel}
+            onChange={(event) => change("launcherLabel", event.target.value)}
+          />
+          <Textarea
+            label={t("widget.look.welcome")}
+            maxLength={120}
+            rows={2}
+            value={settings.welcomeMessage}
+            onChange={(event) => change("welcomeMessage", event.target.value)}
+          />
+          <p className="text-[13px] text-muted">
+            {t("widget.look.colourNote")}{" "}
+            <ButtonLink to="/settings/branding" size="small" variant="ghost">
+              {t("nav.branding")}
+            </ButtonLink>
+          </p>
+        </Panel>
+
+        <AnswersPanel settings={settings} onChange={change} />
+        <ChatPanel settings={settings} onChange={change} />
+        <ContactFormPanel settings={settings} onChange={change} />
+
+        <FormFooter error={saveError}>
+          <Button type="submit" variant="primary" loading={saveWidget.isPending}>
+            {t("common:actions.save")}
+          </Button>
+        </FormFooter>
+      </form>
+
+      <LivePreview settings={{ ...settings, embedKey: saved.embedKey }} />
+    </div>
+  );
+}
+
+type ChangeSetting = <Key extends keyof EditableSettings>(key: Key, value: EditableSettings[Key]) => void;
+
+function AnswersPanel({ settings, onChange }: { settings: EditableSettings; onChange: ChangeSetting }) {
+  const { t } = useTranslation("settings");
+  const ai = useAiSettings();
+  const aiTeammateOff = ai.data !== undefined && !ai.data.enabled;
+
+  return (
+    <Panel title={t("widget.answers.title")} description={t("widget.answers.description")}>
+      <Switch
+        checked={settings.articleSuggestions}
+        onChange={(value) => onChange("articleSuggestions", value)}
+        label={t("widget.answers.suggestions")}
+        description={t("widget.answers.suggestionsHint")}
+      />
+      <Switch
+        checked={settings.aiAnswers && !aiTeammateOff}
+        disabled={aiTeammateOff}
+        onChange={(value) => onChange("aiAnswers", value)}
+        label={t("widget.answers.ai")}
+        description={t("widget.answers.aiHint")}
+      />
+      {aiTeammateOff ? (
+        <Callout tone="info">
+          {t("widget.answers.aiOff")}{" "}
+          <ButtonLink to="/settings/ai" size="small" variant="ghost">
+            {t("nav.aiTeammate")}
+          </ButtonLink>
+        </Callout>
+      ) : null}
+    </Panel>
+  );
+}
+
+function ChatPanel({ settings, onChange }: { settings: EditableSettings; onChange: ChangeSetting }) {
+  const { t } = useTranslation("settings");
+  const emailOptions: SelectOption<"required" | "optional">[] = [
+    { value: "required", label: t("widget.fieldRules.required") },
+    { value: "optional", label: t("widget.fieldRules.optional") },
+  ];
+
+  return (
+    <Panel title={t("widget.chat.title")} description={t("widget.chat.description")}>
+      <Switch
+        checked={settings.liveChat}
+        onChange={(value) => onChange("liveChat", value)}
+        label={t("widget.chat.enabled")}
+        description={t("widget.chat.enabledHint")}
+      />
+      {settings.liveChat ? (
+        <>
+          <Switch
+            checked={settings.aiFirstResponder}
+            onChange={(value) => onChange("aiFirstResponder", value)}
+            label={t("widget.chat.aiFirst")}
+            description={t("widget.chat.aiFirstHint")}
+          />
+          <Select
+            label={t("widget.chat.email")}
+            hint={t("widget.chat.emailHint")}
+            options={emailOptions}
+            value={settings.chatEmail}
+            onChange={(value) => onChange("chatEmail", value)}
+            fieldClassName="max-w-xs"
+          />
+        </>
+      ) : null}
+    </Panel>
+  );
+}
+
+function ContactFormPanel({ settings, onChange }: { settings: EditableSettings; onChange: ChangeSetting }) {
+  const { t } = useTranslation("settings");
+  const ruleOptions: SelectOption<WidgetFieldRule>[] = [
+    { value: "required", label: t("widget.fieldRules.required") },
+    { value: "optional", label: t("widget.fieldRules.optional") },
+    { value: "hidden", label: t("widget.fieldRules.hidden") },
+  ];
+
+  return (
+    <Panel title={t("widget.form.title")} description={t("widget.form.description")}>
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Select label={t("widget.form.name")} options={ruleOptions} value={settings.nameField} onChange={(value) => onChange("nameField", value)} />
+        <Select label={t("widget.form.subject")} options={ruleOptions} value={settings.subjectField} onChange={(value) => onChange("subjectField", value)} />
+      </div>
+      <p className="text-[13px] text-muted">{t("widget.form.alwaysAsked")}</p>
+      <Switch
+        checked={settings.attachments}
+        onChange={(value) => onChange("attachments", value)}
+        label={t("widget.form.attachments")}
+        description={t("widget.form.attachmentsHint")}
+      />
+      <Switch
+        checked={settings.spamProtection}
+        onChange={(value) => onChange("spamProtection", value)}
+        label={t("widget.form.spam")}
+        description={t("widget.form.spamHint")}
+      />
+    </Panel>
+  );
+}
+
+/** The widget as customers will see it, updating as settings change. Sticky beside the form on wide screens. */
+function LivePreview({ settings }: { settings: WidgetSettings }) {
+  const { t } = useTranslation("settings");
+  const workspace = useWorkspace();
+  const articles = useKbArticles(null);
+  const [teamOnline, setTeamOnline] = useState(true);
+
+  return (
+    <aside className="flex flex-col gap-3 xl:sticky xl:top-6">
+      <div className="flex items-center justify-between gap-3">
+        <h2 className="text-[15px] font-semibold">{t("widget.preview.title")}</h2>
+        {settings.liveChat ? (
+          <Segmented<"online" | "away">
+            label={t("widget.preview.teamStatus")}
+            value={teamOnline ? "online" : "away"}
+            onChange={(status) => setTeamOnline(status === "online")}
+            options={[
+              { value: "online", label: t("widget.preview.online") },
+              { value: "away", label: t("widget.preview.away") },
+            ]}
+          />
+        ) : null}
+      </div>
+      <div className="flex justify-center rounded-panel border border-line bg-widget-page p-4">
+        {workspace.data ? (
+          <WidgetPreview
+            key={`${settings.liveChat}-${settings.aiFirstResponder}-${settings.chatEmail}-${teamOnline}`}
+            settings={settings}
+            brandColor={workspace.data.brandColor}
+            helpCentreName={workspace.data.helpCentreName}
+            articles={articles.data ?? []}
+            teamOnline={teamOnline}
+          />
+        ) : null}
+      </div>
+      <p className="text-[13px] text-muted">{t("widget.preview.hint")}</p>
+    </aside>
+  );
+}

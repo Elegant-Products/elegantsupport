@@ -12,6 +12,7 @@ import type {
   SavedReply,
   Tag,
   Ticket,
+  WidgetSettings,
   Workspace,
 } from "../../../shared/types";
 
@@ -171,6 +172,7 @@ interface TicketSeed {
   priority: Ticket["priority"];
   assignee: Ticket["assignee"];
   mailboxId: string;
+  channel: Ticket["channel"];
   tagIds: string[];
   customerId: string;
   unread: boolean;
@@ -188,6 +190,7 @@ const ticketSeeds: TicketSeed[] = [
     priority: "urgent",
     assignee: { kind: "none" },
     mailboxId: "mb_support",
+    channel: "chat",
     tagIds: ["tg_bug", "tg_woo"],
     customerId: "cu_priya",
     unread: true,
@@ -209,6 +212,7 @@ const ticketSeeds: TicketSeed[] = [
     priority: "normal",
     assignee: { kind: "ai" },
     mailboxId: "mb_support",
+    channel: "widget",
     tagIds: ["tg_licence"],
     customerId: "cu_ava",
     unread: true,
@@ -237,6 +241,7 @@ const ticketSeeds: TicketSeed[] = [
     priority: "normal",
     assignee: { kind: "agent", agentId: "ag_sara" },
     mailboxId: "mb_billing",
+    channel: "email",
     tagIds: ["tg_refund"],
     customerId: "cu_hannah",
     unread: false,
@@ -264,6 +269,7 @@ const ticketSeeds: TicketSeed[] = [
     priority: "high",
     assignee: { kind: "agent", agentId: "ag_mei" },
     mailboxId: "mb_support",
+    channel: "email",
     tagIds: ["tg_bug"],
     customerId: "cu_tom",
     unread: false,
@@ -292,6 +298,7 @@ const ticketSeeds: TicketSeed[] = [
     priority: "low",
     assignee: { kind: "none" },
     mailboxId: "mb_support",
+    channel: "widget",
     tagIds: ["tg_feature"],
     customerId: "cu_lucia",
     unread: true,
@@ -308,6 +315,7 @@ const ticketSeeds: TicketSeed[] = [
     priority: "normal",
     assignee: { kind: "agent", agentId: "ag_daniel" },
     mailboxId: "mb_support",
+    channel: "email",
     tagIds: ["tg_licence", "tg_howto"],
     customerId: "cu_kwame",
     unread: false,
@@ -330,6 +338,7 @@ const ticketSeeds: TicketSeed[] = [
     priority: "high",
     assignee: { kind: "agent", agentId: "ag_sara" },
     mailboxId: "mb_support",
+    channel: "email",
     tagIds: ["tg_bug", "tg_woo"],
     customerId: "cu_noah",
     unread: true,
@@ -353,6 +362,7 @@ const ticketSeeds: TicketSeed[] = [
     priority: "low",
     assignee: { kind: "agent", agentId: "ag_daniel" },
     mailboxId: "mb_billing",
+    channel: "email",
     tagIds: [],
     customerId: "cu_marco",
     unread: false,
@@ -370,6 +380,7 @@ const ticketSeeds: TicketSeed[] = [
     priority: "low",
     assignee: { kind: "ai" },
     mailboxId: "mb_support",
+    channel: "email",
     tagIds: ["tg_howto"],
     customerId: "cu_tom",
     unread: false,
@@ -393,6 +404,7 @@ const ticketSeeds: TicketSeed[] = [
     priority: "normal",
     assignee: { kind: "agent", agentId: "ag_mei" },
     mailboxId: "mb_support",
+    channel: "email",
     tagIds: ["tg_bug"],
     customerId: "cu_ava",
     unread: false,
@@ -426,6 +438,7 @@ function buildTicket(seed: TicketSeed): Ticket {
     priority: seed.priority,
     assignee: seed.assignee,
     mailboxId: seed.mailboxId,
+    channel: seed.channel,
     tagIds: seed.tagIds,
     customerId: seed.customerId,
     customerName: customer ? customer.name : "Unknown customer",
@@ -612,5 +625,23 @@ export const mcpConnections: McpConnection[] = [
   { id: "mcp_claude", clientName: "Claude", agentName: "Sara Malik", connectedAt: ago(10 * DAY), lastUsedAt: ago(30 * MINUTE) },
   { id: "mcp_codex", clientName: "Codex", agentName: "Mei Tanaka", connectedAt: ago(4 * DAY), lastUsedAt: ago(1 * DAY) },
 ];
+
+export const widgetSettings: WidgetSettings = {
+  enabled: true,
+  embedKey: "wk_lumen_7f3a9c",
+  allowedDomains: ["lumenplugins.com", "docs.lumenplugins.com"],
+  position: "right",
+  launcherLabel: "Help",
+  welcomeMessage: "Hi! Ask a question or send us a message.",
+  articleSuggestions: true,
+  aiAnswers: true,
+  nameField: "optional",
+  subjectField: "hidden",
+  attachments: true,
+  spamProtection: true,
+  liveChat: true,
+  aiFirstResponder: true,
+  chatEmail: "required",
+};
 
 export const mcpServerUrl = "https://app.elegantsupport.ai/mcp";

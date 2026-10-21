@@ -10,6 +10,7 @@ import { ApiAndMcpSettings } from "./screens/settings/api-and-mcp";
 import { InboxSubnav } from "./screens/inbox/inbox-subnav";
 import { AppearanceSettings } from "./screens/settings/appearance";
 import { BrandingSettings } from "./screens/settings/branding";
+import { WidgetSettingsPage } from "./screens/settings/widget";
 import { KeyboardShortcutSettings } from "./screens/settings/keyboard-shortcuts";
 import { inboxViews } from "./screens/inbox/links";
 
@@ -35,6 +36,14 @@ registerSettingsSection({
   group: "workspace",
   element: <MailboxSettings />,
   order: 20,
+});
+registerSettingsSection({
+  id: "widget",
+  labelKey: "settings:nav.widget",
+  path: "widget",
+  group: "workspace",
+  element: <WidgetSettingsPage />,
+  order: 25,
 });
 registerSettingsSection({ id: "team", labelKey: "settings:nav.team", path: "team", group: "workspace", element: <TeamSettings />, order: 30 });
 registerSettingsSection({ id: "tags", labelKey: "settings:nav.tags", path: "tags", group: "workspace", element: <TagSettings />, order: 40 });

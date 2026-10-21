@@ -47,6 +47,7 @@ const store = {
   kbCategories: [...data.kbCategories],
   kbArticles: [...data.kbArticles],
   aiSettings: { ...data.aiSettings },
+  widgetSettings: { ...data.widgetSettings },
   preferences: loadSavedPreferences(),
   apiKeys: [...data.apiKeys],
   mcpConnections: [...data.mcpConnections],
@@ -347,6 +348,14 @@ export function createMockApi(): ApiClient {
     deleteKbArticle: (articleId) =>
       respond("deleteKbArticle", () => {
         store.kbArticles = store.kbArticles.filter((a) => a.id !== articleId);
+      }),
+
+    // ---------- Website widget ----------
+    getWidgetSettings: () => respond("getWidgetSettings", () => store.widgetSettings),
+    saveWidgetSettings: (settings) =>
+      respond("saveWidgetSettings", () => {
+        store.widgetSettings = { ...settings, embedKey: store.widgetSettings.embedKey };
+        return store.widgetSettings;
       }),
 
     // ---------- AI teammate ----------
