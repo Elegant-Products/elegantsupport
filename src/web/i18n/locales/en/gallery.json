@@ -11,7 +11,8 @@
     "layout": "Layout helpers",
     "choices": "Choice cards",
     "tables": "Tables",
-    "editor": "Rich text and colour swatches"
+    "editor": "Rich text and colour swatches",
+    "dropdowns": "Dropdowns"
   },
   "labels": {
     "variants": "Variants",
@@ -117,6 +118,15 @@
     "emptyEditor": "Empty, required, with an error",
     "editorPlaceholder": "Start writing…",
     "editorError": "Write the article before publishing.",
-    "swatches": "Colour swatches"
+    "swatches": "Colour swatches",
+    "owner": "Owner",
+    "aiTeammate": "AI teammate",
+    "aiTeammateHint": "Replies from your knowledge base",
+    "timezone": "Timezone",
+    "searchHint": "5 or more options get a search box.",
+    "chooseTimezone": "Choose a timezone",
+    "tags": "Tags (multi-select)",
+    "withError": "Required, with an error",
+    "chooseOne": "Choose a category."
   }
 }

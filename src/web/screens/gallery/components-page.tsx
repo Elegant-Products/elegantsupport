@@ -1,10 +1,11 @@
 import { useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import { Globe, Inbox, Plus, Settings, Sparkles, Trash2 } from "lucide-react";
+import { Bot, Globe, Inbox, Plus, Settings, ShieldCheck, Sparkles, Trash2, User } from "lucide-react";
 import { Button, ButtonLink, IconButton } from "../../components/button";
 import { Callout } from "../../components/callout";
 import { ChoiceGroup } from "../../components/choice-group";
-import { Select, Textarea, TextInput } from "../../components/fields";
+import { Textarea, TextInput } from "../../components/fields";
+import { MultiSelect, Select } from "../../components/select";
 import { RowLink, Table, TableBody, TableHeader, TableRow, Td, Th } from "../../components/table";
 import { Checkbox, Segmented, Switch } from "../../components/toggles";
 import { Avatar, Badge, PriorityBadge, StatusBadge, TagChip } from "../../components/badges";
@@ -27,6 +28,7 @@ export function ComponentsPage() {
       <PageHeader title={t("title")} description={t("description")} />
       <ButtonsSection />
       <FieldsSection />
+      <DropdownsSection />
       <EditorSection />
       <TogglesSection />
       <ChoicesSection />
@@ -118,6 +120,7 @@ function FieldsSection() {
   const { t } = useTranslation("gallery");
   const [name, setName] = useState("Lumen Plugins");
   const [message, setMessage] = useState("");
+  const [role, setRole] = useState<"agent" | "admin">("agent");
   return (
     <Specimen title={t("sections.fields")}>
       <div className="grid grid-cols-2 gap-4 max-md:grid-cols-1">
@@ -125,26 +128,11 @@ function FieldsSection() {
         <TextInput label={t("sample.email")} value="not-an-email" onChange={() => undefined} error={t("sample.emailError")} />
         <TextInput label={t("sample.withHint")} hint={t("sample.hint")} placeholder={t("sample.placeholder")} />
         <TextInput label={t("sample.disabled")} value="support@lumenplugins.com" disabled onChange={() => undefined} />
-        <Select
-          label={t("sample.role")}
-          options={[
-            { value: "agent", label: t("sample.agent") },
-            { value: "admin", label: t("sample.admin") },
-          ]}
-        />
         <Textarea label={t("sample.message")} value={message} onChange={(event) => setMessage(event.target.value)} maxLength={300} rows={3} />
         <TextInput
           label={t("sample.withLabelAside")}
           labelAside={<span className="text-xs text-muted">{t("sample.labelAside")}</span>}
           placeholder={t("sample.placeholder")}
-        />
-        <Select
-          label={t("sample.role")}
-          labelAside={<span className="text-xs text-muted">{t("sample.labelAside")}</span>}
-          options={[
-            { value: "agent", label: t("sample.agent") },
-            { value: "admin", label: t("sample.admin") },
-          ]}
         />
       </div>
       <Row label={t("labels.compact")}>
@@ -152,6 +140,9 @@ function FieldsSection() {
         <Select
           compact
           aria-label={t("sample.role")}
+          value={role}
+          onChange={setRole}
+          fieldClassName="w-36"
           options={[
             { value: "agent", label: t("sample.agent") },
             { value: "admin", label: t("sample.admin") },
@@ -457,6 +448,60 @@ function EditorSection() {
           { value: "green", label: "Green", color: "var(--es-green)" },
         ]}
       />
+    </Specimen>
+  );
+}
+
+function DropdownsSection() {
+  const { t } = useTranslation("gallery");
+  const [assignee, setAssignee] = useState<string | null>("sara");
+  const [timezone, setTimezone] = useState<string | null>(null);
+  const [tags, setTags] = useState<string[]>(["bug", "licence"]);
+  const timezones = ["Europe/London", "Europe/Berlin", "America/New_York", "America/Los_Angeles", "Asia/Karachi", "Asia/Tokyo", "Australia/Sydney"];
+  return (
+    <Specimen title={t("sections.dropdowns")}>
+      <div className="grid grid-cols-2 gap-4 max-md:grid-cols-1">
+        <Select
+          label={t("sample.assignTo")}
+          value={assignee}
+          onChange={setAssignee}
+          options={[
+            { value: "sara", label: "Sara Malik", icon: <User className="size-4" />, description: t("sample.owner") },
+            { value: "mei", label: "Mei Tanaka", icon: <ShieldCheck className="size-4" />, description: t("sample.admin") },
+            { value: "ai", label: t("sample.aiTeammate"), icon: <Bot className="size-4" />, description: t("sample.aiTeammateHint") },
+          ]}
+        />
+        <Select
+          label={t("sample.timezone")}
+          hint={t("sample.searchHint")}
+          placeholder={t("sample.chooseTimezone")}
+          value={timezone}
+          onChange={setTimezone}
+          options={timezones.map((zone) => ({ value: zone, label: zone.replace("_", " ") }))}
+        />
+        <MultiSelect
+          label={t("sample.tags")}
+          values={tags}
+          onChange={setTags}
+          options={[
+            { value: "bug", label: "Bug" },
+            { value: "licence", label: "Licence" },
+            { value: "refund", label: "Refund" },
+            { value: "feature", label: "Feature request" },
+            { value: "woo", label: "WooCommerce" },
+            { value: "howto", label: "How-to" },
+          ]}
+        />
+        <Select
+          label={t("sample.withError")}
+          required
+          value={null}
+          onChange={() => undefined}
+          error={t("sample.chooseOne")}
+          options={[{ value: "a", label: "Getting started" }]}
+        />
+        <Select label={t("sample.disabled")} disabled value="a" onChange={() => undefined} options={[{ value: "a", label: "Getting started" }]} />
+      </div>
     </Specimen>
   );
 }

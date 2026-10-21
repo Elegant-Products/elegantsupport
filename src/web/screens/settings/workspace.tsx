@@ -3,7 +3,8 @@ import { useTranslation } from "react-i18next";
 import type { Workspace } from "../../../shared/types";
 import { useUpdateWorkspace, useWorkspace } from "../../api/queries";
 import { Button } from "../../components/button";
-import { Select, TextInput, type SelectOption } from "../../components/fields";
+import { TextInput } from "../../components/fields";
+import { Select, type SelectOption } from "../../components/select";
 import { LoadingCard, Panel } from "../../components/layout";
 import { SectionError } from "../../components/states";
 import { useToast } from "../../components/toast";
@@ -162,14 +163,14 @@ function WorkspaceForm({ workspace }: { workspace: Workspace }) {
             hint={t("workspace.languageHint")}
             options={languageOptions}
             value={values.defaultLanguage}
-            onChange={(event) => changeValue("defaultLanguage", event.target.value)}
+            onChange={(value) => changeValue("defaultLanguage", value)}
           />
           <Select
             id={FIELD_IDS.timezone}
             label={t("workspace.timezone")}
             options={timezoneOptions}
             value={values.timezone}
-            onChange={(event) => changeValue("timezone", event.target.value)}
+            onChange={(value) => changeValue("timezone", value)}
           />
         </div>
         <FormFooter error={saveError}>

@@ -5,7 +5,8 @@ import type { AiSettingsInput } from "../../api/client";
 import { useAiSettings, useSaveAiSettings } from "../../api/queries";
 import { Button } from "../../components/button";
 import { ChoiceGroup } from "../../components/choice-group";
-import { Select, Textarea, TextInput } from "../../components/fields";
+import { Textarea, TextInput } from "../../components/fields";
+import { Select } from "../../components/select";
 import { LoadingCard, Panel } from "../../components/layout";
 import { SectionError } from "../../components/states";
 import { Checkbox, Switch } from "../../components/toggles";
@@ -142,7 +143,7 @@ function AiSettingsForm({ settings }: { settings: AiSettings }) {
           label={t("ai.connection.provider")}
           options={providerOptions}
           value={provider}
-          onChange={(event) => changeProvider(event.target.value)}
+          onChange={(value) => changeProvider(value)}
         />
         {showKeyField ? (
           <ApiKeyField

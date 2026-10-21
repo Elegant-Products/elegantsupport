@@ -102,5 +102,15 @@
     "applyLink": "Save link",
     "removeLink": "Remove link",
     "uploadFailed": "The image didn't upload. Check your connection and try again."
+  },
+  "select": {
+    "placeholder": "Choose…",
+    "search": "Search",
+    "noMatches": "No options match “{{query}}”.",
+    "more_one": "+{{count}} more",
+    "more_other": "+{{count}} more",
+    "selectedCount_one": "{{count}} selected",
+    "selectedCount_other": "{{count}} selected",
+    "clear": "Clear"
   }
 }

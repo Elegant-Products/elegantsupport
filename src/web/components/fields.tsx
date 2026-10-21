@@ -1,19 +1,19 @@
 import { useId, type ComponentProps, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import { ChevronDown, Search } from "lucide-react";
+import { Search } from "lucide-react";
 import { cx } from "../lib/cx";
 
 /**
- * Text fields, text areas and selects. Every field on every page is one of
- * these. Pass `compact` inside toolbars, filter bars and table rows; never
+ * Text fields and text areas (dropdowns live in select.tsx). Every field on
+ * every page is one of these. Pass `compact` inside toolbars, filter bars and table rows; never
  * restyle a field's height, padding, border or background from a page.
  */
 
-const controlBase =
+export const controlBase =
   "w-full rounded-control border bg-surface text-ink placeholder:text-faint transition-[border-color,box-shadow] duration-150 " +
   "focus:border-brand-500 focus:shadow-focus focus:outline-none disabled:cursor-not-allowed disabled:bg-sunken disabled:text-faint";
 
-function borderFor(hasError: boolean): string {
+export function borderFor(hasError: boolean): string {
   return hasError ? "border-danger" : "border-line-strong hover:border-muted";
 }
 
@@ -43,7 +43,7 @@ interface FieldShellProps {
 }
 
 /** Label, hint, error and character count around a control. `labelAside` sits at the end of the label row. */
-function FieldShell({ id, label, hint, error, required, counter, labelAside, children, className }: FieldShellProps) {
+export function FieldShell({ id, label, hint, error, required, counter, labelAside, children, className }: FieldShellProps) {
   return (
     <div className={cx("flex min-w-0 flex-col gap-1.5", className)}>
       {label ? (
@@ -72,7 +72,7 @@ function FieldShell({ id, label, hint, error, required, counter, labelAside, chi
   );
 }
 
-function describedBy(id: string, error?: string | null, hint?: ReactNode): string | undefined {
+export function describedBy(id: string, error?: string | null, hint?: ReactNode): string | undefined {
   if (error) {
     return `${id}-error`;
   }
@@ -172,56 +172,6 @@ export function Textarea({ label, hint, error, labelAside, required, id, fieldCl
         className={cx(controlBase, borderFor(Boolean(error)), "resize-y px-3 py-2.5 text-sm leading-relaxed", className)}
         {...rest}
       />
-    </FieldShell>
-  );
-}
-
-export interface SelectOption {
-  value: string;
-  label: string;
-}
-
-interface SelectProps extends Omit<ComponentProps<"select">, "size"> {
-  label?: string;
-  hint?: ReactNode;
-  error?: string | null;
-  compact?: boolean;
-  options: SelectOption[];
-  /** Shown at the end of the label row. Needs a `label`. */
-  labelAside?: ReactNode;
-  fieldClassName?: string;
-}
-
-/** A native select, so it works with the keyboard and screen readers everywhere. */
-export function Select({ label, hint, error, labelAside, compact = false, options, required, id, fieldClassName, className, ...rest }: SelectProps) {
-  const generatedId = useId();
-  const selectId = id ?? generatedId;
-
-  return (
-    <FieldShell id={selectId} label={label} hint={hint} error={error} required={required} labelAside={labelAside} className={fieldClassName}>
-      <div className="relative">
-        <select
-          id={selectId}
-          required={required}
-          aria-invalid={error ? true : undefined}
-          aria-describedby={describedBy(selectId, error, hint)}
-          className={cx(
-            controlBase,
-            borderFor(Boolean(error)),
-            "cursor-pointer appearance-none pr-9 pl-3",
-            compact ? "h-control-sm text-[13px]" : "h-control text-sm",
-            className,
-          )}
-          {...rest}
-        >
-          {options.map((option) => (
-            <option key={option.value} value={option.value}>
-              {option.label}
-            </option>
-          ))}
-        </select>
-        <ChevronDown className="pointer-events-none absolute top-1/2 right-3 size-4 -translate-y-1/2 text-muted" aria-hidden="true" />
-      </div>
     </FieldShell>
   );
 }

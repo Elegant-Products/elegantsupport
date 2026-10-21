@@ -6,7 +6,8 @@ import { Trash2 } from "lucide-react";
 import type { ArticleStatus, KbArticle, KbCategory } from "../../../shared/types";
 import { keys, useDeleteKbArticle, useSaveKbArticle } from "../../api/queries";
 import { Button } from "../../components/button";
-import { Select, TextInput } from "../../components/fields";
+import { TextInput } from "../../components/fields";
+import { Select, type SelectOption } from "../../components/select";
 import { RichTextEditor } from "../../components/rich-text-editor";
 import { PageHeader } from "../../components/layout";
 import { ConfirmDialog } from "../../components/modal";
@@ -158,7 +159,7 @@ export function ArticleForm({ article, categories }: ArticleFormProps) {
     }
   }
 
-  const categoryOptions = [{ value: "", label: t("editor.categoryPlaceholder") }];
+  const categoryOptions: SelectOption[] = [];
   for (const category of categories) {
     categoryOptions.push({ value: category.id, label: category.name });
   }
@@ -197,9 +198,10 @@ export function ArticleForm({ article, categories }: ArticleFormProps) {
           label={t("editor.categoryLabel")}
           required
           options={categoryOptions}
-          value={fields.categoryId}
+          placeholder={t("editor.categoryPlaceholder")}
+          value={fields.categoryId === "" ? null : fields.categoryId}
           error={errors.categoryId}
-          onChange={(event) => changeField("categoryId", event.target.value)}
+          onChange={(value) => changeField("categoryId", value)}
           onBlur={() => checkField("categoryId")}
         />
         <RichTextEditor

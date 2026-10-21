@@ -5,7 +5,7 @@ import type { Agent, AgentRole } from "../../../shared/types";
 import { useAgents, useCurrentAgent, useUpdateAgentRole } from "../../api/queries";
 import { Avatar, Badge } from "../../components/badges";
 import { Button, IconButton } from "../../components/button";
-import { Select, type SelectOption } from "../../components/fields";
+import { Select, type SelectOption } from "../../components/select";
 import { SectionError } from "../../components/states";
 import { EmptyCard, LoadingCard } from "../../components/layout";
 import { Table, TableBody, TableHeader, TableRow, Td, Th } from "../../components/table";
@@ -130,7 +130,7 @@ function TeamRow({ agent, isYou, onRemove }: { agent: Agent; isYou: boolean; onR
           disabled={!canChangeRole || updateRole.isPending}
           error={roleError}
           fieldClassName="w-36"
-          onChange={(event) => changeRole(event.target.value as AgentRole)}
+          onChange={(value) => changeRole(value as AgentRole)}
         />
       </Td>
       <Td>

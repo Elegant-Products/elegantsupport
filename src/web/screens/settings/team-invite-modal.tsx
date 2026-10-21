@@ -4,7 +4,8 @@ import type { AgentRole } from "../../../shared/types";
 import { ApiError } from "../../api/client";
 import { useInviteAgent } from "../../api/queries";
 import { Button } from "../../components/button";
-import { Select, TextInput } from "../../components/fields";
+import { TextInput } from "../../components/fields";
+import { Select } from "../../components/select";
 import { Modal } from "../../components/modal";
 import { InlineMessage } from "../../components/states";
 import { useToast } from "../../components/toast";
@@ -100,7 +101,7 @@ export function InviteTeammateModal({ onClose }: { onClose: () => void }) {
             { value: "agent", label: t("team.roles.agent") },
           ]}
           value={role}
-          onChange={(event) => setRole(event.target.value as AgentRole)}
+          onChange={(value) => setRole(value as AgentRole)}
         />
         {formError ? <InlineMessage tone="error">{formError}</InlineMessage> : null}
       </form>
