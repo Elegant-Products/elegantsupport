@@ -1,4 +1,4 @@
-import { useSyncExternalStore } from "react";
+import { createOpenState } from "../lib/open-state";
 import { isDialogOpen, isRecordingShortcut, isTyping } from "./guards";
 
 /**
@@ -10,33 +10,18 @@ import { isDialogOpen, isRecordingShortcut, isTyping } from "./guards";
 /** A short wait, so a quick Shift+letter press doesn't flash the badges. */
 const REVEAL_DELAY_MS = 200;
 
-let revealing = false;
+/** Whether the badges show. */
+const overlay = createOpenState();
 let revealTimer: ReturnType<typeof setTimeout> | undefined;
-const listeners = new Set<() => void>();
-
-function setRevealing(value: boolean): void {
-  if (revealing === value) {
-    return;
-  }
-  revealing = value;
-  for (const listener of listeners) {
-    listener();
-  }
-}
 
 export function hideShiftOverlay(): void {
   clearTimeout(revealTimer);
-  setRevealing(false);
-}
-
-function subscribe(listener: () => void): () => void {
-  listeners.add(listener);
-  return () => listeners.delete(listener);
+  overlay.close();
 }
 
 /** True while the badges should show. */
 export function useShiftOverlay(): boolean {
-  return useSyncExternalStore(subscribe, () => revealing);
+  return overlay.useIsOpen();
 }
 
 function isShiftAlone(event: KeyboardEvent): boolean {
@@ -52,7 +37,7 @@ function onKeyDown(event: KeyboardEvent): void {
     return;
   }
   clearTimeout(revealTimer);
-  revealTimer = setTimeout(() => setRevealing(true), REVEAL_DELAY_MS);
+  revealTimer = setTimeout(overlay.open, REVEAL_DELAY_MS);
 }
 
 function onKeyUp(event: KeyboardEvent): void {

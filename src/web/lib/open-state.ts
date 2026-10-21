@@ -2,8 +2,8 @@ import { useSyncExternalStore } from "react";
 
 /**
  * An open/closed flag that any part of the app can flip, for app-wide
- * overlays like the command palette and the shortcuts list. Components read
- * it with `useIsOpen()`.
+ * overlays like the command palette, the shortcuts list and the Shift
+ * overlay. Components read it with `useIsOpen()`.
  */
 export interface OpenState {
   open: () => void;
