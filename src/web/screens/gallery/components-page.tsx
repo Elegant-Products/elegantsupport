@@ -473,9 +473,11 @@ function LayoutSection() {
   return (
     <Specimen title={t("sections.layout")}>
       <Row label={t("labels.sectionLayout")}>
-        <SectionLayout title={t("sample.sectionTitle")} groups={sampleSectionGroups}>
-          <p className="text-muted">{t("sample.sectionBody")}</p>
-        </SectionLayout>
+        <div className="w-full">
+          <SectionLayout title={t("sample.sectionTitle")} groups={sampleSectionGroups}>
+            <p className="text-muted">{t("sample.sectionBody")}</p>
+          </SectionLayout>
+        </div>
       </Row>
       <CopyField label={t("sample.forwarding")} value="lumen-support@inbound.elegantsupport.ai" />
       <DetailList
