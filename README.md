@@ -26,10 +26,15 @@ src/
     api/mock/            In-memory mock with example data for "Lumen Plugins".
     api/queries.ts       React Query hooks. Screens read and write data only through these.
     components/          The shared component library. Gallery at /dev/components.
+    lib/                 Small helpers with no UI: formatting, validation, colour, storage, debounce.
     screens/             One folder per area: inbox, people (customers and staff), kb, settings, auth, gallery.
-    shell/               Sidebar, top bar, search.
-    extensions.ts        Extension points: nav items, settings sections, routes.
-    core.tsx             Registers the open-source app's own nav and settings.
+    shell/               The frame around every page: sidebar, top bar, availability, live updates.
+    search/              The command palette (⌘K): grouped search, quick actions, recent searches.
+    shortcuts/           Keyboard shortcuts: bindings, the Shift overlay, per-agent rebinding.
+    theme/               Accent colour and light/dark mode for each agent.
+    widget/              The website widget's design and preview (the production widget will be its own small bundle).
+    extensions.ts        Extension points: nav items, settings sections, routes, commands, shortcuts, slots, overrides.
+    core.tsx             Registers the open-source app's own nav, settings, commands and shortcuts.
     cloud/               Cloud-edition screens. Moves to the private repo before launch.
     i18n/locales/en/     Every user-facing string, one JSON file per area.
     styles/tokens.css    Every colour and size. The only file allowed to hold a hex value.
