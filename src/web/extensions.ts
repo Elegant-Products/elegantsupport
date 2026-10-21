@@ -60,10 +60,27 @@ export interface ShortcutAction {
   path?: string;
 }
 
+/** What choosing a quick action in the command palette does. */
+export type CommandTarget = { kind: "navigate"; path: string } | { kind: "shortcut"; actionId: string };
+
+/** A quick action in the command palette: a page to open or something to do. */
+export interface Command {
+  id: string;
+  titleKey: string;
+  /** An i18n key whose text holds extra words the action should match, e.g. "theme light night". */
+  keywordsKey?: string;
+  icon: ComponentType<{ className?: string }>;
+  target: CommandTarget;
+  /** The shortcut shown on the right of the row. */
+  shortcutId?: string;
+  order: number;
+}
+
 const navItems: NavItem[] = [];
 const settingsSections: SettingsSection[] = [];
 const extraRoutes: ExtraRoute[] = [];
 const shortcutActions: ShortcutAction[] = [];
+const commands: Command[] = [];
 
 export function registerNavItem(item: NavItem): void {
   navItems.push(item);
@@ -81,6 +98,10 @@ export function registerShortcutAction(action: ShortcutAction): void {
   shortcutActions.push(action);
 }
 
+export function registerCommand(command: Command): void {
+  commands.push(command);
+}
+
 export function getNavItems(): NavItem[] {
   return [...navItems].sort((a, b) => a.order - b.order);
 }
@@ -95,4 +116,8 @@ export function getExtraRoutes(): ExtraRoute[] {
 
 export function getShortcutActions(): ShortcutAction[] {
   return [...shortcutActions].sort((a, b) => a.order - b.order);
+}
+
+export function getCommands(): Command[] {
+  return [...commands].sort((a, b) => a.order - b.order);
 }

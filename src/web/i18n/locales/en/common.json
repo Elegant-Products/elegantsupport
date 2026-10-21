@@ -10,8 +10,6 @@
     "mainNavigation": "Main navigation"
   },
   "topbar": {
-    "search": "Search tickets, customers and articles",
-    "searchShortcut": "/",
     "account": "Your account",
     "signOut": "Sign out",
     "profile": "Profile",

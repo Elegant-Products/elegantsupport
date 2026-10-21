@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useOpenOnNewParam } from "../../lib/use-open-on-new-param";
 import { useTranslation } from "react-i18next";
 import { Trash2, UserPlus, Users } from "lucide-react";
 import type { Agent, AgentRole } from "../../../shared/types";
@@ -20,6 +21,7 @@ export function TeamSettings() {
   const agents = useAgents();
   const currentAgent = useCurrentAgent();
   const [inviteOpen, setInviteOpen] = useState(false);
+  useOpenOnNewParam(() => setInviteOpen(true));
   const [agentToRemove, setAgentToRemove] = useState<Agent | null>(null);
 
   const isPending = agents.isPending || currentAgent.isPending;

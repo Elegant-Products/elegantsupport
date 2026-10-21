@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useOpenOnNewParam } from "../../lib/use-open-on-new-param";
 import { useTranslation } from "react-i18next";
 import { KeyRound, Plus } from "lucide-react";
 import type { ApiKey } from "../../../shared/types";
@@ -17,6 +18,7 @@ export function ApiKeysPanel() {
   const { t } = useTranslation("settings");
   const apiKeys = useApiKeys();
   const [createOpen, setCreateOpen] = useState(false);
+  useOpenOnNewParam(() => setCreateOpen(true));
   const [keyToRevoke, setKeyToRevoke] = useState<ApiKey | null>(null);
 
   const createButton = (

@@ -1,5 +1,5 @@
-import { BookOpen, Inbox, Settings, Users } from "lucide-react";
-import { registerNavItem, registerSettingsSection, registerShortcutAction } from "./extensions";
+import { BookOpen, Inbox, KeyRound, Keyboard, Mail, MessageSquareText, Moon, Settings, Tag, UserPlus, Users, type LucideIcon } from "lucide-react";
+import { registerCommand, registerNavItem, registerSettingsSection, registerShortcutAction } from "./extensions";
 import { WorkspaceSettings } from "./screens/settings/workspace";
 import { MailboxSettings } from "./screens/settings/mailboxes";
 import { TeamSettings } from "./screens/settings/team";
@@ -11,6 +11,7 @@ import { InboxSubnav } from "./screens/inbox/inbox-subnav";
 import { AppearanceSettings } from "./screens/settings/appearance";
 import { BrandingSettings } from "./screens/settings/branding";
 import { KeyboardShortcutSettings } from "./screens/settings/keyboard-shortcuts";
+import { inboxViews } from "./screens/inbox/links";
 
 /** The open-source app's own navigation and settings sections. */
 
@@ -87,3 +88,54 @@ coreShortcut("ticket.close", "ticket", "shift+x", 330);
 coreShortcut("ticket.assignToMe", "ticket", "shift+m", 340);
 coreShortcut("ticket.next", "ticket", "alt+arrowdown", 350);
 coreShortcut("ticket.previous", "ticket", "alt+arrowup", 360);
+
+// ---------- Command palette quick actions ----------
+// Every settings section is added to the palette by itself; these are the rest.
+
+function goTo(id: string, icon: LucideIcon, path: string, order: number, shortcutId?: string) {
+  registerCommand({
+    id,
+    titleKey: `search:commands.${id}`,
+    keywordsKey: `search:keywords.${id}`,
+    icon,
+    target: { kind: "navigate", path },
+    shortcutId,
+    order,
+  });
+}
+
+goTo("inbox", Inbox, "/inbox", 10, "nav.inbox");
+let viewOrder = 11;
+for (const view of inboxViews) {
+  goTo(`inboxViews.${view}`, Inbox, `/inbox/${view}`, viewOrder);
+  viewOrder += 1;
+}
+goTo("customers", Users, "/customers", 20, "nav.customers");
+goTo("knowledgeBase", BookOpen, "/kb", 30, "nav.kb");
+goTo("settings", Settings, "/settings", 90, "nav.settings");
+
+goTo("newArticle", BookOpen, "/kb/articles/new", 110, "create.article");
+goTo("newSavedReply", MessageSquareText, "/settings/saved-replies?new=1", 120);
+goTo("newTag", Tag, "/settings/tags?new=1", 130);
+goTo("inviteTeammate", UserPlus, "/settings/team?new=1", 140);
+goTo("addMailbox", Mail, "/settings/mailboxes?new=1", 150);
+goTo("createApiKey", KeyRound, "/settings/api?new=1", 160);
+
+registerCommand({
+  id: "toggleTheme",
+  titleKey: "search:commands.toggleTheme",
+  keywordsKey: "search:keywords.toggleTheme",
+  icon: Moon,
+  target: { kind: "shortcut", actionId: "global.toggleTheme" },
+  shortcutId: "global.toggleTheme",
+  order: 210,
+});
+registerCommand({
+  id: "shortcuts",
+  titleKey: "search:commands.shortcuts",
+  keywordsKey: "search:keywords.shortcuts",
+  icon: Keyboard,
+  target: { kind: "shortcut", actionId: "global.shortcuts" },
+  shortcutId: "global.shortcuts",
+  order: 220,
+});

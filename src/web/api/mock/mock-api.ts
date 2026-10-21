@@ -2,6 +2,7 @@ import type { AgentPreferences, Agent, KbArticle, Message, Ticket, TicketSummary
 import { ApiError, type ApiClient } from "../client";
 import * as data from "./fixtures";
 import { failingMethods } from "./simulate";
+import { searchEverything } from "./search";
 
 /**
  * In-memory ApiClient for the dummy frontend. Each call waits a little like
@@ -356,6 +357,9 @@ export function createMockApi(): ApiClient {
         store.aiSettings = { ...settings, keyHint };
         return store.aiSettings;
       }),
+
+    // ---------- Search ----------
+    search: (query) => respond("search", () => searchEverything(store, query)),
 
     // ---------- API keys and MCP ----------
     listApiKeys: () => respond("listApiKeys", () => store.apiKeys),

@@ -32,6 +32,7 @@ export const keys = {
   apiKeys: ["api-keys"] as QueryKey,
   mcpServerUrl: ["mcp-server-url"] as QueryKey,
   mcpConnections: ["mcp-connections"] as QueryKey,
+  search: (query: string) => ["search", query] as QueryKey,
 };
 
 // ---------- Reads ----------
@@ -80,6 +81,17 @@ export function useKbArticles(categoryId: Id | null) {
 
 export function useKbArticle(articleId: Id | undefined) {
   return useQuery({ queryKey: keys.kbArticle(articleId ?? ""), queryFn: () => api.getKbArticle(articleId ?? ""), enabled: Boolean(articleId) });
+}
+
+/** Searches everything once the query has 2 characters. Each query has its own cache entry, so a slow older answer never replaces a newer one. */
+export function useSearch(query: string) {
+  const trimmed = query.trim();
+  return useQuery({
+    queryKey: keys.search(trimmed),
+    queryFn: () => api.search(trimmed),
+    enabled: trimmed.length >= 2,
+    placeholderData: (previous) => previous,
+  });
 }
 
 // ---------- Writes ----------

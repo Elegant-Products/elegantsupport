@@ -35,7 +35,8 @@
     "choiceError": "Grid with an error",
     "tablePlain": "A table without links",
     "keys": "Key combos (Mac symbols, or words on Windows and Linux)",
-    "shortcutHint": "Shift overlay badge, shown here without holding Shift"
+    "shortcutHint": "Shift overlay badge, shown here without holding Shift",
+    "palette": "Command palette"
   },
   "sample": {
     "primary": "Send reply",
@@ -130,6 +131,7 @@
     "chooseTimezone": "Choose a timezone",
     "tags": "Tags (multi-select)",
     "withError": "Required, with an error",
-    "chooseOne": "Choose a category."
+    "chooseOne": "Choose a category.",
+    "openPalette": "Open command palette"
   }
 }

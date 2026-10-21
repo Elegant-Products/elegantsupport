@@ -1,4 +1,5 @@
 import { useId, useState } from "react";
+import { useOpenOnNewParam } from "../../lib/use-open-on-new-param";
 import { useTranslation } from "react-i18next";
 import { ChevronDown, ChevronRight, Mail, Plus } from "lucide-react";
 import type { Mailbox } from "../../../shared/types";
@@ -22,6 +23,7 @@ export function MailboxSettings() {
   const { t } = useTranslation("settings");
   const mailboxes = useMailboxes();
   const [addOpen, setAddOpen] = useState(false);
+  useOpenOnNewParam(() => setAddOpen(true));
 
   const addButton = (
     <Button variant="primary" icon={<Plus className="size-4" aria-hidden="true" />} onClick={() => setAddOpen(true)}>

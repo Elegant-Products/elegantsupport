@@ -11,8 +11,9 @@ import { useAppearance } from "../theme/use-appearance";
 import { Skeleton } from "../components/states";
 import { Keys } from "../components/keys";
 import { BrandMark } from "./brand-mark";
-import { GlobalSearch } from "./global-search";
 import { cx } from "../lib/cx";
+import { CommandPalette } from "../search/command-palette";
+import { SearchTrigger } from "../search/search-trigger";
 import { GlobalShortcuts } from "../shortcuts/global-shortcuts";
 import { ShortcutHint } from "../shortcuts/shortcut-hint";
 import { shortcutsReference, ShortcutsModal } from "../shortcuts/shortcuts-modal";
@@ -30,6 +31,7 @@ export function AppShell() {
         </main>
       </div>
       <GlobalShortcuts />
+      <CommandPalette />
       <ShortcutsModal />
     </div>
   );
@@ -119,7 +121,7 @@ function TopBar() {
 
   return (
     <header className="flex h-14 shrink-0 items-center gap-3 border-b border-line bg-surface px-4">
-      <GlobalSearch />
+      <SearchTrigger />
       <Badge tone="warn" className="max-lg:hidden">
         {t("mock.banner")}
       </Badge>

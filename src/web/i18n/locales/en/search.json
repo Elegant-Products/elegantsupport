@@ -1,0 +1,83 @@
+{
+  "trigger": "Search tickets, customers and articles",
+  "placeholder": "Search everything…",
+  "label": "Search everything",
+  "results": "Search results",
+  "groups": {
+    "recent": "Recent searches",
+    "suggested": "Suggested",
+    "quickActions": "Quick actions",
+    "tickets": "Tickets",
+    "messages": "Messages",
+    "customers": "Customers",
+    "articles": "Knowledge base",
+    "savedReplies": "Saved replies",
+    "team": "Team"
+  },
+  "clearRecent": "Clear",
+  "emptyHint": "Search tickets, messages, customers, articles, saved replies and teammates, or type what you want to do.",
+  "noResults": {
+    "title": "No results for “{{query}}”",
+    "body": "Check the spelling, or try a customer's email or a ticket number."
+  },
+  "footer": {
+    "close": "close",
+    "navigate": "navigate",
+    "open": "open"
+  },
+  "hit": {
+    "ticket": "#{{number}} · {{subtitle}}",
+    "ticketNoSubtitle": "#{{number}}",
+    "message": "#{{number}} · {{author}}"
+  },
+  "savedReply": {
+    "inserted": "“{{name}}” added to your reply",
+    "copied": "“{{name}}” copied",
+    "copyFailed": "Your browser blocked copying. Open the reply in Settings to copy it."
+  },
+  "settingsSection": "Settings › {{name}}",
+  "commands": {
+    "inbox": "Inbox",
+    "inboxViews": {
+      "unassigned": "Inbox › Unassigned",
+      "mine": "Inbox › Assigned to me",
+      "ai": "Inbox › AI teammate",
+      "all": "Inbox › All open",
+      "pending": "Inbox › Pending",
+      "closed": "Inbox › Closed"
+    },
+    "customers": "Customers",
+    "knowledgeBase": "Knowledge base",
+    "settings": "Settings",
+    "newArticle": "New article",
+    "newSavedReply": "New saved reply",
+    "newTag": "New tag",
+    "inviteTeammate": "Invite teammate",
+    "addMailbox": "Add mailbox",
+    "createApiKey": "Create API key",
+    "toggleTheme": "Toggle dark mode",
+    "shortcuts": "Keyboard shortcuts"
+  },
+  "keywords": {
+    "inbox": "tickets conversations queue go",
+    "inboxViews": {
+      "unassigned": "tickets queue new go",
+      "mine": "tickets my own go",
+      "ai": "tickets bot go",
+      "all": "tickets open go",
+      "pending": "tickets waiting go",
+      "closed": "tickets resolved done go"
+    },
+    "customers": "people contacts users go",
+    "knowledgeBase": "kb articles docs help centre go",
+    "settings": "preferences configuration go",
+    "newArticle": "create add write kb doc",
+    "newSavedReply": "create add canned response template macro",
+    "newTag": "create add label",
+    "inviteTeammate": "create add agent user member team",
+    "addMailbox": "create add email inbox address",
+    "createApiKey": "create add token mcp developer",
+    "toggleTheme": "theme light dark night appearance colours",
+    "shortcuts": "keys hotkeys keyboard help"
+  }
+}

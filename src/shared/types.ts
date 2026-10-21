@@ -146,6 +146,44 @@ export interface SavedReply {
   usageCount: number;
 }
 
+// ---------- Search ----------
+
+/** One result in the command palette. */
+export interface SearchHit {
+  id: Id;
+  title: string;
+  /** About 120 characters around the first match, with "…" where the text was cut. */
+  excerpt?: string;
+  subtitle?: string;
+}
+
+export interface TicketSearchHit extends SearchHit {
+  number: number;
+  status: TicketStatus;
+}
+
+/** A message that matched; choosing it opens its ticket. */
+export interface MessageSearchHit extends SearchHit {
+  ticketId: Id;
+  ticketNumber: number;
+  ticketStatus: TicketStatus;
+}
+
+/** Carries the body, so choosing it can copy or insert the reply. */
+export interface SavedReplySearchHit extends SearchHit {
+  body: string;
+}
+
+/** Everything that matched a search, newest first, at most five of each. */
+export interface SearchResults {
+  tickets: TicketSearchHit[];
+  messages: MessageSearchHit[];
+  customers: SearchHit[];
+  articles: SearchHit[];
+  savedReplies: SavedReplySearchHit[];
+  agents: SearchHit[];
+}
+
 // ---------- Customers ----------
 
 export interface Customer {

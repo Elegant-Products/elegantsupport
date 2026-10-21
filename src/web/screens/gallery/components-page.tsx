@@ -18,6 +18,7 @@ import { RichTextEditor } from "../../components/rich-text-editor";
 import { SwatchGroup } from "../../components/swatch-group";
 import { Keys } from "../../components/keys";
 import { ShortcutHint } from "../../shortcuts/shortcut-hint";
+import { commandPalette } from "../../search/palette-state";
 
 /**
  * Every shared component in each of its states. A new component or variant
@@ -386,6 +387,9 @@ function KeyboardSection() {
           {t("sample.inbox")}
           <ShortcutHint actionId="nav.inbox" forceVisible />
         </Button>
+      </Row>
+      <Row label={t("labels.palette")}>
+        <Button onClick={commandPalette.open}>{t("sample.openPalette")}</Button>
       </Row>
     </Specimen>
   );

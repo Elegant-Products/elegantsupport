@@ -254,5 +254,19 @@
       "label": "Reports",
       "description": "Go to reports."
     }
+  },
+  "commands": {
+    "reports": "Reports",
+    "billing": "Billing",
+    "import": "Import from another helpdesk",
+    "integrations": "Integrations",
+    "domain": "Help centre domain"
+  },
+  "keywords": {
+    "reports": "analytics stats metrics csat response time",
+    "billing": "plan invoice card payment subscription",
+    "import": "help scout fluentsupport freshdesk zendesk migrate",
+    "integrations": "slack github stripe fluentcart edd freemius connect",
+    "domain": "custom domain dns cname url"
   }
 }

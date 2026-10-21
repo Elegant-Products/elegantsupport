@@ -13,6 +13,7 @@ import { cx } from "../../lib/cx";
 import { formatCombo } from "../../shortcuts/format";
 import { useShortcut } from "../../shortcuts/handlers";
 import { useShortcutBindings } from "../../shortcuts/use-shortcut-bindings";
+import { useReplyInserter } from "./reply-insert";
 
 type Mode = "reply" | "note";
 
@@ -58,6 +59,7 @@ export function Composer({ ticket }: { ticket: Ticket }) {
 
   useShortcut("ticket.focusReply", () => textareaRef.current?.focus());
   useShortcut("ticket.send", () => send(false));
+  useReplyInserter(insert);
 
   function draftWithAi() {
     draftAiReply.mutate(ticket.id, { onSuccess: (draft) => insert(draft) });

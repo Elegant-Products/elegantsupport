@@ -3,8 +3,8 @@
  * data region, reports and sign-up. They register through src/web/extensions.ts
  * and move to the private elegantsupport-cloud repo before launch.
  */
-import { BarChart3 } from "lucide-react";
-import { registerNavItem, registerRoute, registerSettingsSection, registerShortcutAction } from "../extensions";
+import { BarChart3, CreditCard, Globe, Plug, Upload } from "lucide-react";
+import { registerCommand, registerNavItem, registerRoute, registerSettingsSection, registerShortcutAction } from "../extensions";
 import { BillingSettings } from "./billing";
 import { DomainSettings } from "./domain";
 import { ImportSettings } from "./import";
@@ -58,3 +58,46 @@ registerSettingsSection({
 });
 
 registerRoute({ path: "/sign-up", element: <SignUpPage />, insideShell: false });
+
+// Quick actions in the command palette.
+registerCommand({
+  id: "reports",
+  titleKey: "cloud:commands.reports",
+  keywordsKey: "cloud:keywords.reports",
+  icon: BarChart3,
+  target: { kind: "navigate", path: "/reports" },
+  shortcutId: "nav.reports",
+  order: 40,
+});
+registerCommand({
+  id: "billing",
+  titleKey: "cloud:commands.billing",
+  keywordsKey: "cloud:keywords.billing",
+  icon: CreditCard,
+  target: { kind: "navigate", path: "/settings/billing" },
+  order: 300,
+});
+registerCommand({
+  id: "import",
+  titleKey: "cloud:commands.import",
+  keywordsKey: "cloud:keywords.import",
+  icon: Upload,
+  target: { kind: "navigate", path: "/settings/import" },
+  order: 310,
+});
+registerCommand({
+  id: "integrations",
+  titleKey: "cloud:commands.integrations",
+  keywordsKey: "cloud:keywords.integrations",
+  icon: Plug,
+  target: { kind: "navigate", path: "/settings/integrations" },
+  order: 320,
+});
+registerCommand({
+  id: "domain",
+  titleKey: "cloud:commands.domain",
+  keywordsKey: "cloud:keywords.domain",
+  icon: Globe,
+  target: { kind: "navigate", path: "/settings/domain" },
+  order: 330,
+});

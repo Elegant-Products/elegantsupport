@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useOpenOnNewParam } from "../../lib/use-open-on-new-param";
 import { useTranslation } from "react-i18next";
 import { Plus, Tag as TagIcon, Trash2 } from "lucide-react";
 import type { Tag } from "../../../shared/types";
@@ -17,6 +18,7 @@ export function TagSettings() {
   const { t } = useTranslation("settings");
   const tags = useTags();
   const [newTagOpen, setNewTagOpen] = useState(false);
+  useOpenOnNewParam(() => setNewTagOpen(true));
   const [tagToDelete, setTagToDelete] = useState<Tag | null>(null);
 
   const newTagButton = (

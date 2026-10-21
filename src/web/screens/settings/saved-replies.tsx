@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useOpenOnNewParam } from "../../lib/use-open-on-new-param";
 import { useTranslation } from "react-i18next";
 import { MessageSquareText, Pencil, Plus, Trash2 } from "lucide-react";
 import type { SavedReply } from "../../../shared/types";
@@ -28,6 +29,8 @@ export function SavedReplySettings() {
     setReplyToEdit(null);
     setModalOpen(true);
   }
+
+  useOpenOnNewParam(openNewReply);
 
   function openEditReply(reply: SavedReply) {
     setReplyToEdit(reply);

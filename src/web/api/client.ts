@@ -13,6 +13,7 @@ import type {
   McpConnection,
   Message,
   SavedReply,
+  SearchResults,
   Tag,
   TagColor,
   Ticket,
@@ -80,6 +81,10 @@ export interface ApiClient {
   // AI teammate
   getAiSettings(): Promise<AiSettings>;
   saveAiSettings(input: AiSettingsInput): Promise<AiSettings>;
+
+  // Search
+  /** Tickets, messages, customers, articles, saved replies and teammates. Needs at least 2 characters. */
+  search(query: string): Promise<SearchResults>;
 
   // API keys and MCP
   listApiKeys(): Promise<ApiKey[]>;
