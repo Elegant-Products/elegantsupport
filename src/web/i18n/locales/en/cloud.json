@@ -22,13 +22,6 @@
       "slaBreaches": "SLA breaches",
       "aiResolution": "AI resolution rate"
     },
-    "duration": {
-      "minutes_one": "{{count}} min",
-      "minutes_other": "{{count}} min",
-      "hours_one": "{{count}} hr",
-      "hours_other": "{{count}} hr",
-      "hoursAndMinutes": "{{hours}} hr {{minutes}} min"
-    },
     "chart": {
       "title": "Tickets per day",
       "description": "Created and resolved each day over the last {{days}} days.",

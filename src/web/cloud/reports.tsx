@@ -1,13 +1,12 @@
 import { useState } from "react";
 import { Link } from "react-router";
 import { useTranslation } from "react-i18next";
-import type { TFunction } from "i18next";
 import { BarChart3 } from "lucide-react";
 import type { ReportSummary } from "../../shared/types";
 import { Segmented } from "../components/toggles";
 import { PageHeader, Panel } from "../components/layout";
 import { EmptyState, SectionError, Skeleton } from "../components/states";
-import { formatNumber } from "../lib/format";
+import { formatDuration, formatNumber } from "../lib/format";
 import type { ReportRange } from "./api";
 import { useBilling, useReportSummary } from "./queries";
 
@@ -117,18 +116,6 @@ function StatTile({ label, value }: { label: string; value: string }) {
       <p className="text-2xl font-semibold tracking-tight text-ink tabular-nums">{value}</p>
     </div>
   );
-}
-
-function formatDuration(minutes: number, t: TFunction): string {
-  if (minutes < 60) {
-    return t("cloud:reports.duration.minutes", { count: minutes });
-  }
-  const hours = Math.floor(minutes / 60);
-  const restMinutes = minutes % 60;
-  if (restMinutes === 0) {
-    return t("cloud:reports.duration.hours", { count: hours });
-  }
-  return t("cloud:reports.duration.hoursAndMinutes", { hours, minutes: restMinutes });
 }
 
 function formatPercent(value: number): string {

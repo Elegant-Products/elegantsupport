@@ -33,6 +33,19 @@ export function formatDateTime(iso: string): string {
   return new Intl.DateTimeFormat(undefined, { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" }).format(new Date(iso));
 }
 
+/** A length of time in whole minutes: "12 min", "2 hr", "1 hr 20 min". */
+export function formatDuration(minutes: number, t: TFunction): string {
+  if (minutes < 60) {
+    return t("common:duration.minutes", { count: minutes });
+  }
+  const hours = Math.floor(minutes / 60);
+  const restMinutes = minutes % 60;
+  if (restMinutes === 0) {
+    return t("common:duration.hours", { count: hours });
+  }
+  return t("common:duration.hoursAndMinutes", { hours, minutes: restMinutes });
+}
+
 export function formatBytes(bytes: number): string {
   if (bytes < 1024) {
     return `${bytes} B`;
