@@ -54,29 +54,39 @@ function contains(text: string, needle: string): boolean {
   return text.toLowerCase().includes(needle);
 }
 
+/** Turns items into hits in order, skipping the ones `toHit` gives null for, and stops at five. */
+function firstHits<Item, Hit>(items: Item[], toHit: (item: Item) => Hit | null): Hit[] {
+  const hits: Hit[] = [];
+  for (const item of items) {
+    const hit = toHit(item);
+    if (hit !== null) {
+      hits.push(hit);
+    }
+    if (hits.length === MAX_PER_GROUP) {
+      break;
+    }
+  }
+  return hits;
+}
+
 function searchTickets(tickets: Ticket[], needle: string): TicketSearchHit[] {
   const sorted = [...tickets].sort((a, b) => b.lastMessageAt.localeCompare(a.lastMessageAt));
-  const hits: TicketSearchHit[] = [];
-  for (const ticket of sorted) {
+  return firstHits(sorted, (ticket) => {
     const matchingMessage = ticket.messages.find((message) => contains(message.body, needle));
     const matchesTicket = contains(ticket.subject, needle) || contains(ticket.customerName, needle);
     if (!matchesTicket && !matchingMessage) {
-      continue;
+      return null;
     }
     const excerptSource = matchingMessage ? matchingMessage.body : ticket.preview;
-    hits.push({
+    return {
       id: ticket.id,
       title: ticket.subject,
       excerpt: excerptAround(excerptSource, needle),
       subtitle: ticket.customerName,
       number: ticket.number,
       status: ticket.status,
-    });
-    if (hits.length === MAX_PER_GROUP) {
-      break;
-    }
-  }
-  return hits;
+    };
+  });
 }
 
 function searchMessages(tickets: Ticket[], needle: string): MessageSearchHit[] {
@@ -107,66 +117,46 @@ function searchMessages(tickets: Ticket[], needle: string): MessageSearchHit[] {
 
 function searchCustomers(customers: Customer[], needle: string): SearchHit[] {
   const sorted = [...customers].sort((a, b) => (b.lastSeenAt ?? b.createdAt).localeCompare(a.lastSeenAt ?? a.createdAt));
-  const hits: SearchHit[] = [];
-  for (const customer of sorted) {
+  return firstHits(sorted, (customer) => {
     const company = customer.company ?? "";
     if (!contains(customer.name, needle) && !contains(customer.email, needle) && !contains(company, needle)) {
-      continue;
+      return null;
     }
     const subtitle = company === "" ? customer.email : `${customer.email} · ${company}`;
-    hits.push({ id: customer.id, title: customer.name, subtitle });
-    if (hits.length === MAX_PER_GROUP) {
-      break;
-    }
-  }
-  return hits;
+    return { id: customer.id, title: customer.name, subtitle };
+  });
 }
 
 function searchArticles(articles: KbArticle[], categories: KbCategory[], needle: string): SearchHit[] {
   const sorted = [...articles].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
-  const hits: SearchHit[] = [];
-  for (const article of sorted) {
+  return firstHits(sorted, (article) => {
     const body = plainText(article.body);
     if (!contains(article.title, needle) && !contains(body, needle)) {
-      continue;
+      return null;
     }
     const category = categories.find((item) => item.id === article.categoryId);
-    hits.push({ id: article.id, title: article.title, excerpt: excerptAround(body, needle), subtitle: category?.name });
-    if (hits.length === MAX_PER_GROUP) {
-      break;
-    }
-  }
-  return hits;
+    return { id: article.id, title: article.title, excerpt: excerptAround(body, needle), subtitle: category?.name };
+  });
 }
 
 function searchSavedReplies(savedReplies: SavedReply[], needle: string): SavedReplySearchHit[] {
   const sorted = [...savedReplies].sort((a, b) => b.usageCount - a.usageCount);
-  const hits: SavedReplySearchHit[] = [];
-  for (const reply of sorted) {
+  return firstHits(sorted, (reply) => {
     if (!contains(reply.name, needle) && !contains(reply.body, needle)) {
-      continue;
+      return null;
     }
-    hits.push({ id: reply.id, title: reply.name, excerpt: excerptAround(reply.body, needle), body: reply.body });
-    if (hits.length === MAX_PER_GROUP) {
-      break;
-    }
-  }
-  return hits;
+    return { id: reply.id, title: reply.name, excerpt: excerptAround(reply.body, needle), body: reply.body };
+  });
 }
 
 function searchAgents(agents: Agent[], needle: string): SearchHit[] {
   const sorted = [...agents].sort((a, b) => a.name.localeCompare(b.name));
-  const hits: SearchHit[] = [];
-  for (const agent of sorted) {
+  return firstHits(sorted, (agent) => {
     if (!contains(agent.name, needle) && !contains(agent.email, needle)) {
-      continue;
+      return null;
     }
-    hits.push({ id: agent.id, title: agent.name, subtitle: agent.email });
-    if (hits.length === MAX_PER_GROUP) {
-      break;
-    }
-  }
-  return hits;
+    return { id: agent.id, title: agent.name, subtitle: agent.email };
+  });
 }
 
 /** Markdown without its symbols, so excerpts read as sentences. */
