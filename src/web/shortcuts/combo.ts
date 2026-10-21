@@ -14,7 +14,7 @@ export interface Modifiers {
   shift: boolean;
 }
 
-export interface ParsedCombo extends Modifiers {
+interface ParsedCombo extends Modifiers {
   key: string;
 }
 
@@ -96,12 +96,12 @@ function isFunctionKey(key: string): boolean {
   return /^f([1-9]|1[0-2])$/.test(key);
 }
 
-export function isKnownKey(key: string): boolean {
+function isKnownKey(key: string): boolean {
   return /^[a-z0-9]$/.test(key) || isFunctionKey(key) || NAMED_KEYS.has(key);
 }
 
 /** "KeyA" → "a", "Digit1" → "1", "F5" → "f5", "Slash" → "/". Null for keys shortcuts don't use. */
-export function keyFromCode(code: string): string | null {
+function keyFromCode(code: string): string | null {
   if (/^Key[A-Z]$/.test(code)) {
     return code.slice(3).toLowerCase();
   }
@@ -140,7 +140,7 @@ export function comboFromEvent(event: KeyboardEvent): string | null {
   return buildCombo({ ...modifiersFromEvent(event), key });
 }
 
-export function buildCombo(parsed: ParsedCombo): string {
+function buildCombo(parsed: ParsedCombo): string {
   const parts: string[] = [];
   if (parsed.mod) {
     parts.push("mod");
@@ -179,7 +179,7 @@ export function hasModifier(modifiers: Modifiers): boolean {
   return modifiers.mod || modifiers.alt || modifiers.shift;
 }
 
-export type ComboCheck = "ok" | "invalid" | "needsModifier" | "reserved";
+type ComboCheck = "ok" | "invalid" | "needsModifier" | "reserved";
 
 /** Whether an agent may bind this combo. */
 export function checkCombo(combo: string): ComboCheck {

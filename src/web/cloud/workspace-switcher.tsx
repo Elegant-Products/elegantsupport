@@ -5,7 +5,6 @@ import { Menu, MenuDivider, MenuItem, MenuLabel } from "../components/menu";
 import { useToast } from "../components/toast";
 import { BrandMark } from "../shell/brand-mark";
 import { WorkspaceTitle } from "../shell/workspace-title";
-import { cx } from "../lib/cx";
 import { initials } from "../lib/format";
 import { useSwitchWorkspace, useWorkspaces } from "./queries";
 import type { WorkspaceMembership } from "./api";
@@ -79,15 +78,9 @@ export function WorkspaceSwitcher() {
 }
 
 /** A workspace's initials on a square tile, so workspaces never look like people. */
-export function WorkspaceMark({ name, size = "small" }: { name: string; size?: "small" | "large" }) {
+function WorkspaceMark({ name }: { name: string }) {
   return (
-    <span
-      aria-hidden="true"
-      className={cx(
-        "flex shrink-0 items-center justify-center rounded-md bg-sunken font-semibold text-ink",
-        size === "small" ? "size-5 text-[10px]" : "size-10 text-sm",
-      )}
-    >
+    <span aria-hidden="true" className="flex size-5 shrink-0 items-center justify-center rounded-md bg-sunken text-[10px] font-semibold text-ink">
       {initials(name)}
     </span>
   );

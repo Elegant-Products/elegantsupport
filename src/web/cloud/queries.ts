@@ -12,7 +12,7 @@ import { createCloudMockApi } from "./mock";
  */
 const cloudApi: CloudApiClient = createCloudMockApi();
 
-export const cloudKeys = {
+const cloudKeys = {
   billing: ["cloud", "billing"] as QueryKey,
   importJobs: ["cloud", "import-jobs"] as QueryKey,
   integrations: ["cloud", "integrations"] as QueryKey,
@@ -100,7 +100,7 @@ export const useSaveCustomRole = () => useApiMutation((input: CustomRoleInput) =
 export const useDeleteCustomRole = () => useApiMutation((roleId: string) => cloudApi.deleteCustomRole(roleId), [cloudKeys.customRoles]);
 
 /** What the Role dropdown sends: a fixed role ("admin", "agent") or a custom role's id. */
-export interface AgentRoleChoice {
+interface AgentRoleChoice {
   agentId: Id;
   value: string;
 }

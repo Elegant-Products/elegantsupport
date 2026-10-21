@@ -154,7 +154,7 @@ export function registerSlot(name: SlotName, component: ComponentType): void {
   slots.set(name, [...components, component]);
 }
 
-export function getSlotComponents(name: SlotName): ComponentType[] {
+function getSlotComponents(name: SlotName): ComponentType[] {
   return slots.get(name) ?? [];
 }
 

@@ -128,7 +128,7 @@ export function useApiMutation<TInput, TResult>(mutationFn: (input: TInput) => P
 
 export const useUpdateWorkspace = () => useApiMutation(api.updateWorkspace, [keys.workspace]);
 export const useSignIn = () => useMutation({ mutationFn: api.signIn });
-export const useSavePreferences = () => useApiMutation((preferences: AgentPreferences) => api.savePreferences(preferences), [keys.preferences]);
+const useSavePreferences = () => useApiMutation((preferences: AgentPreferences) => api.savePreferences(preferences), [keys.preferences]);
 
 /**
  * Changes some of the signed-in agent's preferences (appearance, shortcuts).

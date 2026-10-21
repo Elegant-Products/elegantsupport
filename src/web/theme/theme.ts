@@ -16,7 +16,7 @@ export const accentThemes: AccentTheme[] = ["claret", "red", "orange", "amber", 
 /** The part of an agent's preferences that colours the dashboard. */
 export type Appearance = Pick<AgentPreferences, "accent" | "scheme">;
 
-export const defaultAppearance: Appearance = { accent: "claret", scheme: "system" };
+const defaultAppearance: Appearance = { accent: "claret", scheme: "system" };
 
 const STORAGE_KEY = "es-appearance";
 const darkQuery = window.matchMedia("(prefers-color-scheme: dark)");

@@ -8,7 +8,7 @@ import type { SelectOption } from "../../../components/select";
  * and permissionGroups.<group>.
  */
 
-export type PermissionGroupId = "workspace" | "content" | "tickets";
+type PermissionGroupId = "workspace" | "content" | "tickets";
 
 export interface PermissionGroup {
   id: PermissionGroupId;

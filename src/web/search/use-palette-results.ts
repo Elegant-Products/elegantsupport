@@ -14,7 +14,7 @@ import { clearRecentSearches, readRecentSearches } from "./recent-searches";
 const MIN_QUERY_LENGTH = 2;
 const DEBOUNCE_MS = 250;
 
-export interface PaletteResults {
+interface PaletteResults {
   groups: PaletteGroup[];
   /** True while waiting for the pause in typing or for the server. */
   searching: boolean;

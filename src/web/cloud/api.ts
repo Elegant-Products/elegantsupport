@@ -98,7 +98,7 @@ export interface WorkspaceMembership {
   current: boolean;
 }
 
-export interface TrialEligibility {
+interface TrialEligibility {
   eligible: boolean;
   /** The workspace that used the account's trial, when it has been used. */
   usedOn: string | null;

@@ -5,7 +5,7 @@ import { useSyncExternalStore } from "react";
  * overlays like the command palette, the shortcuts list and the Shift
  * overlay. Components read it with `useIsOpen()`.
  */
-export interface OpenState {
+interface OpenState {
   open: () => void;
   close: () => void;
   toggle: () => void;

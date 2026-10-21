@@ -8,7 +8,7 @@ import { CheckCircle2, Info } from "lucide-react";
  */
 
 /** One button on a toast, such as "Open" on "New chat from Elena". */
-export interface ToastAction {
+interface ToastAction {
   label: string;
   onSelect: () => void;
 }

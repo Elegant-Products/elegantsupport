@@ -16,7 +16,7 @@ export interface SectionLink {
   label: string;
 }
 
-export interface SectionGroup {
+interface SectionGroup {
   label: string;
   links: SectionLink[];
 }

@@ -3,7 +3,7 @@ import { cx } from "../lib/cx";
 import { nextRadioValue } from "../lib/radio";
 import { describedBy, FieldMessage, RequiredMark } from "./fields";
 
-export interface ChoiceOption<Value extends string> {
+interface ChoiceOption<Value extends string> {
   value: Value;
   label: string;
   /** A second, quieter line under the label. */

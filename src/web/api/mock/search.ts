@@ -31,7 +31,7 @@ interface SearchableData {
   agents: Agent[];
 }
 
-export function emptySearchResults(): SearchResults {
+function emptySearchResults(): SearchResults {
   return { tickets: [], messages: [], customers: [], articles: [], savedReplies: [], agents: [] };
 }
 
@@ -168,7 +168,7 @@ function plainText(markdown: string): string {
 }
 
 /** About 120 characters with the first match in the middle, and "…" where the text was cut. */
-export function excerptAround(text: string, needle: string): string {
+function excerptAround(text: string, needle: string): string {
   const flat = text.replace(/\s+/g, " ").trim();
   if (flat.length <= EXCERPT_LENGTH) {
     return flat;
