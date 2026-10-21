@@ -9,4 +9,4 @@ import { createMockApi } from "./mock/mock-api";
 export const api: ApiClient = createMockApi();
 
 export { ApiError } from "./client";
-export type { ApiClient, TicketPatch, KbArticleInput, AiSettingsInput } from "./client";
+export type { ApiClient, TicketPatch, KbArticleInput, AiSettingsInput, TeamInput } from "./client";

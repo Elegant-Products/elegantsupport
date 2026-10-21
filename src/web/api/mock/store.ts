@@ -55,9 +55,9 @@ function loadAgents(): Agent[] {
   for (const agent of data.agents) {
     const isMe = agent.id === data.currentAgentId;
     if (isMe && (saved === "online" || saved === "away")) {
-      agents.push({ ...agent, availability: saved });
+      agents.push({ ...structuredClone(agent), availability: saved });
     } else {
-      agents.push({ ...agent });
+      agents.push(structuredClone(agent));
     }
   }
   return agents;
@@ -70,6 +70,7 @@ export function rememberAvailability(availability: AgentAvailability): void {
 export const store = {
   workspace: { ...data.workspace },
   agents: loadAgents(),
+  teams: structuredClone(data.teams),
   mailboxes: [...data.mailboxes],
   tags: [...data.tags],
   tickets: [...data.tickets],

@@ -13,6 +13,7 @@ import type {
   Message,
   SavedReply,
   Tag,
+  Team,
   Ticket,
   WidgetSettings,
   Workspace,
@@ -43,11 +44,67 @@ export const workspace: Workspace = {
   brandColor: "#2563a8",
 };
 
+/** Agent stats are made-up numbers until the backend counts real replies. */
 export const agents: Agent[] = [
-  { id: "ag_sara", name: "Sara Malik", email: "sara@lumenplugins.com", role: "owner", status: "active", availability: "online", avatarUrl: null },
-  { id: "ag_daniel", name: "Daniel Ortiz", email: "daniel@lumenplugins.com", role: "admin", status: "active", availability: "online", avatarUrl: null },
-  { id: "ag_mei", name: "Mei Tanaka", email: "mei@lumenplugins.com", role: "agent", status: "active", availability: "away", avatarUrl: null },
-  { id: "ag_jonas", name: "Jonas Berg", email: "jonas@lumenplugins.com", role: "agent", status: "invited", availability: "away", avatarUrl: null },
+  {
+    id: "ag_sara",
+    name: "Sara Malik",
+    email: "sara@lumenplugins.com",
+    role: "owner",
+    status: "active",
+    availability: "online",
+    avatarUrl: null,
+    teamIds: ["tm_billing"],
+    stats: { avgFirstResponseMinutes: 18, chatsHandled: 42 },
+  },
+  {
+    id: "ag_daniel",
+    name: "Daniel Ortiz",
+    email: "daniel@lumenplugins.com",
+    role: "admin",
+    status: "active",
+    availability: "online",
+    avatarUrl: null,
+    teamIds: ["tm_plugins", "tm_billing"],
+    stats: { avgFirstResponseMinutes: 9, chatsHandled: 87 },
+  },
+  {
+    id: "ag_mei",
+    name: "Mei Tanaka",
+    email: "mei@lumenplugins.com",
+    role: "agent",
+    status: "active",
+    availability: "away",
+    avatarUrl: null,
+    teamIds: ["tm_plugins"],
+    stats: { avgFirstResponseMinutes: 12, chatsHandled: 63 },
+  },
+  {
+    id: "ag_jonas",
+    name: "Jonas Berg",
+    email: "jonas@lumenplugins.com",
+    role: "agent",
+    status: "invited",
+    availability: "away",
+    avatarUrl: null,
+    teamIds: [],
+    stats: { avgFirstResponseMinutes: null, chatsHandled: 0 },
+  },
+];
+
+export const teams: Team[] = [
+  {
+    id: "tm_plugins",
+    name: "Plugin support",
+    description: "Setup, bugs and conflicts in Lumen Forms and Lumen Checkout.",
+    memberIds: ["ag_daniel", "ag_mei"],
+  },
+  {
+    id: "tm_billing",
+    name: "Billing",
+    description: "Licences, renewals, refunds and invoices.",
+    memberIds: ["ag_sara", "ag_daniel"],
+  },
 ];
 
 export const preferences: AgentPreferences = { accent: "claret", scheme: "system", shortcuts: {} };

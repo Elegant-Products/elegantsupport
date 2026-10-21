@@ -5,6 +5,7 @@ import { failingMethods } from "./simulate";
 import { searchEverything } from "./search";
 import { appendMessage, currentAgent, findTicket, newId, notFound, rememberAvailability, rememberPreferences, store } from "./store";
 import { simulateCustomerReply, subscribe } from "./live-chat";
+import { deleteTeam, removeFromAllTeams, saveTeam } from "./teams";
 
 /**
  * In-memory ApiClient for the dummy frontend. Each call waits a little like
@@ -154,7 +155,17 @@ export function createMockApi(): ApiClient {
         if (store.agents.some((a) => a.email.toLowerCase() === email.toLowerCase())) {
           throw new ApiError(`${email} is already on your team.`, 409);
         }
-        const agent: Agent = { id: newId("ag"), name: email.split("@")[0], email, role, status: "invited", availability: "away", avatarUrl: null };
+        const agent: Agent = {
+          id: newId("ag"),
+          name: email.split("@")[0],
+          email,
+          role,
+          status: "invited",
+          availability: "away",
+          avatarUrl: null,
+          teamIds: [],
+          stats: { avgFirstResponseMinutes: null, chatsHandled: 0 },
+        };
         store.agents = [...store.agents, agent];
         return agent;
       }),
@@ -167,7 +178,13 @@ export function createMockApi(): ApiClient {
     removeAgent: (agentId) =>
       respond("removeAgent", () => {
         store.agents = store.agents.filter((a) => a.id !== agentId);
+        removeFromAllTeams(agentId);
       }),
+
+    // ---------- Teams ----------
+    listTeams: () => respond("listTeams", () => store.teams),
+    saveTeam: (input) => respond("saveTeam", () => saveTeam(input)),
+    deleteTeam: (teamId) => respond("deleteTeam", () => deleteTeam(teamId)),
 
     // ---------- Mailboxes and tags ----------
     listMailboxes: () => respond("listMailboxes", () => store.mailboxes),

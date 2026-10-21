@@ -18,6 +18,7 @@ import type {
   SearchResults,
   Tag,
   TagColor,
+  Team,
   Ticket,
   TicketFilter,
   TicketPriority,
@@ -48,6 +49,13 @@ export interface ApiClient {
   inviteAgent(input: { email: string; role: AgentRole }): Promise<Agent>;
   updateAgentRole(agentId: Id, role: AgentRole): Promise<Agent>;
   removeAgent(agentId: Id): Promise<void>;
+
+  // Teams
+  listTeams(): Promise<Team[]>;
+  /** Creates a team, or updates it when `id` is given. Each member's teamIds follow. */
+  saveTeam(input: TeamInput): Promise<Team>;
+  /** Tickets assigned to the team become unassigned. */
+  deleteTeam(teamId: Id): Promise<void>;
 
   // Mailboxes and tags
   listMailboxes(): Promise<Mailbox[]>;
@@ -118,6 +126,13 @@ export interface TicketPatch {
   priority?: TicketPriority;
   assignee?: Assignee;
   tagIds?: Id[];
+}
+
+export interface TeamInput {
+  id?: Id;
+  name: string;
+  description: string;
+  memberIds: Id[];
 }
 
 export interface KbArticleInput {

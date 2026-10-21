@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient, type QueryKey } from "@tanstack/react-query";
 import type { Agent, AgentAvailability, AgentPreferences, AgentRole, Id, LiveEvent, TagColor, TicketFilter, WidgetSettings } from "../../shared/types";
-import { api, type AiSettingsInput, type KbArticleInput, type TicketPatch } from "./index";
+import { api, type AiSettingsInput, type KbArticleInput, type TeamInput, type TicketPatch } from "./index";
 
 /**
  * Every screen reads and writes data through these hooks. Each section of a
@@ -13,6 +13,7 @@ export const keys = {
   currentAgent: ["current-agent"] as QueryKey,
   preferences: ["preferences"] as QueryKey,
   agents: ["agents"] as QueryKey,
+  teams: ["teams"] as QueryKey,
   mailboxes: ["mailboxes"] as QueryKey,
   tags: ["tags"] as QueryKey,
   inboxCounts: ["inbox-counts"] as QueryKey,
@@ -42,6 +43,7 @@ export const useWorkspace = () => useQuery({ queryKey: keys.workspace, queryFn: 
 export const useCurrentAgent = () => useQuery({ queryKey: keys.currentAgent, queryFn: api.getCurrentAgent });
 export const usePreferences = () => useQuery({ queryKey: keys.preferences, queryFn: api.getPreferences });
 export const useAgents = () => useQuery({ queryKey: keys.agents, queryFn: api.listAgents });
+export const useTeams = () => useQuery({ queryKey: keys.teams, queryFn: api.listTeams });
 export const useMailboxes = () => useQuery({ queryKey: keys.mailboxes, queryFn: api.listMailboxes });
 export const useTags = () => useQuery({ queryKey: keys.tags, queryFn: api.listTags });
 export const useInboxCounts = () => useQuery({ queryKey: keys.inboxCounts, queryFn: api.getInboxCounts });
@@ -176,7 +178,11 @@ export function useSetAvailability() {
 export const useInviteAgent = () => useApiMutation((input: { email: string; role: AgentRole }) => api.inviteAgent(input), [keys.agents]);
 export const useUpdateAgentRole = () =>
   useApiMutation((input: { agentId: Id; role: AgentRole }) => api.updateAgentRole(input.agentId, input.role), [keys.agents]);
-export const useRemoveAgent = () => useApiMutation(api.removeAgent, [keys.agents]);
+export const useRemoveAgent = () => useApiMutation(api.removeAgent, [keys.agents, keys.teams]);
+
+// Saving or deleting a team changes its members' teamIds too, so both lists refresh.
+export const useSaveTeam = () => useApiMutation((input: TeamInput) => api.saveTeam(input), [keys.teams, keys.agents]);
+export const useDeleteTeam = () => useApiMutation(api.deleteTeam, [keys.teams, keys.agents]);
 
 export const useCreateMailbox = () => useApiMutation((input: { name: string; supportAddress: string }) => api.createMailbox(input), [keys.mailboxes]);
 export const useCreateTag = () => useApiMutation((input: { name: string; color: TagColor }) => api.createTag(input), [keys.tags]);

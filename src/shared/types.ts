@@ -30,7 +30,31 @@ export interface Agent {
   status: "active" | "invited";
   availability: AgentAvailability;
   avatarUrl: string | null;
+  /** The teams this agent belongs to. Kept in step with each Team's memberIds. */
+  teamIds: Id[];
+  stats: AgentStats;
 }
+
+/** How an agent has been doing over the last 30 days. */
+export interface AgentStats {
+  /** Null until the agent has replied to a ticket or chat. */
+  avgFirstResponseMinutes: number | null;
+  chatsHandled: number;
+}
+
+/** A group of agents that tickets and chats can be routed to, like "Plugin support" or "Billing". */
+export interface Team {
+  id: Id;
+  name: string;
+  description: string;
+  memberIds: Id[];
+}
+
+/**
+ * What a role lets its people do. Owner, Admin and Agent each have a fixed
+ * set; the cloud edition adds custom roles that pick their own.
+ */
+export type Permission = "manageBilling" | "manageTeam" | "manageSettings" | "editKnowledgeBase" | "viewReports" | "workTickets" | "deleteTickets";
 
 /**
  * Whether an agent is taking live chats right now. Away agents aren't offered
