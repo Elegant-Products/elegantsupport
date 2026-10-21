@@ -1,5 +1,5 @@
 import type { CustomDomain, DataRegion, ImportJob, ImportSource } from "../../shared/types";
-import { ApiError } from "../api";
+import { ApiError } from "../api/client";
 import { respond } from "../api/mock/simulate";
 // The open app's mock data, for the agents behind custom role assignments (one database on the real backend).
 import { newId, store as appStore } from "../api/mock/store";

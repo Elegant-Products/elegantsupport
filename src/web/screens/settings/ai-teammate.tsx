@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
 import type { AiProvider, AiSettings } from "../../../shared/types";
-import type { AiSettingsInput } from "../../api/client";
+import type { AiSettingsInput } from "../../api";
 import { useAiSettings, useSaveAiSettings } from "../../api/queries";
 import { Button } from "../../components/button";
 import { ChoiceGroup } from "../../components/choice-group";
