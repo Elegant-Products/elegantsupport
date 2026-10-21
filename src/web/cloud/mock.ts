@@ -1,15 +1,14 @@
 import type { Billing, CustomDomain, DataRegion, ImportJob, ImportSource, Integration, ReportSummary } from "../../shared/types";
 import { ApiError } from "../api";
-import { failingMethods } from "../api/mock/simulate";
+import { respond } from "../api/mock/simulate";
 // The open app's mock data, for the agents behind custom role assignments (one database on the real backend).
-import { store as appStore } from "../api/mock/store";
+import { newId, store as appStore } from "../api/mock/store";
 import type { CloudApiClient, CustomRole, CustomRoleAssignment, CustomRoleInput, ImportCredentials, ReportRange, WorkspaceMembership } from "./api";
 
 /**
- * In-memory CloudApiClient for the dummy frontend, built the same way as
- * src/web/api/mock/mock-api.ts: each call waits like a network request, and
- * any method listed in ?fail=… throws, so every screen's loading and error
- * states can be seen.
+ * In-memory CloudApiClient for the dummy frontend. Like the open app's mock
+ * (src/web/api/mock/mock-api.ts) it answers through respond(), so each call
+ * waits like a network request and any method listed in ?fail=… throws.
  *
  * Try it:
  * - A running import moves forward each time the import list is fetched.
@@ -243,27 +242,6 @@ const store = {
   customRoles: structuredClone(customRolesFixture),
   customRoleAssignments: structuredClone(customRoleAssignmentsFixture),
 };
-
-let idCounter = 1;
-function newId(prefix: string): string {
-  idCounter += 1;
-  return `${prefix}_${Date.now().toString(36)}${idCounter}`;
-}
-
-function wait(): Promise<void> {
-  const ms = 250 + Math.random() * 450;
-  return new Promise((resolve) => setTimeout(resolve, ms));
-}
-
-/** Waits like a network call, then fails if the method is in ?fail=… */
-async function respond<T>(method: string, produce: () => T): Promise<T> {
-  await wait();
-  if (failingMethods().has(method)) {
-    throw new ApiError("We couldn't reach the server. Check your connection and try again.", 503);
-  }
-  // Copy so screens never mutate the store by accident.
-  return structuredClone(produce());
-}
 
 function notFound(what: string): never {
   throw new ApiError(`This ${what} doesn't exist or was removed.`, 404);
@@ -510,6 +488,13 @@ export function createCloudMockApi(): CloudApiClient {
     getReportSummary: (rangeDays) => respond("getReportSummary", () => buildReportSummary(rangeDays)),
 
     // ---------- Sign-up ----------
+    signUp: (input) =>
+      respond("signUp", () => {
+        if (registeredEmails.includes(input.email.trim().toLowerCase())) {
+          throw new ApiError("An account with this email already exists. Sign in instead.", 409);
+        }
+      }),
+
     // ---------- Workspaces ----------
     listWorkspaces: () => respond("listWorkspaces", () => store.memberships),
     getTrialEligibility: () => respond("getTrialEligibility", () => ({ eligible: store.trialUsedOn === null, usedOn: store.trialUsedOn })),
@@ -553,12 +538,5 @@ export function createCloudMockApi(): CloudApiClient {
     deleteCustomRole: (roleId) => respond("deleteCustomRole", () => deleteCustomRole(roleId)),
     listCustomRoleAssignments: () => respond("listCustomRoleAssignments", currentAssignments),
     setAgentCustomRole: (agentId, roleId) => respond("setAgentCustomRole", () => setAgentCustomRole(agentId, roleId)),
-
-    signUp: (input) =>
-      respond("signUp", () => {
-        if (registeredEmails.includes(input.email.trim().toLowerCase())) {
-          throw new ApiError("An account with this email already exists. Sign in instead.", 409);
-        }
-      }),
   };
 }

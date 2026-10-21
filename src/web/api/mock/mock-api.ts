@@ -3,7 +3,7 @@ import { firstName } from "../../lib/format";
 import { waitingSince } from "../../lib/live-chat";
 import { ApiError, type ApiClient } from "../client";
 import * as data from "./fixtures";
-import { failingMethods } from "./simulate";
+import { respond } from "./simulate";
 import { searchEverything } from "./search";
 import { appendMessage, currentAgent, findTicket, newId, notFound, rememberAvailability, rememberPreferences, store } from "./store";
 import { simulateCustomerReply, subscribe } from "./live-chat";
@@ -22,21 +22,6 @@ function readAsDataUrl(file: File): Promise<string> {
     reader.onerror = () => reject(new ApiError("We couldn't read that file. Try another one.", 400));
     reader.readAsDataURL(file);
   });
-}
-
-function wait(): Promise<void> {
-  const ms = 250 + Math.random() * 450;
-  return new Promise((resolve) => setTimeout(resolve, ms));
-}
-
-/** Waits like a network call, then fails if the method is in ?fail=… */
-async function respond<T>(method: string, produce: () => T): Promise<T> {
-  await wait();
-  if (failingMethods().has(method)) {
-    throw new ApiError("We couldn't reach the server. Check your connection and try again.", 503);
-  }
-  // Copy so screens never mutate the store by accident.
-  return structuredClone(produce());
 }
 
 function summarise(ticket: Ticket): TicketSummary {

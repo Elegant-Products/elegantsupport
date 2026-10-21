@@ -1,7 +1,11 @@
+import { ApiError } from "../client";
+
 /**
- * Lets anyone see a screen's error state in the dummy frontend.
- * Add ?fail=listTickets,getCustomer to the URL and those mock calls fail
- * until the tab is closed. ?fail= with nothing after it clears the list.
+ * Makes the mocks behave like a server: every call waits a little, like a
+ * network request, and the calls named in ?fail= fail, so anyone can see a
+ * screen's loading and error states. ?fail=listTickets,getCustomer fails
+ * those calls until the tab is closed; ?fail= with nothing after it clears
+ * the list. The open app's mock and the cloud mock both answer through respond().
  */
 
 const STORAGE_KEY = "es-mock-fail";
@@ -27,7 +31,7 @@ function saveToSession(value: string): void {
   }
 }
 
-export function failingMethods(): Set<string> {
+function failingMethods(): Set<string> {
   const fromUrl = readFromUrl();
   if (fromUrl !== null) {
     saveToSession(fromUrl);
@@ -38,4 +42,19 @@ export function failingMethods(): Set<string> {
     .map((name) => name.trim())
     .filter((name) => name !== "");
   return new Set(names);
+}
+
+function wait(): Promise<void> {
+  const ms = 250 + Math.random() * 450;
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+/** Waits like a network call, then fails if the method is in ?fail=… */
+export async function respond<T>(method: string, produce: () => T): Promise<T> {
+  await wait();
+  if (failingMethods().has(method)) {
+    throw new ApiError("We couldn't reach the server. Check your connection and try again.", 503);
+  }
+  // Copy so screens never mutate the store by accident.
+  return structuredClone(produce());
 }
