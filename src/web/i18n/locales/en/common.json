@@ -8,41 +8,29 @@
     "reports": "Reports",
     "settings": "Settings",
     "components": "Components",
-    "mainNavigation": "Main navigation",
-    "widgetDemo": "Widget demo"
+    "mainNavigation": "Main navigation"
   },
   "topbar": {
     "account": "Your account",
     "signOut": "Sign out",
-    "profile": "Profile",
-    "workspace": "Workspace"
+    "profile": "Profile"
   },
   "actions": {
     "save": "Save",
-    "saved": "Saved",
-    "saving": "Saving…",
     "cancel": "Cancel",
     "delete": "Delete",
-    "edit": "Edit",
     "close": "Close",
     "retry": "Try again",
     "copy": "Copy",
     "copied": "Copied",
-    "add": "Add",
-    "create": "Create",
-    "remove": "Remove",
-    "back": "Back",
-    "confirm": "Confirm",
-    "continue": "Continue",
-    "more": "More actions"
+    "back": "Back"
   },
   "states": {
     "loading": "Loading",
     "loadFailed": "{{what}} didn't load.",
     "loadFailedHint": "We couldn't reach the server. Check your connection, then try again.",
     "saveFailed": "Couldn't save. Check your connection and try again.",
-    "required": "Required",
-    "optional": "Optional"
+    "required": "Required"
   },
   "time": {
     "justNow": "just now",
@@ -83,8 +71,7 @@
     "action": "Go to the inbox"
   },
   "mock": {
-    "banner": "Demo data. Nothing you do here is saved.",
-    "howToFail": "Add ?fail=listTickets to the URL to see error states."
+    "banner": "Demo data. Nothing you do here is saved."
   },
   "editor": {
     "toolbar": "Formatting",

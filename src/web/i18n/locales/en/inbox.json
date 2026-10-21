@@ -9,7 +9,6 @@
     "closed": "Closed"
   },
   "sidebar": {
-    "label": "Inbox views",
     "views": "Views",
     "mailboxes": "Mailboxes",
     "tags": "Tags",
@@ -70,7 +69,6 @@
     "assign": "Assign",
     "assignTo": "Assign to",
     "priority": "Priority",
-    "tags": "Tags",
     "addTag": "Add tag",
     "removeTag": "Remove tag {{name}}",
     "noTagsLeft": "Every tag is already on this ticket.",
