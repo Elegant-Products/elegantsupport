@@ -102,7 +102,7 @@
   --es-brand-50: color-mix(in oklab, var(--es-accent) 9%, var(--es-surface)); /* tints, selected rows */
   --es-brand-100: color-mix(in oklab, var(--es-accent) 16%, var(--es-surface)); /* selected row hover */
   --es-brand-ink: var(--es-accent); /* the accent used as text: links, active labels */
-  --es-deep: color-mix(in oklab, var(--es-accent) 32%, #0d0a0b); /* the sidebar ground, mixed from the accent */
+  --es-deep: color-mix(in oklab, var(--es-accent) 80%, #0d0a0b); /* the sidebar ground: mostly the accent, a little darker */
 
   /* ---- Ink and ground, tinted toward the accent so greys never look off-brand ---- */
   --es-ink: color-mix(in oklab, var(--es-accent) 12%, var(--es-base-ink)); /* headings, strong text */
@@ -121,7 +121,7 @@
 
   /* ---- Sidebar (on the deep ground) ---- */
   --es-side-text: color-mix(in oklab, var(--es-accent) 10%, #f1eeef);
-  --es-side-muted: color-mix(in oklab, var(--es-accent) 22%, #a7a1a3);
+  --es-side-muted: rgb(255 255 255 / 0.72); /* at least 4.5:1 on every palette colour's sidebar */
   --es-side-hover: rgb(255 255 255 / 0.08);
   --es-side-active: rgb(255 255 255 / 0.14);
 
