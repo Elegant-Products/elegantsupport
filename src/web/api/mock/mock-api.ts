@@ -1,4 +1,5 @@
 import type { Agent, InboxView, KbArticle, LiveChat, Ticket, TicketSummary } from "../../../shared/types";
+import { waitingSince } from "../../lib/live-chat";
 import { ApiError, type ApiClient } from "../client";
 import * as data from "./fixtures";
 import { failingMethods } from "./simulate";
@@ -77,13 +78,6 @@ function matchesSearch(ticket: Ticket, search: string): boolean {
 
 function newestFirst(a: { lastMessageAt: string }, b: { lastMessageAt: string }): number {
   return b.lastMessageAt.localeCompare(a.lastMessageAt);
-}
-
-function waitingSince(ticket: Ticket): string | null {
-  if (ticket.chat && ticket.chat.status === "waiting") {
-    return ticket.chat.waitingSince;
-  }
-  return null;
 }
 
 /** Live chats: waiting ones first, longest wait first, then the rest newest first. */

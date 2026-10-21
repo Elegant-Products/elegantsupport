@@ -7,7 +7,8 @@ import { InlineMessage } from "../../components/states";
 import { useToast } from "../../components/toast";
 import { useShortcut } from "../../shortcuts/handlers";
 import { ShortcutHint } from "../../shortcuts/shortcut-hint";
-import { WaitingChip, waitingSince } from "./chat-status";
+import { waitingSince } from "../../lib/live-chat";
+import { WaitingChip } from "./chat-status";
 
 /**
  * Takes the composer's place while a chat waits for a person. Accepting

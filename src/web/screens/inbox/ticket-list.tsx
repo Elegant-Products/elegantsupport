@@ -11,7 +11,8 @@ import { EmptyState, SectionError, SkeletonRows } from "../../components/states"
 import { relativeTime } from "../../lib/format";
 import { cx } from "../../lib/cx";
 import { ChannelIcon } from "./channel-badge";
-import { WaitingChip, waitingSince } from "./chat-status";
+import { waitingSince } from "../../lib/live-chat";
+import { WaitingChip } from "./chat-status";
 import { PresenceDot } from "../../components/presence";
 import { inboxPath } from "./links";
 import { useShortcut } from "../../shortcuts/handlers";
