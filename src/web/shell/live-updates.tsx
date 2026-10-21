@@ -1,3 +1,4 @@
+import { useNavigate } from "react-router";
 import { useTranslation } from "react-i18next";
 import { useLiveEvents } from "../api/queries";
 import { useToast } from "../components/toast";
@@ -6,10 +7,12 @@ import { useToast } from "../components/toast";
 export function LiveUpdates() {
   const { t } = useTranslation("inbox");
   const { showToast } = useToast();
+  const navigate = useNavigate();
 
   useLiveEvents((event) => {
     if (event.type === "chat_arrived") {
-      showToast(t("chat.arrived", { name: event.customerName }), "info");
+      const openChat = () => navigate(`/inbox/chats/${event.ticketId}`);
+      showToast(t("chat.arrived", { name: event.customerName }), "info", { label: t("chat.openChat"), onSelect: openChat });
     }
   });
 

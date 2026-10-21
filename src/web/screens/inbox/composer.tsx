@@ -1,4 +1,4 @@
-import { useRef, useState, type KeyboardEvent } from "react";
+import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { MessageSquareText, Sparkles } from "lucide-react";
 import type { Ticket } from "../../../shared/types";
@@ -8,6 +8,7 @@ import { Textarea } from "../../components/fields";
 import { Segmented } from "../../components/toggles";
 import { Menu, MenuItem } from "../../components/menu";
 import { InlineMessage } from "../../components/states";
+import { readDraft, saveDraft, type DraftMode } from "./drafts";
 import { useToast } from "../../components/toast";
 import { cx } from "../../lib/cx";
 import { formatCombo } from "../../shortcuts/format";
@@ -15,8 +16,6 @@ import { useShortcut } from "../../shortcuts/handlers";
 import { useShortcutBindings } from "../../shortcuts/use-shortcut-bindings";
 import { AcceptChatBar } from "./accept-chat-bar";
 import { useReplyInserter } from "./reply-insert";
-
-type Mode = "reply" | "note";
 
 /** A waiting chat shows the Accept bar; everything else gets the reply box. */
 export function Composer({ ticket }: { ticket: Ticket }) {
@@ -34,8 +33,13 @@ export function Composer({ ticket }: { ticket: Ticket }) {
 function ReplyComposer({ ticket }: { ticket: Ticket }) {
   const { t } = useTranslation("inbox");
   const { showToast } = useToast();
-  const [mode, setMode] = useState<Mode>("reply");
-  const [body, setBody] = useState("");
+  // Each ticket keeps its own unsent reply (the composer is remounted per ticket).
+  const [mode, setMode] = useState<DraftMode>(() => readDraft(ticket.id).mode);
+  const [body, setBody] = useState(() => readDraft(ticket.id).body);
+
+  useEffect(() => {
+    saveDraft(ticket.id, { body, mode });
+  }, [ticket.id, body, mode]);
   const [validationError, setValidationError] = useState<string | null>(null);
   const addMessage = useAddMessage();
   const updateTicket = useUpdateTicket();

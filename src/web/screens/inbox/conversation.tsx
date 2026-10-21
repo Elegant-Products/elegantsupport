@@ -49,9 +49,17 @@ export function Conversation({ ticketId }: { ticketId: string | undefined }) {
     <section aria-label={t("thread.label")} className="flex min-w-0 flex-1 flex-col bg-paper">
       <TicketHeader ticket={ticket.data} />
       <Thread ticket={ticket.data} />
-      <Composer ticket={ticket.data} />
+      <Composer key={ticket.data.id} ticket={ticket.data} />
     </section>
   );
+}
+
+/** Within about two lines of the end, counting the height the newest message just added. */
+const NEAR_BOTTOM_PX = 240;
+
+function isNearBottom(container: HTMLElement): boolean {
+  const distance = container.scrollHeight - container.scrollTop - container.clientHeight;
+  return distance < NEAR_BOTTOM_PX;
 }
 
 function Thread({ ticket }: { ticket: Ticket }) {
@@ -63,10 +71,19 @@ function Thread({ ticket }: { ticket: Ticket }) {
   const customerTyping = ticket.chat?.customerTyping ?? false;
   const firstName = ticket.customerName.split(" ")[0];
 
-  // Open on the newest message, and follow new ones (and the typing line) as they arrive.
+  const shownTicketId = useRef<string | null>(null);
+
+  // Open a ticket on its newest message. After that, follow new messages (and
+  // the typing line) only when already reading the bottom, so scrolling up to
+  // read earlier messages isn't interrupted.
   useEffect(() => {
     const container = scrollRef.current;
-    if (container) {
+    if (!container) {
+      return;
+    }
+    const openedNewTicket = shownTicketId.current !== ticket.id;
+    shownTicketId.current = ticket.id;
+    if (openedNewTicket || isNearBottom(container)) {
       container.scrollTop = container.scrollHeight;
     }
   }, [ticket.id, messageCount, customerTyping]);

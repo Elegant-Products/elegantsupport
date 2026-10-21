@@ -152,7 +152,8 @@
     "endFailed": "Couldn't end the chat. Check your connection and try again.",
     "enterHint": "{{send}} to send, {{newLine}} for a new line",
     "emailHint": "The chat has ended, so this reply goes to {{name}} by email.",
-    "arrived": "New chat from {{name}}"
+    "arrived": "New chat from {{name}}",
+    "openChat": "Open"
   },
   "channels": {
     "email": "Email",
