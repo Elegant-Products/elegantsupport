@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { ChevronDown } from "lucide-react";
 import type { AgentAvailability } from "../../shared/types";
 import { cx } from "../lib/cx";
+import { Avatar } from "./badges";
 
 /**
  * Who is around right now: an agent's availability and a chat customer's
@@ -20,6 +21,18 @@ export function PresenceDot({ online, outlined = false, label }: { online: boole
     return <span role="img" aria-label={label} className={cx("inline-block shrink-0 rounded-full", colour, shape)} />;
   }
   return <span aria-hidden="true" className={cx("inline-block shrink-0 rounded-full", colour, shape)} />;
+}
+
+/** An avatar with a presence dot on its corner. The label says the status to screen readers. */
+export function PresenceAvatar({ name, online, label, size = 32 }: { name: string; online: boolean; label: string; size?: number }) {
+  return (
+    <span className="relative inline-flex shrink-0">
+      <Avatar name={name} size={size} />
+      <span className="absolute -right-0.5 -bottom-0.5 flex">
+        <PresenceDot online={online} outlined label={label} />
+      </span>
+    </span>
+  );
 }
 
 /** "Priya is typing…" after three pulsing dots. Pass the whole sentence as the label. */

@@ -17,7 +17,8 @@ import { useToast } from "../../components/toast";
 import { RichTextEditor } from "../../components/rich-text-editor";
 import { SwatchGroup } from "../../components/swatch-group";
 import { Keys } from "../../components/keys";
-import { AvailabilityPill, PresenceDot, TypingIndicator } from "../../components/presence";
+import { AvailabilityPill, PresenceAvatar, PresenceDot, TypingIndicator } from "../../components/presence";
+import { Tabs } from "../../components/tabs";
 import { ShortcutHint } from "../../shortcuts/shortcut-hint";
 import { commandPalette } from "../../search/palette-state";
 
@@ -322,12 +323,8 @@ function PresenceSection() {
       <Row label={t("labels.presenceDots")}>
         <PresenceDot online />
         <PresenceDot online={false} />
-        <span className="relative inline-flex">
-          <Avatar name="Priya Nair" size={32} />
-          <span className="absolute -right-0.5 -bottom-0.5 flex">
-            <PresenceDot online outlined />
-          </span>
-        </span>
+        <PresenceAvatar name="Priya Nair" online label={t("common:availability.online")} />
+        <PresenceAvatar name="Mei Tanaka" online={false} label={t("common:availability.away")} />
       </Row>
       <Row label={t("labels.typing")}>
         <TypingIndicator label={t("sample.typing")} />
@@ -465,6 +462,16 @@ function LayoutSection() {
   const { t } = useTranslation("gallery");
   return (
     <Specimen title={t("sections.layout")}>
+      <Row label={t("labels.tabs")}>
+        <Tabs
+          label={t("sample.tabsLabel")}
+          tabs={[
+            { to: "/dev/components", label: t("sample.tabComponents") },
+            { to: "/people/staff/agents", label: t("sample.tabAgents") },
+            { to: "/people/staff/teams", label: t("sample.tabTeams") },
+          ]}
+        />
+      </Row>
       <CopyField label={t("sample.forwarding")} value="lumen-support@inbound.elegantsupport.ai" />
       <DetailList
         items={[

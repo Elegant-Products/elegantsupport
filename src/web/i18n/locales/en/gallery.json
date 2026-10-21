@@ -40,7 +40,8 @@
     "palette": "Command palette",
     "availabilityPill": "Availability pill, the menu trigger in the top bar",
     "presenceDots": "Presence dots, alone and on an avatar",
-    "typing": "Typing indicator (the dots hold still when reduced motion is on)"
+    "typing": "Typing indicator (the dots hold still when reduced motion is on)",
+    "tabs": "Tabs: links to the sub-pages of a page, the current one highlighted. Arrow keys move between them."
   },
   "sample": {
     "typing": "Priya is typing…",
@@ -137,7 +138,11 @@
     "tags": "Tags (multi-select)",
     "withError": "Required, with an error",
     "chooseOne": "Choose a category.",
-    "openPalette": "Open command palette"
+    "openPalette": "Open command palette",
+    "tabsLabel": "Example tabs",
+    "tabComponents": "Components",
+    "tabAgents": "Agents",
+    "tabTeams": "Teams"
   },
   "widgetDemo": {
     "title": "Widget demo",

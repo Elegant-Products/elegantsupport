@@ -1,4 +1,4 @@
-import type { ComponentType, ReactNode } from "react";
+import { createElement, Fragment, type ComponentType, type ReactNode } from "react";
 
 /**
  * Extension points. The open-source app registers its own screens here, and
@@ -134,4 +134,36 @@ export function getShortcutActions(): ShortcutAction[] {
 
 export function getCommands(): Command[] {
   return [...commands].sort((a, b) => a.order - b.order);
+}
+
+// ---------- Slots ----------
+
+/**
+ * A named place on a page where extensions add their own sections, below
+ * what the open app shows there. Each name is one place; add a name here
+ * when a page gains a slot.
+ * - "people.roles": People → Staff → Roles, after Owner, Admin and Agent.
+ */
+export type SlotName = "people.roles";
+
+const slots = new Map<SlotName, ComponentType[]>();
+
+export function registerSlot(name: SlotName, component: ComponentType): void {
+  const components = slots.get(name) ?? [];
+  slots.set(name, [...components, component]);
+}
+
+export function getSlotComponents(name: SlotName): ComponentType[] {
+  return slots.get(name) ?? [];
+}
+
+/** Renders every component registered for the slot, in the order they registered. Renders nothing when there are none. */
+export function ExtensionSlot({ name }: { name: SlotName }): ReactNode {
+  const elements: ReactNode[] = [];
+  let index = 0;
+  for (const component of getSlotComponents(name)) {
+    elements.push(createElement(component, { key: index }));
+    index += 1;
+  }
+  return createElement(Fragment, null, elements);
 }
