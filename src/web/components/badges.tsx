@@ -5,9 +5,9 @@ import type { TagColor, TicketPriority, TicketStatus } from "../../shared/types"
 import { cx } from "../lib/cx";
 import { initials } from "../lib/format";
 
-type Tone = "neutral" | "brand" | "success" | "warn" | "danger" | "info";
+export type BadgeTone = "neutral" | "brand" | "success" | "warn" | "danger" | "info";
 
-const toneClasses: Record<Tone, string> = {
+const toneClasses: Record<BadgeTone, string> = {
   neutral: "bg-sunken text-text",
   brand: "bg-brand-50 text-brand-ink",
   success: "bg-success-bg text-success",
@@ -17,7 +17,7 @@ const toneClasses: Record<Tone, string> = {
 };
 
 /** A short state label: "Active", "Draft", "Past due". */
-export function Badge({ tone = "neutral", children, className }: { tone?: Tone; children: ReactNode; className?: string }) {
+export function Badge({ tone = "neutral", children, className }: { tone?: BadgeTone; children: ReactNode; className?: string }) {
   return (
     <span className={cx("inline-flex h-5 items-center gap-1 rounded-full px-2 text-xs font-medium whitespace-nowrap", toneClasses[tone], className)}>
       {children}
@@ -25,14 +25,14 @@ export function Badge({ tone = "neutral", children, className }: { tone?: Tone; 
   );
 }
 
-const statusTone: Record<TicketStatus, Tone> = { open: "brand", pending: "warn", closed: "neutral" };
+const statusTone: Record<TicketStatus, BadgeTone> = { open: "brand", pending: "warn", closed: "neutral" };
 
 export function StatusBadge({ status }: { status: TicketStatus }) {
   const { t } = useTranslation();
   return <Badge tone={statusTone[status]}>{t(`status.${status}`)}</Badge>;
 }
 
-const priorityTone: Record<TicketPriority, Tone> = { low: "neutral", normal: "neutral", high: "warn", urgent: "danger" };
+const priorityTone: Record<TicketPriority, BadgeTone> = { low: "neutral", normal: "neutral", high: "warn", urgent: "danger" };
 
 export function PriorityBadge({ priority }: { priority: TicketPriority }) {
   const { t } = useTranslation();

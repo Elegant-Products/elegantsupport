@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 import { SectionPage } from "../components/section-layout";
 import type { TFunction } from "i18next";
 import type { CustomDomain } from "../../shared/types";
-import { Badge } from "../components/badges";
+import { Badge, type BadgeTone } from "../components/badges";
 import { Button } from "../components/button";
 import { TextInput } from "../components/fields";
 import { CopyField, DetailList, Panel } from "../components/layout";
@@ -122,7 +122,7 @@ function DomainForm() {
   );
 }
 
-const statusTones = { not_set: "neutral", pending_dns: "warn", issuing_certificate: "info", active: "success" } as const;
+const statusTones: Record<CustomDomain["status"], BadgeTone> = { not_set: "neutral", pending_dns: "warn", issuing_certificate: "info", active: "success" };
 
 function DomainDetails({ domain }: { domain: CustomDomain }) {
   const { t } = useTranslation("cloud");

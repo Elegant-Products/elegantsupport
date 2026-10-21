@@ -1,9 +1,9 @@
 import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
 import type { CustomerLicence } from "../../../../shared/types";
-import { Badge } from "../../../components/badges";
+import { Badge, type BadgeTone } from "../../../components/badges";
 
-const statusTones = { active: "success", expired: "warn", refunded: "neutral" } as const;
+const statusTones: Record<CustomerLicence["status"], BadgeTone> = { active: "success", expired: "warn", refunded: "neutral" };
 
 export function LicenceBadge({ status }: { status: CustomerLicence["status"] }) {
   const { t } = useTranslation("customers");

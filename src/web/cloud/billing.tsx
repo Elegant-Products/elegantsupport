@@ -5,7 +5,7 @@ import type { TFunction } from "i18next";
 import { Receipt } from "lucide-react";
 import type { Billing, BillingAddOn, Invoice } from "../../shared/types";
 import { Button } from "../components/button";
-import { Badge } from "../components/badges";
+import { Badge, type BadgeTone } from "../components/badges";
 import { Callout } from "../components/callout";
 import { DetailList, Panel } from "../components/layout";
 import { EmptyState, InlineMessage, SectionError, Skeleton } from "../components/states";
@@ -47,7 +47,7 @@ function BillingSkeleton() {
 
 // ---------- Plan ----------
 
-const statusTones = { trialing: "info", active: "success", past_due: "danger" } as const;
+const statusTones: Record<Billing["status"], BadgeTone> = { trialing: "info", active: "success", past_due: "danger" };
 
 function PlanPanel({ billing }: { billing: Billing }) {
   const { t } = useTranslation("cloud");

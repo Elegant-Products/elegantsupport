@@ -4,14 +4,12 @@ import { useTranslation } from "react-i18next";
 import { ChevronDown, ChevronRight, Mail, Plus } from "lucide-react";
 import type { Mailbox } from "../../../shared/types";
 import { useMailboxes } from "../../api/queries";
-import { Badge } from "../../components/badges";
+import { Badge, type BadgeTone } from "../../components/badges";
 import { Button } from "../../components/button";
 import { Card, CopyField, DetailList, EmptyCard, LoadingCard, Panel } from "../../components/layout";
 import { SectionError } from "../../components/states";
 import { AddMailboxModal } from "./mailbox-add-modal";
 import { SectionPage } from "../../components/section-layout";
-
-type BadgeTone = "success" | "warn" | "neutral";
 
 const OUTBOUND_TONES: Record<Mailbox["outboundStatus"], BadgeTone> = {
   verified: "success",
