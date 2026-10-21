@@ -12,8 +12,8 @@ import { SectionError } from "../../../components/states";
 import { Table, TableBody, TableHeader, Th } from "../../../components/table";
 import { useOpenOnNewParam } from "../../../lib/use-open-on-new-param";
 import { AgentRow } from "./agent-row";
-import { InviteAgentModal } from "./invite-agent-modal";
-import { RemoveAgentDialog } from "./remove-agent-dialog";
+import { InviteAgentModal } from "./agent-invite-modal";
+import { RemoveAgentDialog } from "./agent-remove-dialog";
 
 /** People → Staff → Agents: everyone who works in this workspace, their role, teams and how they're doing. */
 export function AgentsPage() {
