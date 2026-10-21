@@ -1,3 +1,5 @@
+import { readStored, writeStored } from "../lib/storage";
+
 /**
  * The last five searches in this browser, newest first. Saved when the agent
  * picks a result for a query of 2 or more characters.
@@ -7,11 +9,11 @@ const STORAGE_KEY = "es-recent-searches";
 const MAX_RECENT = 5;
 
 export function readRecentSearches(): string[] {
+  const raw = readStored(STORAGE_KEY);
+  if (!raw) {
+    return [];
+  }
   try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if (!raw) {
-      return [];
-    }
     const parsed: unknown = JSON.parse(raw);
     if (!Array.isArray(parsed)) {
       return [];
@@ -23,11 +25,7 @@ export function readRecentSearches(): string[] {
 }
 
 function write(searches: string[]): void {
-  try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(searches));
-  } catch {
-    // Blocked storage only means recent searches aren't remembered.
-  }
+  writeStored(STORAGE_KEY, JSON.stringify(searches));
 }
 
 export function rememberSearch(query: string): void {

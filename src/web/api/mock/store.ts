@@ -1,4 +1,5 @@
 import type { Agent, AgentAvailability, AgentPreferences, ChatEvent, Id, Message, MessageKind, Ticket } from "../../../shared/types";
+import { readStored, writeStored } from "../../lib/storage";
 import { ApiError } from "../client";
 import * as data from "./fixtures";
 
@@ -15,25 +16,8 @@ import * as data from "./fixtures";
 const PREFERENCES_KEY = "es-mock-preferences";
 const AVAILABILITY_KEY = "es-mock-availability";
 
-function readSaved(key: string): string | null {
-  try {
-    return localStorage.getItem(key);
-  } catch {
-    // Unreadable or blocked storage: start from the demo default.
-    return null;
-  }
-}
-
-function writeSaved(key: string, value: string): void {
-  try {
-    localStorage.setItem(key, value);
-  } catch {
-    // Blocked storage only means the choice resets on reload.
-  }
-}
-
 function loadSavedPreferences(): AgentPreferences {
-  const raw = readSaved(PREFERENCES_KEY);
+  const raw = readStored(PREFERENCES_KEY);
   if (!raw) {
     return { ...data.preferences };
   }
@@ -45,12 +29,12 @@ function loadSavedPreferences(): AgentPreferences {
 }
 
 export function rememberPreferences(preferences: AgentPreferences): void {
-  writeSaved(PREFERENCES_KEY, JSON.stringify(preferences));
+  writeStored(PREFERENCES_KEY, JSON.stringify(preferences));
 }
 
 /** The team, with the signed-in agent's saved availability applied. */
 function loadAgents(): Agent[] {
-  const saved = readSaved(AVAILABILITY_KEY);
+  const saved = readStored(AVAILABILITY_KEY);
   const agents: Agent[] = [];
   for (const agent of data.agents) {
     const isMe = agent.id === data.currentAgentId;
@@ -64,7 +48,7 @@ function loadAgents(): Agent[] {
 }
 
 export function rememberAvailability(availability: AgentAvailability): void {
-  writeSaved(AVAILABILITY_KEY, availability);
+  writeStored(AVAILABILITY_KEY, availability);
 }
 
 export const store = {

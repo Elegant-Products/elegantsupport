@@ -1,4 +1,5 @@
 import type { AccentTheme, AgentPreferences, ColorScheme } from "../../shared/types";
+import { readStored, writeStored } from "../lib/storage";
 
 /**
  * Applies an agent's appearance: an accent colour from the palette and light,
@@ -38,11 +39,7 @@ function paint(): void {
 export function applyAppearance(appearance: Appearance): void {
   current = { accent: appearance.accent, scheme: appearance.scheme };
   paint();
-  try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(current));
-  } catch {
-    // Storage can be blocked in private windows; the colours still apply for this visit.
-  }
+  writeStored(STORAGE_KEY, JSON.stringify(current));
 }
 
 function readAccent(value: unknown): AccentTheme {
@@ -57,11 +54,11 @@ function readScheme(value: unknown): ColorScheme {
 }
 
 function readStoredAppearance(): Appearance {
+  const raw = readStored(STORAGE_KEY);
+  if (!raw) {
+    return defaultAppearance;
+  }
   try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if (!raw) {
-      return defaultAppearance;
-    }
     const parsed = JSON.parse(raw) as Partial<Appearance>;
     return { accent: readAccent(parsed.accent), scheme: readScheme(parsed.scheme) };
   } catch {
