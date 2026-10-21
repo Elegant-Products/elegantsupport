@@ -81,9 +81,14 @@ h4 {
   text-wrap: balance;
 }
 
-:focus-visible {
-  outline: none;
-  box-shadow: var(--es-focus-ring);
+/* In the base layer, so a component can turn the ring off where it doesn't
+   belong (e.g. the search box inside a dropdown, which already sits in a
+   focused menu). Unlayered, it would beat every utility class. */
+@layer base {
+  :focus-visible {
+    outline: none;
+    box-shadow: var(--es-focus-ring);
+  }
 }
 
 @keyframes es-shimmer {
