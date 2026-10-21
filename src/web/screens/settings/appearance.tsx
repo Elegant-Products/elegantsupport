@@ -1,6 +1,7 @@
 import { useTranslation } from "react-i18next";
+import { SectionPage } from "../../components/section-layout";
 import type { AccentTheme, AgentPreferences, ColorScheme } from "../../../shared/types";
-import { PageHeader, Panel } from "../../components/layout";
+import { Panel } from "../../components/layout";
 import { SwatchGroup, type Swatch } from "../../components/swatch-group";
 import { Segmented } from "../../components/toggles";
 import { InlineMessage, SectionError, Skeleton } from "../../components/states";
@@ -13,15 +14,14 @@ export function AppearanceSettings() {
   const { appearance, isPending, isError, isFetching, retry, change, saveFailed } = useAppearance();
 
   return (
-    <div className="flex flex-col gap-6">
-      <PageHeader title={t("title")} description={t("description")} />
+    <SectionPage title={t("title")} description={t("description")}>
       <Panel title={t("colours")} description={t("coloursHint")}>
         {isPending ? <AppearanceSkeleton /> : null}
         {isError ? <SectionError what={t("title")} onRetry={retry} retrying={isFetching} /> : null}
         {appearance ? <AppearanceForm appearance={appearance} onChange={change} /> : null}
         {saveFailed ? <InlineMessage tone="error">{t("saveFailed")}</InlineMessage> : null}
       </Panel>
-    </div>
+    </SectionPage>
   );
 }
 

@@ -1,9 +1,10 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
+import { SectionPage } from "../components/section-layout";
 import { Download } from "lucide-react";
 import type { ImportSource } from "../../shared/types";
 import { Button } from "../components/button";
-import { PageHeader, Panel } from "../components/layout";
+import { Panel } from "../components/layout";
 import { EmptyState, SectionError, SkeletonRows } from "../components/states";
 import { ConnectImportModal } from "./import-connect-modal";
 import { JobRow } from "./import-job-row";
@@ -16,12 +17,11 @@ export function ImportSettings() {
   const [connecting, setConnecting] = useState<SourceConfig | null>(null);
 
   return (
-    <div className="flex flex-col gap-6">
-      <PageHeader title={t("import.title")} description={t("import.description")} />
+    <SectionPage title={t("import.title")} description={t("import.description")}>
       <SourcesPanel onConnect={setConnecting} />
       <JobsPanel onRetry={(sourceId) => setConnecting(findSource(sourceId))} />
       <ConnectImportModal source={connecting} onClose={() => setConnecting(null)} />
-    </div>
+    </SectionPage>
   );
 }
 

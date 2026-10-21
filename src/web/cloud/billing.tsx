@@ -1,12 +1,13 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
+import { SectionPage } from "../components/section-layout";
 import type { TFunction } from "i18next";
 import { Receipt } from "lucide-react";
 import type { Billing, BillingAddOn, Invoice } from "../../shared/types";
 import { Button } from "../components/button";
 import { Badge } from "../components/badges";
 import { Callout } from "../components/callout";
-import { DetailList, PageHeader, Panel } from "../components/layout";
+import { DetailList, Panel } from "../components/layout";
 import { EmptyState, InlineMessage, SectionError, Skeleton } from "../components/states";
 import { Table, TableBody, TableHeader, TableRow, Td, Th } from "../components/table";
 import { Switch } from "../components/toggles";
@@ -20,8 +21,7 @@ export function BillingSettings() {
   const billing = useBilling();
 
   return (
-    <div className="flex flex-col gap-6">
-      <PageHeader title={t("billing.title")} description={t("billing.description")} />
+    <SectionPage title={t("billing.title")} description={t("billing.description")}>
       {billing.isPending ? <BillingSkeleton /> : null}
       {billing.isError ? <SectionError what={t("billing.title")} onRetry={() => void billing.refetch()} retrying={billing.isFetching} /> : null}
       {billing.data ? (
@@ -31,7 +31,7 @@ export function BillingSettings() {
           <InvoicesPanel invoices={billing.data.invoices} />
         </>
       ) : null}
-    </div>
+    </SectionPage>
   );
 }
 

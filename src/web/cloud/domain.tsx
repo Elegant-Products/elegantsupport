@@ -1,11 +1,12 @@
 import { useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
+import { SectionPage } from "../components/section-layout";
 import type { TFunction } from "i18next";
 import type { CustomDomain } from "../../shared/types";
 import { Badge } from "../components/badges";
 import { Button } from "../components/button";
 import { TextInput } from "../components/fields";
-import { CopyField, DetailList, PageHeader, Panel } from "../components/layout";
+import { CopyField, DetailList, Panel } from "../components/layout";
 import { ConfirmDialog } from "../components/modal";
 import { InlineMessage, SectionError, Skeleton } from "../components/states";
 import { useToast } from "../components/toast";
@@ -16,11 +17,10 @@ import { useCustomDomain, useDataRegion, useRemoveCustomDomain, useSetCustomDoma
 export function DomainSettings() {
   const { t } = useTranslation("cloud");
   return (
-    <div className="flex flex-col gap-6">
-      <PageHeader title={t("domain.title")} description={t("domain.description")} />
+    <SectionPage title={t("domain.title")} description={t("domain.description")}>
       <RegionPanel />
       <CustomDomainPanel />
-    </div>
+    </SectionPage>
   );
 }
 

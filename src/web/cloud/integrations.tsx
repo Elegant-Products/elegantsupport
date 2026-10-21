@@ -1,10 +1,11 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
+import { SectionPage } from "../components/section-layout";
 import { Plug } from "lucide-react";
 import type { Integration } from "../../shared/types";
 import { Badge } from "../components/badges";
 import { Button } from "../components/button";
-import { PageHeader, Panel } from "../components/layout";
+import { Panel } from "../components/layout";
 import { ConfirmDialog } from "../components/modal";
 import { EmptyState, InlineMessage, SectionError, SkeletonRows } from "../components/states";
 import { useToast } from "../components/toast";
@@ -16,8 +17,7 @@ export function IntegrationsSettings() {
   const integrations = useIntegrations();
 
   return (
-    <div className="flex flex-col gap-6">
-      <PageHeader title={t("integrations.title")} description={t("integrations.description")} />
+    <SectionPage title={t("integrations.title")} description={t("integrations.description")}>
       <Panel title={t("integrations.listTitle")}>
         {integrations.isPending ? <SkeletonRows rows={4} /> : null}
         {integrations.isError ? (
@@ -36,7 +36,7 @@ export function IntegrationsSettings() {
           </ul>
         ) : null}
       </Panel>
-    </div>
+    </SectionPage>
   );
 }
 
