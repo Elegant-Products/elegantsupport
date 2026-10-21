@@ -4,8 +4,7 @@ import { useTranslation } from "react-i18next";
 import { Bot, CheckCircle2, Clock, Inbox, Layers, MessagesSquare, User } from "lucide-react";
 import type { InboxView } from "../../../shared/types";
 import { useInboxCounts, useMailboxes, useTags } from "../../api/queries";
-import { tagDotClass } from "../../components/badges";
-import { cx } from "../../lib/cx";
+import { TagDot } from "../../components/badges";
 import { Subnav, SubnavGroup, SubnavLink } from "../../shell/subnav";
 import { inboxPath, inboxViews, readView } from "./links";
 
@@ -66,7 +65,7 @@ export function InboxSubnav() {
         <SubnavGroup label={t("sidebar.tags")}>
           {tags.data.map((tag) => (
             <SubnavLink key={tag.id} to={inboxPath({ view: "all", tagId: tag.id })} active={tagId === tag.id}>
-              <span className={cx("size-2 shrink-0 rounded-full", tagDotClass(tag.color))} aria-hidden="true" />
+              <TagDot color={tag.color} />
               <span className="flex-1 truncate">{tag.name}</span>
             </SubnavLink>
           ))}

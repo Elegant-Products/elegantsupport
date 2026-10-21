@@ -6,7 +6,7 @@ import { ChatPresence } from "./chat-status";
 import type { Assignee, Ticket, TicketPriority, TicketStatus } from "../../../shared/types";
 import { useAgents, useCurrentAgent, useTags, useUpdateTicket } from "../../api/queries";
 import type { TicketPatch } from "../../api";
-import { Avatar, StatusBadge, TagChip, tagDotClass } from "../../components/badges";
+import { Avatar, StatusBadge, TagChip, TagDot } from "../../components/badges";
 import { Button, IconButton } from "../../components/button";
 import { Menu, MenuDivider, MenuItem, MenuLabel } from "../../components/menu";
 import { useToast } from "../../components/toast";
@@ -244,11 +244,7 @@ function TagEditor({ ticket, onChange }: { ticket: Ticket; onChange: (tagIds: st
       >
         {available.length === 0 ? <p className="px-2 py-2 text-[13px] text-muted">{t("ticket.noTagsLeft")}</p> : null}
         {available.map((tag) => (
-          <MenuItem
-            key={tag.id}
-            icon={<span className={cx("size-2 rounded-full", tagDotClass(tag.color))} />}
-            onSelect={() => onChange([...ticket.tagIds, tag.id])}
-          >
+          <MenuItem key={tag.id} icon={<TagDot color={tag.color} />} onSelect={() => onChange([...ticket.tagIds, tag.id])}>
             {tag.name}
           </MenuItem>
         ))}

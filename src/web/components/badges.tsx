@@ -52,20 +52,11 @@ const tagColorTokens: Record<TagColor, string> = {
   violet: "var(--es-plum)",
 };
 
-const tagDot: Record<TagColor, string> = {
-  claret: "bg-[var(--es-claret)]",
-  amber: "bg-[var(--es-amber)]",
-  green: "bg-[var(--es-green)]",
-  blue: "bg-[var(--es-ocean)]",
-  slate: "bg-[var(--es-graphite)]",
-  violet: "bg-[var(--es-plum)]",
-};
-
 /** A ticket tag. Pass onRemove to show a remove button. */
 export function TagChip({ name, color, onRemove, removeLabel }: { name: string; color: TagColor; onRemove?: () => void; removeLabel?: string }) {
   return (
     <span className="inline-flex h-6 items-center gap-1.5 rounded-full border border-line bg-surface pr-1 pl-2 text-xs font-medium text-text">
-      <span className={cx("size-2 rounded-full", tagDot[color])} aria-hidden="true" />
+      <TagDot color={color} />
       {name}
       {onRemove ? (
         <button
@@ -83,8 +74,9 @@ export function TagChip({ name, color, onRemove, removeLabel }: { name: string; 
   );
 }
 
-export function tagDotClass(color: TagColor): string {
-  return tagDot[color];
+/** A tag's colour as a small dot, for chips, menus and the sidebar. */
+export function TagDot({ color }: { color: TagColor }) {
+  return <span className="size-2 shrink-0 rounded-full" style={{ backgroundColor: tagColorValue(color) }} aria-hidden="true" />;
 }
 
 /** The tag's colour as a CSS value, for swatches. */
