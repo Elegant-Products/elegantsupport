@@ -189,7 +189,7 @@ function HomeStep({ settings, brandColor, articles, question, onQuestionChange, 
   }
 
   return (
-    <div className="-mt-3 flex flex-col gap-4 px-4 pb-4">
+    <div className="flex flex-col gap-4 px-4 pt-4 pb-4">
       <form onSubmit={submit} className="flex flex-col gap-2 rounded-xl border border-widget-line bg-widget-bg p-3 shadow-sm">
         <label htmlFor="widget-question" className="text-[13px] font-medium">
           {t("home.questionLabel")}
