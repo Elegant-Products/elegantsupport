@@ -1,11 +1,11 @@
 import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
 import { useTranslation } from "react-i18next";
-import { ArrowLeft, Paperclip, SendHorizontal, Sparkles, ThumbsDown, ThumbsUp } from "lucide-react";
+import { Paperclip, SendHorizontal, Sparkles, ThumbsDown, ThumbsUp } from "lucide-react";
 import type { WidgetFieldRule } from "../../shared/types";
 import { cx } from "../lib/cx";
 import { initials } from "../lib/format";
 import { isValidEmail } from "../lib/validation";
-import { WidgetButton, WidgetInput } from "./widget-ui";
+import { WidgetBackButton, WidgetButton, WidgetInput } from "./widget-ui";
 
 /**
  * Live chat inside the widget, customer side. In the preview, replies are
@@ -117,10 +117,7 @@ export function WidgetChat({ brandColor, teamOnline, aiFirstResponder, emailRule
   return (
     <div className="flex h-full flex-col">
       <div className="flex items-center justify-between gap-2 border-b border-widget-line px-3 py-2">
-        <button type="button" onClick={onBack} className="inline-flex items-center gap-1 text-xs font-medium text-widget-muted hover:text-widget-text">
-          <ArrowLeft className="size-3.5" aria-hidden="true" />
-          {t("back")}
-        </button>
+        <WidgetBackButton onBack={onBack} />
         <button type="button" onClick={() => setStage("rating")} className="text-xs font-medium text-widget-muted hover:text-widget-text">
           {t("chat.end")}
         </button>
@@ -260,10 +257,7 @@ function DetailsStep({ brandColor, onBack, onStart }: { brandColor: string; onBa
 
   return (
     <form noValidate onSubmit={submit} className="flex flex-col gap-3 p-4">
-      <button type="button" onClick={onBack} className="inline-flex w-fit items-center gap-1 text-xs font-medium text-widget-muted hover:text-widget-text">
-        <ArrowLeft className="size-3.5" aria-hidden="true" />
-        {t("back")}
-      </button>
+      <WidgetBackButton onBack={onBack} />
       <p className="text-[15px] font-semibold">{t("chat.detailsTitle")}</p>
       <p className="text-[13px] text-widget-muted">{t("chat.detailsBody")}</p>
       <WidgetInput label={t("form.email")} type="email" required value={email} onChange={(event) => setEmail(event.target.value)} error={error} />
@@ -278,10 +272,7 @@ function AwayState({ brandColor, onBack, onLeaveMessage }: { brandColor: string;
   const { t } = useTranslation("widget");
   return (
     <div className="flex flex-col gap-3 p-4">
-      <button type="button" onClick={onBack} className="inline-flex w-fit items-center gap-1 text-xs font-medium text-widget-muted hover:text-widget-text">
-        <ArrowLeft className="size-3.5" aria-hidden="true" />
-        {t("back")}
-      </button>
+      <WidgetBackButton onBack={onBack} />
       <p className="text-[15px] font-semibold">{t("chat.awayTitle")}</p>
       <p className="text-[13px] text-widget-muted">{t("chat.awayBody")}</p>
       <WidgetButton brandColor={brandColor} onClick={onLeaveMessage} className="self-start">

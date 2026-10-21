@@ -1,4 +1,6 @@
 import { useId, type ButtonHTMLAttributes, type CSSProperties, type InputHTMLAttributes, type ReactNode, type TextareaHTMLAttributes } from "react";
+import { useTranslation } from "react-i18next";
+import { ArrowLeft } from "lucide-react";
 import { cx } from "../lib/cx";
 
 /**
@@ -85,6 +87,17 @@ export function WidgetButton({ brandColor, variant = "solid", className, type = 
       {...rest}
     >
       {children}
+    </button>
+  );
+}
+
+/** "← Back" at the top of a widget screen. */
+export function WidgetBackButton({ onBack }: { onBack: () => void }) {
+  const { t } = useTranslation("widget");
+  return (
+    <button type="button" onClick={onBack} className="inline-flex w-fit items-center gap-1 text-xs font-medium text-widget-muted hover:text-widget-text">
+      <ArrowLeft className="size-3.5" aria-hidden="true" />
+      {t("back")}
     </button>
   );
 }

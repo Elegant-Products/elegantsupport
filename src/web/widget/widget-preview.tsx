@@ -1,10 +1,10 @@
 import { useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
-import { ArrowLeft, BookOpen, CheckCircle2, MessageCircle, MessagesSquare, Paperclip, Search, ShieldCheck, Sparkles, X } from "lucide-react";
+import { BookOpen, CheckCircle2, MessageCircle, MessagesSquare, Paperclip, Search, ShieldCheck, Sparkles, X } from "lucide-react";
 import type { KbArticle, WidgetSettings } from "../../shared/types";
 import { cx } from "../lib/cx";
 import { isValidEmail } from "../lib/validation";
-import { WidgetButton, WidgetInput, WidgetTextarea } from "./widget-ui";
+import { WidgetBackButton, WidgetButton, WidgetInput, WidgetTextarea } from "./widget-ui";
 import { WidgetChat } from "./widget-chat";
 
 /**
@@ -286,16 +286,6 @@ function matchArticles(articles: KbArticle[], question: string): KbArticle[] {
   return matches.slice(0, 4);
 }
 
-function BackRow({ onBack }: { onBack: () => void }) {
-  const { t } = useTranslation("widget");
-  return (
-    <button type="button" onClick={onBack} className="inline-flex w-fit items-center gap-1 text-xs font-medium text-widget-muted hover:text-widget-text">
-      <ArrowLeft className="size-3.5" aria-hidden="true" />
-      {t("back")}
-    </button>
-  );
-}
-
 function ArticleStep({
   article,
   brandColor,
@@ -310,7 +300,7 @@ function ArticleStep({
   const { t } = useTranslation("widget");
   return (
     <div className="flex flex-col gap-3 p-4">
-      <BackRow onBack={onBack} />
+      <WidgetBackButton onBack={onBack} />
       <h3 className="text-[15px] font-semibold text-widget-text">{article.title}</h3>
       <PlainMarkdown text={article.body} />
       <div className="mt-2 flex flex-col gap-2 border-t border-widget-line pt-3">
@@ -357,7 +347,7 @@ function AnswerStep({ question, articles, brandColor, onSolved, onStillNeedHelp,
 
   return (
     <div className="flex flex-col gap-3 p-4">
-      <BackRow onBack={onBack} />
+      <WidgetBackButton onBack={onBack} />
       <div className="self-end rounded-2xl rounded-br-md bg-widget-sunken px-3 py-2 text-[13px]">{question}</div>
       <div className="flex flex-col gap-2 rounded-2xl rounded-bl-md border border-widget-line px-3 py-2.5 text-[13px] leading-relaxed">
         <span className="inline-flex items-center gap-1.5 text-xs font-medium" style={{ color: brandColor }}>
@@ -451,7 +441,7 @@ function FormStep({ settings, brandColor, initialMessage, onBack, onSent }: Form
 
   return (
     <form noValidate onSubmit={submit} className="flex flex-col gap-3 p-4">
-      <BackRow onBack={onBack} />
+      <WidgetBackButton onBack={onBack} />
       <p className="text-[15px] font-semibold">{t("form.title")}</p>
       {settings.nameField !== "hidden" ? (
         <WidgetInput
