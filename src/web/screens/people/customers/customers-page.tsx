@@ -12,6 +12,7 @@ import { SectionPage } from "../../../components/section-layout";
 import { SectionError } from "../../../components/states";
 import { RowLink, Table, TableBody, TableHeader, TableRow, Td, Th } from "../../../components/table";
 import { relativeTime } from "../../../lib/format";
+import { useDebouncedValue } from "../../../lib/use-debounced-value";
 import { LicenceBadge } from "./licence-badge";
 
 const SEARCH_DELAY_MS = 250;
@@ -23,18 +24,15 @@ export function CustomersPage() {
   const search = searchParams.get("search") ?? "";
   const [searchText, setSearchText] = useState(search);
   const customers = useCustomers(search);
+  // The URL (and so the list) changes once typing pauses.
+  const settledSearch = useDebouncedValue(searchText.trim(), SEARCH_DELAY_MS);
 
-  // Wait for a pause in typing before the URL (and so the list) changes.
   useEffect(() => {
-    const timer = setTimeout(() => {
-      const trimmed = searchText.trim();
-      if (trimmed === search) {
-        return;
-      }
-      setSearchParams(trimmed ? { search: trimmed } : {}, { replace: true });
-    }, SEARCH_DELAY_MS);
-    return () => clearTimeout(timer);
-  }, [searchText, search, setSearchParams]);
+    if (settledSearch === search) {
+      return;
+    }
+    setSearchParams(settledSearch ? { search: settledSearch } : {}, { replace: true });
+  }, [settledSearch, search, setSearchParams]);
 
   return (
     <SectionPage title={t("common:nav.customers")} description={t("list.description")}>
