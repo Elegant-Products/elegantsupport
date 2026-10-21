@@ -184,8 +184,11 @@ export function Textarea({ label, hint, error, required, id, fieldClassName, cla
   );
 }
 
+/** The counter turns amber past this share of the limit. */
+const NEAR_LIMIT_SHARE = 0.9;
+
 function CharacterCount({ length, max }: { length: number; max: number }) {
-  const nearLimit = length > max * 0.9;
+  const nearLimit = length > max * NEAR_LIMIT_SHARE;
   return (
     <span className={cx("text-xs tabular-nums", nearLimit ? "text-warn" : "text-muted")} aria-live="polite">
       {length}/{max}

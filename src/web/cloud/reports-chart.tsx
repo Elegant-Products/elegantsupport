@@ -11,6 +11,8 @@ const CHART_HEIGHT = 260;
 const MARGIN = { left: 40, right: 8, top: 12, bottom: 28 };
 const GRID_LINES = 4;
 const MAX_BAR_WIDTH = 14;
+/** A day's two bars fill this share of its slot; the rest is the gap between days. */
+const BARS_SHARE_OF_DAY = 0.76;
 
 const CREATED_COLOUR = "var(--es-brand-500)";
 const RESOLVED_COLOUR = "var(--es-slate)";
@@ -66,7 +68,7 @@ export function DailyChart({ summary }: { summary: ReportSummary }) {
   const plotHeight = CHART_HEIGHT - MARGIN.top - MARGIN.bottom;
   const baselineY = MARGIN.top + plotHeight;
   const groupWidth = plotWidth / dayCount;
-  const barWidth = Math.min(MAX_BAR_WIDTH, (groupWidth * 0.76) / 2);
+  const barWidth = Math.min(MAX_BAR_WIDTH, (groupWidth * BARS_SHARE_OF_DAY) / 2);
   const spacing = labelSpacing(dayCount);
 
   function barHeight(value: number): number {

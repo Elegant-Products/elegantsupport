@@ -35,8 +35,12 @@ function contrastRatio(first: string, second: string): number {
 }
 
 /** White text on buttons and headers needs at least 4.5:1 (WCAG AA). */
+const MIN_CONTRAST = 4.5;
+/** How much darker each try in readableShade gets. */
+const DARKEN_STEP = 0.03;
+
 export function readableWithWhiteText(hex: string): boolean {
-  return contrastRatio(hex, WHITE) >= 4.5;
+  return contrastRatio(hex, WHITE) >= MIN_CONTRAST;
 }
 
 /** Mixes a colour toward black. `amount` 0 keeps it, 1 is black. */
@@ -54,7 +58,7 @@ export function readableShade(hex: string): string {
   let amount = 0;
   let shade = hex;
   while (!readableWithWhiteText(shade) && amount < 1) {
-    amount += 0.03;
+    amount += DARKEN_STEP;
     shade = darken(hex, amount);
   }
   return shade;
