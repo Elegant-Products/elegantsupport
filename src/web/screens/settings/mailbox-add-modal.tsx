@@ -5,7 +5,7 @@ import { useCreateMailbox } from "../../api/queries";
 import { Button } from "../../components/button";
 import { TextInput } from "../../components/fields";
 import { CopyField } from "../../components/layout";
-import { Modal } from "../../components/modal";
+import { FormModalFooter, Modal } from "../../components/modal";
 import { InlineMessage } from "../../components/states";
 import { errorMessage, focusFirstError, hasErrors, isValidEmail } from "../../lib/validation";
 
@@ -79,14 +79,7 @@ function MailboxDetailsModal({ onCreated, onClose }: { onCreated: (mailbox: Mail
       onClose={onClose}
       title={t("mailboxes.modal.title")}
       description={t("mailboxes.modal.description")}
-      footer={
-        <>
-          <Button onClick={onClose}>{t("common:actions.cancel")}</Button>
-          <Button type="submit" form={FORM_ID} variant="primary" loading={createMailbox.isPending}>
-            {t("mailboxes.modal.submit")}
-          </Button>
-        </>
-      }
+      footer={<FormModalFooter formId={FORM_ID} submitLabel={t("mailboxes.modal.submit")} loading={createMailbox.isPending} onCancel={onClose} />}
     >
       <form id={FORM_ID} noValidate onSubmit={submit} className="flex flex-col gap-4">
         <TextInput

@@ -2,10 +2,9 @@ import { useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
 import type { AgentRole } from "../../../../shared/types";
 import { useInviteAgent } from "../../../api/queries";
-import { Button } from "../../../components/button";
 import { TextInput } from "../../../components/fields";
 import { Select } from "../../../components/select";
-import { Modal } from "../../../components/modal";
+import { FormModalFooter, Modal } from "../../../components/modal";
 import { InlineMessage } from "../../../components/states";
 import { useToast } from "../../../components/toast";
 import { focusField, isValidEmail, splitSaveError } from "../../../lib/validation";
@@ -70,14 +69,7 @@ export function InviteAgentModal({ onClose }: { onClose: () => void }) {
       onClose={onClose}
       title={t("agents.invite.title")}
       description={t("agents.invite.description")}
-      footer={
-        <>
-          <Button onClick={onClose}>{t("common:actions.cancel")}</Button>
-          <Button type="submit" form={FORM_ID} variant="primary" loading={inviteAgent.isPending}>
-            {t("agents.invite.submit")}
-          </Button>
-        </>
-      }
+      footer={<FormModalFooter formId={FORM_ID} submitLabel={t("agents.invite.submit")} loading={inviteAgent.isPending} onCancel={onClose} />}
     >
       <form id={FORM_ID} noValidate onSubmit={submit} className="flex flex-col gap-4">
         <TextInput

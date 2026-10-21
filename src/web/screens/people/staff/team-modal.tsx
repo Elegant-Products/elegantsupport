@@ -3,9 +3,8 @@ import { useTranslation } from "react-i18next";
 import type { Agent, Id, Team } from "../../../../shared/types";
 import { useAgents, useSaveTeam } from "../../../api/queries";
 import { Avatar } from "../../../components/badges";
-import { Button } from "../../../components/button";
 import { Textarea, TextInput } from "../../../components/fields";
-import { Modal } from "../../../components/modal";
+import { FormModalFooter, Modal } from "../../../components/modal";
 import { MultiSelect, type SelectOption } from "../../../components/select";
 import { InlineMessage } from "../../../components/states";
 import { useToast } from "../../../components/toast";
@@ -82,14 +81,7 @@ export function TeamModal({ team, onClose }: { team: Team | null; onClose: () =>
       open
       onClose={onClose}
       title={title}
-      footer={
-        <>
-          <Button onClick={onClose}>{t("common:actions.cancel")}</Button>
-          <Button type="submit" form={FORM_ID} variant="primary" loading={saveTeam.isPending}>
-            {submitLabel}
-          </Button>
-        </>
-      }
+      footer={<FormModalFooter formId={FORM_ID} submitLabel={submitLabel} loading={saveTeam.isPending} onCancel={onClose} />}
     >
       <form id={FORM_ID} noValidate onSubmit={submit} className="flex flex-col gap-4">
         <TextInput

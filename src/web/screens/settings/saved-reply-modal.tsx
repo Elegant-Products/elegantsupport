@@ -2,9 +2,8 @@ import { useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
 import type { SavedReply } from "../../../shared/types";
 import { useSaveSavedReply } from "../../api/queries";
-import { Button } from "../../components/button";
 import { Textarea, TextInput } from "../../components/fields";
-import { Modal } from "../../components/modal";
+import { FormModalFooter, Modal } from "../../components/modal";
 import { InlineMessage } from "../../components/states";
 import { useToast } from "../../components/toast";
 import { errorMessage, focusFirstError, hasErrors } from "../../lib/validation";
@@ -81,14 +80,7 @@ export function SavedReplyModal({ reply, onClose }: { reply: SavedReply | null; 
       onClose={onClose}
       title={title}
       width="wide"
-      footer={
-        <>
-          <Button onClick={onClose}>{t("common:actions.cancel")}</Button>
-          <Button type="submit" form={FORM_ID} variant="primary" loading={saveSavedReply.isPending}>
-            {submitLabel}
-          </Button>
-        </>
-      }
+      footer={<FormModalFooter formId={FORM_ID} submitLabel={submitLabel} loading={saveSavedReply.isPending} onCancel={onClose} />}
     >
       <form id={FORM_ID} noValidate onSubmit={submit} className="flex flex-col gap-4">
         <TextInput

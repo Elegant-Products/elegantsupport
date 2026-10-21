@@ -1,8 +1,7 @@
 import { useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
-import { Button } from "../components/button";
 import { TextInput } from "../components/fields";
-import { Modal } from "../components/modal";
+import { FormModalFooter, Modal } from "../components/modal";
 import { InlineMessage } from "../components/states";
 import { useToast } from "../components/toast";
 import { focusFirstError, hasErrors } from "../lib/validation";
@@ -48,14 +47,7 @@ export function ConnectImportModal({ source, onClose }: ConnectImportModalProps)
     );
   }
 
-  const footer = (
-    <>
-      <Button onClick={close}>{t("common:actions.cancel")}</Button>
-      <Button variant="primary" type="submit" form={CONNECT_FORM_ID} loading={startImport.isPending}>
-        {t("import.modal.start")}
-      </Button>
-    </>
-  );
+  const footer = <FormModalFooter formId={CONNECT_FORM_ID} submitLabel={t("import.modal.start")} loading={startImport.isPending} onCancel={close} />;
 
   return (
     <Modal

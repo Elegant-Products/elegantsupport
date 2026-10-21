@@ -3,9 +3,8 @@ import { useTranslation } from "react-i18next";
 import type { Tag, TagColor } from "../../../shared/types";
 import { useCreateTag } from "../../api/queries";
 import { TagChip } from "../../components/badges";
-import { Button } from "../../components/button";
 import { TextInput } from "../../components/fields";
-import { Modal } from "../../components/modal";
+import { FormModalFooter, Modal } from "../../components/modal";
 import { InlineMessage } from "../../components/states";
 import { useToast } from "../../components/toast";
 import { errorMessage, focusField } from "../../lib/validation";
@@ -63,14 +62,7 @@ export function NewTagModal({ existingTags, onClose }: { existingTags: Tag[]; on
       open
       onClose={onClose}
       title={t("tags.modal.title")}
-      footer={
-        <>
-          <Button onClick={onClose}>{t("common:actions.cancel")}</Button>
-          <Button type="submit" form={FORM_ID} variant="primary" loading={createTag.isPending}>
-            {t("tags.modal.submit")}
-          </Button>
-        </>
-      }
+      footer={<FormModalFooter formId={FORM_ID} submitLabel={t("tags.modal.submit")} loading={createTag.isPending} onCancel={onClose} />}
     >
       <form id={FORM_ID} noValidate onSubmit={submit} className="flex flex-col gap-4">
         <TextInput

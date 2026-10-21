@@ -5,7 +5,7 @@ import { Button } from "../../components/button";
 import { Callout } from "../../components/callout";
 import { TextInput } from "../../components/fields";
 import { CopyField } from "../../components/layout";
-import { Modal } from "../../components/modal";
+import { FormModalFooter, Modal } from "../../components/modal";
 import { InlineMessage } from "../../components/states";
 import { errorMessage, focusField } from "../../lib/validation";
 
@@ -54,14 +54,7 @@ function ApiKeyNameModal({ onCreated, onClose }: { onCreated: (secret: string) =
       onClose={onClose}
       title={t("api.keys.modal.title")}
       description={t("api.keys.modal.description")}
-      footer={
-        <>
-          <Button onClick={onClose}>{t("common:actions.cancel")}</Button>
-          <Button type="submit" form={FORM_ID} variant="primary" loading={createApiKey.isPending}>
-            {t("api.keys.modal.submit")}
-          </Button>
-        </>
-      }
+      footer={<FormModalFooter formId={FORM_ID} submitLabel={t("api.keys.modal.submit")} loading={createApiKey.isPending} onCancel={onClose} />}
     >
       <form id={FORM_ID} noValidate onSubmit={submit} className="flex flex-col gap-4">
         <TextInput

@@ -130,3 +130,24 @@ export function ConfirmDialog({ open, onClose, onConfirm, title, body, confirmLa
     />
   );
 }
+
+interface FormModalFooterProps {
+  /** The id of the <form> in the modal body. The submit button sits outside it, in the footer, so it names the form. */
+  formId: string;
+  submitLabel: string;
+  loading: boolean;
+  onCancel: () => void;
+}
+
+/** Cancel and the submit button, for a modal whose body is a form. */
+export function FormModalFooter({ formId, submitLabel, loading, onCancel }: FormModalFooterProps) {
+  const { t } = useTranslation();
+  return (
+    <>
+      <Button onClick={onCancel}>{t("actions.cancel")}</Button>
+      <Button type="submit" form={formId} variant="primary" loading={loading}>
+        {submitLabel}
+      </Button>
+    </>
+  );
+}
