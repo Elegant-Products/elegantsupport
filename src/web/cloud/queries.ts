@@ -1,8 +1,8 @@
 import { useMutation, useQuery, type QueryKey } from "@tanstack/react-query";
-import type { AgentRole, BillingAddOn, Id, ImportJob, ImportSource, Integration } from "../../shared/types";
+import type { AgentRole, BillingAddOn, Id, ImportJob, ImportSource } from "../../shared/types";
 import { api } from "../api";
 import { keys, useApiMutation } from "../api/queries";
-import type { CloudApiClient, CreateWorkspaceInput, CustomRoleInput, ImportCredentials, ReportRange, SignUpInput } from "./api";
+import type { CloudApiClient, ImportCredentials, ReportRange } from "./api";
 import { createCloudMockApi } from "./mock";
 
 /**
@@ -82,22 +82,19 @@ export const useStartImport = () =>
     [cloudKeys.importJobs],
   );
 
-export const useConnectIntegration = () =>
-  useApiMutation((integrationId: Integration["id"]) => cloudApi.connectIntegration(integrationId), [cloudKeys.integrations]);
-export const useDisconnectIntegration = () =>
-  useApiMutation((integrationId: Integration["id"]) => cloudApi.disconnectIntegration(integrationId), [cloudKeys.integrations]);
+export const useConnectIntegration = () => useApiMutation(cloudApi.connectIntegration, [cloudKeys.integrations]);
+export const useDisconnectIntegration = () => useApiMutation(cloudApi.disconnectIntegration, [cloudKeys.integrations]);
 
-export const useSetCustomDomain = () => useApiMutation((hostname: string) => cloudApi.setCustomDomain(hostname), [cloudKeys.customDomain]);
+export const useSetCustomDomain = () => useApiMutation(cloudApi.setCustomDomain, [cloudKeys.customDomain]);
 export const useRemoveCustomDomain = () => useApiMutation(() => cloudApi.removeCustomDomain(), [cloudKeys.customDomain]);
 
-export const useSignUp = () => useMutation({ mutationFn: (input: SignUpInput) => cloudApi.signUp(input) });
+export const useSignUp = () => useMutation({ mutationFn: cloudApi.signUp });
 
-export const useCreateWorkspace = () =>
-  useApiMutation((input: CreateWorkspaceInput) => cloudApi.createWorkspace(input), [cloudKeys.workspaces, cloudKeys.trialEligibility]);
-export const useSwitchWorkspace = () => useApiMutation((workspaceId: string) => cloudApi.switchWorkspace(workspaceId), [cloudKeys.workspaces]);
+export const useCreateWorkspace = () => useApiMutation(cloudApi.createWorkspace, [cloudKeys.workspaces, cloudKeys.trialEligibility]);
+export const useSwitchWorkspace = () => useApiMutation(cloudApi.switchWorkspace, [cloudKeys.workspaces]);
 
-export const useSaveCustomRole = () => useApiMutation((input: CustomRoleInput) => cloudApi.saveCustomRole(input), [cloudKeys.customRoles]);
-export const useDeleteCustomRole = () => useApiMutation((roleId: string) => cloudApi.deleteCustomRole(roleId), [cloudKeys.customRoles]);
+export const useSaveCustomRole = () => useApiMutation(cloudApi.saveCustomRole, [cloudKeys.customRoles]);
+export const useDeleteCustomRole = () => useApiMutation(cloudApi.deleteCustomRole, [cloudKeys.customRoles]);
 
 /** What the Role dropdown sends: a fixed role ("admin", "agent") or a custom role's id. */
 interface AgentRoleChoice {

@@ -1,19 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient, type QueryKey } from "@tanstack/react-query";
-import type {
-  Agent,
-  AgentAvailability,
-  AgentPreferences,
-  AgentRole,
-  Id,
-  LiveEvent,
-  Message,
-  TagColor,
-  Ticket,
-  TicketFilter,
-  WidgetSettings,
-} from "../../shared/types";
-import { api, type AiSettingsInput, type KbArticleInput, type TeamInput, type TicketPatch } from "./index";
+import type { Agent, AgentPreferences, AgentRole, Id, LiveEvent, Message, Ticket, TicketFilter } from "../../shared/types";
+import { api, type TicketPatch } from "./index";
 
 /**
  * Every screen reads and writes data through these hooks. Each section of a
@@ -128,7 +116,7 @@ export function useApiMutation<TInput, TResult>(mutationFn: (input: TInput) => P
 
 export const useUpdateWorkspace = () => useApiMutation(api.updateWorkspace, [keys.workspace]);
 export const useSignIn = () => useMutation({ mutationFn: api.signIn });
-const useSavePreferences = () => useApiMutation((preferences: AgentPreferences) => api.savePreferences(preferences), [keys.preferences]);
+const useSavePreferences = () => useApiMutation(api.savePreferences, [keys.preferences]);
 
 /**
  * Changes some of the signed-in agent's preferences (appearance, shortcuts).
@@ -167,7 +155,7 @@ export function useChangePreferences() {
 export function useSetAvailability() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (availability: AgentAvailability) => api.setAvailability(availability),
+    mutationFn: api.setAvailability,
     onMutate: (availability) => {
       const previous = queryClient.getQueryData<Agent>(keys.currentAgent);
       if (previous) {
@@ -187,17 +175,17 @@ export function useSetAvailability() {
   });
 }
 
-export const useInviteAgent = () => useApiMutation((input: { email: string; role: AgentRole }) => api.inviteAgent(input), [keys.agents]);
+export const useInviteAgent = () => useApiMutation(api.inviteAgent, [keys.agents]);
 export const useUpdateAgentRole = () =>
   useApiMutation((input: { agentId: Id; role: AgentRole }) => api.updateAgentRole(input.agentId, input.role), [keys.agents]);
 export const useRemoveAgent = () => useApiMutation(api.removeAgent, [keys.agents, keys.teams]);
 
 // Saving or deleting a team changes its members' teamIds too, so both lists refresh.
-export const useSaveTeam = () => useApiMutation((input: TeamInput) => api.saveTeam(input), [keys.teams, keys.agents]);
+export const useSaveTeam = () => useApiMutation(api.saveTeam, [keys.teams, keys.agents]);
 export const useDeleteTeam = () => useApiMutation(api.deleteTeam, [keys.teams, keys.agents]);
 
-export const useCreateMailbox = () => useApiMutation((input: { name: string; supportAddress: string }) => api.createMailbox(input), [keys.mailboxes]);
-export const useCreateTag = () => useApiMutation((input: { name: string; color: TagColor }) => api.createTag(input), [keys.tags]);
+export const useCreateMailbox = () => useApiMutation(api.createMailbox, [keys.mailboxes]);
+export const useCreateTag = () => useApiMutation(api.createTag, [keys.tags]);
 export const useDeleteTag = () => useApiMutation(api.deleteTag, [keys.tags, keys.tickets]);
 
 export const useUpdateTicket = () =>
@@ -280,16 +268,15 @@ export function useLiveEvents(onEvent: (event: LiveEvent) => void) {
   }, [queryClient]);
 }
 
-export const useSaveSavedReply = () => useApiMutation((input: { id?: Id; name: string; body: string }) => api.saveSavedReply(input), [keys.savedReplies]);
+export const useSaveSavedReply = () => useApiMutation(api.saveSavedReply, [keys.savedReplies]);
 export const useDeleteSavedReply = () => useApiMutation(api.deleteSavedReply, [keys.savedReplies]);
 
-export const useSaveKbArticle = () => useApiMutation((input: KbArticleInput) => api.saveKbArticle(input), [keys.kb]);
-export const useUploadImage = () => useMutation({ mutationFn: (file: File) => api.uploadImage(file) });
+export const useSaveKbArticle = () => useApiMutation(api.saveKbArticle, [keys.kb]);
+export const useUploadImage = () => useMutation({ mutationFn: api.uploadImage });
 export const useDeleteKbArticle = () => useApiMutation(api.deleteKbArticle, [keys.kb]);
 
-export const useSaveWidgetSettings = () =>
-  useApiMutation((settings: Omit<WidgetSettings, "embedKey">) => api.saveWidgetSettings(settings), [keys.widgetSettings]);
-export const useSaveAiSettings = () => useApiMutation((input: AiSettingsInput) => api.saveAiSettings(input), [keys.aiSettings]);
+export const useSaveWidgetSettings = () => useApiMutation(api.saveWidgetSettings, [keys.widgetSettings]);
+export const useSaveAiSettings = () => useApiMutation(api.saveAiSettings, [keys.aiSettings]);
 
 export const useCreateApiKey = () => useApiMutation(api.createApiKey, [keys.apiKeys]);
 export const useRevokeApiKey = () => useApiMutation(api.revokeApiKey, [keys.apiKeys]);
