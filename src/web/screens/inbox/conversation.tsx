@@ -4,12 +4,14 @@ import { FileWarning, MessagesSquare, Paperclip, StickyNote } from "lucide-react
 import type { Message, Ticket } from "../../../shared/types";
 import { useMailboxes, useTicket } from "../../api/queries";
 import { Avatar } from "../../components/badges";
+import { TypingIndicator } from "../../components/presence";
 import { EmptyState, SectionError, Skeleton } from "../../components/states";
 import { formatBytes, formatDateTime, relativeTime } from "../../lib/format";
 import { cx } from "../../lib/cx";
 import { ApiError } from "../../api";
 import { TicketHeader } from "./ticket-header";
 import { Composer } from "./composer";
+import { ChatEventLine } from "./chat-status";
 
 export function Conversation({ ticketId }: { ticketId: string | undefined }) {
   const { t } = useTranslation("inbox");
@@ -58,14 +60,16 @@ function Thread({ ticket }: { ticket: Ticket }) {
   const mailbox = mailboxes.data?.find((m) => m.id === ticket.mailboxId);
   const scrollRef = useRef<HTMLDivElement>(null);
   const messageCount = ticket.messages.length;
+  const customerTyping = ticket.chat?.customerTyping ?? false;
+  const firstName = ticket.customerName.split(" ")[0];
 
-  // Open on the newest message, and follow new ones as they arrive.
+  // Open on the newest message, and follow new ones (and the typing line) as they arrive.
   useEffect(() => {
     const container = scrollRef.current;
     if (container) {
       container.scrollTop = container.scrollHeight;
     }
-  }, [ticket.id, messageCount]);
+  }, [ticket.id, messageCount, customerTyping]);
 
   return (
     <div ref={scrollRef} className="min-h-0 flex-1 overflow-y-auto">
@@ -75,11 +79,19 @@ function Thread({ ticket }: { ticket: Ticket }) {
           {mailbox ? ` · ${t("ticket.via", { mailbox: mailbox.supportAddress })}` : ""}
         </p>
         {ticket.messages.map((message) => (
-          <MessageBlock key={message.id} message={message} />
+          <ThreadItem key={message.id} message={message} />
         ))}
+        {customerTyping ? <TypingIndicator label={t("chat.typing", { name: firstName })} /> : null}
       </div>
     </div>
   );
+}
+
+function ThreadItem({ message }: { message: Message }) {
+  if (message.kind === "event") {
+    return <ChatEventLine message={message} />;
+  }
+  return <MessageBlock message={message} />;
 }
 
 function MessageBlock({ message }: { message: Message }) {

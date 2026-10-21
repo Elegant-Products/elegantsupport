@@ -2,10 +2,12 @@ import type {
   Agent,
   AgentPreferences,
   AiSettings,
+  ChatEvent,
   ApiKey,
   Customer,
   KbArticle,
   KbCategory,
+  LiveChat,
   Mailbox,
   McpConnection,
   Message,
@@ -164,6 +166,18 @@ export const customers: Customer[] = [
   },
 ];
 
+/** The customer whose chat arrives during the demo (see live-chat.ts). Not in the list until then. */
+export const arrivingChatCustomer: Customer = {
+  id: "cu_elena",
+  name: "Elena Petrova",
+  email: "elena@northwindcrafts.com",
+  company: "Northwind Crafts",
+  createdAt: ago(70 * DAY),
+  ticketCount: 1,
+  lastSeenAt: ago(0),
+  licence: { source: "fluentcart", product: "Lumen Forms Pro", plan: "Business", status: "active", sites: 3, renewsAt: ago(-250 * DAY) },
+};
+
 interface TicketSeed {
   id: string;
   number: number;
@@ -173,15 +187,88 @@ interface TicketSeed {
   assignee: Ticket["assignee"];
   mailboxId: string;
   channel: Ticket["channel"];
+  chat: ChatSeed | null;
   tagIds: string[];
   customerId: string;
   unread: boolean;
   createdMsAgo: number;
-  /** Oldest first. Each entry is [kind, author id, body, ms ago]. */
-  thread: Array<[Message["kind"], string, string, number]>;
+  /**
+   * Oldest first. Each entry is [kind, author id, body, ms ago]. For an
+   * "event" entry the body slot holds the event ("joined" or "ended").
+   */
+  thread: ThreadEntry[];
+}
+
+type ThreadEntry = [Message["kind"], string, string, number];
+
+interface ChatSeed {
+  status: LiveChat["status"];
+  customerOnline: boolean;
+  /** How long the customer has waited for a person; null once someone joined. */
+  waitingMsAgo: number | null;
 }
 
 const ticketSeeds: TicketSeed[] = [
+  {
+    id: "tk_1044",
+    number: 1044,
+    subject: "Apple Pay button missing in Safari",
+    status: "pending",
+    priority: "normal",
+    assignee: { kind: "agent", agentId: "ag_sara" },
+    mailboxId: "mb_support",
+    channel: "chat",
+    chat: { status: "ended", customerOnline: false, waitingMsAgo: null },
+    tagIds: ["tg_woo"],
+    customerId: "cu_kwame",
+    unread: false,
+    createdMsAgo: 7 * MINUTE,
+    thread: [
+      ["customer", "cu_kwame", "The Apple Pay button doesn't show on our checkout in Safari. Google Pay works fine in Chrome.", 7 * MINUTE],
+      ["event", "ag_sara", "joined", 6 * MINUTE],
+      [
+        "reply",
+        "ag_sara",
+        "Hi Kwame. Apple Pay only shows once your domain is verified with Stripe. Could you open Lumen Checkout → Payments → Apple Pay and check whether your domain is listed?",
+        5 * MINUTE,
+      ],
+      ["customer", "cu_kwame", "It isn't. Our developer will need to add it, so I'll get back to you.", 3 * MINUTE],
+      ["reply", "ag_sara", "No problem. I'll keep this open, and you can reply to the email copy of this chat when you're ready.", 150_000],
+      ["event", "ag_sara", "ended", 2 * MINUTE],
+    ],
+  },
+  {
+    id: "tk_1043",
+    number: 1043,
+    subject: "Renewal price after my licence expired",
+    status: "open",
+    priority: "normal",
+    assignee: { kind: "agent", agentId: "ag_sara" },
+    mailboxId: "mb_billing",
+    channel: "chat",
+    chat: { status: "active", customerOnline: true, waitingMsAgo: null },
+    tagIds: ["tg_licence"],
+    customerId: "cu_marco",
+    unread: false,
+    createdMsAgo: 9 * MINUTE,
+    thread: [
+      [
+        "customer",
+        "cu_marco",
+        "Hi, my Lumen Forms Pro licence expired last week. Can I still renew at the renewal price, or do I need to buy a new licence?",
+        9 * MINUTE,
+      ],
+      ["reply", "ai", "Renewal pricing depends on when the licence expired, so I'll bring in someone from the team to check your account.", 8 * MINUTE],
+      ["event", "ag_sara", "joined", 7 * MINUTE],
+      [
+        "reply",
+        "ag_sara",
+        "Hi Marco, Sara here. You're still inside the 30-day grace period, so the renewal price applies. I'm sending you a renewal link now.",
+        6 * MINUTE,
+      ],
+      ["customer", "cu_marco", "Great, thank you. Will my forms and settings stay as they are after renewing?", 1 * MINUTE],
+    ],
+  },
   {
     id: "tk_1042",
     number: 1042,
@@ -191,6 +278,7 @@ const ticketSeeds: TicketSeed[] = [
     assignee: { kind: "none" },
     mailboxId: "mb_support",
     channel: "chat",
+    chat: { status: "waiting", customerOnline: true, waitingMsAgo: 3 * MINUTE },
     tagIds: ["tg_bug", "tg_woo"],
     customerId: "cu_priya",
     unread: true,
@@ -202,6 +290,14 @@ const ticketSeeds: TicketSeed[] = [
         "Hi team,\n\nSince updating Lumen Checkout to 3.2 this morning, the Place order button stays greyed out on our store. Nobody can check out. We're on WooCommerce 9.4 and PHP 8.3.\n\nThe console shows: `Uncaught TypeError: Cannot read properties of undefined (reading 'gateway')`.\n\nCan you help urgently? We're losing orders.",
         14 * MINUTE,
       ],
+      [
+        "reply",
+        "ai",
+        "That error usually comes from a cached copy of the old checkout script. Could you clear your site cache and any CDN cache, then try again?",
+        13 * MINUTE,
+      ],
+      ["customer", "cu_priya", "Cleared both, it's still greyed out. Can I talk to a person, please?", 4 * MINUTE],
+      ["reply", "ai", "I've passed this to a teammate, who will reply here soon.", 3 * MINUTE],
     ],
   },
   {
@@ -213,6 +309,7 @@ const ticketSeeds: TicketSeed[] = [
     assignee: { kind: "ai" },
     mailboxId: "mb_support",
     channel: "widget",
+    chat: null,
     tagIds: ["tg_licence"],
     customerId: "cu_ava",
     unread: true,
@@ -242,6 +339,7 @@ const ticketSeeds: TicketSeed[] = [
     assignee: { kind: "agent", agentId: "ag_sara" },
     mailboxId: "mb_billing",
     channel: "email",
+    chat: null,
     tagIds: ["tg_refund"],
     customerId: "cu_hannah",
     unread: false,
@@ -270,6 +368,7 @@ const ticketSeeds: TicketSeed[] = [
     assignee: { kind: "agent", agentId: "ag_mei" },
     mailboxId: "mb_support",
     channel: "email",
+    chat: null,
     tagIds: ["tg_bug"],
     customerId: "cu_tom",
     unread: false,
@@ -299,6 +398,7 @@ const ticketSeeds: TicketSeed[] = [
     assignee: { kind: "none" },
     mailboxId: "mb_support",
     channel: "widget",
+    chat: null,
     tagIds: ["tg_feature"],
     customerId: "cu_lucia",
     unread: true,
@@ -316,6 +416,7 @@ const ticketSeeds: TicketSeed[] = [
     assignee: { kind: "agent", agentId: "ag_daniel" },
     mailboxId: "mb_support",
     channel: "email",
+    chat: null,
     tagIds: ["tg_licence", "tg_howto"],
     customerId: "cu_kwame",
     unread: false,
@@ -339,6 +440,7 @@ const ticketSeeds: TicketSeed[] = [
     assignee: { kind: "agent", agentId: "ag_sara" },
     mailboxId: "mb_support",
     channel: "email",
+    chat: null,
     tagIds: ["tg_bug", "tg_woo"],
     customerId: "cu_noah",
     unread: true,
@@ -363,6 +465,7 @@ const ticketSeeds: TicketSeed[] = [
     assignee: { kind: "agent", agentId: "ag_daniel" },
     mailboxId: "mb_billing",
     channel: "email",
+    chat: null,
     tagIds: [],
     customerId: "cu_marco",
     unread: false,
@@ -381,6 +484,7 @@ const ticketSeeds: TicketSeed[] = [
     assignee: { kind: "ai" },
     mailboxId: "mb_support",
     channel: "email",
+    chat: null,
     tagIds: ["tg_howto"],
     customerId: "cu_tom",
     unread: false,
@@ -405,6 +509,7 @@ const ticketSeeds: TicketSeed[] = [
     assignee: { kind: "agent", agentId: "ag_mei" },
     mailboxId: "mb_support",
     channel: "email",
+    chat: null,
     tagIds: ["tg_bug"],
     customerId: "cu_ava",
     unread: false,
@@ -416,18 +521,60 @@ const ticketSeeds: TicketSeed[] = [
   },
 ];
 
-function buildTicket(seed: TicketSeed): Ticket {
-  const messages: Message[] = seed.thread.map(([kind, authorId, body, msAgo], index) => ({
-    id: `${seed.id}_m${index + 1}`,
-    ticketId: seed.id,
+function chatEventFrom(kind: Message["kind"], text: string): ChatEvent | null {
+  if (kind !== "event") {
+    return null;
+  }
+  if (text === "joined" || text === "ended") {
+    return text;
+  }
+  throw new Error(`Unknown chat event in the fixtures: ${text}`);
+}
+
+function buildMessage(ticketId: string, entry: ThreadEntry, index: number): Message {
+  const [kind, authorId, text, msAgo] = entry;
+  const event = chatEventFrom(kind, text);
+  let body = text;
+  if (event) {
+    body = "";
+  }
+  return {
+    id: `${ticketId}_m${index + 1}`,
+    ticketId,
     kind,
     authorId,
     authorName: authorNameFor(authorId),
     body,
+    event,
     createdAt: ago(msAgo),
     attachments: [],
-  }));
-  const latest = messages[messages.length - 1];
+  };
+}
+
+function buildChat(seed: ChatSeed | null): LiveChat | null {
+  if (!seed) {
+    return null;
+  }
+  let waitingSince: string | null = null;
+  if (seed.waitingMsAgo !== null) {
+    waitingSince = ago(seed.waitingMsAgo);
+  }
+  return { status: seed.status, customerOnline: seed.customerOnline, waitingSince, customerTyping: false };
+}
+
+/** The newest message that isn't a chat event, for the ticket's preview line. */
+function latestNonEvent(messages: Message[]): Message {
+  for (let index = messages.length - 1; index >= 0; index -= 1) {
+    if (messages[index].kind !== "event") {
+      return messages[index];
+    }
+  }
+  return messages[messages.length - 1];
+}
+
+function buildTicket(seed: TicketSeed): Ticket {
+  const messages: Message[] = seed.thread.map((entry, index) => buildMessage(seed.id, entry, index));
+  const latest = latestNonEvent(messages);
   const customer = customers.find((c) => c.id === seed.customerId);
 
   return {
@@ -439,6 +586,7 @@ function buildTicket(seed: TicketSeed): Ticket {
     assignee: seed.assignee,
     mailboxId: seed.mailboxId,
     channel: seed.channel,
+    chat: buildChat(seed.chat),
     tagIds: seed.tagIds,
     customerId: seed.customerId,
     customerName: customer ? customer.name : "Unknown customer",
@@ -469,7 +617,10 @@ export function firstLine(body: string): string {
 }
 
 export const tickets: Ticket[] = ticketSeeds.map(buildTicket);
-tickets[0].messages[0].attachments = [{ id: "at_1", fileName: "checkout-console.png", sizeBytes: 184_320, contentType: "image/png" }];
+const checkoutTicket = tickets.find((ticket) => ticket.id === "tk_1042");
+if (checkoutTicket) {
+  checkoutTicket.messages[0].attachments = [{ id: "at_1", fileName: "checkout-console.png", sizeBytes: 184_320, contentType: "image/png" }];
+}
 
 export const savedReplies: SavedReply[] = [
   {

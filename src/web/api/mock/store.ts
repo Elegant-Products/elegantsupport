@@ -1,4 +1,4 @@
-import type { Agent, AgentAvailability, AgentPreferences, Ticket } from "../../../shared/types";
+import type { Agent, AgentAvailability, AgentPreferences, ChatEvent, Id, Message, MessageKind, Ticket } from "../../../shared/types";
 import { ApiError } from "../client";
 import * as data from "./fixtures";
 
@@ -100,4 +100,34 @@ export function findTicket(ticketId: string): Ticket {
 
 export function currentAgent(): Agent {
   return store.agents.find((a) => a.id === data.currentAgentId) ?? notFound("agent");
+}
+
+interface NewMessage {
+  kind: MessageKind;
+  authorId: Id;
+  authorName: string;
+  body: string;
+  event: ChatEvent | null;
+}
+
+/** Adds a message to the end of the thread. Replies and customer messages also become the ticket's preview. */
+export function appendMessage(ticket: Ticket, input: NewMessage): Message {
+  const message: Message = {
+    id: newId("msg"),
+    ticketId: ticket.id,
+    kind: input.kind,
+    authorId: input.authorId,
+    authorName: input.authorName,
+    body: input.body,
+    event: input.event,
+    createdAt: new Date().toISOString(),
+    attachments: [],
+  };
+  ticket.messages = [...ticket.messages, message];
+  ticket.messageCount = ticket.messages.length;
+  if (input.kind === "reply" || input.kind === "customer") {
+    ticket.preview = data.firstLine(input.body);
+    ticket.lastMessageAt = message.createdAt;
+  }
+  return message;
 }

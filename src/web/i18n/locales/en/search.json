@@ -40,6 +40,7 @@
     "inbox": "Inbox",
     "inboxViews": {
       "unassigned": "Inbox › Unassigned",
+      "chats": "Inbox › Live chats",
       "mine": "Inbox › Assigned to me",
       "ai": "Inbox › AI teammate",
       "all": "Inbox › All open",
@@ -62,6 +63,7 @@
     "inbox": "tickets conversations queue go",
     "inboxViews": {
       "unassigned": "tickets queue new go",
+      "chats": "chat conversations waiting customers online go",
       "mine": "tickets my own go",
       "ai": "tickets bot go",
       "all": "tickets open go",

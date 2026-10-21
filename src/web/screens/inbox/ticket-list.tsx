@@ -11,6 +11,8 @@ import { EmptyState, SectionError, SkeletonRows } from "../../components/states"
 import { relativeTime } from "../../lib/format";
 import { cx } from "../../lib/cx";
 import { ChannelIcon } from "./channel-badge";
+import { WaitingChip, waitingSince } from "./chat-status";
+import { PresenceDot } from "../../components/presence";
 import { inboxPath } from "./links";
 import { useShortcut } from "../../shortcuts/handlers";
 
@@ -169,6 +171,10 @@ function ListBody({ filter, selectedTicketId, tickets, tags, isPending, error, r
 function TicketRow({ ticket, tags, selected, to }: { ticket: TicketSummary; tags: Tag[]; selected: boolean; to: string }) {
   const { t } = useTranslation("inbox");
   const ticketTags = tags.filter((tag) => ticket.tagIds.includes(tag.id));
+  const since = waitingSince(ticket);
+  const customerOnline = ticket.chat?.customerOnline ?? false;
+  const loudPriority = ticket.priority === "high" || ticket.priority === "urgent";
+  const showBadges = ticketTags.length > 0 || loudPriority || since !== null;
 
   return (
     <Link
@@ -176,10 +182,15 @@ function TicketRow({ ticket, tags, selected, to }: { ticket: TicketSummary; tags
       aria-current={selected ? "true" : undefined}
       className={cx("flex gap-3 border-b border-line px-4 py-3 transition-colors", selected ? "bg-brand-50 hover:bg-brand-100" : "hover:bg-paper")}
     >
-      <div className="relative">
+      <div className="relative self-start">
         <Avatar name={ticket.customerName} size={32} />
         {ticket.unread ? (
           <span className="absolute -top-0.5 -right-0.5 size-2.5 rounded-full border-2 border-surface bg-brand-500" aria-label={t("list.unread")} />
+        ) : null}
+        {customerOnline ? (
+          <span className="absolute -right-0.5 -bottom-0.5 flex">
+            <PresenceDot online outlined label={t("chat.presence.online")} />
+          </span>
         ) : null}
       </div>
       <div className="flex min-w-0 flex-1 flex-col gap-0.5">
@@ -192,8 +203,9 @@ function TicketRow({ ticket, tags, selected, to }: { ticket: TicketSummary; tags
         </div>
         <p className={cx("truncate text-[13px]", ticket.unread ? "font-semibold text-ink" : "text-ink")}>{ticket.subject}</p>
         <p className="line-clamp-2 text-[13px] text-muted">{ticket.preview}</p>
-        {ticketTags.length > 0 || ticket.priority === "high" || ticket.priority === "urgent" ? (
+        {showBadges ? (
           <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
+            {since ? <WaitingChip since={since} /> : null}
             <PriorityBadge priority={ticket.priority} />
             {ticketTags.map((tag) => (
               <TagChip key={tag.id} name={tag.name} color={tag.color} />

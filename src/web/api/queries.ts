@@ -1,6 +1,6 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient, type QueryKey } from "@tanstack/react-query";
-import type { Agent, AgentAvailability, AgentPreferences, AgentRole, Id, TagColor, TicketFilter, WidgetSettings } from "../../shared/types";
+import type { Agent, AgentAvailability, AgentPreferences, AgentRole, Id, LiveEvent, TagColor, TicketFilter, WidgetSettings } from "../../shared/types";
 import { api, type AiSettingsInput, type KbArticleInput, type TicketPatch } from "./index";
 
 /**
@@ -190,6 +190,33 @@ export const useAddMessage = () =>
     [keys.tickets],
   );
 export const useDraftAiReply = () => useMutation({ mutationFn: api.draftAiReply });
+
+export const useAcceptChat = () => useApiMutation(api.acceptChat, [keys.tickets, keys.inboxCounts]);
+export const useEndChat = () => useApiMutation(api.endChat, [keys.tickets, keys.inboxCounts]);
+
+// ---------- Live updates ----------
+
+/**
+ * Keeps tickets and inbox counts current as live events arrive (a chat
+ * message, a customer typing, a new chat), and passes each event on.
+ * Mount it once, in the app frame.
+ */
+export function useLiveEvents(onEvent: (event: LiveEvent) => void) {
+  const queryClient = useQueryClient();
+  const onEventRef = useRef(onEvent);
+
+  useEffect(() => {
+    onEventRef.current = onEvent;
+  });
+
+  useEffect(() => {
+    return api.subscribeToLiveEvents((event) => {
+      void queryClient.invalidateQueries({ queryKey: keys.tickets });
+      void queryClient.invalidateQueries({ queryKey: keys.inboxCounts });
+      onEventRef.current(event);
+    });
+  }, [queryClient]);
+}
 
 export const useSaveSavedReply = () => useApiMutation((input: { id?: Id; name: string; body: string }) => api.saveSavedReply(input), [keys.savedReplies]);
 export const useDeleteSavedReply = () => useApiMutation(api.deleteSavedReply, [keys.savedReplies]);

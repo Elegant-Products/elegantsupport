@@ -10,7 +10,8 @@
     "global": "Global",
     "navigation": "Navigation",
     "create": "Create",
-    "ticket": "Ticket"
+    "ticket": "Ticket",
+    "liveChat": "Live chat"
   },
   "actions": {
     "global": {
@@ -35,6 +36,9 @@
       "assignToMe": { "label": "Assign to me", "description": "Make yourself the owner of the open ticket." },
       "next": { "label": "Next ticket", "description": "Open the next ticket in the list." },
       "previous": { "label": "Previous ticket", "description": "Open the previous ticket in the list." }
+    },
+    "chat": {
+      "accept": { "label": "Accept chat", "description": "Join the open chat when a customer is waiting for someone from the team." }
     }
   },
   "keys": {

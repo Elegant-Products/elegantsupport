@@ -9,6 +9,7 @@ import type {
   Id,
   InboxCounts,
   KbArticle,
+  LiveEvent,
   KbCategory,
   Mailbox,
   McpConnection,
@@ -62,6 +63,14 @@ export interface ApiClient {
   updateTicket(ticketId: Id, patch: TicketPatch): Promise<Ticket>;
   addMessage(ticketId: Id, input: { kind: "reply" | "note"; body: string }): Promise<Message>;
   draftAiReply(ticketId: Id): Promise<string>;
+
+  // Live chat
+  /** Joins a waiting chat: assigns it to the signed-in agent and tells the customer they joined. */
+  acceptChat(ticketId: Id): Promise<Ticket>;
+  /** Ends an active chat. Replies after that go to the customer by email. */
+  endChat(ticketId: Id): Promise<Ticket>;
+  /** Calls `listener` for every live event until the returned function is called. */
+  subscribeToLiveEvents(listener: (event: LiveEvent) => void): () => void;
 
   // Saved replies
   listSavedReplies(): Promise<SavedReply[]>;

@@ -104,9 +104,27 @@ export interface TicketSummary {
   createdAt: string;
   unread: boolean;
   messageCount: number;
+  /** The live side of a chat ticket. Null for email and widget-form tickets. */
+  chat: LiveChat | null;
 }
 
-export type MessageKind = "customer" | "reply" | "note";
+/** Where a live chat stands, and what the customer is doing. */
+export interface LiveChat {
+  /** Waiting for a person, a person has joined, or over. */
+  status: "waiting" | "active" | "ended";
+  /** The customer still has the chat open. */
+  customerOnline: boolean;
+  /** When the customer started waiting for a person. Null once someone joins. */
+  waitingSince: string | null;
+  /** The customer is writing a message right now. */
+  customerTyping: boolean;
+}
+
+/** "event" is a line about the chat itself, like "Sara Malik joined the chat". */
+export type MessageKind = "customer" | "reply" | "note" | "event";
+
+/** What happened, for a message of kind "event". */
+export type ChatEvent = "joined" | "ended";
 
 export interface Attachment {
   id: Id;
@@ -123,6 +141,8 @@ export interface Message {
   authorId: Id;
   authorName: string;
   body: string;
+  /** Set for kind "event", whose body is empty; authorName is who did it and may be empty. Null for every other kind. */
+  event: ChatEvent | null;
   createdAt: string;
   attachments: Attachment[];
 }
@@ -131,7 +151,8 @@ export interface Ticket extends TicketSummary {
   messages: Message[];
 }
 
-export type InboxView = "unassigned" | "mine" | "ai" | "all" | "pending" | "closed";
+/** "chats" holds open live chats: waiting ones first, longest wait first, then active ones. */
+export type InboxView = "unassigned" | "chats" | "mine" | "ai" | "all" | "pending" | "closed";
 
 export interface TicketFilter {
   view: InboxView;
@@ -142,11 +163,15 @@ export interface TicketFilter {
 
 export interface InboxCounts {
   unassigned: number;
+  chats: number;
   mine: number;
   ai: number;
   all: number;
   pending: number;
 }
+
+/** Pushed to the dashboard as things happen. The Worker will send these over a WebSocket. */
+export type LiveEvent = { type: "ticket_changed"; ticketId: Id } | { type: "chat_arrived"; ticketId: Id; customerName: string };
 
 export interface SavedReply {
   id: Id;

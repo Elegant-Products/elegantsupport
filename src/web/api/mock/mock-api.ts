@@ -1,9 +1,10 @@
-import type { Agent, KbArticle, Message, Ticket, TicketSummary } from "../../../shared/types";
+import type { Agent, InboxView, KbArticle, LiveChat, Ticket, TicketSummary } from "../../../shared/types";
 import { ApiError, type ApiClient } from "../client";
 import * as data from "./fixtures";
 import { failingMethods } from "./simulate";
 import { searchEverything } from "./search";
-import { currentAgent, findTicket, newId, notFound, rememberAvailability, rememberPreferences, store } from "./store";
+import { appendMessage, currentAgent, findTicket, newId, notFound, rememberAvailability, rememberPreferences, store } from "./store";
+import { simulateCustomerReply, subscribe } from "./live-chat";
 
 /**
  * In-memory ApiClient for the dummy frontend. Each call waits a little like
@@ -41,10 +42,16 @@ function summarise(ticket: Ticket): TicketSummary {
   return summary;
 }
 
-function matchesView(ticket: Ticket, view: string): boolean {
+function isOpenChat(ticket: Ticket): boolean {
+  return ticket.status !== "closed" && ticket.chat !== null && ticket.chat.status !== "ended";
+}
+
+function matchesView(ticket: Ticket, view: InboxView): boolean {
   switch (view) {
     case "unassigned":
       return ticket.status !== "closed" && ticket.assignee.kind === "none";
+    case "chats":
+      return isOpenChat(ticket);
     case "mine":
       return ticket.status !== "closed" && ticket.assignee.kind === "agent" && ticket.assignee.agentId === data.currentAgentId;
     case "ai":
@@ -69,6 +76,43 @@ function matchesSearch(ticket: Ticket, search: string): boolean {
 
 function newestFirst(a: { lastMessageAt: string }, b: { lastMessageAt: string }): number {
   return b.lastMessageAt.localeCompare(a.lastMessageAt);
+}
+
+function waitingSince(ticket: Ticket): string | null {
+  if (ticket.chat && ticket.chat.status === "waiting") {
+    return ticket.chat.waitingSince;
+  }
+  return null;
+}
+
+/** Live chats: waiting ones first, longest wait first, then the rest newest first. */
+function chatQueueOrder(a: Ticket, b: Ticket): number {
+  const aWaiting = waitingSince(a);
+  const bWaiting = waitingSince(b);
+  if (aWaiting !== null && bWaiting !== null) {
+    return aWaiting.localeCompare(bWaiting);
+  }
+  if (aWaiting !== null) {
+    return -1;
+  }
+  if (bWaiting !== null) {
+    return 1;
+  }
+  return newestFirst(a, b);
+}
+
+function orderFor(view: InboxView): (a: Ticket, b: Ticket) => number {
+  if (view === "chats") {
+    return chatQueueOrder;
+  }
+  return newestFirst;
+}
+
+function chatOf(ticket: Ticket): LiveChat {
+  if (!ticket.chat) {
+    throw new ApiError("This ticket isn't a live chat.", 400);
+  }
+  return ticket.chat;
 }
 
 export function createMockApi(): ApiClient {
@@ -163,6 +207,7 @@ export function createMockApi(): ApiClient {
     getInboxCounts: () =>
       respond("getInboxCounts", () => ({
         unassigned: store.tickets.filter((t) => matchesView(t, "unassigned")).length,
+        chats: store.tickets.filter((t) => matchesView(t, "chats")).length,
         mine: store.tickets.filter((t) => matchesView(t, "mine")).length,
         ai: store.tickets.filter((t) => matchesView(t, "ai")).length,
         all: store.tickets.filter((t) => matchesView(t, "all")).length,
@@ -175,7 +220,7 @@ export function createMockApi(): ApiClient {
           .filter((t) => (filter.mailboxId ? t.mailboxId === filter.mailboxId : true))
           .filter((t) => (filter.tagId ? t.tagIds.includes(filter.tagId) : true))
           .filter((t) => matchesSearch(t, filter.search ?? ""))
-          .sort(newestFirst)
+          .sort(orderFor(filter.view))
           .map(summarise),
       ),
     getTicket: (ticketId) =>
@@ -193,21 +238,10 @@ export function createMockApi(): ApiClient {
     addMessage: (ticketId, { kind, body }) =>
       respond("addMessage", () => {
         const ticket = findTicket(ticketId);
-        const message: Message = {
-          id: newId("msg"),
-          ticketId,
-          kind,
-          authorId: data.currentAgentId,
-          authorName: data.authorNameFor(data.currentAgentId),
-          body,
-          createdAt: new Date().toISOString(),
-          attachments: [],
-        };
-        ticket.messages = [...ticket.messages, message];
-        ticket.messageCount = ticket.messages.length;
+        const me = currentAgent();
+        const message = appendMessage(ticket, { kind, authorId: me.id, authorName: me.name, body, event: null });
         if (kind === "reply") {
-          ticket.preview = data.firstLine(body);
-          ticket.lastMessageAt = message.createdAt;
+          simulateCustomerReply(ticket);
         }
         return message;
       }),
@@ -217,6 +251,38 @@ export function createMockApi(): ApiClient {
         const firstName = ticket.customerName.split(" ")[0];
         return `Hi ${firstName},\n\nThanks for the details. I've checked this against our docs and recent releases. Could you confirm which version of the plugin you're running? If it's older than 4.1.2, updating should fix it.\n\nI'll stay on this until it's sorted.`;
       }),
+
+    // ---------- Live chat ----------
+    acceptChat: (ticketId) =>
+      respond("acceptChat", () => {
+        const ticket = findTicket(ticketId);
+        const chat = chatOf(ticket);
+        if (chat.status !== "waiting") {
+          throw new ApiError("Someone has already joined this chat.", 409);
+        }
+        const me = currentAgent();
+        ticket.assignee = { kind: "agent", agentId: me.id };
+        chat.status = "active";
+        chat.waitingSince = null;
+        appendMessage(ticket, { kind: "event", authorId: me.id, authorName: me.name, body: "", event: "joined" });
+        return ticket;
+      }),
+    endChat: (ticketId) =>
+      respond("endChat", () => {
+        const ticket = findTicket(ticketId);
+        const chat = chatOf(ticket);
+        if (chat.status === "ended") {
+          throw new ApiError("This chat has already ended.", 409);
+        }
+        const me = currentAgent();
+        chat.status = "ended";
+        chat.waitingSince = null;
+        chat.customerOnline = false;
+        chat.customerTyping = false;
+        appendMessage(ticket, { kind: "event", authorId: me.id, authorName: me.name, body: "", event: "ended" });
+        return ticket;
+      }),
+    subscribeToLiveEvents: subscribe,
 
     // ---------- Saved replies ----------
     listSavedReplies: () => respond("listSavedReplies", () => store.savedReplies),

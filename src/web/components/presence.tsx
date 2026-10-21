@@ -22,6 +22,20 @@ export function PresenceDot({ online, outlined = false, label }: { online: boole
   return <span aria-hidden="true" className={cx("inline-block shrink-0 rounded-full", colour, shape)} />;
 }
 
+/** "Priya is typing…" after three pulsing dots. Pass the whole sentence as the label. */
+export function TypingIndicator({ label }: { label: string }) {
+  return (
+    <p role="status" className="flex items-center gap-2 text-xs text-muted">
+      <span className="inline-flex items-center gap-0.5" aria-hidden="true">
+        <span className="es-typing-dot size-1.5 rounded-full bg-muted" />
+        <span className="es-typing-dot size-1.5 rounded-full bg-muted" />
+        <span className="es-typing-dot size-1.5 rounded-full bg-muted" />
+      </span>
+      {label}
+    </p>
+  );
+}
+
 interface AvailabilityPillProps extends Omit<ButtonHTMLAttributes<HTMLButtonElement>, "className" | "children"> {
   availability: AgentAvailability;
   /** Extras that sit on the pill, like a ShortcutHint. */

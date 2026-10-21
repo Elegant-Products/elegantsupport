@@ -39,9 +39,11 @@
     "shortcutHint": "Shift overlay badge, shown here without holding Shift",
     "palette": "Command palette",
     "availabilityPill": "Availability pill, the menu trigger in the top bar",
-    "presenceDots": "Presence dots, alone and on an avatar"
+    "presenceDots": "Presence dots, alone and on an avatar",
+    "typing": "Typing indicator (the dots hold still when reduced motion is on)"
   },
   "sample": {
+    "typing": "Priya is typing…",
     "primary": "Send reply",
     "secondary": "Save draft",
     "ghost": "Draft with AI",

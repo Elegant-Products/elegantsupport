@@ -1,8 +1,8 @@
-import { useRef, useState } from "react";
+import { useRef, useState, type KeyboardEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { MessageSquareText, Sparkles } from "lucide-react";
 import type { Ticket } from "../../../shared/types";
-import { useAddMessage, useDraftAiReply, useSavedReplies, useUpdateTicket } from "../../api/queries";
+import { useAddMessage, useDraftAiReply, useEndChat, useSavedReplies, useUpdateTicket } from "../../api/queries";
 import { Button } from "../../components/button";
 import { Textarea } from "../../components/fields";
 import { Segmented } from "../../components/toggles";
@@ -13,12 +13,25 @@ import { cx } from "../../lib/cx";
 import { formatCombo } from "../../shortcuts/format";
 import { useShortcut } from "../../shortcuts/handlers";
 import { useShortcutBindings } from "../../shortcuts/use-shortcut-bindings";
+import { AcceptChatBar } from "./accept-chat-bar";
 import { useReplyInserter } from "./reply-insert";
 
 type Mode = "reply" | "note";
 
-/** Write a reply or an internal note. Drafts with AI and inserts saved replies. */
+/** A waiting chat shows the Accept bar; everything else gets the reply box. */
 export function Composer({ ticket }: { ticket: Ticket }) {
+  if (ticket.chat?.status === "waiting") {
+    return <AcceptChatBar ticket={ticket} />;
+  }
+  return <ReplyComposer ticket={ticket} />;
+}
+
+/**
+ * Write a reply or an internal note. Drafts with AI and inserts saved replies.
+ * In an active chat, Enter sends and "End chat" takes the place of "Send and
+ * close". Once a chat has ended, replies go by email like any ticket.
+ */
+function ReplyComposer({ ticket }: { ticket: Ticket }) {
   const { t } = useTranslation("inbox");
   const { showToast } = useToast();
   const [mode, setMode] = useState<Mode>("reply");
@@ -26,13 +39,17 @@ export function Composer({ ticket }: { ticket: Ticket }) {
   const [validationError, setValidationError] = useState<string | null>(null);
   const addMessage = useAddMessage();
   const updateTicket = useUpdateTicket();
+  const endChat = useEndChat();
   const draftAiReply = useDraftAiReply();
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const { bindings } = useShortcutBindings();
   const sendCombo = bindings["ticket.send"];
   const firstName = ticket.customerName.split(" ")[0];
+  const chatStatus = ticket.chat?.status;
+  const inLiveChat = chatStatus === "active";
+  const enterSends = inLiveChat && mode === "reply";
 
-  function send(closeAfter: boolean) {
+  function send(afterSend?: () => void) {
     if (body.trim() === "") {
       setValidationError(t("composer.empty"));
       return;
@@ -43,13 +60,39 @@ export function Composer({ ticket }: { ticket: Ticket }) {
       {
         onSuccess: () => {
           setBody("");
-          showToast(mode === "reply" ? t("composer.sent") : t("composer.noteAdded"));
-          if (closeAfter) {
-            updateTicket.mutate({ ticketId: ticket.id, patch: { status: "closed" } });
-          }
+          announceSent();
+          afterSend?.();
         },
       },
     );
+  }
+
+  /** In a live chat the message shows up in the thread straight away, so only notes get a toast. */
+  function announceSent() {
+    if (mode === "note") {
+      showToast(t("composer.noteAdded"));
+      return;
+    }
+    if (!inLiveChat) {
+      showToast(t("composer.sent"));
+    }
+  }
+
+  function closeTicket() {
+    updateTicket.mutate({ ticketId: ticket.id, patch: { status: "closed" } });
+  }
+
+  function finishChat() {
+    endChat.mutate(ticket.id, { onSuccess: () => showToast(t("chat.endedToast")) });
+  }
+
+  /** Sends what's written, if anything, then ends the chat. */
+  function sendAndEndChat() {
+    if (body.trim() === "") {
+      finishChat();
+      return;
+    }
+    send(finishChat);
   }
 
   function insert(text: string) {
@@ -57,16 +100,63 @@ export function Composer({ ticket }: { ticket: Ticket }) {
     setValidationError(null);
   }
 
+  /** Enter sends and Shift+Enter adds a new line, the convention in chat windows. */
+  function onKeyDown(event: KeyboardEvent<HTMLTextAreaElement>) {
+    const plainEnter = event.key === "Enter" && !event.shiftKey && !event.metaKey && !event.ctrlKey && !event.altKey;
+    if (enterSends && plainEnter && !event.nativeEvent.isComposing) {
+      event.preventDefault();
+      send();
+    }
+  }
+
   useShortcut("ticket.focusReply", () => textareaRef.current?.focus());
-  useShortcut("ticket.send", () => send(false));
+  useShortcut("ticket.send", () => send());
   useReplyInserter(insert);
 
   function draftWithAi() {
     draftAiReply.mutate(ticket.id, { onSuccess: (draft) => insert(draft) });
   }
 
+  function fieldHint(): string | undefined {
+    if (mode === "note") {
+      return t("composer.noteHint");
+    }
+    if (chatStatus === "ended") {
+      return t("chat.emailHint", { name: firstName });
+    }
+    return undefined;
+  }
+
+  function keysHint(): string | null {
+    if (enterSends) {
+      return t("chat.enterHint", { send: formatCombo("enter"), newLine: formatCombo("shift+enter") });
+    }
+    if (sendCombo) {
+      return t("composer.shortcut", { keys: formatCombo(sendCombo) });
+    }
+    return null;
+  }
+
+  /** "End chat" in a live chat, "Send and close" everywhere else. */
+  function finishButton() {
+    if (inLiveChat) {
+      return (
+        <Button onClick={sendAndEndChat} loading={endChat.isPending} disabled={addMessage.isPending}>
+          {t("chat.end")}
+        </Button>
+      );
+    }
+    return (
+      <Button onClick={() => send(closeTicket)} disabled={addMessage.isPending}>
+        {t("composer.sendAndClose")}
+      </Button>
+    );
+  }
+
   const sendError = addMessage.isError ? t("composer.sendFailed") : null;
   const aiError = draftAiReply.isError ? t("composer.aiDraftFailed") : null;
+  const endError = endChat.isError ? t("chat.endFailed") : null;
+  const rows = inLiveChat ? 2 : 4;
 
   return (
     <div className={cx("border-t px-6 py-4 max-sm:px-4", mode === "note" ? "border-note-line bg-note-bg" : "border-line bg-surface")}>
@@ -99,28 +189,28 @@ export function Composer({ ticket }: { ticket: Ticket }) {
             setBody(event.target.value);
             setValidationError(null);
           }}
-          rows={4}
+          onKeyDown={onKeyDown}
+          rows={rows}
           placeholder={mode === "reply" ? t("composer.replyPlaceholder", { name: firstName }) : t("composer.notePlaceholder")}
           error={validationError}
-          hint={mode === "note" ? t("composer.noteHint") : undefined}
+          hint={fieldHint()}
         />
 
         {sendError ? <InlineMessage tone="error">{sendError}</InlineMessage> : null}
         {aiError ? <InlineMessage tone="error">{aiError}</InlineMessage> : null}
+        {endError ? <InlineMessage tone="error">{endError}</InlineMessage> : null}
 
         <div className="flex flex-wrap items-center justify-end gap-2">
-          <span className="mr-auto text-xs text-muted max-sm:hidden">{sendCombo ? t("composer.shortcut", { keys: formatCombo(sendCombo) }) : null}</span>
+          <span className="mr-auto text-xs text-muted max-sm:hidden">{keysHint()}</span>
           {mode === "reply" ? (
             <>
-              <Button onClick={() => send(true)} disabled={addMessage.isPending}>
-                {t("composer.sendAndClose")}
-              </Button>
-              <Button variant="primary" onClick={() => send(false)} loading={addMessage.isPending}>
+              {finishButton()}
+              <Button variant="primary" onClick={() => send()} loading={addMessage.isPending}>
                 {t("composer.send")}
               </Button>
             </>
           ) : (
-            <Button variant="primary" onClick={() => send(false)} loading={addMessage.isPending}>
+            <Button variant="primary" onClick={() => send()} loading={addMessage.isPending}>
               {t("composer.addNote")}
             </Button>
           )}

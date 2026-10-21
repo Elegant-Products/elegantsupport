@@ -1,6 +1,7 @@
 {
   "views": {
     "unassigned": "Unassigned",
+    "chats": "Live chats",
     "mine": "Assigned to me",
     "ai": "AI teammate",
     "all": "All open",
@@ -29,6 +30,10 @@
     "unassigned": {
       "title": "Every ticket has an owner",
       "body": "New emails land here until someone picks them up. Nice work."
+    },
+    "chats": {
+      "title": "No live chats right now",
+      "body": "When a customer asks for a person in the website widget, their chat waits here until someone accepts it."
     },
     "mine": {
       "title": "Nothing assigned to you",
@@ -123,6 +128,31 @@
     "otherTickets": "Other tickets",
     "noOtherTickets": "This is their first ticket.",
     "viewProfile": "View customer"
+  },
+  "chat": {
+    "presence": {
+      "online": "Online now",
+      "left": "Left the chat",
+      "ended": "Chat ended"
+    },
+    "waiting_one": "Waiting {{count}} min",
+    "waiting_other": "Waiting {{count}} min",
+    "typing": "{{name}} is typing…",
+    "events": {
+      "joined": "{{name}} joined the chat",
+      "ended": "Chat ended"
+    },
+    "acceptTitle": "{{name}} is waiting for someone from the team",
+    "acceptBody": "Accept the chat to join it. It's assigned to you and {{name}} sees that you joined.",
+    "accept": "Accept chat",
+    "accepted": "You joined the chat",
+    "acceptFailed": "Couldn't accept the chat. Someone may have joined already, or the connection dropped. Try again.",
+    "end": "End chat",
+    "endedToast": "Chat ended",
+    "endFailed": "Couldn't end the chat. Check your connection and try again.",
+    "enterHint": "{{send}} to send, {{newLine}} for a new line",
+    "emailHint": "The chat has ended, so this reply goes to {{name}} by email.",
+    "arrived": "New chat from {{name}}"
   },
   "channels": {
     "email": "Email",

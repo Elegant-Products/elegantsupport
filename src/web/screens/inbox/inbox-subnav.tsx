@@ -1,7 +1,7 @@
 import type { ComponentType, ReactNode } from "react";
 import { Link, matchPath, useLocation, useSearchParams } from "react-router";
 import { useTranslation } from "react-i18next";
-import { Bot, CheckCircle2, Clock, Inbox, Layers, User } from "lucide-react";
+import { Bot, CheckCircle2, Clock, Inbox, Layers, MessagesSquare, User } from "lucide-react";
 import type { InboxView } from "../../../shared/types";
 import { useInboxCounts, useMailboxes, useTags } from "../../api/queries";
 import { tagDotClass } from "../../components/badges";
@@ -10,6 +10,7 @@ import { inboxPath, inboxViews, readView } from "./links";
 
 const viewIcons: Record<InboxView, ComponentType<{ className?: string }>> = {
   unassigned: Inbox,
+  chats: MessagesSquare,
   mine: User,
   ai: Bot,
   all: Layers,

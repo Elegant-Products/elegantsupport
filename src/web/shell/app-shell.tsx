@@ -19,6 +19,7 @@ import { ShortcutHint } from "../shortcuts/shortcut-hint";
 import { shortcutsReference, ShortcutsModal } from "../shortcuts/shortcuts-modal";
 import { useShortcutBindings } from "../shortcuts/use-shortcut-bindings";
 import { AvailabilityChoices, AvailabilityMenu, useAvailability } from "./availability";
+import { LiveUpdates } from "./live-updates";
 
 /** The frame around every signed-in page: sidebar, top bar, and the page itself. */
 export function AppShell() {
@@ -32,6 +33,7 @@ export function AppShell() {
         </main>
       </div>
       <GlobalShortcuts />
+      <LiveUpdates />
       <CommandPalette />
       <ShortcutsModal />
     </div>

@@ -17,7 +17,7 @@ import { useToast } from "../../components/toast";
 import { RichTextEditor } from "../../components/rich-text-editor";
 import { SwatchGroup } from "../../components/swatch-group";
 import { Keys } from "../../components/keys";
-import { AvailabilityPill, PresenceDot } from "../../components/presence";
+import { AvailabilityPill, PresenceDot, TypingIndicator } from "../../components/presence";
 import { ShortcutHint } from "../../shortcuts/shortcut-hint";
 import { commandPalette } from "../../search/palette-state";
 
@@ -328,6 +328,9 @@ function PresenceSection() {
             <PresenceDot online outlined />
           </span>
         </span>
+      </Row>
+      <Row label={t("labels.typing")}>
+        <TypingIndicator label={t("sample.typing")} />
       </Row>
     </Specimen>
   );
