@@ -1,10 +1,11 @@
 import { useTranslation } from "react-i18next";
 import { SectionPage } from "../../components/section-layout";
-import type { AccentTheme, AgentPreferences, ColorScheme } from "../../../shared/types";
+import type { AgentPreferences, ColorScheme } from "../../../shared/types";
 import { Panel } from "../../components/layout";
-import { SwatchGroup, type Swatch } from "../../components/swatch-group";
+import { SwatchGroup } from "../../components/swatch-group";
 import { Segmented } from "../../components/toggles";
 import { InlineMessage, SectionError, Skeleton } from "../../components/states";
+import { usePaletteSwatches } from "../../theme/palette-swatches";
 import { accentThemes } from "../../theme/theme";
 import { useAppearance } from "../../theme/use-appearance";
 
@@ -27,7 +28,7 @@ export function AppearanceSettings() {
 
 function AppearanceForm({ appearance, onChange }: { appearance: AgentPreferences; onChange: (patch: Partial<AgentPreferences>) => void }) {
   const { t } = useTranslation("appearance");
-  const swatches = useAccentSwatches();
+  const swatches = usePaletteSwatches();
 
   return (
     <div className="flex flex-col gap-6">
@@ -52,16 +53,6 @@ function AppearanceForm({ appearance, onChange }: { appearance: AgentPreferences
       </div>
     </div>
   );
-}
-
-/** One swatch per palette colour, named for screen readers and the tooltip. */
-function useAccentSwatches(): Swatch<AccentTheme>[] {
-  const { t } = useTranslation("appearance");
-  const swatches: Swatch<AccentTheme>[] = [];
-  for (const theme of accentThemes) {
-    swatches.push({ value: theme, label: t(`themes.${theme}`), color: `var(--es-${theme})` });
-  }
-  return swatches;
 }
 
 function AppearanceSkeleton() {

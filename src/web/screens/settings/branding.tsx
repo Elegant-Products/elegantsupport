@@ -12,6 +12,7 @@ import { SwatchGroup, type Swatch } from "../../components/swatch-group";
 import { useToast } from "../../components/toast";
 import { normaliseHex, readableShade, readableWithWhiteText, tokenColor } from "../../lib/color";
 import { errorMessage } from "../../lib/validation";
+import { usePaletteSwatches } from "../../theme/palette-swatches";
 import { accentThemes } from "../../theme/theme";
 import { FormFooter } from "./settings-parts";
 import { SectionPage } from "../../components/section-layout";
@@ -158,14 +159,11 @@ type BrandSwatch = AccentTheme | "custom";
 
 /** The 12 palette colours, then a + swatch for an exact colour (filled with it once chosen). */
 function useBrandSwatches(colour: string, usingExactColour: boolean): Swatch<BrandSwatch>[] {
-  const { t } = useTranslation(["appearance", "settings"]);
-  const swatches: Swatch<BrandSwatch>[] = [];
-  for (const name of accentThemes) {
-    swatches.push({ value: name, label: t(`appearance:themes.${name}`), color: `var(--es-${name})` });
-  }
+  const { t } = useTranslation("settings");
+  const swatches: Swatch<BrandSwatch>[] = [...usePaletteSwatches()];
   swatches.push({
     value: "custom",
-    label: t("settings:branding.customSwatch"),
+    label: t("branding.customSwatch"),
     color: usingExactColour ? colour : "transparent",
     custom: true,
   });
