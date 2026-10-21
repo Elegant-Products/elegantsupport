@@ -1,0 +1,252 @@
+{
+  "settings": {
+    "billing": "Billing",
+    "import": "Import",
+    "integrations": "Integrations",
+    "domain": "Help centre domain"
+  },
+  "reports": {
+    "title": "Reports",
+    "description": "How many tickets came in, how many you resolved, and how fast you replied.",
+    "range": {
+      "label": "Time range",
+      "days7": "7 days",
+      "days30": "30 days",
+      "days90": "90 days"
+    },
+    "tiles": {
+      "created": "Tickets created",
+      "resolved": "Tickets resolved",
+      "firstResponse": "Median first response",
+      "csat": "Customer satisfaction",
+      "slaBreaches": "SLA breaches",
+      "aiResolution": "AI resolution rate"
+    },
+    "duration": {
+      "minutes_one": "{{count}} min",
+      "minutes_other": "{{count}} min",
+      "hours_one": "{{count}} hr",
+      "hours_other": "{{count}} hr",
+      "hoursAndMinutes": "{{hours}} hr {{minutes}} min"
+    },
+    "chart": {
+      "title": "Tickets per day",
+      "description": "Created and resolved each day over the last {{days}} days.",
+      "label": "Bar chart of tickets created and resolved each day over the last {{days}} days. {{created}} created and {{resolved}} resolved in total.",
+      "dayTitle": "{{date}}: {{created}} created, {{resolved}} resolved",
+      "created": "Created",
+      "resolved": "Resolved"
+    },
+    "empty": {
+      "title": "No tickets in this period",
+      "body": "When customers email your support address, created and resolved tickets show up here.",
+      "action": "Check your mailbox settings"
+    },
+    "advanced": {
+      "title": "Advanced reports",
+      "note": "Customer satisfaction, SLA breaches and AI resolution rate come with the Advanced reports add-on. It isn't on sale yet, but you can join the waitlist.",
+      "link": "Join the waitlist in Billing"
+    }
+  },
+  "billing": {
+    "title": "Billing",
+    "description": "Your plan, optional add-ons and invoices.",
+    "plan": {
+      "title": "Plan",
+      "plan": "Plan",
+      "price": "Price",
+      "priceValue": "{{price}} per month, per workspace",
+      "status": "Status",
+      "statuses": {
+        "trialing": "Trial",
+        "active": "Active",
+        "past_due": "Past due"
+      },
+      "trialEnds": "Trial ends",
+      "renews": "Renews on",
+      "paymentMethod": "Payment method",
+      "cardEnding": "Card ending in {{last4}}",
+      "noCard": "No payment method yet",
+      "addPayment": "Add a payment method",
+      "updatePayment": "Update payment method",
+      "pastDue": "Your last payment didn't go through. Update your payment method.",
+      "paymentsNotConnected": "Payments aren't connected in this demo, so nothing was saved."
+    },
+    "addOns": {
+      "title": "Add-ons",
+      "description": "Optional extras on top of the Cloud plan.",
+      "priceComingSoon": "Price coming soon",
+      "joinWaitlist": "Join the waitlist",
+      "onWaitlist": "On the waitlist",
+      "waitlistJoined": "You're on the waitlist for {{name}}",
+      "turnedOn": "{{name}} turned on",
+      "turnedOff": "{{name}} turned off",
+      "pricePerMonth": "{{price}} per month."
+    },
+    "invoices": {
+      "title": "Invoices",
+      "emptyTitle": "No invoices yet",
+      "emptyBody": "Invoices appear here once your trial ends and you've added a payment method.",
+      "number": "Invoice",
+      "date": "Date",
+      "amount": "Amount",
+      "status": "Status",
+      "statuses": {
+        "paid": "Paid",
+        "open": "Open"
+      }
+    }
+  },
+  "import": {
+    "title": "Import",
+    "description": "Bring your tickets and customers over from another helpdesk.",
+    "sources": {
+      "title": "Where are you moving from?",
+      "migrationHelp": "Migration help is included on the cloud plan.",
+      "needsKey": "Needs your API key",
+      "needsSubdomainAndKey": "Needs your subdomain and API key",
+      "connect": "Connect",
+      "running": "Import running"
+    },
+    "modal": {
+      "title": "Connect {{name}}",
+      "description": "Enter the details we need to start copying your data.",
+      "started": "{{name}} import started",
+      "start": "Start import",
+      "subdomain": "Subdomain",
+      "subdomainHint": "The part of your address before .{{domain}}",
+      "subdomainPlaceholder": "yourcompany",
+      "apiKey": "{{name}} API key",
+      "errors": {
+        "subdomain": "Enter your {{name}} subdomain.",
+        "apiKey": "Enter your {{name}} API key."
+      }
+    },
+    "jobs": {
+      "title": "Imports",
+      "emptyTitle": "No imports yet",
+      "emptyBody": "Pick the helpdesk you're moving from above and its progress shows up here.",
+      "heading": "{{name}} import",
+      "started": "Started {{when}}",
+      "statuses": {
+        "running": "Running",
+        "completed": "Completed",
+        "failed": "Failed"
+      },
+      "progressLabel": "{{name}} import progress",
+      "ticketsOfTotal": "{{imported}} of {{total}} tickets ({{percent}}%)",
+      "failedFallback": "The {{name}} import stopped. Try again.",
+      "retry": "Retry"
+    },
+    "counts": {
+      "tickets_one": "{{value}} ticket",
+      "tickets_other": "{{value}} tickets",
+      "customers_one": "{{value}} customer",
+      "customers_other": "{{value}} customers",
+      "articles_one": "{{value}} article",
+      "articles_other": "{{value}} articles"
+    }
+  },
+  "integrations": {
+    "title": "Integrations",
+    "description": "Connect the tools you already use so ticket details stay in one place.",
+    "listTitle": "Available integrations",
+    "emptyTitle": "No integrations available",
+    "emptyBody": "When an integration becomes available it shows up here.",
+    "connectedBadge": "Connected",
+    "account": "Connected as {{account}}",
+    "connect": "Connect",
+    "disconnect": "Disconnect",
+    "connectNamed": "Connect {{name}}",
+    "disconnectNamed": "Disconnect {{name}}",
+    "connected": "{{name}} connected",
+    "disconnected": "{{name}} disconnected",
+    "confirmTitle": "Disconnect {{name}}?",
+    "confirmBody": "ElegantSupport will stop using {{name}}. You can connect it again whenever you like."
+  },
+  "domain": {
+    "title": "Help centre domain",
+    "description": "Where your data is stored and the address your help centre uses.",
+    "region": {
+      "title": "Data region",
+      "stored": "Stored in",
+      "names": {
+        "us": "United States",
+        "eu": "European Union"
+      },
+      "fixedNote": "You chose this when you signed up. It can't be changed later."
+    },
+    "custom": {
+      "title": "Custom domain",
+      "description": "Serve your help centre from your own address.",
+      "hostname": "Hostname",
+      "hostnameHint": "A subdomain you own, like help.yourcompany.com.",
+      "hostnamePlaceholder": "help.yourcompany.com",
+      "save": "Use this domain",
+      "saved": "Domain saved. Add the DNS record below.",
+      "removed": "Domain removed",
+      "remove": "Remove domain",
+      "errors": {
+        "required": "Enter the hostname you want to use.",
+        "noScheme": "Enter just the hostname, without https:// or a path.",
+        "invalid": "Use a subdomain you own, like help.yourcompany.com."
+      },
+      "statuses": {
+        "not_set": "Not set",
+        "pending_dns": "Waiting for DNS",
+        "issuing_certificate": "Issuing certificate",
+        "active": "Active"
+      },
+      "statusHelp": {
+        "pending_dns": "Waiting for the DNS record. DNS changes can take a while to show up. We check again automatically.",
+        "issuing_certificate": "We found the record and are issuing the security certificate. This page updates by itself.",
+        "active": "{{hostname}} is live."
+      },
+      "dnsTitle": "Add this DNS record",
+      "dnsBody": "Create a CNAME record where you manage DNS for your domain. Use the name and target below.",
+      "dnsName": "Name",
+      "dnsTarget": "Target",
+      "confirmTitle": "Remove {{hostname}}?",
+      "confirmBody": "Your help centre stops using this address. You can add it again later."
+    }
+  },
+  "signUp": {
+    "title": "Create your workspace",
+    "description": "Set up a hosted ElegantSupport workspace.",
+    "name": "Your name",
+    "email": "Work email",
+    "password": "Password",
+    "passwordRules": {
+      "label": "Password rules",
+      "length": "At least {{min}} characters",
+      "number": "A number",
+      "letter": "A letter",
+      "met": "(done)",
+      "notMet": "(not yet)"
+    },
+    "workspaceName": "Workspace name",
+    "workspaceNameHint": "Usually your company or product name.",
+    "region": {
+      "label": "Data region",
+      "hint": "Where your tickets, customers and files are stored. You can't change this later.",
+      "names": {
+        "us": "United States",
+        "eu": "European Union"
+      },
+      "details": {
+        "us": "Your data is stored in the United States.",
+        "eu": "Your data is stored in the European Union."
+      }
+    },
+    "errors": {
+      "name": "Enter your name.",
+      "email": "Enter your email address, like name@company.com.",
+      "password": "Your password needs at least {{min}} characters, a letter and a number.",
+      "workspaceName": "Enter a name for your workspace.",
+      "region": "Choose where your data is stored."
+    },
+    "submit": "Create workspace",
+    "haveAccount": "Already have an account?",
+    "signInLink": "Sign in"
+  }
+}

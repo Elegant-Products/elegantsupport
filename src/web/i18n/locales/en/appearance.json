@@ -1,0 +1,37 @@
+{
+  "group": "You",
+  "nav": "Appearance",
+  "title": "Appearance",
+  "description": "How the dashboard looks for you. Your teammates keep their own choice.",
+  "colours": "Colours",
+  "coloursHint": "Changes apply straight away.",
+  "accent": "Accent colour",
+  "themes": {
+    "claret": "Claret",
+    "red": "Red",
+    "orange": "Orange",
+    "amber": "Amber",
+    "green": "Green",
+    "teal": "Teal",
+    "ocean": "Ocean",
+    "indigo": "Indigo",
+    "plum": "Plum",
+    "pink": "Pink",
+    "brown": "Brown",
+    "graphite": "Graphite"
+  },
+  "mode": "Light or dark",
+  "light": "Light",
+  "dark": "Dark",
+  "system": "Match system",
+  "systemHint": "Match system follows your computer's setting and switches when it does.",
+  "saveFailed": "Your choice wasn't saved, so we switched back. Check your connection and try again.",
+  "menu": {
+    "appearance": "Appearance",
+    "theme": "Theme",
+    "light": "Light",
+    "dark": "Dark",
+    "system": "Match system"
+  },
+  "accentHint": "Every colour keeps text on buttons easy to read."
+}

@@ -1,0 +1,105 @@
+@import "tailwindcss";
+@import "@fontsource-variable/inter";
+@import "./tokens.css";
+
+/* Tailwind reads the design tokens. Use these utilities (bg-surface, text-muted,
+   border-line, h-control...) instead of Tailwind's default palette. */
+@theme inline {
+  --color-brand-50: var(--es-brand-50);
+  --color-brand-100: var(--es-brand-100);
+  --color-brand-500: var(--es-brand-500);
+  --color-brand-700: var(--es-brand-700);
+  --color-brand-ink: var(--es-brand-ink);
+  --color-deep: var(--es-deep);
+
+  --color-ink: var(--es-ink);
+  --color-text: var(--es-text);
+  --color-muted: var(--es-muted);
+  --color-faint: var(--es-faint);
+  --color-paper: var(--es-paper);
+  --color-surface: var(--es-surface);
+  --color-sunken: var(--es-surface-sunken);
+  --color-line: var(--es-line);
+  --color-line-strong: var(--es-line-strong);
+  --color-inverse: var(--es-inverse-bg);
+  --color-inverse-text: var(--es-inverse-text);
+
+  --color-side-text: var(--es-side-text);
+  --color-side-muted: var(--es-side-muted);
+  --color-side-hover: var(--es-side-hover);
+  --color-side-active: var(--es-side-active);
+
+  --color-success: var(--es-success);
+  --color-success-bg: var(--es-success-bg);
+  --color-warn: var(--es-warn);
+  --color-warn-bg: var(--es-warn-bg);
+  --color-danger: var(--es-danger);
+  --color-danger-bg: var(--es-danger-bg);
+  --color-info: var(--es-info);
+  --color-info-bg: var(--es-info-bg);
+  --color-violet: var(--es-violet);
+  --color-slate: var(--es-slate);
+  --color-note-bg: var(--es-note-bg);
+  --color-note-line: var(--es-note-line);
+  --color-backdrop: var(--es-backdrop);
+
+  --font-sans: var(--es-font-sans);
+  --font-mono: var(--es-font-mono);
+
+  --spacing-control: var(--es-control-height);
+  --spacing-control-sm: var(--es-control-height-compact);
+
+  --radius-control: var(--es-radius-control);
+  --radius-panel: var(--es-radius-panel);
+
+  --shadow-menu: var(--es-shadow-menu);
+  --shadow-modal: var(--es-shadow-modal);
+  --shadow-focus: var(--es-focus-ring);
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--es-paper);
+  color: var(--es-text);
+  font-family: var(--es-font-sans);
+  font-size: 14px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+
+h1,
+h2,
+h3,
+h4 {
+  color: var(--es-ink);
+  text-wrap: balance;
+}
+
+:focus-visible {
+  outline: none;
+  box-shadow: var(--es-focus-ring);
+}
+
+@keyframes es-shimmer {
+  from {
+    background-position: -200px 0;
+  }
+  to {
+    background-position: calc(200px + 100%) 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}

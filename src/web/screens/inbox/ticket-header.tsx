@@ -1,0 +1,228 @@
+import { useNavigate, useParams } from "react-router";
+import { useTranslation } from "react-i18next";
+import { ArrowLeft, Bot, Check, ChevronDown, Plus, UserMinus } from "lucide-react";
+import type { Assignee, Ticket, TicketPriority, TicketStatus } from "../../../shared/types";
+import { useAgents, useCurrentAgent, useTags, useUpdateTicket } from "../../api/queries";
+import type { TicketPatch } from "../../api";
+import { Avatar, StatusBadge, TagChip, tagDotClass } from "../../components/badges";
+import { Button, IconButton } from "../../components/button";
+import { Menu, MenuDivider, MenuItem, MenuLabel } from "../../components/menu";
+import { useToast } from "../../components/toast";
+import { InlineMessage } from "../../components/states";
+import { cx } from "../../lib/cx";
+
+const statuses: TicketStatus[] = ["open", "pending", "closed"];
+const priorities: TicketPriority[] = ["low", "normal", "high", "urgent"];
+
+/** Subject, and the controls that change the ticket: status, owner, priority, tags. */
+export function TicketHeader({ ticket }: { ticket: Ticket }) {
+  const { t } = useTranslation("inbox");
+  const navigate = useNavigate();
+  const params = useParams();
+  const updateTicket = useUpdateTicket();
+  const { showToast } = useToast();
+
+  function update(patch: TicketPatch, successMessage: string) {
+    updateTicket.mutate({ ticketId: ticket.id, patch }, { onSuccess: () => showToast(successMessage) });
+  }
+
+  return (
+    <div className="flex flex-col gap-3 border-b border-line bg-surface px-6 py-4 max-sm:px-4">
+      <div className="flex items-start gap-2">
+        <IconButton label={t("common:actions.back")} size="small" className="md:hidden" onClick={() => navigate(`/inbox/${params.view ?? "unassigned"}`)}>
+          <ArrowLeft className="size-4" />
+        </IconButton>
+        <h2 className="min-w-0 flex-1 text-base leading-snug font-semibold">
+          {ticket.subject} <span className="font-normal text-muted">{t("ticket.number", { number: ticket.number })}</span>
+        </h2>
+        {ticket.status === "closed" ? (
+          <Button size="small" onClick={() => update({ status: "open" }, t("ticket.statusChanged", { status: t("common:status.open") }))}>
+            {t("ticket.reopen")}
+          </Button>
+        ) : (
+          <Button
+            size="small"
+            variant="primary"
+            icon={<Check className="size-4" />}
+            onClick={() => update({ status: "closed" }, t("ticket.statusChanged", { status: t("common:status.closed") }))}
+          >
+            {t("ticket.close")}
+          </Button>
+        )}
+      </div>
+
+      <div className="flex flex-wrap items-center gap-2">
+        <StatusMenu ticket={ticket} onChange={(status) => update({ status }, t("ticket.statusChanged", { status: t(`common:status.${status}`) }))} />
+        <AssigneeMenu ticket={ticket} onChange={(assignee, message) => update({ assignee }, message)} />
+        <PriorityMenu ticket={ticket} onChange={(priority) => update({ priority }, t("ticket.statusChanged", { status: t(`common:priority.${priority}`) }))} />
+        <span className="mx-1 h-5 w-px bg-line" aria-hidden="true" />
+        <TagEditor ticket={ticket} onChange={(tagIds) => updateTicket.mutate({ ticketId: ticket.id, patch: { tagIds } })} />
+      </div>
+      {updateTicket.isError ? <InlineMessage tone="error">{t("ticket.updateFailed")}</InlineMessage> : null}
+    </div>
+  );
+}
+
+function StatusMenu({ ticket, onChange }: { ticket: Ticket; onChange: (status: TicketStatus) => void }) {
+  const { t } = useTranslation("inbox");
+  return (
+    <Menu
+      width={180}
+      trigger={(props) => (
+        <button
+          type="button"
+          {...props}
+          aria-label={t("ticket.status")}
+          className="flex h-control-sm items-center gap-1.5 rounded-control px-1.5 hover:bg-sunken"
+        >
+          <StatusBadge status={ticket.status} />
+          <ChevronDown className="size-3.5 text-muted" aria-hidden="true" />
+        </button>
+      )}
+    >
+      {statuses.map((status) => (
+        <MenuItem key={status} selected={ticket.status === status} onSelect={() => onChange(status)}>
+          {t(`common:status.${status}`)}
+        </MenuItem>
+      ))}
+    </Menu>
+  );
+}
+
+function AssigneeMenu({ ticket, onChange }: { ticket: Ticket; onChange: (assignee: Assignee, message: string) => void }) {
+  const { t } = useTranslation("inbox");
+  const agents = useAgents();
+  const me = useCurrentAgent();
+  const activeAgents = agents.data?.filter((agent) => agent.status === "active") ?? [];
+  const assignedAgent =
+    ticket.assignee.kind === "agent" ? activeAgents.find((agent) => ticket.assignee.kind === "agent" && agent.id === ticket.assignee.agentId) : undefined;
+
+  function labelFor(): string {
+    if (ticket.assignee.kind === "ai") {
+      return t("common:assignee.ai");
+    }
+    if (assignedAgent) {
+      return assignedAgent.name;
+    }
+    return t("common:assignee.none");
+  }
+
+  return (
+    <Menu
+      width={240}
+      trigger={(props) => (
+        <Button {...props} size="small" variant="ghost" aria-label={`${t("ticket.assign")}: ${labelFor()}`}>
+          {ticket.assignee.kind === "ai" ? <Avatar name="AI" ai size={20} /> : null}
+          {assignedAgent ? <Avatar name={assignedAgent.name} size={20} /> : null}
+          {ticket.assignee.kind === "none" ? <UserMinus className="size-4 text-muted" /> : null}
+          <span className={cx(ticket.assignee.kind === "none" && "text-muted")}>{labelFor()}</span>
+          <ChevronDown className="size-3.5 text-muted" />
+        </Button>
+      )}
+    >
+      <MenuLabel>{t("ticket.assignTo")}</MenuLabel>
+      {activeAgents.map((agent) => (
+        <MenuItem
+          key={agent.id}
+          icon={<Avatar name={agent.name} size={20} />}
+          selected={ticket.assignee.kind === "agent" && ticket.assignee.agentId === agent.id}
+          onSelect={() => onChange({ kind: "agent", agentId: agent.id }, t("ticket.assigned", { name: agent.name }))}
+        >
+          {agent.id === me.data?.id ? t("common:assignee.you", { name: agent.name }) : agent.name}
+        </MenuItem>
+      ))}
+      <MenuItem
+        icon={<Bot className="size-4" />}
+        selected={ticket.assignee.kind === "ai"}
+        onSelect={() => onChange({ kind: "ai" }, t("ticket.assigned", { name: t("common:assignee.ai") }))}
+      >
+        {t("common:assignee.ai")}
+      </MenuItem>
+      <MenuDivider />
+      <MenuItem
+        icon={<UserMinus className="size-4" />}
+        selected={ticket.assignee.kind === "none"}
+        onSelect={() => onChange({ kind: "none" }, t("ticket.unassigned"))}
+      >
+        {t("common:assignee.none")}
+      </MenuItem>
+    </Menu>
+  );
+}
+
+function PriorityMenu({ ticket, onChange }: { ticket: Ticket; onChange: (priority: TicketPriority) => void }) {
+  const { t } = useTranslation("inbox");
+  return (
+    <Menu
+      width={160}
+      trigger={(props) => (
+        <Button {...props} size="small" variant="ghost" aria-label={`${t("ticket.priority")}: ${t(`common:priority.${ticket.priority}`)}`}>
+          <span className={cx("size-2 rounded-full", priorityDot(ticket.priority))} aria-hidden="true" />
+          {t(`common:priority.${ticket.priority}`)}
+          <ChevronDown className="size-3.5 text-muted" />
+        </Button>
+      )}
+    >
+      {priorities.map((priority) => (
+        <MenuItem
+          key={priority}
+          selected={ticket.priority === priority}
+          onSelect={() => onChange(priority)}
+          icon={<span className={cx("size-2 rounded-full", priorityDot(priority))} />}
+        >
+          {t(`common:priority.${priority}`)}
+        </MenuItem>
+      ))}
+    </Menu>
+  );
+}
+
+function priorityDot(priority: TicketPriority): string {
+  if (priority === "urgent") {
+    return "bg-danger";
+  }
+  if (priority === "high") {
+    return "bg-warn";
+  }
+  return "bg-line-strong";
+}
+
+function TagEditor({ ticket, onChange }: { ticket: Ticket; onChange: (tagIds: string[]) => void }) {
+  const { t } = useTranslation("inbox");
+  const tags = useTags();
+  const applied = tags.data?.filter((tag) => ticket.tagIds.includes(tag.id)) ?? [];
+  const available = tags.data?.filter((tag) => !ticket.tagIds.includes(tag.id)) ?? [];
+
+  return (
+    <div className="flex flex-wrap items-center gap-1.5">
+      {applied.map((tag) => (
+        <TagChip
+          key={tag.id}
+          name={tag.name}
+          color={tag.color}
+          removeLabel={t("ticket.removeTag", { name: tag.name })}
+          onRemove={() => onChange(ticket.tagIds.filter((id) => id !== tag.id))}
+        />
+      ))}
+      <Menu
+        width={200}
+        trigger={(props) => (
+          <Button {...props} size="small" variant="ghost" icon={<Plus className="size-3.5" />}>
+            {t("ticket.addTag")}
+          </Button>
+        )}
+      >
+        {available.length === 0 ? <p className="px-2 py-2 text-[13px] text-muted">{t("ticket.noTagsLeft")}</p> : null}
+        {available.map((tag) => (
+          <MenuItem
+            key={tag.id}
+            icon={<span className={cx("size-2 rounded-full", tagDotClass(tag.color))} />}
+            onSelect={() => onChange([...ticket.tagIds, tag.id])}
+          >
+            {tag.name}
+          </MenuItem>
+        ))}
+      </Menu>
+    </div>
+  );
+}

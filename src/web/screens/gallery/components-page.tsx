@@ -1,0 +1,428 @@
+import { useState, type ReactNode } from "react";
+import { useTranslation } from "react-i18next";
+import { Globe, Inbox, Plus, Settings, Sparkles, Trash2 } from "lucide-react";
+import { Button, ButtonLink, IconButton } from "../../components/button";
+import { Callout } from "../../components/callout";
+import { ChoiceGroup } from "../../components/choice-group";
+import { Select, Textarea, TextInput } from "../../components/fields";
+import { RowLink, Table, TableBody, TableHeader, TableRow, Td, Th } from "../../components/table";
+import { Checkbox, Segmented, Switch } from "../../components/toggles";
+import { Avatar, Badge, PriorityBadge, StatusBadge, TagChip } from "../../components/badges";
+import { ConfirmDialog, Modal } from "../../components/modal";
+import { Menu, MenuDivider, MenuItem, MenuLabel } from "../../components/menu";
+import { CopyField, DetailList, PageHeader, Panel } from "../../components/layout";
+import { EmptyState, InlineMessage, SectionError, Skeleton, SkeletonRows, Spinner } from "../../components/states";
+import { useToast } from "../../components/toast";
+
+/**
+ * Every shared component in each of its states. A new component or variant
+ * gets its entry here in the same change, so the library stays visible.
+ */
+export function ComponentsPage() {
+  const { t } = useTranslation("gallery");
+  return (
+    <div className="mx-auto flex max-w-5xl flex-col gap-8 px-6 py-6">
+      <PageHeader title={t("title")} description={t("description")} />
+      <ButtonsSection />
+      <FieldsSection />
+      <TogglesSection />
+      <ChoicesSection />
+      <TablesSection />
+      <BadgesSection />
+      <OverlaysSection />
+      <StatesSection />
+      <LayoutSection />
+    </div>
+  );
+}
+
+function Specimen({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <Panel title={title}>
+      <div className="flex flex-col gap-5">{children}</div>
+    </Panel>
+  );
+}
+
+function Row({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <div className="flex flex-col gap-2">
+      <p className="text-xs text-muted">{label}</p>
+      <div className="flex flex-wrap items-center gap-3">{children}</div>
+    </div>
+  );
+}
+
+function ButtonsSection() {
+  const { t } = useTranslation("gallery");
+  return (
+    <Specimen title={t("sections.buttons")}>
+      <Row label={t("labels.variants")}>
+        <Button variant="primary">{t("sample.primary")}</Button>
+        <Button>{t("sample.secondary")}</Button>
+        <Button variant="ghost">{t("sample.ghost")}</Button>
+        <Button variant="danger" icon={<Trash2 className="size-4" />}>
+          {t("sample.danger")}
+        </Button>
+      </Row>
+      <Row label={t("labels.small")}>
+        <Button size="small" variant="primary">
+          {t("sample.primary")}
+        </Button>
+        <Button size="small" icon={<Plus className="size-3.5" />}>
+          {t("sample.secondary")}
+        </Button>
+        <Button size="small" variant="ghost" icon={<Sparkles className="size-4" />}>
+          {t("sample.ghost")}
+        </Button>
+      </Row>
+      <Row label={t("labels.loadingDisabled")}>
+        <Button variant="primary" loading>
+          {t("sample.saving")}
+        </Button>
+        <Button loading>{t("sample.saving")}</Button>
+        <Button variant="primary" disabled>
+          {t("sample.disabled")}
+        </Button>
+      </Row>
+      <Row label={t("labels.buttonLinks")}>
+        <ButtonLink to="/inbox" variant="primary" icon={<Inbox className="size-4" />}>
+          {t("sample.internalLink")}
+        </ButtonLink>
+        <ButtonLink to="/inbox" size="small">
+          {t("sample.internalLink")}
+        </ButtonLink>
+        <ButtonLink href="https://elegantsupport.ai" icon={<Globe className="size-4" />}>
+          {t("sample.externalLink")}
+        </ButtonLink>
+      </Row>
+      <Row label={t("labels.iconButtons")}>
+        <IconButton label={t("sample.settings")}>
+          <Settings className="size-4" />
+        </IconButton>
+        <IconButton label={t("sample.settings")} size="small">
+          <Settings className="size-4" />
+        </IconButton>
+        <IconButton label={t("sample.inbox")} active>
+          <Inbox className="size-4" />
+        </IconButton>
+      </Row>
+    </Specimen>
+  );
+}
+
+function FieldsSection() {
+  const { t } = useTranslation("gallery");
+  const [name, setName] = useState("Lumen Plugins");
+  const [message, setMessage] = useState("");
+  return (
+    <Specimen title={t("sections.fields")}>
+      <div className="grid grid-cols-2 gap-4 max-md:grid-cols-1">
+        <TextInput label={t("sample.workspaceName")} required value={name} onChange={(event) => setName(event.target.value)} maxLength={40} />
+        <TextInput label={t("sample.email")} value="not-an-email" onChange={() => undefined} error={t("sample.emailError")} />
+        <TextInput label={t("sample.withHint")} hint={t("sample.hint")} placeholder={t("sample.placeholder")} />
+        <TextInput label={t("sample.disabled")} value="support@lumenplugins.com" disabled onChange={() => undefined} />
+        <Select
+          label={t("sample.role")}
+          options={[
+            { value: "agent", label: t("sample.agent") },
+            { value: "admin", label: t("sample.admin") },
+          ]}
+        />
+        <Textarea label={t("sample.message")} value={message} onChange={(event) => setMessage(event.target.value)} maxLength={300} rows={3} />
+        <TextInput
+          label={t("sample.withLabelAside")}
+          labelAside={<span className="text-xs text-muted">{t("sample.labelAside")}</span>}
+          placeholder={t("sample.placeholder")}
+        />
+        <Select
+          label={t("sample.role")}
+          labelAside={<span className="text-xs text-muted">{t("sample.labelAside")}</span>}
+          options={[
+            { value: "agent", label: t("sample.agent") },
+            { value: "admin", label: t("sample.admin") },
+          ]}
+        />
+      </div>
+      <Row label={t("labels.compact")}>
+        <TextInput search compact placeholder={t("sample.search")} aria-label={t("sample.search")} fieldClassName="w-64" />
+        <Select
+          compact
+          aria-label={t("sample.role")}
+          options={[
+            { value: "agent", label: t("sample.agent") },
+            { value: "admin", label: t("sample.admin") },
+          ]}
+        />
+        <Button size="small">{t("sample.secondary")}</Button>
+      </Row>
+    </Specimen>
+  );
+}
+
+function TogglesSection() {
+  const { t } = useTranslation("gallery");
+  const [checked, setChecked] = useState(true);
+  const [enabled, setEnabled] = useState(false);
+  const [mode, setMode] = useState<"reply" | "note">("reply");
+  return (
+    <Specimen title={t("sections.toggles")}>
+      <Checkbox checked={checked} onChange={setChecked} label={t("sample.checkbox")} description={t("sample.checkboxHint")} />
+      <Checkbox checked={false} onChange={() => undefined} label={t("sample.disabled")} disabled />
+      <Switch checked={enabled} onChange={setEnabled} label={t("sample.switch")} description={t("sample.switchHint")} />
+      <Segmented
+        label={t("sample.segmented")}
+        value={mode}
+        onChange={setMode}
+        options={[
+          { value: "reply", label: t("sample.reply") },
+          { value: "note", label: t("sample.note") },
+        ]}
+      />
+    </Specimen>
+  );
+}
+
+type ModeChoice = "draft_only" | "resolve_simple";
+type RegionChoice = "us" | "eu" | "uk";
+
+function ChoicesSection() {
+  const { t } = useTranslation("gallery");
+  const [mode, setMode] = useState<ModeChoice>("draft_only");
+  const [region, setRegion] = useState<RegionChoice | null>(null);
+  const modeOptions = [
+    { value: "draft_only" as const, label: t("sample.modeDraft"), description: t("sample.modeDraftHint") },
+    { value: "resolve_simple" as const, label: t("sample.modeResolve"), description: t("sample.modeResolveHint") },
+  ];
+  const regionOptions = [
+    { value: "us" as const, label: t("sample.regionUs"), description: t("sample.regionHint"), icon: <Globe className="size-4" /> },
+    { value: "eu" as const, label: t("sample.regionEu"), description: t("sample.regionHint"), icon: <Globe className="size-4" /> },
+    { value: "uk" as const, label: t("sample.regionUk"), description: t("sample.regionHint"), icon: <Globe className="size-4" /> },
+  ];
+  return (
+    <Specimen title={t("sections.choices")}>
+      <ChoiceGroup label={t("labels.choiceStack")} value={mode} options={modeOptions} onChange={setMode} />
+      <ChoiceGroup
+        label={t("labels.choiceGrid")}
+        hint={t("sample.regionGroupHint")}
+        required
+        layout="grid"
+        value={region}
+        options={regionOptions}
+        onChange={setRegion}
+      />
+      <ChoiceGroup label={t("labels.choiceError")} error={t("sample.regionError")} layout="grid" value={null} options={regionOptions} onChange={setRegion} />
+    </Specimen>
+  );
+}
+
+function TablesSection() {
+  const { t } = useTranslation("gallery");
+  return (
+    <Specimen title={t("sections.tables")}>
+      <Table caption={t("sections.tables")}>
+        <TableHeader>
+          <Th>{t("sample.columnCustomer")}</Th>
+          <Th>{t("sample.columnCompany")}</Th>
+          <Th align="right">{t("sample.columnTickets")}</Th>
+          <Th>{t("sample.columnLastSeen")}</Th>
+        </TableHeader>
+        <TableBody>
+          <TableRow linked>
+            <Td>
+              <RowLink to="/customers">Ava Brooks</RowLink>
+            </Td>
+            <Td>Bright Pixel Studio</Td>
+            <Td align="right" numeric>
+              4
+            </Td>
+            <Td muted nowrap>
+              {t("sample.twoHoursAgo")}
+            </Td>
+          </TableRow>
+          <TableRow linked>
+            <Td>
+              <RowLink to="/customers">Noah Reyes</RowLink>
+            </Td>
+            <Td>{t("sample.noCompany")}</Td>
+            <Td align="right" numeric>
+              1
+            </Td>
+            <Td muted nowrap>
+              {t("sample.yesterday")}
+            </Td>
+          </TableRow>
+        </TableBody>
+      </Table>
+      <Table caption={t("labels.tablePlain")}>
+        <TableHeader>
+          <Th>{t("sample.columnCustomer")}</Th>
+          <Th>
+            <span className="sr-only">{t("sample.columnActions")}</span>
+          </Th>
+        </TableHeader>
+        <TableBody>
+          <TableRow>
+            <Td>Mei Tanaka</Td>
+            <Td align="right">
+              <Button size="small" variant="danger">
+                {t("sample.danger")}
+              </Button>
+            </Td>
+          </TableRow>
+        </TableBody>
+      </Table>
+    </Specimen>
+  );
+}
+
+function BadgesSection() {
+  const { t } = useTranslation("gallery");
+  return (
+    <Specimen title={t("sections.badges")}>
+      <Row label={t("labels.tones")}>
+        <Badge>{t("sample.neutral")}</Badge>
+        <Badge tone="brand">{t("sample.brand")}</Badge>
+        <Badge tone="success">{t("sample.success")}</Badge>
+        <Badge tone="warn">{t("sample.warn")}</Badge>
+        <Badge tone="danger">{t("sample.dangerTone")}</Badge>
+        <Badge tone="info">{t("sample.info")}</Badge>
+      </Row>
+      <Row label={t("labels.ticket")}>
+        <StatusBadge status="open" />
+        <StatusBadge status="pending" />
+        <StatusBadge status="closed" />
+        <PriorityBadge priority="high" />
+        <PriorityBadge priority="urgent" />
+      </Row>
+      <Row label={t("labels.tags")}>
+        <TagChip name="Bug" color="claret" />
+        <TagChip name="Licence" color="amber" />
+        <TagChip name="WooCommerce" color="green" />
+        <TagChip name="Feature request" color="blue" onRemove={() => undefined} removeLabel={t("sample.removeTag")} />
+      </Row>
+      <Row label={t("labels.avatars")}>
+        <Avatar name="Sara Malik" />
+        <Avatar name="Daniel Ortiz" size={32} />
+        <Avatar name="Mei Tanaka" size={40} />
+        <Avatar name="AI" ai size={32} />
+      </Row>
+    </Specimen>
+  );
+}
+
+function OverlaysSection() {
+  const { t } = useTranslation("gallery");
+  const { showToast } = useToast();
+  const [modalOpen, setModalOpen] = useState(false);
+  const [confirmOpen, setConfirmOpen] = useState(false);
+  return (
+    <Specimen title={t("sections.overlays")}>
+      <Row label={t("labels.overlays")}>
+        <Button onClick={() => setModalOpen(true)}>{t("sample.openModal")}</Button>
+        <Button variant="danger" onClick={() => setConfirmOpen(true)}>
+          {t("sample.openConfirm")}
+        </Button>
+        <Button onClick={() => showToast(t("sample.toast"))}>{t("sample.showToast")}</Button>
+        <Menu
+          trigger={(props) => (
+            <Button {...props} size="small">
+              {t("sample.openMenu")}
+            </Button>
+          )}
+        >
+          <MenuLabel>{t("sample.assignTo")}</MenuLabel>
+          <MenuItem selected onSelect={() => undefined} icon={<Avatar name="Sara Malik" size={20} />}>
+            Sara Malik
+          </MenuItem>
+          <MenuItem selected={false} onSelect={() => undefined} icon={<Avatar name="Mei Tanaka" size={20} />}>
+            Mei Tanaka
+          </MenuItem>
+          <MenuDivider />
+          <MenuItem danger onSelect={() => undefined} icon={<Trash2 className="size-4" />}>
+            {t("sample.danger")}
+          </MenuItem>
+        </Menu>
+      </Row>
+      <Modal
+        open={modalOpen}
+        onClose={() => setModalOpen(false)}
+        title={t("sample.modalTitle")}
+        description={t("sample.modalBody")}
+        footer={
+          <>
+            <Button onClick={() => setModalOpen(false)}>{t("common:actions.cancel")}</Button>
+            <Button variant="primary" onClick={() => setModalOpen(false)}>
+              {t("common:actions.save")}
+            </Button>
+          </>
+        }
+      >
+        <TextInput label={t("sample.workspaceName")} required defaultValue="Lumen Plugins" />
+      </Modal>
+      <ConfirmDialog
+        open={confirmOpen}
+        onClose={() => setConfirmOpen(false)}
+        onConfirm={() => setConfirmOpen(false)}
+        title={t("sample.confirmTitle")}
+        body={t("sample.confirmBody")}
+        confirmLabel={t("common:actions.delete")}
+        danger
+      />
+    </Specimen>
+  );
+}
+
+function StatesSection() {
+  const { t } = useTranslation("gallery");
+  return (
+    <Specimen title={t("sections.states")}>
+      <Row label={t("labels.loading")}>
+        <Spinner />
+        <Skeleton className="h-4 w-40" />
+      </Row>
+      <div className="rounded-panel border border-line">
+        <SkeletonRows rows={2} />
+      </div>
+      <SectionError what={t("sample.tickets")} onRetry={() => undefined} />
+      <div className="rounded-panel border border-line">
+        <EmptyState
+          icon={<Inbox className="size-5" />}
+          title={t("sample.emptyTitle")}
+          body={t("sample.emptyBody")}
+          action={<Button variant="primary">{t("sample.emptyAction")}</Button>}
+        />
+      </div>
+      <Row label={t("labels.inline")}>
+        <InlineMessage tone="error">{t("sample.inlineError")}</InlineMessage>
+        <InlineMessage tone="success">{t("sample.inlineSuccess")}</InlineMessage>
+        <InlineMessage tone="info">{t("sample.inlineInfo")}</InlineMessage>
+      </Row>
+      <div className="flex flex-col gap-3">
+        <p className="text-xs text-muted">{t("labels.callouts")}</p>
+        <Callout tone="info" title={t("sample.calloutTitle")}>
+          {t("sample.calloutInfo")}
+        </Callout>
+        <Callout tone="warn">{t("sample.calloutWarn")}</Callout>
+        <Callout tone="success" title={t("sample.calloutTitle")}>
+          {t("sample.calloutSuccess")}
+        </Callout>
+      </div>
+    </Specimen>
+  );
+}
+
+function LayoutSection() {
+  const { t } = useTranslation("gallery");
+  return (
+    <Specimen title={t("sections.layout")}>
+      <CopyField label={t("sample.forwarding")} value="lumen-support@inbound.elegantsupport.ai" />
+      <DetailList
+        items={[
+          { label: t("sample.email"), value: "ava@brightpixel.studio" },
+          { label: t("sample.company"), value: "Bright Pixel Studio" },
+        ]}
+      />
+    </Specimen>
+  );
+}

@@ -1,0 +1,80 @@
+{
+  "list": {
+    "description": "People who have written to you, with their licence and ticket history.",
+    "searchLabel": "Search customers",
+    "searchPlaceholder": "Search by name, email or company",
+    "tableLabel": "Customers",
+    "what": "Customers",
+    "columns": {
+      "customer": "Customer",
+      "company": "Company",
+      "licence": "Licence",
+      "tickets": "Tickets",
+      "lastSeen": "Last seen"
+    },
+    "noLicence": "No licence",
+    "noCompany": "–",
+    "empty": {
+      "title": "No customers yet",
+      "body": "A customer appears here the first time they email your support address.",
+      "action": "Go to the inbox"
+    },
+    "emptySearch": {
+      "title": "No customers match “{{search}}”",
+      "body": "Check the spelling, or search by name, email address or company.",
+      "action": "Clear search"
+    }
+  },
+  "licence": {
+    "status": {
+      "active": "Active",
+      "expired": "Expired",
+      "refunded": "Refunded"
+    },
+    "sources": {
+      "fluentcart": "FluentCart",
+      "edd": "Easy Digital Downloads",
+      "freemius": "Freemius",
+      "stripe": "Stripe"
+    }
+  },
+  "detail": {
+    "back": "Customers",
+    "contact": "{{email}} · {{company}}",
+    "none": "–",
+    "customer": {
+      "what": "Customer"
+    },
+    "details": {
+      "title": "Details",
+      "email": "Email",
+      "company": "Company",
+      "customerSince": "Customer since",
+      "lastSeen": "Last seen"
+    },
+    "licence": {
+      "title": "Licence",
+      "what": "Licence",
+      "product": "Product",
+      "plan": "Plan",
+      "sites": "Sites",
+      "renews": "Renews",
+      "source": "Source",
+      "emptyTitle": "No licence found",
+      "emptyBody": "No licence was found for {{email}}. If they bought with a different address, check the order in your store."
+    },
+    "tickets": {
+      "title": "Tickets",
+      "what": "Tickets",
+      "count_one": "{{count}} ticket",
+      "count_other": "{{count}} tickets",
+      "emptyTitle": "No tickets yet",
+      "emptyBody": "Tickets from this customer will be listed here."
+    },
+    "notFound": {
+      "title": "This customer doesn't exist",
+      "body": "They may have been deleted, or the link is wrong.",
+      "action": "Back to customers"
+    }
+  }
+}

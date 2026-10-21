@@ -1,0 +1,48 @@
+# ElegantSupport
+
+An open-source, agent-first helpdesk for software and plugin companies. Email inbox, tickets, a public knowledge base, a REST API and an MCP server, so AI agents and people work the same queue.
+
+> **Status:** frontend first. Every screen runs on mock data in the browser; the Cloudflare backend (Hono on Workers, D1, R2, Durable Objects) comes next.
+
+## Run it
+
+```bash
+npm install
+npm run dev        # http://localhost:5182
+npm run typecheck
+npm run format
+```
+
+To see a screen's error state, add `?fail=` with the API method names to the URL, for example `http://localhost:5182/inbox/all?fail=listTickets,getCustomer`. Those mock calls fail until the tab is closed; `?fail=` on its own clears the list.
+
+## How the code is laid out
+
+```
+src/
+  shared/types.ts        The data shapes the API returns. Web and Worker both import these.
+  web/
+    api/client.ts        ApiClient: everything the dashboard can ask the backend.
+    api/index.ts         Picks the implementation (the mock today, the Worker client later).
+    api/mock/            In-memory mock with example data for "Lumen Plugins".
+    api/queries.ts       React Query hooks. Screens read and write data only through these.
+    components/          The shared component library. Gallery at /dev/components.
+    screens/             One folder per area: inbox, customers, kb, settings, auth, gallery.
+    shell/               Sidebar, top bar, search.
+    extensions.ts        Extension points: nav items, settings sections, routes.
+    core.tsx             Registers the open-source app's own nav and settings.
+    cloud/               Cloud-edition screens. Moves to the private repo before launch.
+    i18n/locales/en/     Every user-facing string, one JSON file per area.
+    styles/tokens.css    Every colour and size. The only file allowed to hold a hex value.
+```
+
+## Rules for contributors
+
+- **Data:** screens never call `fetch`. Add a method to `ApiClient`, implement it in the mock, expose a hook in `queries.ts`.
+- **Components:** every control is a shared component (`Button`, `TextInput`, `Select`, `Textarea`…). Page classes place things; they never change a control's height, padding, border or background. Need a new look? Add a variant to the component and show it in the gallery.
+- **States:** every section handles loading (skeleton), error (message + Try again), empty (why it's empty + what to do next) and success.
+- **Strings:** every user-facing string goes through i18next (`useTranslation("<area>")`), looked up inside components.
+- **Readable code:** named variables over nested ternaries, short named functions, plain loops.
+
+## License
+
+AGPL-3.0. Contributions need a signed Contributor License Agreement (set up before the repository goes public).

@@ -1,0 +1,178 @@
+import { useEffect, useRef } from "react";
+import { useTranslation } from "react-i18next";
+import { FileWarning, MessagesSquare, Paperclip, StickyNote } from "lucide-react";
+import type { Message, Ticket } from "../../../shared/types";
+import { useMailboxes, useTicket } from "../../api/queries";
+import { Avatar } from "../../components/badges";
+import { EmptyState, SectionError, Skeleton } from "../../components/states";
+import { formatBytes, formatDateTime, relativeTime } from "../../lib/format";
+import { cx } from "../../lib/cx";
+import { ApiError } from "../../api";
+import { TicketHeader } from "./ticket-header";
+import { Composer } from "./composer";
+
+export function Conversation({ ticketId }: { ticketId: string | undefined }) {
+  const { t } = useTranslation("inbox");
+  const ticket = useTicket(ticketId);
+
+  if (!ticketId) {
+    return (
+      <div className="flex min-w-0 flex-1 items-center justify-center bg-paper max-md:hidden">
+        <EmptyState icon={<MessagesSquare className="size-5" />} title={t("empty.noTicket.title")} body={t("empty.noTicket.body")} />
+      </div>
+    );
+  }
+
+  if (ticket.isPending) {
+    return <ConversationSkeleton />;
+  }
+
+  if (ticket.error instanceof ApiError && ticket.error.status === 404) {
+    return (
+      <div className="flex min-w-0 flex-1 items-center justify-center bg-paper">
+        <EmptyState icon={<FileWarning className="size-5" />} title={t("ticket.notFoundTitle")} body={t("ticket.notFoundBody")} />
+      </div>
+    );
+  }
+
+  if (ticket.isError || !ticket.data) {
+    return (
+      <div className="flex min-w-0 flex-1 items-start justify-center bg-paper p-6">
+        <SectionError what={t("thread.label")} onRetry={() => void ticket.refetch()} retrying={ticket.isFetching} className="w-full max-w-lg" />
+      </div>
+    );
+  }
+
+  return (
+    <section aria-label={t("thread.label")} className="flex min-w-0 flex-1 flex-col bg-paper">
+      <TicketHeader ticket={ticket.data} />
+      <Thread ticket={ticket.data} />
+      <Composer ticket={ticket.data} />
+    </section>
+  );
+}
+
+function Thread({ ticket }: { ticket: Ticket }) {
+  const { t } = useTranslation("inbox");
+  const mailboxes = useMailboxes();
+  const mailbox = mailboxes.data?.find((m) => m.id === ticket.mailboxId);
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const messageCount = ticket.messages.length;
+
+  // Open on the newest message, and follow new ones as they arrive.
+  useEffect(() => {
+    const container = scrollRef.current;
+    if (container) {
+      container.scrollTop = container.scrollHeight;
+    }
+  }, [ticket.id, messageCount]);
+
+  return (
+    <div ref={scrollRef} className="min-h-0 flex-1 overflow-y-auto">
+      <div className="mx-auto flex max-w-3xl flex-col gap-4 px-6 py-5">
+        <p className="text-center text-xs text-muted">
+          {t("ticket.opened", { time: relativeTime(ticket.createdAt, t) })}
+          {mailbox ? ` · ${t("ticket.via", { mailbox: mailbox.supportAddress })}` : ""}
+        </p>
+        {ticket.messages.map((message) => (
+          <MessageBlock key={message.id} message={message} />
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function MessageBlock({ message }: { message: Message }) {
+  const { t } = useTranslation("inbox");
+  const isNote = message.kind === "note";
+  const isAi = message.authorId === "ai";
+
+  return (
+    <article
+      className={cx(
+        "flex flex-col gap-3 rounded-panel border p-4",
+        isNote ? "border-note-line bg-note-bg" : "border-line bg-surface",
+        message.kind === "customer" ? "mr-8 max-sm:mr-0" : "ml-8 max-sm:ml-0",
+      )}
+    >
+      <header className="flex items-center gap-2.5">
+        <Avatar name={message.authorName} size={28} ai={isAi} />
+        <div className="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-2">
+          <span className="font-semibold text-ink">{message.authorName}</span>
+          {isNote ? (
+            <span className="inline-flex items-center gap-1 text-xs font-medium text-warn">
+              <StickyNote className="size-3.5" aria-hidden="true" />
+              {t("thread.internalNote")}
+            </span>
+          ) : null}
+          {isAi && !isNote ? <span className="text-xs text-muted">{t("thread.aiReply")}</span> : null}
+        </div>
+        <time dateTime={message.createdAt} title={formatDateTime(message.createdAt)} className="shrink-0 text-xs text-muted">
+          {relativeTime(message.createdAt, t)}
+        </time>
+      </header>
+      <MessageBody body={message.body} />
+      {message.attachments.length > 0 ? (
+        <ul className="flex flex-wrap gap-2">
+          {message.attachments.map((attachment) => (
+            <li key={attachment.id}>
+              {/* Opens the file once attachments are served from R2. */}
+              <button
+                type="button"
+                aria-label={t("thread.attachment", { name: attachment.fileName, size: formatBytes(attachment.sizeBytes) })}
+                className="flex h-control-sm items-center gap-2 rounded-control border border-line bg-paper px-3 text-[13px] text-text hover:border-line-strong"
+              >
+                <Paperclip className="size-3.5 text-muted" aria-hidden="true" />
+                {attachment.fileName}
+                <span className="text-xs text-muted">{formatBytes(attachment.sizeBytes)}</span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      ) : null}
+    </article>
+  );
+}
+
+/** Plain text with paragraphs and `inline code`. Customer email HTML is never rendered as-is. */
+function MessageBody({ body }: { body: string }) {
+  const paragraphs = body.split(/\n{2,}/);
+  return (
+    <div className="flex flex-col gap-2.5 text-sm leading-relaxed text-text">
+      {paragraphs.map((paragraph, index) => (
+        <p key={index} className="whitespace-pre-line">
+          {paragraph.split(/(`[^`]+`)/).map((part, partIndex) =>
+            part.startsWith("`") && part.endsWith("`") ? (
+              <code key={partIndex} className="rounded bg-sunken px-1 py-0.5 font-mono text-[13px] text-ink">
+                {part.slice(1, -1)}
+              </code>
+            ) : (
+              part
+            ),
+          )}
+        </p>
+      ))}
+    </div>
+  );
+}
+
+function ConversationSkeleton() {
+  return (
+    <div className="flex min-w-0 flex-1 flex-col bg-paper" aria-busy="true">
+      <div className="flex flex-col gap-3 border-b border-line bg-surface px-6 py-4">
+        <Skeleton className="h-5 w-2/3" />
+        <Skeleton className="h-8 w-80" />
+      </div>
+      <div className="mx-auto flex w-full max-w-3xl flex-col gap-4 px-6 py-5">
+        {[0, 1].map((index) => (
+          <div key={index} className="flex flex-col gap-3 rounded-panel border border-line bg-surface p-4">
+            <Skeleton className="h-4 w-40" />
+            <Skeleton className="h-3 w-full" />
+            <Skeleton className="h-3 w-5/6" />
+            <Skeleton className="h-3 w-2/3" />
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}

@@ -1,0 +1,121 @@
+import type { ButtonHTMLAttributes, ComponentProps, ReactNode } from "react";
+import { Link } from "react-router";
+import { cx } from "../lib/cx";
+import { Spinner } from "./states";
+
+type ButtonVariant = "primary" | "secondary" | "ghost" | "danger";
+type ButtonSize = "default" | "small";
+
+interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
+  variant?: ButtonVariant;
+  size?: ButtonSize;
+  /** Shows a spinner inside the button and blocks repeat clicks. */
+  loading?: boolean;
+  icon?: ReactNode;
+}
+
+const variantClasses: Record<ButtonVariant, string> = {
+  primary: "bg-brand-500 text-white border-brand-500 hover:bg-brand-700 hover:border-brand-700 active:bg-deep",
+  secondary: "bg-surface text-ink border-line-strong hover:bg-sunken active:bg-line",
+  ghost: "bg-transparent text-text border-transparent hover:bg-sunken active:bg-line",
+  danger: "bg-surface text-danger border-line-strong hover:bg-danger-bg hover:border-danger active:bg-danger-bg",
+};
+
+const sizeClasses: Record<ButtonSize, string> = {
+  default: "h-control px-4 text-sm gap-2",
+  small: "h-control-sm px-3 text-[13px] gap-1.5",
+};
+
+/** The classes every button-looking control shares, so a Button and a ButtonLink can never drift apart. */
+function buttonClasses(variant: ButtonVariant, size: ButtonSize, className: string | undefined): string {
+  return cx(
+    "inline-flex shrink-0 items-center justify-center rounded-control border font-medium whitespace-nowrap",
+    "transition-colors duration-150 disabled:cursor-not-allowed disabled:opacity-50",
+    variantClasses[variant],
+    sizeClasses[size],
+    className,
+  );
+}
+
+/** The only action button in the app. Pages pick a variant and size; they never restyle it. */
+export function Button({
+  variant = "secondary",
+  size = "default",
+  loading = false,
+  icon,
+  disabled,
+  className,
+  children,
+  type = "button",
+  ...rest
+}: ButtonProps) {
+  return (
+    <button type={type} disabled={disabled || loading} aria-busy={loading || undefined} className={buttonClasses(variant, size, className)} {...rest}>
+      {loading ? <Spinner size={size === "small" ? 14 : 16} /> : icon}
+      {children}
+    </button>
+  );
+}
+
+interface ButtonLinkLook {
+  variant?: ButtonVariant;
+  size?: ButtonSize;
+  icon?: ReactNode;
+  className?: string;
+  children: ReactNode;
+}
+
+/** Where a ButtonLink goes: a route inside the app (`to`), or another site (`href`, opens in a new tab). */
+type ButtonLinkTarget = { to: string; href?: never } | { href: string; to?: never };
+
+type ButtonLinkProps = ButtonLinkLook & ButtonLinkTarget;
+
+/** Looks like a Button but navigates. Use it instead of a Button whose click handler only changes the page. */
+export function ButtonLink({ variant = "secondary", size = "default", icon, className, children, to, href }: ButtonLinkProps) {
+  const classes = buttonClasses(variant, size, className);
+
+  if (to !== undefined) {
+    return (
+      <Link to={to} className={classes}>
+        {icon}
+        {children}
+      </Link>
+    );
+  }
+  return (
+    <a href={href} target="_blank" rel="noopener noreferrer" className={classes}>
+      {icon}
+      {children}
+    </a>
+  );
+}
+
+interface IconButtonProps extends ComponentProps<"button"> {
+  /** Read by screen readers and shown as a tooltip. */
+  label: string;
+  size?: ButtonSize;
+  active?: boolean;
+  children: ReactNode;
+}
+
+/** A square button that holds only an icon. */
+export function IconButton({ label, size = "default", active = false, className, children, type = "button", ...rest }: IconButtonProps) {
+  return (
+    <button
+      type={type}
+      aria-label={label}
+      title={label}
+      aria-pressed={active || undefined}
+      className={cx(
+        "inline-flex shrink-0 items-center justify-center rounded-control text-muted transition-colors duration-150",
+        "hover:bg-sunken hover:text-ink active:bg-line disabled:cursor-not-allowed disabled:opacity-50",
+        active && "bg-brand-50 text-brand-ink",
+        size === "small" ? "size-control-sm" : "size-control",
+        className,
+      )}
+      {...rest}
+    >
+      {children}
+    </button>
+  );
+}

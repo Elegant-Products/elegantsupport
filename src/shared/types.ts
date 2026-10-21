@@ -1,0 +1,297 @@
+/**
+ * The data shapes the API returns. The web app and (later) the Worker both
+ * import from here, so the dashboard and the backend cannot drift apart.
+ * Dates are ISO 8601 strings.
+ */
+
+export type Id = string;
+
+// ---------- Workspace and people ----------
+
+export interface Workspace {
+  id: Id;
+  name: string;
+  helpCentreName: string;
+  helpCentreUrl: string;
+  defaultLanguage: string;
+  timezone: string;
+  /** The customer-facing colour for the help centre, portal and widget, as #rrggbb. */
+  brandColor: string;
+}
+
+export type AgentRole = "owner" | "admin" | "agent";
+
+export interface Agent {
+  id: Id;
+  name: string;
+  email: string;
+  role: AgentRole;
+  /** Invited agents have not accepted yet. */
+  status: "active" | "invited";
+  avatarUrl: string | null;
+}
+
+/** The dashboard's accent colour. Each agent picks one from a fixed palette. */
+export type AccentTheme = "claret" | "red" | "orange" | "amber" | "green" | "teal" | "ocean" | "indigo" | "plum" | "pink" | "brown" | "graphite";
+
+/** Light, dark, or whatever the operating system uses. */
+export type ColorScheme = "light" | "dark" | "system";
+
+/** Settings that belong to one agent, not the workspace. */
+export interface AgentPreferences {
+  accent: AccentTheme;
+  scheme: ColorScheme;
+}
+
+/** Who a ticket is assigned to: a person, the AI teammate, or nobody. */
+export type Assignee = { kind: "agent"; agentId: Id } | { kind: "ai" } | { kind: "none" };
+
+// ---------- Mailboxes ----------
+
+export interface Mailbox {
+  id: Id;
+  name: string;
+  /** The address customers write to, e.g. support@acme.com. */
+  supportAddress: string;
+  /** Where the customer's provider forwards mail to us. */
+  forwardingAddress: string;
+  forwardingVerified: boolean;
+  outboundStatus: "verified" | "pending" | "not_configured";
+}
+
+// ---------- Tickets and messages ----------
+
+export type TicketStatus = "open" | "pending" | "closed";
+
+export type TicketPriority = "low" | "normal" | "high" | "urgent";
+
+export interface Tag {
+  id: Id;
+  name: string;
+  color: TagColor;
+}
+
+export type TagColor = "claret" | "amber" | "green" | "blue" | "slate" | "violet";
+
+export interface TicketSummary {
+  id: Id;
+  number: number;
+  subject: string;
+  status: TicketStatus;
+  priority: TicketPriority;
+  assignee: Assignee;
+  mailboxId: Id;
+  tagIds: Id[];
+  customerId: Id;
+  customerName: string;
+  /** First line of the latest message. */
+  preview: string;
+  lastMessageAt: string;
+  createdAt: string;
+  unread: boolean;
+  messageCount: number;
+}
+
+export type MessageKind = "customer" | "reply" | "note";
+
+export interface Attachment {
+  id: Id;
+  fileName: string;
+  sizeBytes: number;
+  contentType: string;
+}
+
+export interface Message {
+  id: Id;
+  ticketId: Id;
+  kind: MessageKind;
+  /** Agent id for replies and notes; customer id for customer messages; "ai" for the AI teammate. */
+  authorId: Id;
+  authorName: string;
+  body: string;
+  createdAt: string;
+  attachments: Attachment[];
+}
+
+export interface Ticket extends TicketSummary {
+  messages: Message[];
+}
+
+export type InboxView = "unassigned" | "mine" | "ai" | "all" | "pending" | "closed";
+
+export interface TicketFilter {
+  view: InboxView;
+  mailboxId?: Id;
+  tagId?: Id;
+  search?: string;
+}
+
+export interface InboxCounts {
+  unassigned: number;
+  mine: number;
+  ai: number;
+  all: number;
+  pending: number;
+}
+
+export interface SavedReply {
+  id: Id;
+  name: string;
+  body: string;
+  usageCount: number;
+}
+
+// ---------- Customers ----------
+
+export interface Customer {
+  id: Id;
+  name: string;
+  email: string;
+  company: string | null;
+  createdAt: string;
+  ticketCount: number;
+  lastSeenAt: string | null;
+  /** Filled by a licence-lookup integration (FluentCart, EDD, Freemius, Stripe). */
+  licence: CustomerLicence | null;
+}
+
+export interface CustomerLicence {
+  source: "fluentcart" | "edd" | "freemius" | "stripe";
+  product: string;
+  plan: string;
+  status: "active" | "expired" | "refunded";
+  sites: number;
+  renewsAt: string | null;
+}
+
+// ---------- Knowledge base ----------
+
+export interface KbCategory {
+  id: Id;
+  name: string;
+  description: string;
+  articleCount: number;
+}
+
+export type ArticleStatus = "draft" | "published";
+
+export interface KbArticle {
+  id: Id;
+  categoryId: Id;
+  title: string;
+  slug: string;
+  /** Markdown. */
+  body: string;
+  status: ArticleStatus;
+  updatedAt: string;
+  views: number;
+  authorName: string;
+}
+
+// ---------- AI teammate ----------
+
+export type AiProvider = "openai" | "anthropic";
+
+export interface AiSettings {
+  enabled: boolean;
+  provider: AiProvider;
+  /** Last four characters only; the key itself never comes back from the API. */
+  keyHint: string | null;
+  model: string;
+  /** What the AI teammate may do on its own. */
+  mode: "draft_only" | "resolve_simple";
+  useKnowledgeBase: boolean;
+  handoffMessage: string;
+}
+
+// ---------- API keys and MCP ----------
+
+export interface ApiKey {
+  id: Id;
+  name: string;
+  prefix: string;
+  createdAt: string;
+  lastUsedAt: string | null;
+}
+
+export interface McpConnection {
+  id: Id;
+  clientName: string;
+  agentName: string;
+  connectedAt: string;
+  lastUsedAt: string | null;
+}
+
+// ---------- Cloud only (moves to the private repo with src/web/cloud) ----------
+
+export type DataRegion = "us" | "eu";
+
+export interface Billing {
+  planName: string;
+  pricePerMonth: number;
+  status: "trialing" | "active" | "past_due";
+  trialEndsAt: string | null;
+  renewsAt: string | null;
+  cardLast4: string | null;
+  addOns: BillingAddOn[];
+  invoices: Invoice[];
+}
+
+export interface BillingAddOn {
+  id: "ai_teammate" | "advanced_reports";
+  name: string;
+  description: string;
+  /** null while the add-on has no price yet. It cannot be bought until it does. */
+  pricePerMonth: number | null;
+  active: boolean;
+}
+
+export interface Invoice {
+  id: Id;
+  number: string;
+  issuedAt: string;
+  amount: number;
+  status: "paid" | "open";
+}
+
+export type ImportSource = "helpscout" | "fluentsupport" | "freshdesk" | "zendesk";
+
+export interface ImportJob {
+  id: Id;
+  source: ImportSource;
+  status: "running" | "completed" | "failed";
+  startedAt: string;
+  ticketsImported: number;
+  ticketsTotal: number;
+  customersImported: number;
+  articlesImported: number;
+  error: string | null;
+}
+
+export interface Integration {
+  id: "slack" | "github" | "stripe" | "fluentcart" | "edd" | "freemius";
+  name: string;
+  description: string;
+  connected: boolean;
+  connectedAccount: string | null;
+}
+
+export interface CustomDomain {
+  hostname: string | null;
+  status: "not_set" | "pending_dns" | "issuing_certificate" | "active";
+  /** The CNAME target the customer points their hostname at. */
+  cnameTarget: string;
+}
+
+export interface ReportSummary {
+  rangeDays: number;
+  ticketsCreated: number;
+  ticketsResolved: number;
+  medianFirstResponseMinutes: number;
+  csatPercent: number;
+  slaBreaches: number;
+  aiResolutionRate: number;
+  /** One point per day, oldest first. */
+  dailyCreated: number[];
+  dailyResolved: number[];
+}

@@ -1,0 +1,298 @@
+{
+  "title": "Settings",
+  "groups": {
+    "workspace": "Workspace",
+    "account": "Account and billing"
+  },
+  "nav": {
+    "workspace": "General",
+    "mailboxes": "Mailboxes",
+    "team": "Team",
+    "tags": "Tags",
+    "savedReplies": "Saved replies",
+    "aiTeammate": "AI teammate",
+    "apiAndMcp": "API and MCP"
+  },
+  "workspace": {
+    "description": "Your workspace name, help centre and regional defaults.",
+    "what": "Workspace settings",
+    "name": "Workspace name",
+    "nameRequired": "Enter a workspace name.",
+    "helpCentreName": "Help centre name",
+    "helpCentreNameHint": "The title customers see on your help centre.",
+    "helpCentreUrl": "Help centre URL",
+    "helpCentreUrlHint": "The web address where your help centre lives.",
+    "helpCentreUrlPlaceholder": "https://help.yourcompany.com",
+    "helpCentreUrlInvalid": "Enter a full web address, like https://help.yourcompany.com.",
+    "language": "Default language",
+    "languageHint": "More languages arrive as the community adds translations.",
+    "languages": {
+      "en": "English"
+    },
+    "timezone": "Timezone",
+    "timezones": {
+      "UTC": "UTC",
+      "America/Los_Angeles": "Los Angeles",
+      "America/Denver": "Denver",
+      "America/Chicago": "Chicago",
+      "America/New_York": "New York",
+      "America/Sao_Paulo": "São Paulo",
+      "Europe/London": "London",
+      "Europe/Berlin": "Berlin",
+      "Africa/Cairo": "Cairo",
+      "Asia/Dubai": "Dubai",
+      "Asia/Karachi": "Karachi",
+      "Asia/Kolkata": "Kolkata",
+      "Asia/Singapore": "Singapore",
+      "Asia/Tokyo": "Tokyo",
+      "Australia/Sydney": "Sydney",
+      "Pacific/Auckland": "Auckland"
+    },
+    "saved": "Workspace settings saved"
+  },
+  "mailboxes": {
+    "description": "A mailbox is a support address your customers write to. Forward its email to ElegantSupport and it arrives in the inbox.",
+    "what": "Mailboxes",
+    "add": "Add mailbox",
+    "forwardingAddress": "Forwarding address",
+    "forwarding": "Forwarding",
+    "sending": "Sending replies",
+    "forwardingStatus": {
+      "verified": "Verified",
+      "waiting": "Waiting for first email"
+    },
+    "outbound": {
+      "verified": "Verified",
+      "pending": "Pending",
+      "not_configured": "Not set up"
+    },
+    "howTo": {
+      "title": "How to set up forwarding",
+      "step1": "Copy the forwarding address of your mailbox.",
+      "step2": "In your email provider, forward the mail sent to your support address to that forwarding address.",
+      "step3": "Send a test email to your support address. The forwarding status changes to verified when it arrives."
+    },
+    "empty": {
+      "title": "No mailboxes yet",
+      "body": "Add the support address your customers write to, then forward its email here.",
+      "action": "Add your first mailbox"
+    },
+    "modal": {
+      "title": "Add a mailbox",
+      "description": "Name it for your team, then enter the address your customers write to.",
+      "name": "Mailbox name",
+      "namePlaceholder": "Support",
+      "nameRequired": "Enter a mailbox name.",
+      "supportAddress": "Support address",
+      "supportAddressPlaceholder": "support@yourcompany.com",
+      "supportAddressRequired": "Enter the support address.",
+      "supportAddressInvalid": "Enter a valid email address, like support@yourcompany.com.",
+      "submit": "Add mailbox",
+      "doneTitle": "Mailbox added",
+      "doneBody": "Forward the email sent to {{address}} to the address below. The status changes to verified when the first email arrives.",
+      "done": "Done"
+    }
+  },
+  "team": {
+    "description": "Invite teammates and set each person's role.",
+    "what": "Team",
+    "invite": "Invite teammate",
+    "teammate": "Teammate",
+    "role": "Role",
+    "actions": "Actions",
+    "invited": "Invited",
+    "roles": {
+      "owner": "Owner",
+      "admin": "Admin",
+      "agent": "Agent"
+    },
+    "roleFor": "Role for {{name}}",
+    "roleUpdated": "Role updated for {{name}}",
+    "remove": "Remove {{name}}",
+    "removeTitle": "Remove {{name}} from the team?",
+    "removeBody": "They lose access to this workspace straight away.",
+    "removeConfirm": "Remove teammate",
+    "removed": "{{name}} was removed",
+    "empty": {
+      "title": "No teammates yet",
+      "body": "Invite the people who will answer tickets with you.",
+      "action": "Invite a teammate"
+    },
+    "modal": {
+      "title": "Invite a teammate",
+      "description": "They get an email invitation to join your workspace.",
+      "email": "Email address",
+      "emailPlaceholder": "name@yourcompany.com",
+      "emailRequired": "Enter an email address.",
+      "emailInvalid": "Enter a valid email address, like name@yourcompany.com.",
+      "role": "Role",
+      "submit": "Send invitation",
+      "sent": "Invitation sent to {{email}}"
+    }
+  },
+  "tags": {
+    "description": "Tags label tickets so you can sort and find them.",
+    "what": "Tags",
+    "new": "New tag",
+    "delete": "Delete {{name}}",
+    "deleteTitle": "Delete the tag “{{name}}”?",
+    "deleteBody": "It will be removed from every ticket that uses it. This can't be undone.",
+    "deleteConfirm": "Delete tag",
+    "deleted": "Tag deleted",
+    "empty": {
+      "title": "No tags yet",
+      "body": "Tags help you sort tickets, for example billing or bug reports.",
+      "action": "Create your first tag"
+    },
+    "modal": {
+      "title": "New tag",
+      "name": "Name",
+      "namePlaceholder": "Billing",
+      "nameRequired": "Enter a tag name.",
+      "nameDuplicate": "A tag called “{{name}}” already exists.",
+      "colour": "Colour",
+      "colours": {
+        "claret": "Claret",
+        "amber": "Amber",
+        "green": "Green",
+        "blue": "Blue",
+        "slate": "Slate",
+        "violet": "Violet"
+      },
+      "preview": "Preview",
+      "submit": "Create tag",
+      "created": "Tag “{{name}}” created"
+    }
+  },
+  "savedReplies": {
+    "description": "Ready-made answers your team can insert into a reply.",
+    "what": "Saved replies",
+    "new": "New saved reply",
+    "usedCount_one": "Used {{count}} time",
+    "usedCount_other": "Used {{count}} times",
+    "edit": "Edit {{name}}",
+    "delete": "Delete {{name}}",
+    "deleteTitle": "Delete “{{name}}”?",
+    "deleteBody": "Your team won't be able to insert it into replies any more. This can't be undone.",
+    "deleteConfirm": "Delete saved reply",
+    "deleted": "Saved reply deleted",
+    "empty": {
+      "title": "No saved replies yet",
+      "body": "A saved reply is an answer you write once and insert into any reply, like a refund policy or a setup guide.",
+      "action": "Create your first saved reply"
+    },
+    "modal": {
+      "newTitle": "New saved reply",
+      "editTitle": "Edit saved reply",
+      "name": "Name",
+      "namePlaceholder": "Refund policy",
+      "nameRequired": "Enter a name so your team can find it.",
+      "body": "Reply text",
+      "bodyRequired": "Enter the reply text.",
+      "create": "Create saved reply",
+      "created": "Saved reply created",
+      "updated": "Saved reply updated"
+    }
+  },
+  "ai": {
+    "description": "Let an AI teammate help your team with tickets.",
+    "what": "AI teammate settings",
+    "enable": "Turn on the AI teammate",
+    "enableDescription": "Lets you assign tickets to it. Changes apply when you save.",
+    "billingNote": "The AI teammate uses your own provider key, so your provider bills you for what it uses.",
+    "connection": {
+      "title": "Connection",
+      "provider": "Provider",
+      "providers": {
+        "openai": "OpenAI",
+        "anthropic": "Anthropic"
+      },
+      "apiKey": "API key",
+      "apiKeyHint": "After you save, only the last four characters are shown.",
+      "apiKeyProviderChanged": "Your saved key belongs to a different provider. Enter a key for {{provider}}.",
+      "apiKeyRequired": "Enter an API key to turn on the AI teammate.",
+      "keyEnding": "Key ending in {{hint}}",
+      "replaceKey": "Replace key",
+      "keepKey": "Keep current key",
+      "model": "Model",
+      "modelHint": "Enter the model name exactly as your provider lists it.",
+      "modelRequired": "Enter the model name."
+    },
+    "behaviour": {
+      "title": "How it works",
+      "mode": "What the AI teammate may do",
+      "modes": {
+        "draft_only": "Draft replies for my team to review",
+        "resolve_simple": "Reply on its own to simple questions, hand off the rest"
+      },
+      "useKnowledgeBase": "Answer from the knowledge base",
+      "handoff": "Handoff message",
+      "handoffHint": "What the customer sees when the AI teammate passes a ticket to your team.",
+      "handoffRequired": "Enter a handoff message."
+    },
+    "saved": "AI teammate settings saved"
+  },
+  "api": {
+    "description": "Connect AI agents and other tools to your workspace.",
+    "mcp": {
+      "title": "Connect an AI agent (MCP)",
+      "description": "Add the MCP server URL to an AI app to connect it to your workspace.",
+      "what": "The MCP server URL",
+      "url": "MCP server URL",
+      "stepFor": "In {{client}}, add a custom connector with this URL. Sign in when asked, then allow access."
+    },
+    "connections": {
+      "title": "Connected apps",
+      "description": "AI apps that are connected to your workspace.",
+      "what": "Connected apps",
+      "client": "App",
+      "connectedBy": "Connected by",
+      "lastUsed": "Last used",
+      "actions": "Actions",
+      "revoke": "Revoke",
+      "revokeLabel": "Revoke {{name}}",
+      "revokeTitle": "Revoke {{name}}?",
+      "revokeBody": "{{name}} loses access straight away. You can connect it again later.",
+      "revokeConfirm": "Revoke access",
+      "revoked": "{{name}} was revoked",
+      "empty": {
+        "title": "No apps connected yet",
+        "body": "Add the MCP server URL above to an AI app, and it will show up here."
+      }
+    },
+    "keys": {
+      "title": "API keys",
+      "description": "Keys let scripts and other tools use the ElegantSupport API.",
+      "what": "API keys",
+      "create": "Create API key",
+      "name": "Name",
+      "key": "Key",
+      "created": "Created",
+      "lastUsed": "Last used",
+      "actions": "Actions",
+      "revoke": "Revoke",
+      "revokeLabel": "Revoke {{name}}",
+      "revokeTitle": "Revoke the key “{{name}}”?",
+      "revokeBody": "Anything that uses this key stops working straight away. This can't be undone.",
+      "revokeConfirm": "Revoke key",
+      "revoked": "API key revoked",
+      "empty": {
+        "title": "No API keys yet",
+        "body": "Create a key to let a script or tool use the API.",
+        "action": "Create API key"
+      },
+      "modal": {
+        "title": "Create API key",
+        "description": "Name the key after the tool that will use it.",
+        "name": "Name",
+        "namePlaceholder": "Zapier",
+        "nameRequired": "Enter a name for the key.",
+        "submit": "Create key",
+        "doneTitle": "Your new API key",
+        "warning": "Copy this key now. It won't be shown again.",
+        "secret": "API key",
+        "done": "Done"
+      }
+    }
+  }
+}

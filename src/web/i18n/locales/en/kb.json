@@ -1,0 +1,93 @@
+{
+  "page": {
+    "description": "The articles in your help centre.",
+    "newArticle": "New article",
+    "viewHelpCentre": "View help centre",
+    "helpCentreFailed": "The help centre link didn't load."
+  },
+  "categories": {
+    "label": "Categories",
+    "what": "Categories",
+    "all": "All articles",
+    "emptyTitle": "No categories yet",
+    "emptyBody": "Articles are grouped by category, and you need one before you can write an article."
+  },
+  "filter": {
+    "label": "Show articles",
+    "all": "All",
+    "published": "Published",
+    "draft": "Drafts"
+  },
+  "list": {
+    "label": "Articles",
+    "what": "Articles",
+    "columns": {
+      "title": "Title",
+      "status": "Status",
+      "views": "Views",
+      "updated": "Updated",
+      "author": "Author"
+    },
+    "empty": {
+      "title": "No articles yet",
+      "body": "Write your first article so customers can find answers without opening a ticket.",
+      "action": "Write an article"
+    },
+    "emptyFiltered": {
+      "title": "No articles match these filters",
+      "body": "Try a different category or status.",
+      "action": "Show all articles"
+    }
+  },
+  "status": {
+    "draft": "Draft",
+    "published": "Published"
+  },
+  "editor": {
+    "back": "Knowledge base",
+    "newTitle": "New article",
+    "editTitle": "Edit article",
+    "meta": "Updated {{time}} by {{author}}",
+    "titleLabel": "Title",
+    "titlePlaceholder": "How do I move my licence to a new site?",
+    "categoryLabel": "Category",
+    "categoryPlaceholder": "Choose a category",
+    "bodyLabel": "Body",
+    "bodyMode": "Body view",
+    "write": "Write",
+    "preview": "Preview",
+    "bodyPlaceholder": "Write the article in Markdown…",
+    "bodyHint": "Markdown: ## headings, - bullet lists, 1. numbered lists, **bold** and `code`.",
+    "previewLabel": "Article preview",
+    "previewEmpty": "Nothing to preview yet. Write something in the Write view.",
+    "errors": {
+      "titleRequired": "Give the article a title.",
+      "categoryRequired": "Choose a category for the article.",
+      "bodyRequired": "Write the article body."
+    },
+    "saveDraft": "Save draft",
+    "publish": "Publish",
+    "update": "Update",
+    "delete": "Delete",
+    "unsaved": "Unsaved changes",
+    "draftSaved": "Draft saved",
+    "published": "Article published",
+    "updated": "Article updated",
+    "deleted": "Article deleted",
+    "saveFailed": "Couldn't save the article. Check your connection and try again.",
+    "deleteFailed": "Couldn't delete the article. Check your connection and try again.",
+    "deleteTitle": "Delete this article?",
+    "deleteBody": "“{{title}}” will be removed from the help centre for good.",
+    "deleteConfirm": "Delete article",
+    "leaveTitle": "Leave without saving?",
+    "leaveBody": "Your changes to this article haven't been saved.",
+    "leaveConfirm": "Leave without saving",
+    "notFound": {
+      "title": "This article doesn't exist",
+      "body": "It may have been deleted, or the link is wrong.",
+      "action": "Back to the knowledge base"
+    },
+    "what": "Article",
+    "categoriesWhat": "Categories"
+  }
+}

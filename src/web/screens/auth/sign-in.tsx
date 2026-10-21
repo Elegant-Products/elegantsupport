@@ -1,0 +1,98 @@
+import { useState, type FormEvent } from "react";
+import { Link, useNavigate } from "react-router";
+import { useTranslation } from "react-i18next";
+import type { TFunction } from "i18next";
+import { useSignIn } from "../../api/queries";
+import { Button } from "../../components/button";
+import { TextInput } from "../../components/fields";
+import { InlineMessage } from "../../components/states";
+import { errorMessage, focusFirstError, hasErrors, isValidEmail } from "../../lib/validation";
+import { AuthCard } from "./auth-card";
+
+/** In the order the fields appear on screen. */
+const FIELD_IDS = { email: "sign-in-email", password: "sign-in-password" };
+
+interface SignInErrors {
+  email?: string;
+  password?: string;
+}
+
+function findErrors(email: string, password: string, t: TFunction): SignInErrors {
+  const errors: SignInErrors = {};
+  if (!isValidEmail(email)) {
+    errors.email = t("auth:signIn.errors.email");
+  }
+  if (password === "") {
+    errors.password = t("auth:signIn.errors.password");
+  }
+  return errors;
+}
+
+/** Sign in with email and password. This page sits outside the app frame. */
+export function SignInPage() {
+  const { t } = useTranslation("auth");
+  const navigate = useNavigate();
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [triedToSubmit, setTriedToSubmit] = useState(false);
+  const signIn = useSignIn();
+
+  // Problems appear after the first Submit and then follow what the person types.
+  const errors = triedToSubmit ? findErrors(email, password, t) : {};
+
+  function submit(event: FormEvent) {
+    event.preventDefault();
+    setTriedToSubmit(true);
+    const found = findErrors(email, password, t);
+    if (hasErrors(found)) {
+      focusFirstError(FIELD_IDS, found);
+      return;
+    }
+    signIn.mutate({ email: email.trim(), password }, { onSuccess: () => navigate("/inbox/unassigned") });
+  }
+
+  return (
+    <AuthCard title={t("signIn.title")} description={t("signIn.description")}>
+      <form noValidate onSubmit={submit} className="flex flex-col gap-4">
+        <TextInput
+          id={FIELD_IDS.email}
+          type="email"
+          label={t("signIn.email")}
+          value={email}
+          error={errors.email}
+          required
+          autoComplete="email"
+          onChange={(event) => setEmail(event.target.value)}
+        />
+        <div className="flex flex-col gap-1.5">
+          <TextInput
+            id={FIELD_IDS.password}
+            type="password"
+            label={t("signIn.password")}
+            value={password}
+            error={errors.password}
+            required
+            autoComplete="current-password"
+            onChange={(event) => setPassword(event.target.value)}
+          />
+          <a href="#reset" className="self-start text-[13px] font-medium text-brand-ink hover:underline">
+            {t("signIn.forgotPassword")}
+          </a>
+        </div>
+        {signIn.isError ? <InlineMessage tone="error">{errorMessage(signIn.error, t("signIn.failed"))}</InlineMessage> : null}
+        <Button type="submit" variant="primary" loading={signIn.isPending} className="w-full">
+          {t("signIn.submit")}
+        </Button>
+      </form>
+
+      <p className="text-center text-[13px] text-muted">{t("signIn.demoHint")}</p>
+
+      <p className="text-center text-[13px] text-muted">
+        {t("signIn.newHere")}{" "}
+        <Link to="/sign-up" className="font-medium text-brand-ink hover:underline">
+          {t("signIn.createWorkspace")}
+        </Link>
+      </p>
+    </AuthCard>
+  );
+}

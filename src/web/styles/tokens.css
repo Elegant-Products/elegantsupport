@@ -1,0 +1,209 @@
+/**
+ * Every colour, size, radius and duration the app uses.
+ * This is the only file allowed to contain a hex value. Components read these
+ * custom properties through the Tailwind theme in app.css, so recolouring the
+ * app is a change here and nowhere else.
+ *
+ * How theming works:
+ * 1. An accent theme sets one colour, --es-accent (<html data-accent="ocean">).
+ *    Claret, from the Elegant Products identity, is the default.
+ * 2. Everything else is mixed from the accent and a neutral, so every accent
+ *    gets matching tints, hairlines and greys without extra values.
+ * 3. Dark mode (<html data-scheme="dark">) swaps the neutral bases and the
+ *    status colours. The accent mixes follow automatically.
+ * src/web/theme/theme.ts sets both attributes.
+ */
+
+/* ---------- Accent themes ---------- */
+
+/* The palette agents pick their accent from. Every colour keeps white button
+   text readable (at least 4.5:1). Add a colour here and in accentThemes (theme.ts). */
+:root {
+  --es-claret: #9b2242;
+  --es-red: #b42318;
+  --es-orange: #b54708;
+  --es-amber: #8a6100;
+  --es-green: #2c6e49;
+  --es-teal: #0f6e6e;
+  --es-ocean: #1f5fa8;
+  --es-indigo: #4338ca;
+  --es-plum: #6b3fa0;
+  --es-pink: #b4236e;
+  --es-brown: #7a5534;
+  --es-graphite: #3f4a56;
+}
+
+:root,
+[data-accent="claret"] {
+  --es-accent: var(--es-claret);
+}
+
+[data-accent="red"] {
+  --es-accent: var(--es-red);
+}
+
+[data-accent="orange"] {
+  --es-accent: var(--es-orange);
+}
+
+[data-accent="amber"] {
+  --es-accent: var(--es-amber);
+}
+
+[data-accent="green"] {
+  --es-accent: var(--es-green);
+}
+
+[data-accent="teal"] {
+  --es-accent: var(--es-teal);
+}
+
+[data-accent="ocean"] {
+  --es-accent: var(--es-ocean);
+}
+
+[data-accent="indigo"] {
+  --es-accent: var(--es-indigo);
+}
+
+[data-accent="plum"] {
+  --es-accent: var(--es-plum);
+}
+
+[data-accent="pink"] {
+  --es-accent: var(--es-pink);
+}
+
+[data-accent="brown"] {
+  --es-accent: var(--es-brown);
+}
+
+[data-accent="graphite"] {
+  --es-accent: var(--es-graphite);
+}
+
+/* ---------- Light (default) ---------- */
+
+:root {
+  /* Neutral bases. The greys below are mixed from these and the accent. */
+  --es-base-ink: #1f1c1d;
+  --es-base-text: #433d3f;
+  --es-base-muted: #78706f;
+  --es-base-faint: #a6a0a1;
+  --es-base-paper: #f9f8f7;
+  --es-base-surface: #ffffff;
+  --es-base-sunken: #f3f1f0;
+  --es-base-line: #e4e0e0;
+  --es-base-line-strong: #d1cbcc;
+
+  /* ---- Brand, mixed from the accent ---- */
+  --es-brand-500: var(--es-accent); /* primary buttons, active states */
+  --es-brand-700: color-mix(in oklab, var(--es-accent), black 22%); /* primary hover */
+  --es-brand-50: color-mix(in oklab, var(--es-accent) 9%, var(--es-surface)); /* tints, selected rows */
+  --es-brand-100: color-mix(in oklab, var(--es-accent) 16%, var(--es-surface)); /* selected row hover */
+  --es-brand-ink: var(--es-accent); /* the accent used as text: links, active labels */
+  --es-deep: color-mix(in oklab, var(--es-accent) 32%, #0d0a0b); /* the sidebar ground, mixed from the accent */
+
+  /* ---- Ink and ground, tinted toward the accent so greys never look off-brand ---- */
+  --es-ink: color-mix(in oklab, var(--es-accent) 12%, var(--es-base-ink)); /* headings, strong text */
+  --es-text: color-mix(in oklab, var(--es-accent) 8%, var(--es-base-text)); /* body text */
+  --es-muted: color-mix(in oklab, var(--es-accent) 8%, var(--es-base-muted)); /* metadata, captions */
+  --es-faint: color-mix(in oklab, var(--es-accent) 6%, var(--es-base-faint)); /* placeholders, disabled */
+  --es-paper: color-mix(in oklab, var(--es-accent) 2%, var(--es-base-paper)); /* app background */
+  --es-surface: var(--es-base-surface); /* panels, cards, inputs */
+  --es-surface-sunken: color-mix(in oklab, var(--es-accent) 3%, var(--es-base-sunken)); /* table headers, wells */
+  --es-line: color-mix(in oklab, var(--es-accent) 7%, var(--es-base-line));
+  --es-line-strong: color-mix(in oklab, var(--es-accent) 9%, var(--es-base-line-strong));
+
+  /* For a dark element on a light page (toasts), and the reverse in dark mode. */
+  --es-inverse-bg: var(--es-ink);
+  --es-inverse-text: #ffffff;
+
+  /* ---- Sidebar (on the deep ground) ---- */
+  --es-side-text: color-mix(in oklab, var(--es-accent) 10%, #f1eeef);
+  --es-side-muted: color-mix(in oklab, var(--es-accent) 22%, #a7a1a3);
+  --es-side-hover: rgb(255 255 255 / 0.08);
+  --es-side-active: rgb(255 255 255 / 0.14);
+
+  /* ---- Status tones ---- */
+  --es-success: #2e6b4e;
+  --es-success-bg: #edf5f0;
+  --es-warn: #9a5b12;
+  --es-warn-bg: #fbf1e4;
+  --es-danger: #b42335;
+  --es-danger-bg: #fcecee;
+  --es-info: #2f5d8a;
+  --es-info-bg: #ecf2f8;
+  --es-violet: #6b4fa0; /* tag colour */
+  --es-slate: #4d5a66; /* tag and avatar colour */
+  --es-note-bg: #fff8e6; /* internal notes in a conversation */
+  --es-note-line: #f2dfae;
+
+  /* ---- Type ---- */
+  --es-font-sans: "Inter Variable", "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --es-font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+
+  /* ---- Controls: fields, selects and buttons share one height system ---- */
+  --es-control-height: 2.5rem; /* 40px, forms */
+  --es-control-height-compact: 2rem; /* 32px, toolbars, filter bars, table rows */
+
+  /* ---- Radii ---- */
+  --es-radius-control: 0.5rem; /* 8px */
+  --es-radius-panel: 0.75rem; /* 12px */
+  --es-radius-pill: 999px;
+
+  /* ---- Shadows: depth comes from 1px borders, not elevation ---- */
+  --es-shadow-menu: 0 0.75rem 2rem rgb(20 14 16 / 0.14), 0 0 0 1px rgb(20 14 16 / 0.06);
+  --es-shadow-modal: 0 1.5rem 4rem rgb(20 14 16 / 0.22);
+  --es-focus-ring: 0 0 0 3px color-mix(in oklab, var(--es-accent) 30%, transparent);
+  --es-backdrop: rgb(20 14 16 / 0.4); /* behind modals */
+
+  /* ---- Motion ---- */
+  --es-ease: cubic-bezier(0.165, 0.84, 0.44, 1);
+  --es-duration: 0.18s;
+
+  color-scheme: light;
+}
+
+/* ---------- Dark ---------- */
+
+[data-scheme="dark"] {
+  --es-base-ink: #f3f0f1;
+  --es-base-text: #d4cdcf;
+  --es-base-muted: #9d9597;
+  --es-base-faint: #6f686a;
+  --es-base-paper: #121011;
+  --es-base-surface: #1a1718;
+  --es-base-sunken: #221e20;
+  --es-base-line: #2f2a2c;
+  --es-base-line-strong: #423b3e;
+
+  /* The accent is too dark to read as text on a dark ground, so lighten it. */
+  --es-brand-ink: color-mix(in oklab, var(--es-accent) 55%, white);
+  --es-brand-50: color-mix(in oklab, var(--es-accent) 22%, var(--es-surface));
+  --es-brand-100: color-mix(in oklab, var(--es-accent) 32%, var(--es-surface));
+  --es-deep: color-mix(in oklab, var(--es-accent) 20%, #0a0809);
+  --es-surface: color-mix(in oklab, var(--es-accent) 3%, var(--es-base-surface));
+
+  --es-inverse-bg: #f3f0f1;
+  --es-inverse-text: #1a1718;
+
+  --es-success: #7cc3a0;
+  --es-success-bg: #16271f;
+  --es-warn: #e0ad66;
+  --es-warn-bg: #2c2216;
+  --es-danger: #f08a98;
+  --es-danger-bg: #2e171c;
+  --es-info: #8db6de;
+  --es-info-bg: #16212d;
+  --es-violet: #b9a2e4;
+  --es-slate: #9aa6b2;
+  --es-note-bg: #29230f;
+  --es-note-line: #4a4021;
+
+  --es-shadow-menu: 0 0.75rem 2rem rgb(0 0 0 / 0.5), 0 0 0 1px rgb(255 255 255 / 0.06);
+  --es-shadow-modal: 0 1.5rem 4rem rgb(0 0 0 / 0.6);
+  --es-backdrop: rgb(0 0 0 / 0.6);
+
+  color-scheme: dark;
+}

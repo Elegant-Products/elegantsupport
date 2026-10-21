@@ -1,0 +1,616 @@
+import type {
+  Agent,
+  AgentPreferences,
+  AiSettings,
+  ApiKey,
+  Customer,
+  KbArticle,
+  KbCategory,
+  Mailbox,
+  McpConnection,
+  Message,
+  SavedReply,
+  Tag,
+  Ticket,
+  Workspace,
+} from "../../../shared/types";
+
+/**
+ * Example data for the dummy frontend: a small WordPress plugin company,
+ * "Lumen Plugins", answering support for its products. Timestamps are
+ * relative to page load so the inbox always looks current.
+ */
+
+const now = Date.now();
+const MINUTE = 60_000;
+const HOUR = 60 * MINUTE;
+const DAY = 24 * HOUR;
+
+function ago(ms: number): string {
+  return new Date(now - ms).toISOString();
+}
+
+export const workspace: Workspace = {
+  id: "ws_lumen",
+  name: "Lumen Plugins",
+  helpCentreName: "Lumen Help Centre",
+  helpCentreUrl: "https://help.lumenplugins.com",
+  defaultLanguage: "en",
+  timezone: "Europe/London",
+  brandColor: "#2563a8",
+};
+
+export const agents: Agent[] = [
+  { id: "ag_sara", name: "Sara Malik", email: "sara@lumenplugins.com", role: "owner", status: "active", avatarUrl: null },
+  { id: "ag_daniel", name: "Daniel Ortiz", email: "daniel@lumenplugins.com", role: "admin", status: "active", avatarUrl: null },
+  { id: "ag_mei", name: "Mei Tanaka", email: "mei@lumenplugins.com", role: "agent", status: "active", avatarUrl: null },
+  { id: "ag_jonas", name: "Jonas Berg", email: "jonas@lumenplugins.com", role: "agent", status: "invited", avatarUrl: null },
+];
+
+export const preferences: AgentPreferences = { accent: "claret", scheme: "system" };
+
+/** The signed-in agent. */
+export const currentAgentId = "ag_sara";
+
+export const mailboxes: Mailbox[] = [
+  {
+    id: "mb_support",
+    name: "Support",
+    supportAddress: "support@lumenplugins.com",
+    forwardingAddress: "lumen-support@inbound.elegantsupport.ai",
+    forwardingVerified: true,
+    outboundStatus: "verified",
+  },
+  {
+    id: "mb_billing",
+    name: "Billing",
+    supportAddress: "billing@lumenplugins.com",
+    forwardingAddress: "lumen-billing@inbound.elegantsupport.ai",
+    forwardingVerified: true,
+    outboundStatus: "pending",
+  },
+];
+
+export const tags: Tag[] = [
+  { id: "tg_bug", name: "Bug", color: "claret" },
+  { id: "tg_licence", name: "Licence", color: "amber" },
+  { id: "tg_refund", name: "Refund", color: "violet" },
+  { id: "tg_feature", name: "Feature request", color: "blue" },
+  { id: "tg_woo", name: "WooCommerce", color: "green" },
+  { id: "tg_howto", name: "How-to", color: "slate" },
+];
+
+export const customers: Customer[] = [
+  {
+    id: "cu_ava",
+    name: "Ava Thompson",
+    email: "ava@brightpixel.studio",
+    company: "Bright Pixel Studio",
+    createdAt: ago(210 * DAY),
+    ticketCount: 4,
+    lastSeenAt: ago(12 * MINUTE),
+    licence: { source: "fluentcart", product: "Lumen Forms Pro", plan: "Agency", status: "active", sites: 25, renewsAt: ago(-140 * DAY) },
+  },
+  {
+    id: "cu_marco",
+    name: "Marco Rossi",
+    email: "marco@rossidesign.it",
+    company: "Rossi Design",
+    createdAt: ago(90 * DAY),
+    ticketCount: 2,
+    lastSeenAt: ago(2 * HOUR),
+    licence: { source: "fluentcart", product: "Lumen Forms Pro", plan: "Personal", status: "expired", sites: 1, renewsAt: null },
+  },
+  {
+    id: "cu_priya",
+    name: "Priya Nair",
+    email: "priya@shopnest.co",
+    company: "ShopNest",
+    createdAt: ago(30 * DAY),
+    ticketCount: 3,
+    lastSeenAt: ago(40 * MINUTE),
+    licence: { source: "edd", product: "Lumen Checkout", plan: "Business", status: "active", sites: 3, renewsAt: ago(-300 * DAY) },
+  },
+  {
+    id: "cu_tom",
+    name: "Tom Becker",
+    email: "tom@beckerwerk.de",
+    company: "Beckerwerk",
+    createdAt: ago(400 * DAY),
+    ticketCount: 6,
+    lastSeenAt: ago(1 * DAY),
+    licence: { source: "freemius", product: "Lumen Forms Pro", plan: "Business", status: "active", sites: 3, renewsAt: ago(-20 * DAY) },
+  },
+  {
+    id: "cu_lucia",
+    name: "Lucía Fernández",
+    email: "lucia@calmaweb.es",
+    company: null,
+    createdAt: ago(5 * DAY),
+    ticketCount: 1,
+    lastSeenAt: ago(3 * HOUR),
+    licence: null,
+  },
+  {
+    id: "cu_kwame",
+    name: "Kwame Mensah",
+    email: "kwame@greenleafhosting.com",
+    company: "Greenleaf Hosting",
+    createdAt: ago(150 * DAY),
+    ticketCount: 2,
+    lastSeenAt: ago(5 * HOUR),
+    licence: { source: "stripe", product: "Lumen Checkout", plan: "Agency", status: "active", sites: 50, renewsAt: ago(-60 * DAY) },
+  },
+  {
+    id: "cu_hannah",
+    name: "Hannah Clarke",
+    email: "hannah@clarkebakes.co.uk",
+    company: "Clarke Bakes",
+    createdAt: ago(12 * DAY),
+    ticketCount: 1,
+    lastSeenAt: ago(6 * HOUR),
+    licence: { source: "fluentcart", product: "Lumen Forms Pro", plan: "Personal", status: "refunded", sites: 1, renewsAt: null },
+  },
+  {
+    id: "cu_noah",
+    name: "Noah Williams",
+    email: "noah@devcrate.io",
+    company: "DevCrate",
+    createdAt: ago(60 * DAY),
+    ticketCount: 2,
+    lastSeenAt: ago(25 * MINUTE),
+    licence: { source: "edd", product: "Lumen Checkout", plan: "Personal", status: "active", sites: 1, renewsAt: ago(-200 * DAY) },
+  },
+];
+
+interface TicketSeed {
+  id: string;
+  number: number;
+  subject: string;
+  status: Ticket["status"];
+  priority: Ticket["priority"];
+  assignee: Ticket["assignee"];
+  mailboxId: string;
+  tagIds: string[];
+  customerId: string;
+  unread: boolean;
+  createdMsAgo: number;
+  /** Oldest first. Each entry is [kind, author id, body, ms ago]. */
+  thread: Array<[Message["kind"], string, string, number]>;
+}
+
+const ticketSeeds: TicketSeed[] = [
+  {
+    id: "tk_1042",
+    number: 1042,
+    subject: "Checkout button stays greyed out after the 3.2 update",
+    status: "open",
+    priority: "urgent",
+    assignee: { kind: "none" },
+    mailboxId: "mb_support",
+    tagIds: ["tg_bug", "tg_woo"],
+    customerId: "cu_priya",
+    unread: true,
+    createdMsAgo: 14 * MINUTE,
+    thread: [
+      [
+        "customer",
+        "cu_priya",
+        "Hi team,\n\nSince updating Lumen Checkout to 3.2 this morning, the Place order button stays greyed out on our store. Nobody can check out. We're on WooCommerce 9.4 and PHP 8.3.\n\nThe console shows: `Uncaught TypeError: Cannot read properties of undefined (reading 'gateway')`.\n\nCan you help urgently? We're losing orders.",
+        14 * MINUTE,
+      ],
+    ],
+  },
+  {
+    id: "tk_1041",
+    number: 1041,
+    subject: "Licence won't activate on staging site",
+    status: "open",
+    priority: "normal",
+    assignee: { kind: "ai" },
+    mailboxId: "mb_support",
+    tagIds: ["tg_licence"],
+    customerId: "cu_ava",
+    unread: true,
+    createdMsAgo: 38 * MINUTE,
+    thread: [
+      [
+        "customer",
+        "cu_ava",
+        "Hello, I'm trying to activate our Agency licence on staging.brightpixel.studio and it says the activation limit is reached. We only use 9 of our 25 sites. Is staging counted?",
+        38 * MINUTE,
+      ],
+      [
+        "reply",
+        "ai",
+        "Hi Ava,\n\nStaging and local sites don't count toward your limit when their address contains `staging`, `dev` or `.local`. The message you saw means the licence was still linked to an old site. I've cleared that link, so activation should work now.\n\nIf it still fails, reply here and a teammate will take a look.",
+        31 * MINUTE,
+      ],
+      ["customer", "cu_ava", "That worked, thank you! Quick one: does the same apply to our *.wpengine.com preview URLs?", 12 * MINUTE],
+    ],
+  },
+  {
+    id: "tk_1040",
+    number: 1040,
+    subject: "Refund request: bought the wrong plan",
+    status: "open",
+    priority: "normal",
+    assignee: { kind: "agent", agentId: "ag_sara" },
+    mailboxId: "mb_billing",
+    tagIds: ["tg_refund"],
+    customerId: "cu_hannah",
+    unread: false,
+    createdMsAgo: 3 * HOUR,
+    thread: [
+      [
+        "customer",
+        "cu_hannah",
+        "Hi, I bought Lumen Forms Pro Personal but I actually need it for my two bakery sites. Can I get a refund and buy Business instead? Order #88213.",
+        3 * HOUR,
+      ],
+      [
+        "note",
+        "ag_daniel",
+        "Within 14 days, so she qualifies. Easier to upgrade and charge the difference than refund and rebuy. Sara, can you offer that?",
+        2 * HOUR,
+      ],
+    ],
+  },
+  {
+    id: "tk_1039",
+    number: 1039,
+    subject: "PHP 8.3 deprecation warnings in the form builder",
+    status: "open",
+    priority: "high",
+    assignee: { kind: "agent", agentId: "ag_mei" },
+    mailboxId: "mb_support",
+    tagIds: ["tg_bug"],
+    customerId: "cu_tom",
+    unread: false,
+    createdMsAgo: 5 * HOUR,
+    thread: [
+      [
+        "customer",
+        "cu_tom",
+        "We see a wall of `Deprecated: Creation of dynamic property` warnings when WP_DEBUG is on. Forms still work, but our client's debug log grows by 40 MB a day.",
+        5 * HOUR,
+      ],
+      [
+        "reply",
+        "ag_mei",
+        "Thanks Tom. I can reproduce it on PHP 8.3. It's in the field-renderer class and the fix is going into 4.1.2. In the meantime you can set `WP_DEBUG_LOG` to false on production. I'll update you when the release is out.",
+        4 * HOUR,
+      ],
+      ["customer", "cu_tom", "Great, thanks. Any ETA for 4.1.2?", 1 * HOUR],
+    ],
+  },
+  {
+    id: "tk_1038",
+    number: 1038,
+    subject: "Can forms send entries to HubSpot?",
+    status: "open",
+    priority: "low",
+    assignee: { kind: "none" },
+    mailboxId: "mb_support",
+    tagIds: ["tg_feature"],
+    customerId: "cu_lucia",
+    unread: true,
+    createdMsAgo: 7 * HOUR,
+    thread: [
+      ["customer", "cu_lucia", "Hola! Before I buy: can Lumen Forms send each entry to HubSpot as a new contact? I couldn't find it in the docs.", 7 * HOUR],
+    ],
+  },
+  {
+    id: "tk_1037",
+    number: 1037,
+    subject: "Multisite: licence per subsite or per network?",
+    status: "pending",
+    priority: "normal",
+    assignee: { kind: "agent", agentId: "ag_daniel" },
+    mailboxId: "mb_support",
+    tagIds: ["tg_licence", "tg_howto"],
+    customerId: "cu_kwame",
+    unread: false,
+    createdMsAgo: 1 * DAY,
+    thread: [
+      ["customer", "cu_kwame", "We host 40 client sites on one multisite network. Does each subsite need its own activation?", 1 * DAY],
+      [
+        "reply",
+        "ag_daniel",
+        "Hi Kwame, one activation on the network covers every subsite. Network-activate the plugin, then enter the key under Network Admin → Lumen → Licence. Let me know once it's done and I'll confirm on our side.",
+        22 * HOUR,
+      ],
+    ],
+  },
+  {
+    id: "tk_1036",
+    number: 1036,
+    subject: "Stripe payments failing with 3D Secure cards",
+    status: "open",
+    priority: "high",
+    assignee: { kind: "agent", agentId: "ag_sara" },
+    mailboxId: "mb_support",
+    tagIds: ["tg_bug", "tg_woo"],
+    customerId: "cu_noah",
+    unread: true,
+    createdMsAgo: 2 * DAY,
+    thread: [
+      [
+        "customer",
+        "cu_noah",
+        "Customers with 3D Secure cards get stuck on a spinner after the bank's popup closes. Payment shows as incomplete in Stripe.",
+        2 * DAY,
+      ],
+      ["reply", "ag_sara", "Thanks Noah. Which payment method setting are you using: Payment Element or Card Element?", 2 * DAY - 2 * HOUR],
+      ["customer", "cu_noah", "Card Element. Switching to Payment Element fixes it, but we'd lose the custom styling.", 30 * MINUTE],
+    ],
+  },
+  {
+    id: "tk_1035",
+    number: 1035,
+    subject: "Invoice needs our VAT number",
+    status: "pending",
+    priority: "low",
+    assignee: { kind: "agent", agentId: "ag_daniel" },
+    mailboxId: "mb_billing",
+    tagIds: [],
+    customerId: "cu_marco",
+    unread: false,
+    createdMsAgo: 3 * DAY,
+    thread: [
+      ["customer", "cu_marco", "Can you reissue invoice LP-2026-0412 with our VAT number IT01234567890?", 3 * DAY],
+      ["reply", "ag_daniel", "Done, Marco. The new invoice is attached. Anything else?", 3 * DAY - 3 * HOUR],
+    ],
+  },
+  {
+    id: "tk_1034",
+    number: 1034,
+    subject: "How do I translate the error messages?",
+    status: "closed",
+    priority: "low",
+    assignee: { kind: "ai" },
+    mailboxId: "mb_support",
+    tagIds: ["tg_howto"],
+    customerId: "cu_tom",
+    unread: false,
+    createdMsAgo: 4 * DAY,
+    thread: [
+      ["customer", "cu_tom", "Our client needs the validation messages in German. Where do I change them?", 4 * DAY],
+      [
+        "reply",
+        "ai",
+        "Hi Tom,\n\nLumen Forms ships with German translations. Set the site language to Deutsch under Settings → General and the messages switch automatically. To change a single message, go to Form → Settings → Messages.\n\nHere's the full guide: Translating Lumen Forms.",
+        4 * DAY - 10 * MINUTE,
+      ],
+      ["customer", "cu_tom", "Perfect, thanks.", 4 * DAY - 2 * HOUR],
+    ],
+  },
+  {
+    id: "tk_1033",
+    number: 1033,
+    subject: "Export entries to CSV cuts off at 1,000 rows",
+    status: "closed",
+    priority: "normal",
+    assignee: { kind: "agent", agentId: "ag_mei" },
+    mailboxId: "mb_support",
+    tagIds: ["tg_bug"],
+    customerId: "cu_ava",
+    unread: false,
+    createdMsAgo: 6 * DAY,
+    thread: [
+      ["customer", "cu_ava", "Exporting 4,300 entries gives me a CSV with exactly 1,000 rows.", 6 * DAY],
+      ["reply", "ag_mei", "Fixed in 4.1.1: exports now run in batches. Update and try again, and let me know if it's still short.", 5 * DAY],
+    ],
+  },
+];
+
+function buildTicket(seed: TicketSeed): Ticket {
+  const messages: Message[] = seed.thread.map(([kind, authorId, body, msAgo], index) => ({
+    id: `${seed.id}_m${index + 1}`,
+    ticketId: seed.id,
+    kind,
+    authorId,
+    authorName: authorNameFor(authorId),
+    body,
+    createdAt: ago(msAgo),
+    attachments: [],
+  }));
+  const latest = messages[messages.length - 1];
+  const customer = customers.find((c) => c.id === seed.customerId);
+
+  return {
+    id: seed.id,
+    number: seed.number,
+    subject: seed.subject,
+    status: seed.status,
+    priority: seed.priority,
+    assignee: seed.assignee,
+    mailboxId: seed.mailboxId,
+    tagIds: seed.tagIds,
+    customerId: seed.customerId,
+    customerName: customer ? customer.name : "Unknown customer",
+    preview: firstLine(latest.body),
+    lastMessageAt: latest.createdAt,
+    createdAt: ago(seed.createdMsAgo),
+    unread: seed.unread,
+    messageCount: messages.length,
+    messages,
+  };
+}
+
+export function authorNameFor(authorId: string): string {
+  if (authorId === "ai") {
+    return "AI teammate";
+  }
+  const agent = agents.find((a) => a.id === authorId);
+  if (agent) {
+    return agent.name;
+  }
+  const customer = customers.find((c) => c.id === authorId);
+  return customer ? customer.name : "Unknown";
+}
+
+export function firstLine(body: string): string {
+  const line = body.split("\n").find((l) => l.trim() !== "") ?? "";
+  return line.length > 140 ? `${line.slice(0, 140)}…` : line;
+}
+
+export const tickets: Ticket[] = ticketSeeds.map(buildTicket);
+tickets[0].messages[0].attachments = [{ id: "at_1", fileName: "checkout-console.png", sizeBytes: 184_320, contentType: "image/png" }];
+
+export const savedReplies: SavedReply[] = [
+  {
+    id: "sr_staging",
+    name: "Staging sites don't count",
+    body: "Staging and local sites don't count toward your licence limit when their address contains `staging`, `dev` or `.local`. If activation still fails, deactivate the old site under Account → Licences and try again.",
+    usageCount: 48,
+  },
+  {
+    id: "sr_refund",
+    name: "Refund within 14 days",
+    body: "You're within our 14-day refund window, so I've started the refund. It usually reaches your card in 5–10 business days.",
+    usageCount: 21,
+  },
+  {
+    id: "sr_debug",
+    name: "Ask for debug info",
+    body: "Could you send us a few details so we can reproduce this?\n\n1. WordPress, PHP and plugin versions\n2. The steps that trigger the problem\n3. Any errors from the browser console or debug.log",
+    usageCount: 63,
+  },
+  {
+    id: "sr_upgrade",
+    name: "Upgrade instead of refund",
+    body: "Instead of a refund, I can upgrade your licence and you only pay the difference. Want me to do that?",
+    usageCount: 9,
+  },
+  {
+    id: "sr_release",
+    name: "Fix is in the next release",
+    body: "Thanks for reporting this. The fix is in our next release, and I'll reply here as soon as it's out.",
+    usageCount: 17,
+  },
+];
+
+export const kbCategories: KbCategory[] = [
+  { id: "kc_start", name: "Getting started", description: "Install, activate and set up your first form or checkout.", articleCount: 0 },
+  { id: "kc_licence", name: "Licences and billing", description: "Activations, renewals, upgrades and refunds.", articleCount: 0 },
+  { id: "kc_forms", name: "Lumen Forms", description: "Building forms, notifications and entries.", articleCount: 0 },
+  { id: "kc_checkout", name: "Lumen Checkout", description: "Payment gateways, WooCommerce and checkout pages.", articleCount: 0 },
+];
+
+export const kbArticles: KbArticle[] = [
+  {
+    id: "ka_install",
+    categoryId: "kc_start",
+    title: "Install and activate Lumen Forms",
+    slug: "install-and-activate-lumen-forms",
+    body: "## Install the plugin\n\n1. Download the zip from your account.\n2. In WordPress, go to **Plugins → Add New → Upload Plugin**.\n3. Activate it.\n\n## Activate your licence\n\nGo to **Lumen → Licence**, paste your key and click **Activate**.",
+    status: "published",
+    updatedAt: ago(20 * DAY),
+    views: 4210,
+    authorName: "Sara Malik",
+  },
+  {
+    id: "ka_staging",
+    categoryId: "kc_licence",
+    title: "Do staging sites count toward my licence?",
+    slug: "staging-sites-and-licence-limits",
+    body: "No. Sites whose address contains `staging`, `dev`, `test` or ends in `.local` don't count toward your limit.",
+    status: "published",
+    updatedAt: ago(9 * DAY),
+    views: 1880,
+    authorName: "Daniel Ortiz",
+  },
+  {
+    id: "ka_refunds",
+    categoryId: "kc_licence",
+    title: "Refund policy",
+    slug: "refund-policy",
+    body: "We refund any purchase within 14 days, no questions asked. Email billing@lumenplugins.com with your order number.",
+    status: "published",
+    updatedAt: ago(45 * DAY),
+    views: 960,
+    authorName: "Sara Malik",
+  },
+  {
+    id: "ka_multisite",
+    categoryId: "kc_licence",
+    title: "Using Lumen on WordPress multisite",
+    slug: "multisite",
+    body: "One network activation covers every subsite. Network-activate the plugin, then enter your key under **Network Admin → Lumen → Licence**.",
+    status: "published",
+    updatedAt: ago(3 * DAY),
+    views: 412,
+    authorName: "Daniel Ortiz",
+  },
+  {
+    id: "ka_translate",
+    categoryId: "kc_forms",
+    title: "Translating Lumen Forms",
+    slug: "translating-lumen-forms",
+    body: "Lumen Forms ships with translations for 18 languages. To change a single message, open the form and go to **Settings → Messages**.",
+    status: "published",
+    updatedAt: ago(30 * DAY),
+    views: 735,
+    authorName: "Mei Tanaka",
+  },
+  {
+    id: "ka_export",
+    categoryId: "kc_forms",
+    title: "Export entries to CSV",
+    slug: "export-entries-csv",
+    body: "Go to **Entries**, choose a form, then click **Export**. Large exports run in the background and you get an email when they're ready.",
+    status: "published",
+    updatedAt: ago(5 * DAY),
+    views: 588,
+    authorName: "Mei Tanaka",
+  },
+  {
+    id: "ka_hubspot",
+    categoryId: "kc_forms",
+    title: "Send form entries to HubSpot",
+    slug: "send-entries-to-hubspot",
+    body: "Draft: waiting for the 4.2 release.\n\n## Connect HubSpot\n\n…",
+    status: "draft",
+    updatedAt: ago(1 * DAY),
+    views: 0,
+    authorName: "Sara Malik",
+  },
+  {
+    id: "ka_stripe",
+    categoryId: "kc_checkout",
+    title: "Set up Stripe payments",
+    slug: "set-up-stripe",
+    body: "Connect your Stripe account under **Lumen Checkout → Payments**. We recommend the Payment Element, which handles 3D Secure automatically.",
+    status: "published",
+    updatedAt: ago(14 * DAY),
+    views: 1320,
+    authorName: "Daniel Ortiz",
+  },
+];
+
+for (const category of kbCategories) {
+  category.articleCount = kbArticles.filter((a) => a.categoryId === category.id).length;
+}
+
+export const aiSettings: AiSettings = {
+  enabled: true,
+  provider: "anthropic",
+  keyHint: "x7Qa",
+  model: "claude-sonnet-5-5",
+  mode: "resolve_simple",
+  useKnowledgeBase: true,
+  handoffMessage: "I've passed this to a teammate, who will reply here soon.",
+};
+
+export const apiKeys: ApiKey[] = [
+  { id: "key_zapier", name: "Zapier", prefix: "es_live_4f2a", createdAt: ago(80 * DAY), lastUsedAt: ago(2 * HOUR) },
+  { id: "key_status", name: "Status page sync", prefix: "es_live_91cd", createdAt: ago(20 * DAY), lastUsedAt: null },
+];
+
+export const mcpConnections: McpConnection[] = [
+  { id: "mcp_claude", clientName: "Claude", agentName: "Sara Malik", connectedAt: ago(10 * DAY), lastUsedAt: ago(30 * MINUTE) },
+  { id: "mcp_codex", clientName: "Codex", agentName: "Mei Tanaka", connectedAt: ago(4 * DAY), lastUsedAt: ago(1 * DAY) },
+];
+
+export const mcpServerUrl = "https://app.elegantsupport.ai/mcp";

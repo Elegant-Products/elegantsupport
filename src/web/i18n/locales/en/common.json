@@ -1,0 +1,82 @@
+{
+  "appName": "ElegantSupport",
+  "nav": {
+    "inbox": "Inbox",
+    "customers": "Customers",
+    "knowledgeBase": "Knowledge base",
+    "reports": "Reports",
+    "settings": "Settings",
+    "components": "Components",
+    "mainNavigation": "Main navigation"
+  },
+  "topbar": {
+    "search": "Search tickets, customers and articles",
+    "searchShortcut": "/",
+    "account": "Your account",
+    "signOut": "Sign out",
+    "profile": "Profile",
+    "workspace": "Workspace"
+  },
+  "actions": {
+    "save": "Save",
+    "saved": "Saved",
+    "saving": "Saving…",
+    "cancel": "Cancel",
+    "delete": "Delete",
+    "edit": "Edit",
+    "close": "Close",
+    "retry": "Try again",
+    "copy": "Copy",
+    "copied": "Copied",
+    "add": "Add",
+    "create": "Create",
+    "remove": "Remove",
+    "back": "Back",
+    "confirm": "Confirm",
+    "continue": "Continue",
+    "more": "More actions"
+  },
+  "states": {
+    "loading": "Loading",
+    "loadFailed": "{{what}} didn't load.",
+    "loadFailedHint": "We couldn't reach the server. Check your connection, then try again.",
+    "saveFailed": "Couldn't save. Check your connection and try again.",
+    "required": "Required",
+    "optional": "Optional"
+  },
+  "time": {
+    "justNow": "just now",
+    "minutesAgo_one": "{{count}} min ago",
+    "minutesAgo_other": "{{count}} min ago",
+    "hoursAgo_one": "{{count}} hr ago",
+    "hoursAgo_other": "{{count}} hr ago",
+    "daysAgo_one": "yesterday",
+    "daysAgo_other": "{{count}} days ago",
+    "never": "Never"
+  },
+  "status": {
+    "open": "Open",
+    "pending": "Pending",
+    "closed": "Closed"
+  },
+  "priority": {
+    "low": "Low",
+    "normal": "Normal",
+    "high": "High",
+    "urgent": "Urgent"
+  },
+  "assignee": {
+    "none": "Unassigned",
+    "ai": "AI teammate",
+    "you": "{{name}} (you)"
+  },
+  "notFound": {
+    "title": "Page not found",
+    "body": "This page doesn't exist or has moved.",
+    "action": "Go to the inbox"
+  },
+  "mock": {
+    "banner": "Demo data. Nothing you do here is saved.",
+    "howToFail": "Add ?fail=listTickets to the URL to see error states."
+  }
+}

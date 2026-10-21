@@ -1,0 +1,161 @@
+import { Fragment } from "react";
+import { NavLink, Outlet, useLocation, useNavigate } from "react-router";
+import { useTranslation } from "react-i18next";
+import { ChevronDown, LayoutGrid, LogOut, Monitor, Moon, Palette, Sun, User } from "lucide-react";
+import type { ColorScheme } from "../../shared/types";
+import { getNavItems } from "../extensions";
+import { useCurrentAgent, useInboxCounts, useWorkspace } from "../api/queries";
+import { Avatar, Badge } from "../components/badges";
+import { Menu, MenuDivider, MenuItem, MenuLabel } from "../components/menu";
+import { useAppearance } from "../theme/use-appearance";
+import { Skeleton } from "../components/states";
+import { BrandMark } from "./brand-mark";
+import { GlobalSearch } from "./global-search";
+import { cx } from "../lib/cx";
+
+/** The frame around every signed-in page: sidebar, top bar, and the page itself. */
+export function AppShell() {
+  return (
+    <div className="flex h-full min-h-0">
+      <Sidebar />
+      <div className="flex min-w-0 flex-1 flex-col">
+        <TopBar />
+        <main className="min-h-0 flex-1 overflow-y-auto">
+          <Outlet />
+        </main>
+      </div>
+    </div>
+  );
+}
+
+function Sidebar() {
+  const { t } = useTranslation();
+  const workspace = useWorkspace();
+  const counts = useInboxCounts();
+  const location = useLocation();
+  const navItems = getNavItems();
+
+  return (
+    <aside className="flex w-[216px] shrink-0 flex-col bg-deep text-side-text max-md:w-16">
+      <div className="flex h-14 items-center gap-2.5 px-4 max-md:justify-center max-md:px-0">
+        <BrandMark />
+        <div className="flex min-w-0 flex-col max-md:hidden">
+          <span className="text-[13px] leading-tight font-semibold text-white">{t("appName")}</span>
+          {workspace.data ? (
+            <span className="truncate text-xs leading-tight text-side-muted">{workspace.data.name}</span>
+          ) : (
+            <Skeleton className="mt-1 h-2.5 w-20 opacity-30" />
+          )}
+        </div>
+      </div>
+
+      <nav aria-label={t("nav.mainNavigation")} className="flex min-h-0 flex-1 flex-col gap-0.5 overflow-y-auto px-2 pt-2">
+        {navItems.map((item) => {
+          const Icon = item.icon;
+          const showCount = item.id === "inbox" && counts.data && counts.data.unassigned > 0;
+          const isOpen = location.pathname.startsWith(item.path);
+          const Subnav = item.subnav;
+          return (
+            <Fragment key={item.id}>
+              <NavLink
+                to={item.path}
+                className={({ isActive }) =>
+                  cx(
+                    "flex h-9 items-center gap-2.5 rounded-md px-2.5 text-[13px] font-medium transition-colors max-md:justify-center",
+                    isActive ? "bg-side-active text-white" : "text-side-text hover:bg-side-hover",
+                  )
+                }
+              >
+                <Icon className="size-[18px] shrink-0" />
+                <span className="flex-1 truncate max-md:hidden">{t(item.labelKey)}</span>
+                {showCount ? (
+                  <span className="rounded-full bg-brand-500 px-1.5 text-[11px] leading-5 font-semibold text-white max-md:hidden">
+                    {counts.data?.unassigned}
+                  </span>
+                ) : null}
+              </NavLink>
+              {isOpen && Subnav ? <Subnav /> : null}
+            </Fragment>
+          );
+        })}
+      </nav>
+
+      <div className="px-2 pb-3">
+        <NavLink
+          to="/dev/components"
+          className={({ isActive }) =>
+            cx(
+              "flex h-8 items-center gap-2.5 rounded-md px-2.5 text-xs transition-colors max-md:justify-center",
+              isActive ? "bg-side-active text-white" : "text-side-muted hover:bg-side-hover",
+            )
+          }
+        >
+          <LayoutGrid className="size-4 shrink-0" />
+          <span className="max-md:hidden">{t("nav.components")}</span>
+        </NavLink>
+      </div>
+    </aside>
+  );
+}
+
+function TopBar() {
+  const { t } = useTranslation();
+  const navigate = useNavigate();
+  const agent = useCurrentAgent();
+  // Also applies the agent's saved colours as soon as they load.
+  const { appearance, change } = useAppearance();
+
+  function setScheme(scheme: ColorScheme) {
+    if (appearance) {
+      change({ ...appearance, scheme });
+    }
+  }
+
+  return (
+    <header className="flex h-14 shrink-0 items-center gap-3 border-b border-line bg-surface px-4">
+      <GlobalSearch />
+      <Badge tone="warn" className="max-lg:hidden">
+        {t("mock.banner")}
+      </Badge>
+      <div className="ml-auto">
+        <Menu
+          align="end"
+          trigger={(props) => (
+            <button
+              type="button"
+              {...props}
+              aria-label={t("topbar.account")}
+              className="flex h-control-sm items-center gap-2 rounded-control px-1.5 hover:bg-sunken"
+            >
+              {agent.data ? <Avatar name={agent.data.name} size={26} /> : <Skeleton className="size-[26px] rounded-full" />}
+              <span className="text-[13px] font-medium text-ink max-sm:hidden">{agent.data?.name}</span>
+              <ChevronDown className="size-4 text-muted" aria-hidden="true" />
+            </button>
+          )}
+        >
+          <MenuItem icon={<User className="size-4" />} onSelect={() => navigate("/settings/team")}>
+            {t("topbar.profile")}
+          </MenuItem>
+          <MenuItem icon={<Palette className="size-4" />} onSelect={() => navigate("/settings/appearance")}>
+            {t("appearance:menu.appearance")}
+          </MenuItem>
+          <MenuDivider />
+          <MenuLabel>{t("appearance:menu.theme")}</MenuLabel>
+          <MenuItem icon={<Sun className="size-4" />} selected={appearance?.scheme === "light"} onSelect={() => setScheme("light")}>
+            {t("appearance:menu.light")}
+          </MenuItem>
+          <MenuItem icon={<Moon className="size-4" />} selected={appearance?.scheme === "dark"} onSelect={() => setScheme("dark")}>
+            {t("appearance:menu.dark")}
+          </MenuItem>
+          <MenuItem icon={<Monitor className="size-4" />} selected={appearance?.scheme === "system"} onSelect={() => setScheme("system")}>
+            {t("appearance:menu.system")}
+          </MenuItem>
+          <MenuDivider />
+          <MenuItem icon={<LogOut className="size-4" />} onSelect={() => navigate("/sign-in")}>
+            {t("topbar.signOut")}
+          </MenuItem>
+        </Menu>
+      </div>
+    </header>
+  );
+}

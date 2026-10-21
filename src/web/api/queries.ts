@@ -1,0 +1,131 @@
+import { useMutation, useQuery, useQueryClient, type QueryKey } from "@tanstack/react-query";
+import type { AgentPreferences, AgentRole, Id, TagColor, TicketFilter } from "../../shared/types";
+import { api, type AiSettingsInput, type KbArticleInput, type TicketPatch } from "./index";
+
+/**
+ * Every screen reads and writes data through these hooks. Each section of a
+ * page calls its own hook, so it loads, fails and retries on its own.
+ */
+
+export const keys = {
+  workspace: ["workspace"] as QueryKey,
+  currentAgent: ["current-agent"] as QueryKey,
+  preferences: ["preferences"] as QueryKey,
+  agents: ["agents"] as QueryKey,
+  mailboxes: ["mailboxes"] as QueryKey,
+  tags: ["tags"] as QueryKey,
+  inboxCounts: ["inbox-counts"] as QueryKey,
+  tickets: ["tickets"] as QueryKey,
+  ticketList: (filter: TicketFilter) => ["tickets", "list", filter] as QueryKey,
+  ticket: (ticketId: Id) => ["tickets", "detail", ticketId] as QueryKey,
+  savedReplies: ["saved-replies"] as QueryKey,
+  customers: ["customers"] as QueryKey,
+  customerList: (search: string) => ["customers", "list", search] as QueryKey,
+  customer: (customerId: Id) => ["customers", "detail", customerId] as QueryKey,
+  customerTickets: (customerId: Id) => ["customers", "tickets", customerId] as QueryKey,
+  kb: ["kb"] as QueryKey,
+  kbCategories: ["kb", "categories"] as QueryKey,
+  kbArticles: (categoryId: Id | null) => ["kb", "articles", categoryId] as QueryKey,
+  kbArticle: (articleId: Id) => ["kb", "article", articleId] as QueryKey,
+  aiSettings: ["ai-settings"] as QueryKey,
+  apiKeys: ["api-keys"] as QueryKey,
+  mcpServerUrl: ["mcp-server-url"] as QueryKey,
+  mcpConnections: ["mcp-connections"] as QueryKey,
+};
+
+// ---------- Reads ----------
+
+export const useWorkspace = () => useQuery({ queryKey: keys.workspace, queryFn: api.getWorkspace });
+export const useCurrentAgent = () => useQuery({ queryKey: keys.currentAgent, queryFn: api.getCurrentAgent });
+export const usePreferences = () => useQuery({ queryKey: keys.preferences, queryFn: api.getPreferences });
+export const useAgents = () => useQuery({ queryKey: keys.agents, queryFn: api.listAgents });
+export const useMailboxes = () => useQuery({ queryKey: keys.mailboxes, queryFn: api.listMailboxes });
+export const useTags = () => useQuery({ queryKey: keys.tags, queryFn: api.listTags });
+export const useInboxCounts = () => useQuery({ queryKey: keys.inboxCounts, queryFn: api.getInboxCounts });
+export const useSavedReplies = () => useQuery({ queryKey: keys.savedReplies, queryFn: api.listSavedReplies });
+export const useKbCategories = () => useQuery({ queryKey: keys.kbCategories, queryFn: api.listKbCategories });
+export const useAiSettings = () => useQuery({ queryKey: keys.aiSettings, queryFn: api.getAiSettings });
+export const useApiKeys = () => useQuery({ queryKey: keys.apiKeys, queryFn: api.listApiKeys });
+export const useMcpServerUrl = () => useQuery({ queryKey: keys.mcpServerUrl, queryFn: api.getMcpServerUrl });
+export const useMcpConnections = () => useQuery({ queryKey: keys.mcpConnections, queryFn: api.listMcpConnections });
+
+export function useTickets(filter: TicketFilter) {
+  return useQuery({ queryKey: keys.ticketList(filter), queryFn: () => api.listTickets(filter), placeholderData: (previous) => previous });
+}
+
+export function useTicket(ticketId: Id | undefined) {
+  return useQuery({ queryKey: keys.ticket(ticketId ?? ""), queryFn: () => api.getTicket(ticketId ?? ""), enabled: Boolean(ticketId) });
+}
+
+export function useCustomers(search: string) {
+  return useQuery({ queryKey: keys.customerList(search), queryFn: () => api.listCustomers(search), placeholderData: (previous) => previous });
+}
+
+export function useCustomer(customerId: Id | undefined) {
+  return useQuery({ queryKey: keys.customer(customerId ?? ""), queryFn: () => api.getCustomer(customerId ?? ""), enabled: Boolean(customerId) });
+}
+
+export function useCustomerTickets(customerId: Id | undefined) {
+  return useQuery({
+    queryKey: keys.customerTickets(customerId ?? ""),
+    queryFn: () => api.listCustomerTickets(customerId ?? ""),
+    enabled: Boolean(customerId),
+  });
+}
+
+export function useKbArticles(categoryId: Id | null) {
+  return useQuery({ queryKey: keys.kbArticles(categoryId), queryFn: () => api.listKbArticles(categoryId) });
+}
+
+export function useKbArticle(articleId: Id | undefined) {
+  return useQuery({ queryKey: keys.kbArticle(articleId ?? ""), queryFn: () => api.getKbArticle(articleId ?? ""), enabled: Boolean(articleId) });
+}
+
+// ---------- Writes ----------
+
+/**
+ * A mutation that refreshes the listed queries when it succeeds.
+ * Screens show success and errors themselves, next to the control that was used.
+ */
+export function useApiMutation<TInput, TResult>(mutationFn: (input: TInput) => Promise<TResult>, refresh: QueryKey[]) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn,
+    onSuccess: async () => {
+      await Promise.all(refresh.map((queryKey) => queryClient.invalidateQueries({ queryKey })));
+    },
+  });
+}
+
+export const useUpdateWorkspace = () => useApiMutation(api.updateWorkspace, [keys.workspace]);
+export const useSignIn = () => useMutation({ mutationFn: api.signIn });
+export const useSavePreferences = () => useApiMutation((preferences: AgentPreferences) => api.savePreferences(preferences), [keys.preferences]);
+export const useInviteAgent = () => useApiMutation((input: { email: string; role: AgentRole }) => api.inviteAgent(input), [keys.agents]);
+export const useUpdateAgentRole = () =>
+  useApiMutation((input: { agentId: Id; role: AgentRole }) => api.updateAgentRole(input.agentId, input.role), [keys.agents]);
+export const useRemoveAgent = () => useApiMutation(api.removeAgent, [keys.agents]);
+
+export const useCreateMailbox = () => useApiMutation((input: { name: string; supportAddress: string }) => api.createMailbox(input), [keys.mailboxes]);
+export const useCreateTag = () => useApiMutation((input: { name: string; color: TagColor }) => api.createTag(input), [keys.tags]);
+export const useDeleteTag = () => useApiMutation(api.deleteTag, [keys.tags, keys.tickets]);
+
+export const useUpdateTicket = () =>
+  useApiMutation((input: { ticketId: Id; patch: TicketPatch }) => api.updateTicket(input.ticketId, input.patch), [keys.tickets, keys.inboxCounts]);
+export const useAddMessage = () =>
+  useApiMutation(
+    (input: { ticketId: Id; kind: "reply" | "note"; body: string }) => api.addMessage(input.ticketId, { kind: input.kind, body: input.body }),
+    [keys.tickets],
+  );
+export const useDraftAiReply = () => useMutation({ mutationFn: api.draftAiReply });
+
+export const useSaveSavedReply = () => useApiMutation((input: { id?: Id; name: string; body: string }) => api.saveSavedReply(input), [keys.savedReplies]);
+export const useDeleteSavedReply = () => useApiMutation(api.deleteSavedReply, [keys.savedReplies]);
+
+export const useSaveKbArticle = () => useApiMutation((input: KbArticleInput) => api.saveKbArticle(input), [keys.kb]);
+export const useDeleteKbArticle = () => useApiMutation(api.deleteKbArticle, [keys.kb]);
+
+export const useSaveAiSettings = () => useApiMutation((input: AiSettingsInput) => api.saveAiSettings(input), [keys.aiSettings]);
+
+export const useCreateApiKey = () => useApiMutation(api.createApiKey, [keys.apiKeys]);
+export const useRevokeApiKey = () => useApiMutation(api.revokeApiKey, [keys.apiKeys]);
+export const useRevokeMcpConnection = () => useApiMutation(api.revokeMcpConnection, [keys.mcpConnections]);

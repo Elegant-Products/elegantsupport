@@ -1,0 +1,84 @@
+import { useId, type KeyboardEvent } from "react";
+import { Check } from "lucide-react";
+import { cx } from "../lib/cx";
+
+export interface Swatch<Value extends string> {
+  value: Value;
+  /** Read by screen readers and shown as a tooltip. */
+  label: string;
+  /** A colour token, e.g. var(--es-ocean). */
+  color: string;
+}
+
+interface SwatchGroupProps<Value extends string> {
+  label: string;
+  value: Value;
+  swatches: Swatch<Value>[];
+  onChange: (value: Value) => void;
+}
+
+/**
+ * Pick one colour from a fixed palette, like Basecamp's colour picker.
+ * A radio group: arrow keys move between colours, the choice applies at once.
+ */
+export function SwatchGroup<Value extends string>({ label, value, swatches, onChange }: SwatchGroupProps<Value>) {
+  const labelId = useId();
+
+  function onKeyDown(event: KeyboardEvent<HTMLButtonElement>) {
+    const step = stepForKey(event.key);
+    if (step === 0) {
+      return;
+    }
+    event.preventDefault();
+    const index = swatches.findIndex((swatch) => swatch.value === value);
+    const next = swatches[(index + step + swatches.length) % swatches.length];
+    onChange(next.value);
+    const group = event.currentTarget.parentElement;
+    group?.querySelector<HTMLButtonElement>(`[data-value="${next.value}"]`)?.focus();
+  }
+
+  return (
+    <div className="flex flex-col gap-2">
+      <span id={labelId} className="text-[13px] font-medium text-ink">
+        {label}
+      </span>
+      <div role="radiogroup" aria-labelledby={labelId} className="grid w-fit grid-cols-6 gap-2.5">
+        {swatches.map((swatch) => {
+          const selected = swatch.value === value;
+          return (
+            <button
+              key={swatch.value}
+              type="button"
+              role="radio"
+              aria-checked={selected}
+              aria-label={swatch.label}
+              title={swatch.label}
+              data-value={swatch.value}
+              tabIndex={selected ? 0 : -1}
+              onClick={() => onChange(swatch.value)}
+              onKeyDown={onKeyDown}
+              style={{ backgroundColor: swatch.color }}
+              className={cx(
+                "flex size-9 items-center justify-center rounded-full transition-transform",
+                "focus-visible:shadow-focus focus-visible:outline-none",
+                selected ? "ring-2 ring-ink ring-offset-2 ring-offset-surface" : "hover:scale-110",
+              )}
+            >
+              {selected ? <Check className="size-4 text-white" strokeWidth={3} aria-hidden="true" /> : null}
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+function stepForKey(key: string): number {
+  if (key === "ArrowRight" || key === "ArrowDown") {
+    return 1;
+  }
+  if (key === "ArrowLeft" || key === "ArrowUp") {
+    return -1;
+  }
+  return 0;
+}

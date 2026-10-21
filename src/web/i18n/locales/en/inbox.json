@@ -1,0 +1,127 @@
+{
+  "views": {
+    "unassigned": "Unassigned",
+    "mine": "Assigned to me",
+    "ai": "AI teammate",
+    "all": "All open",
+    "pending": "Pending",
+    "closed": "Closed"
+  },
+  "sidebar": {
+    "label": "Inbox views",
+    "views": "Views",
+    "mailboxes": "Mailboxes",
+    "tags": "Tags",
+    "allMailboxes": "All mailboxes"
+  },
+  "list": {
+    "label": "Tickets",
+    "search": "Search this view",
+    "count_one": "{{count}} ticket",
+    "count_other": "{{count}} tickets",
+    "unread": "Unread",
+    "searchingFor": "Results for “{{search}}”",
+    "clearSearch": "Clear search",
+    "filteredBy": "Filtered by {{name}}",
+    "clearFilter": "Clear filter"
+  },
+  "empty": {
+    "unassigned": {
+      "title": "Every ticket has an owner",
+      "body": "New emails land here until someone picks them up. Nice work."
+    },
+    "mine": {
+      "title": "Nothing assigned to you",
+      "body": "Pick up a ticket from Unassigned, or wait for one to be assigned."
+    },
+    "ai": {
+      "title": "The AI teammate has nothing open",
+      "body": "Assign a ticket to the AI teammate and it will reply using your knowledge base."
+    },
+    "all": {
+      "title": "No open tickets",
+      "body": "When customers email your support address, their tickets show up here."
+    },
+    "pending": {
+      "title": "Nothing waiting on customers",
+      "body": "Tickets you set to Pending wait here until the customer replies."
+    },
+    "closed": {
+      "title": "No closed tickets yet",
+      "body": "Closed tickets stay here so you can look back at past conversations."
+    },
+    "search": {
+      "title": "No tickets match “{{search}}”",
+      "body": "Check the spelling, or search for a customer name, an email address or a ticket number."
+    },
+    "noTicket": {
+      "title": "Pick a ticket",
+      "body": "Choose a ticket from the list to read the conversation and reply."
+    }
+  },
+  "ticket": {
+    "number": "#{{number}}",
+    "status": "Status",
+    "assign": "Assign",
+    "assignTo": "Assign to",
+    "priority": "Priority",
+    "tags": "Tags",
+    "addTag": "Add tag",
+    "removeTag": "Remove tag {{name}}",
+    "noTagsLeft": "Every tag is already on this ticket.",
+    "opened": "Opened {{time}}",
+    "via": "via {{mailbox}}",
+    "statusChanged": "Marked as {{status}}",
+    "assigned": "Assigned to {{name}}",
+    "unassigned": "Ticket unassigned",
+    "updateFailed": "Couldn't update the ticket. Try again.",
+    "notFoundTitle": "This ticket doesn't exist",
+    "notFoundBody": "It may have been deleted or merged into another ticket.",
+    "close": "Close ticket",
+    "reopen": "Reopen"
+  },
+  "thread": {
+    "label": "Conversation",
+    "internalNote": "Internal note",
+    "aiReply": "Replied by the AI teammate",
+    "attachment": "Attachment {{name}}, {{size}}"
+  },
+  "composer": {
+    "reply": "Reply",
+    "note": "Note",
+    "mode": "Message type",
+    "replyPlaceholder": "Write your reply to {{name}}…",
+    "notePlaceholder": "Write a note only your team can see…",
+    "noteHint": "Notes are only visible to your team.",
+    "send": "Send reply",
+    "sendAndClose": "Send and close",
+    "addNote": "Add note",
+    "savedReplies": "Saved replies",
+    "noSavedReplies": "No saved replies yet. Add them in Settings.",
+    "aiDraft": "Draft with AI",
+    "aiDrafting": "Drafting…",
+    "aiDraftFailed": "The AI teammate couldn't write a draft. Try again, or write the reply yourself.",
+    "empty": "Write a message before sending.",
+    "sendFailed": "Your reply wasn't sent. Check your connection and try again.",
+    "sent": "Reply sent",
+    "noteAdded": "Note added",
+    "shortcut": "⌘ Enter to send"
+  },
+  "customer": {
+    "label": "Customer details",
+    "email": "Email",
+    "company": "Company",
+    "customerSince": "Customer since",
+    "lastSeen": "Last seen",
+    "licence": "Licence",
+    "licenceFrom": "From {{source}}",
+    "product": "Product",
+    "plan": "Plan",
+    "sites": "Sites",
+    "renews": "Renews",
+    "noLicence": "No licence found for this email.",
+    "otherTickets": "Other tickets",
+    "noOtherTickets": "This is their first ticket.",
+    "viewProfile": "View customer"
+  }
+}

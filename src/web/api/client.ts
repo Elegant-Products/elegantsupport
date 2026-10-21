@@ -1,0 +1,121 @@
+import type {
+  Agent,
+  AgentPreferences,
+  AgentRole,
+  AiSettings,
+  ApiKey,
+  Customer,
+  Id,
+  InboxCounts,
+  KbArticle,
+  KbCategory,
+  Mailbox,
+  McpConnection,
+  Message,
+  SavedReply,
+  Tag,
+  TagColor,
+  Ticket,
+  TicketFilter,
+  TicketPriority,
+  TicketStatus,
+  TicketSummary,
+  Assignee,
+  Workspace,
+} from "../../shared/types";
+
+/**
+ * Everything the dashboard can ask the backend. Screens never call fetch
+ * directly: they use the hooks in queries.ts, which call this interface.
+ * Today the mock in ./mock implements it; the Worker-backed client will
+ * implement the same interface, so no screen changes when the backend lands.
+ */
+export interface ApiClient {
+  // Workspace and team
+  getWorkspace(): Promise<Workspace>;
+  updateWorkspace(patch: Partial<Omit<Workspace, "id">>): Promise<Workspace>;
+  getCurrentAgent(): Promise<Agent>;
+  signIn(input: { email: string; password: string }): Promise<Agent>;
+  getPreferences(): Promise<AgentPreferences>;
+  savePreferences(preferences: AgentPreferences): Promise<AgentPreferences>;
+  listAgents(): Promise<Agent[]>;
+  inviteAgent(input: { email: string; role: AgentRole }): Promise<Agent>;
+  updateAgentRole(agentId: Id, role: AgentRole): Promise<Agent>;
+  removeAgent(agentId: Id): Promise<void>;
+
+  // Mailboxes and tags
+  listMailboxes(): Promise<Mailbox[]>;
+  createMailbox(input: { name: string; supportAddress: string }): Promise<Mailbox>;
+  listTags(): Promise<Tag[]>;
+  createTag(input: { name: string; color: TagColor }): Promise<Tag>;
+  deleteTag(tagId: Id): Promise<void>;
+
+  // Tickets
+  getInboxCounts(): Promise<InboxCounts>;
+  listTickets(filter: TicketFilter): Promise<TicketSummary[]>;
+  getTicket(ticketId: Id): Promise<Ticket>;
+  updateTicket(ticketId: Id, patch: TicketPatch): Promise<Ticket>;
+  addMessage(ticketId: Id, input: { kind: "reply" | "note"; body: string }): Promise<Message>;
+  draftAiReply(ticketId: Id): Promise<string>;
+
+  // Saved replies
+  listSavedReplies(): Promise<SavedReply[]>;
+  saveSavedReply(input: { id?: Id; name: string; body: string }): Promise<SavedReply>;
+  deleteSavedReply(savedReplyId: Id): Promise<void>;
+
+  // Customers
+  listCustomers(search: string): Promise<Customer[]>;
+  getCustomer(customerId: Id): Promise<Customer>;
+  listCustomerTickets(customerId: Id): Promise<TicketSummary[]>;
+
+  // Knowledge base
+  listKbCategories(): Promise<KbCategory[]>;
+  listKbArticles(categoryId: Id | null): Promise<KbArticle[]>;
+  getKbArticle(articleId: Id): Promise<KbArticle>;
+  saveKbArticle(input: KbArticleInput): Promise<KbArticle>;
+  deleteKbArticle(articleId: Id): Promise<void>;
+
+  // AI teammate
+  getAiSettings(): Promise<AiSettings>;
+  saveAiSettings(input: AiSettingsInput): Promise<AiSettings>;
+
+  // API keys and MCP
+  listApiKeys(): Promise<ApiKey[]>;
+  /** Returns the full key once; it is never shown again. */
+  createApiKey(name: string): Promise<{ apiKey: ApiKey; secret: string }>;
+  revokeApiKey(apiKeyId: Id): Promise<void>;
+  getMcpServerUrl(): Promise<string>;
+  listMcpConnections(): Promise<McpConnection[]>;
+  revokeMcpConnection(connectionId: Id): Promise<void>;
+}
+
+export interface TicketPatch {
+  status?: TicketStatus;
+  priority?: TicketPriority;
+  assignee?: Assignee;
+  tagIds?: Id[];
+}
+
+export interface KbArticleInput {
+  id?: Id;
+  categoryId: Id;
+  title: string;
+  body: string;
+  status: KbArticle["status"];
+}
+
+export interface AiSettingsInput extends Omit<AiSettings, "keyHint"> {
+  /** Only sent when the agent pastes a new key. */
+  apiKey?: string;
+}
+
+/** An error the screens can show as-is: what happened and what to do. */
+export class ApiError extends Error {
+  constructor(
+    message: string,
+    readonly status: number,
+  ) {
+    super(message);
+    this.name = "ApiError";
+  }
+}
