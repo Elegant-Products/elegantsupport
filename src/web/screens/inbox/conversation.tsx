@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { FileWarning, MessagesSquare, Paperclip, StickyNote } from "lucide-react";
 import type { Message, Ticket } from "../../../shared/types";
@@ -170,19 +170,31 @@ function MessageBody({ body }: { body: string }) {
     <div className="flex flex-col gap-2.5 text-sm leading-relaxed text-text">
       {paragraphs.map((paragraph, index) => (
         <p key={index} className="whitespace-pre-line">
-          {paragraph.split(/(`[^`]+`)/).map((part, partIndex) =>
-            part.startsWith("`") && part.endsWith("`") ? (
-              <code key={partIndex} className="rounded bg-sunken px-1 py-0.5 font-mono text-[13px] text-ink">
-                {part.slice(1, -1)}
-              </code>
-            ) : (
-              part
-            ),
-          )}
+          {withInlineCode(paragraph)}
         </p>
       ))}
     </div>
   );
+}
+
+/** The text with each `backticked` part shown as code. */
+function withInlineCode(text: string): ReactNode[] {
+  const parts: ReactNode[] = [];
+  const pieces = text.split(/(`[^`]+`)/);
+  for (let index = 0; index < pieces.length; index += 1) {
+    const piece = pieces[index];
+    const isCode = piece.startsWith("`") && piece.endsWith("`");
+    if (isCode) {
+      parts.push(
+        <code key={index} className="rounded bg-sunken px-1 py-0.5 font-mono text-[13px] text-ink">
+          {piece.slice(1, -1)}
+        </code>,
+      );
+    } else {
+      parts.push(piece);
+    }
+  }
+  return parts;
 }
 
 function ConversationSkeleton() {

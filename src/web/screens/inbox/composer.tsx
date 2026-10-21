@@ -37,10 +37,6 @@ function ReplyComposer({ ticket }: { ticket: Ticket }) {
   // Each ticket keeps its own unsent reply (the composer is remounted per ticket).
   const [mode, setMode] = useState<DraftMode>(() => readDraft(ticket.id).mode);
   const [body, setBody] = useState(() => readDraft(ticket.id).body);
-
-  useEffect(() => {
-    saveDraft(ticket.id, { body, mode });
-  }, [ticket.id, body, mode]);
   const [validationError, setValidationError] = useState<string | null>(null);
   const addMessage = useAddMessage();
   const updateTicket = useUpdateTicket();
@@ -53,6 +49,10 @@ function ReplyComposer({ ticket }: { ticket: Ticket }) {
   const chatStatus = ticket.chat?.status;
   const inLiveChat = chatStatus === "active";
   const enterSends = inLiveChat && mode === "reply";
+
+  useEffect(() => {
+    saveDraft(ticket.id, { body, mode });
+  }, [ticket.id, body, mode]);
 
   function send(afterSend?: () => void) {
     if (body.trim() === "") {

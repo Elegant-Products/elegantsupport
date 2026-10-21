@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 import { ArrowLeft, Bot, Check, ChevronDown, Plus, UserMinus } from "lucide-react";
 import { ChannelBadge } from "./channel-badge";
 import { ChatPresence } from "./chat-status";
-import type { Assignee, Ticket, TicketPriority, TicketStatus } from "../../../shared/types";
+import type { Agent, Assignee, Ticket, TicketPriority, TicketStatus } from "../../../shared/types";
 import { useAgents, useCurrentAgent, useTags, useUpdateTicket } from "../../api/queries";
 import type { TicketPatch } from "../../api";
 import { Avatar, StatusBadge, TagChip, TagDot } from "../../components/badges";
@@ -123,8 +123,7 @@ function AssigneeMenu({ ticket, onChange }: { ticket: Ticket; onChange: (assigne
   const agents = useAgents();
   const me = useCurrentAgent();
   const activeAgents = agents.data?.filter((agent) => agent.status === "active") ?? [];
-  const assignedAgent =
-    ticket.assignee.kind === "agent" ? activeAgents.find((agent) => ticket.assignee.kind === "agent" && agent.id === ticket.assignee.agentId) : undefined;
+  const assignedAgent = findAssignedAgent(ticket.assignee, activeAgents);
 
   function labelFor(): string {
     if (ticket.assignee.kind === "ai") {
@@ -178,6 +177,14 @@ function AssigneeMenu({ ticket, onChange }: { ticket: Ticket; onChange: (assigne
       </MenuItem>
     </Menu>
   );
+}
+
+/** The agent the ticket is assigned to, when it is assigned to one of these agents. */
+function findAssignedAgent(assignee: Assignee, agents: Agent[]): Agent | undefined {
+  if (assignee.kind !== "agent") {
+    return undefined;
+  }
+  return agents.find((agent) => agent.id === assignee.agentId);
 }
 
 function PriorityMenu({ ticket, onChange }: { ticket: Ticket; onChange: (priority: TicketPriority) => void }) {
