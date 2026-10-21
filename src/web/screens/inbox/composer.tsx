@@ -11,6 +11,7 @@ import { InlineMessage } from "../../components/states";
 import { readDraft, saveDraft, type DraftMode } from "./drafts";
 import { useToast } from "../../components/toast";
 import { cx } from "../../lib/cx";
+import { firstName } from "../../lib/format";
 import { formatCombo } from "../../shortcuts/format";
 import { useShortcut } from "../../shortcuts/handlers";
 import { useShortcutBindings } from "../../shortcuts/use-shortcut-bindings";
@@ -48,7 +49,7 @@ function ReplyComposer({ ticket }: { ticket: Ticket }) {
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const { bindings } = useShortcutBindings();
   const sendCombo = bindings["ticket.send"];
-  const firstName = ticket.customerName.split(" ")[0];
+  const customerFirstName = firstName(ticket.customerName);
   const chatStatus = ticket.chat?.status;
   const inLiveChat = chatStatus === "active";
   const enterSends = inLiveChat && mode === "reply";
@@ -129,7 +130,7 @@ function ReplyComposer({ ticket }: { ticket: Ticket }) {
       return t("composer.noteHint");
     }
     if (chatStatus === "ended") {
-      return t("chat.emailHint", { name: firstName });
+      return t("chat.emailHint", { name: customerFirstName });
     }
     return undefined;
   }
@@ -198,7 +199,7 @@ function ReplyComposer({ ticket }: { ticket: Ticket }) {
           }}
           onKeyDown={onKeyDown}
           rows={rows}
-          placeholder={mode === "reply" ? t("composer.replyPlaceholder", { name: firstName }) : t("composer.notePlaceholder")}
+          placeholder={mode === "reply" ? t("composer.replyPlaceholder", { name: customerFirstName }) : t("composer.notePlaceholder")}
           error={validationError}
           hint={fieldHint()}
         />

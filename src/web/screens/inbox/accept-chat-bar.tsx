@@ -5,6 +5,7 @@ import { useAcceptChat } from "../../api/queries";
 import { Button } from "../../components/button";
 import { InlineMessage } from "../../components/states";
 import { useToast } from "../../components/toast";
+import { firstName } from "../../lib/format";
 import { useShortcut } from "../../shortcuts/handlers";
 import { ShortcutHint } from "../../shortcuts/shortcut-hint";
 import { waitingSince } from "../../lib/live-chat";
@@ -19,7 +20,7 @@ export function AcceptChatBar({ ticket }: { ticket: Ticket }) {
   const { t } = useTranslation("inbox");
   const { showToast } = useToast();
   const acceptChat = useAcceptChat();
-  const firstName = ticket.customerName.split(" ")[0];
+  const customerFirstName = firstName(ticket.customerName);
   const since = waitingSince(ticket);
 
   function accept() {
@@ -36,8 +37,8 @@ export function AcceptChatBar({ ticket }: { ticket: Ticket }) {
       <div className="mx-auto flex max-w-3xl flex-col gap-3">
         <div className="flex flex-wrap items-center gap-3">
           <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-            <p className="font-semibold text-ink">{t("chat.acceptTitle", { name: firstName })}</p>
-            <p className="text-[13px] text-muted">{t("chat.acceptBody", { name: firstName })}</p>
+            <p className="font-semibold text-ink">{t("chat.acceptTitle", { name: customerFirstName })}</p>
+            <p className="text-[13px] text-muted">{t("chat.acceptBody", { name: customerFirstName })}</p>
           </div>
           {since ? <WaitingChip since={since} /> : null}
           <Button variant="primary" icon={<MessageCircle className="size-4" />} loading={acceptChat.isPending} onClick={accept}>

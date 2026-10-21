@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { firstName } from "../lib/format";
 
 /**
  * The replies in the widget's chat preview, simulated: the AI teammate answers
@@ -70,7 +71,7 @@ export function useSimulatedChat({ aiFirstResponder, teammateName }: SimulatedCh
   function bringInTeammate() {
     setTeammateJoined(true);
     setEntries((current) => [...current, { kind: "event", id: newId(), text: t("chat.joined", { name: teammateName }) }]);
-    replyAs(teammateName, false, t("chat.teammateReply", { name: teammateName.split(" ")[0] }), TEAMMATE_REPLY_DELAY_MS);
+    replyAs(teammateName, false, t("chat.teammateReply", { name: firstName(teammateName) }), TEAMMATE_REPLY_DELAY_MS);
   }
 
   /** Adds the customer's message, then the simulated answer. */

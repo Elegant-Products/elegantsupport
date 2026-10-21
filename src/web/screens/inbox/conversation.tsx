@@ -6,7 +6,7 @@ import { useMailboxes, useTicket } from "../../api/queries";
 import { Avatar } from "../../components/badges";
 import { TypingIndicator } from "../../components/presence";
 import { EmptyState, SectionError, Skeleton } from "../../components/states";
-import { formatBytes, formatDateTime, relativeTime } from "../../lib/format";
+import { firstName, formatBytes, formatDateTime, relativeTime } from "../../lib/format";
 import { cx } from "../../lib/cx";
 import { ApiError } from "../../api";
 import { TicketHeader } from "./ticket-header";
@@ -69,7 +69,7 @@ function Thread({ ticket }: { ticket: Ticket }) {
   const scrollRef = useRef<HTMLDivElement>(null);
   const messageCount = ticket.messages.length;
   const customerTyping = ticket.chat?.customerTyping ?? false;
-  const firstName = ticket.customerName.split(" ")[0];
+  const customerFirstName = firstName(ticket.customerName);
 
   const shownTicketId = useRef<string | null>(null);
 
@@ -98,7 +98,7 @@ function Thread({ ticket }: { ticket: Ticket }) {
         {ticket.messages.map((message) => (
           <ThreadItem key={message.id} message={message} />
         ))}
-        {customerTyping ? <TypingIndicator label={t("chat.typing", { name: firstName })} /> : null}
+        {customerTyping ? <TypingIndicator label={t("chat.typing", { name: customerFirstName })} /> : null}
       </div>
     </div>
   );

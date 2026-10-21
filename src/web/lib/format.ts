@@ -64,6 +64,11 @@ export function formatNumber(value: number): string {
   return new Intl.NumberFormat().format(value);
 }
 
+/** "Sara Malik" → "Sara". */
+export function firstName(fullName: string): string {
+  return fullName.split(" ")[0];
+}
+
 /** "Sara Malik" → "SM". */
 export function initials(name: string): string {
   const parts = name.trim().split(/\s+/);

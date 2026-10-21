@@ -1,4 +1,5 @@
 import type { Agent, InboxView, KbArticle, LiveChat, Ticket, TicketSummary } from "../../../shared/types";
+import { firstName } from "../../lib/format";
 import { waitingSince } from "../../lib/live-chat";
 import { ApiError, type ApiClient } from "../client";
 import * as data from "./fixtures";
@@ -259,8 +260,7 @@ export function createMockApi(): ApiClient {
     draftAiReply: (ticketId) =>
       respond("draftAiReply", () => {
         const ticket = findTicket(ticketId);
-        const firstName = ticket.customerName.split(" ")[0];
-        return `Hi ${firstName},\n\nThanks for the details. I've checked this against our docs and recent releases. Could you confirm which version of the plugin you're running? If it's older than 4.1.2, updating should fix it.\n\nI'll stay on this until it's sorted.`;
+        return `Hi ${firstName(ticket.customerName)},\n\nThanks for the details. I've checked this against our docs and recent releases. Could you confirm which version of the plugin you're running? If it's older than 4.1.2, updating should fix it.\n\nI'll stay on this until it's sorted.`;
       }),
 
     // ---------- Live chat ----------
