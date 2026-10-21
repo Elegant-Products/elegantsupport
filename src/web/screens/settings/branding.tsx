@@ -54,11 +54,16 @@ function BrandingForm({ workspace }: { workspace: Workspace }) {
   const [hexText, setHexText] = useState(workspace.brandColor);
   const [hexError, setHexError] = useState<string | null>(null);
 
-  const swatches = usePaletteSwatches();
+  const swatches = useBrandSwatches(colour, usingExactColour);
+  const selectedSwatch: BrandSwatch | null = usingExactColour ? "custom" : paletteNameFor(colour);
   const readable = readableWithWhiteText(colour);
 
-  function pickFromPalette(name: AccentTheme) {
-    const hex = tokenColor(name);
+  function pickSwatch(choice: BrandSwatch) {
+    if (choice === "custom") {
+      setUsingExactColour(true);
+      return;
+    }
+    const hex = tokenColor(choice);
     if (!hex) {
       return;
     }
@@ -105,7 +110,7 @@ function BrandingForm({ workspace }: { workspace: Workspace }) {
     <form noValidate onSubmit={submit} className="flex flex-col gap-6">
       <Card>
         <div className="flex flex-col gap-5 p-5">
-          <SwatchGroup label={t("branding.palette")} value={paletteNameFor(colour)} swatches={swatches} onChange={pickFromPalette} />
+          <SwatchGroup label={t("branding.palette")} value={selectedSwatch} swatches={swatches} onChange={pickSwatch} />
 
           {usingExactColour ? (
             <TextInput
@@ -121,11 +126,7 @@ function BrandingForm({ workspace }: { workspace: Workspace }) {
               fieldClassName="max-w-xs"
               trailing={<span className="mr-1.5 size-6 rounded-md border border-line" style={{ backgroundColor: colour }} aria-hidden="true" />}
             />
-          ) : (
-            <Button size="small" variant="ghost" className="self-start" onClick={() => setUsingExactColour(true)}>
-              {t("branding.useExact")}
-            </Button>
-          )}
+          ) : null}
 
           {readable ? null : (
             <Callout tone="warn" title={t("branding.lowContrastTitle")}>
@@ -151,13 +152,22 @@ function BrandingForm({ workspace }: { workspace: Workspace }) {
   );
 }
 
-/** The 12 palette colours, named for screen readers and tooltips. */
-function usePaletteSwatches(): Swatch<AccentTheme>[] {
-  const { t } = useTranslation("appearance");
-  const swatches: Swatch<AccentTheme>[] = [];
+/** A palette colour, or "custom" for an exact hex colour. */
+type BrandSwatch = AccentTheme | "custom";
+
+/** The 12 palette colours, then a + swatch for an exact colour (filled with it once chosen). */
+function useBrandSwatches(colour: string, usingExactColour: boolean): Swatch<BrandSwatch>[] {
+  const { t } = useTranslation(["appearance", "settings"]);
+  const swatches: Swatch<BrandSwatch>[] = [];
   for (const name of accentThemes) {
-    swatches.push({ value: name, label: t(`themes.${name}`), color: `var(--es-${name})` });
+    swatches.push({ value: name, label: t(`appearance:themes.${name}`), color: `var(--es-${name})` });
   }
+  swatches.push({
+    value: "custom",
+    label: t("settings:branding.customSwatch"),
+    color: usingExactColour ? colour : "transparent",
+    custom: true,
+  });
   return swatches;
 }
 

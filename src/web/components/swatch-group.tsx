@@ -1,13 +1,18 @@
 import { useId, type KeyboardEvent } from "react";
-import { Check } from "lucide-react";
+import { Check, Plus } from "lucide-react";
 import { cx } from "../lib/cx";
 
 export interface Swatch<Value extends string> {
   value: Value;
   /** Read by screen readers and shown as a tooltip. */
   label: string;
-  /** A colour token, e.g. var(--es-ocean). */
+  /** A colour token, e.g. var(--es-ocean), or a hex value from data. */
   color: string;
+  /**
+   * An "add your own" swatch: an outlined circle with a + until it is chosen,
+   * then filled with `color`. Used for a custom colour after the palette.
+   */
+  custom?: boolean;
 }
 
 interface SwatchGroupProps<Value extends string> {
@@ -52,6 +57,7 @@ export function SwatchGroup<Value extends string>({ label, value, swatches, onCh
           const selected = swatch.value === value;
           // With nothing chosen yet, Tab still needs a way into the group.
           const focusable = selected || (!hasSelection && index === 0);
+          const showPlus = swatch.custom === true && !selected;
           return (
             <button
               key={swatch.value}
@@ -64,13 +70,15 @@ export function SwatchGroup<Value extends string>({ label, value, swatches, onCh
               tabIndex={focusable ? 0 : -1}
               onClick={() => onChange(swatch.value)}
               onKeyDown={onKeyDown}
-              style={{ backgroundColor: swatch.color }}
+              style={showPlus ? undefined : { backgroundColor: swatch.color }}
               className={cx(
                 "flex size-9 items-center justify-center rounded-full transition-transform",
                 "focus-visible:shadow-focus focus-visible:outline-none",
+                showPlus && "border-2 border-dashed border-line-strong bg-surface text-muted hover:border-muted hover:text-ink",
                 selected ? "ring-2 ring-ink ring-offset-2 ring-offset-surface" : "hover:scale-110",
               )}
             >
+              {showPlus ? <Plus className="size-4" aria-hidden="true" /> : null}
               {selected ? <Check className="size-4 text-white" strokeWidth={3} aria-hidden="true" /> : null}
             </button>
           );

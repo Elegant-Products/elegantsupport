@@ -299,7 +299,6 @@
   "branding": {
     "description": "The colour your customers see on your help centre, customer portal and chat widget.",
     "palette": "Brand colour",
-    "useExact": "Use my exact brand colour",
     "hexLabel": "Hex colour",
     "hexHint": "From your brand guide, for example #2563A8.",
     "hexInvalid": "Enter a hex colour like #2563A8.",
@@ -311,6 +310,7 @@
     "previewSearch": "Search articles",
     "previewButton": "Contact support",
     "previewHint": "Your help centre and chat widget use this colour. Your team's dashboard keeps each agent's own theme.",
-    "saved": "Brand colour saved"
+    "saved": "Brand colour saved",
+    "customSwatch": "Exact brand colour"
   }
 }
