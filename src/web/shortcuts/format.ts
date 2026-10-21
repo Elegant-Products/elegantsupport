@@ -1,5 +1,5 @@
 import i18n from "../i18n";
-import { isMac, parseCombo, type ParsedCombo } from "./combo";
+import { isMac, parseCombo, type Modifiers } from "./combo";
 
 /**
  * How a combo reads on screen. A Mac shows symbols with no separator (⌘⇧K);
@@ -11,7 +11,8 @@ const ARROWS: Record<string, string> = { arrowup: "↑", arrowdown: "↓", arrow
 const MAC_SYMBOLS: Record<string, string> = { enter: "↩", backspace: "⌫", delete: "⌦" };
 const WORD_KEYS = new Set(["enter", "escape", "space", "backspace", "delete", "home", "end", "pageup", "pagedown"]);
 
-function keyLabel(key: string): string {
+/** One key as it reads on screen: "K", "/", "↓", "Enter" (or "↩" on a Mac). The Shift overlay shows it alone. */
+export function formatKey(key: string): string {
   if (ARROWS[key]) {
     return ARROWS[key];
   }
@@ -25,7 +26,7 @@ function keyLabel(key: string): string {
 }
 
 /** Labels for the modifiers alone; also the live preview while recording a shortcut. */
-export function modifierLabels(modifiers: Omit<ParsedCombo, "key">): string[] {
+export function modifierLabels(modifiers: Modifiers): string[] {
   const labels: string[] = [];
   const mac = isMac();
   if (modifiers.mod) {
@@ -46,16 +47,11 @@ export function comboLabels(combo: string): string[] {
   if (!parsed) {
     return [];
   }
-  return [...modifierLabels(parsed), keyLabel(parsed.key)];
+  return [...modifierLabels(parsed), formatKey(parsed.key)];
 }
 
 /** The whole combo as one string: "⌘⇧K" or "Ctrl+Shift+K". */
 export function formatCombo(combo: string): string {
   const separator = isMac() ? "" : "+";
   return comboLabels(combo).join(separator);
-}
-
-/** The key alone, as the Shift overlay shows it: "I", "/", "↓". */
-export function formatKey(key: string): string {
-  return keyLabel(key);
 }

@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Keys } from "../components/keys";
 import { cx } from "../lib/cx";
-import { comboFromEvent, isModifierCode, modifiersFromEvent } from "./combo";
+import { comboFromEvent, isModifierCode, modifiersFromEvent, type Modifiers } from "./combo";
 import { modifierLabels } from "./format";
 import { setRecordingShortcut } from "./guards";
 
@@ -19,7 +19,7 @@ interface KeyRecorderProps {
   onCombo: (combo: string) => void;
 }
 
-const NO_MODIFIERS = { mod: false, alt: false, shift: false };
+const NO_MODIFIERS: Modifiers = { mod: false, alt: false, shift: false };
 
 /**
  * The key button in Settings → Keyboard shortcuts. Click it and press the new
@@ -118,7 +118,7 @@ function recordingLook(recording: boolean, customised: boolean): string {
   return "border-line-strong bg-surface text-text hover:bg-sunken";
 }
 
-function RecorderLabel({ combo, recording, held }: { combo: string | undefined; recording: boolean; held: typeof NO_MODIFIERS }) {
+function RecorderLabel({ combo, recording, held }: { combo: string | undefined; recording: boolean; held: Modifiers }) {
   const { t } = useTranslation("shortcuts");
 
   if (recording) {

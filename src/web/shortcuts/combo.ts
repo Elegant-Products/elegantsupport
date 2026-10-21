@@ -7,10 +7,14 @@
  * Shift with a digit and non-Latin keyboard layouts all give the same combo.
  */
 
-export interface ParsedCombo {
+/** The modifiers held for a combo. `mod` is Cmd on a Mac and Ctrl elsewhere. */
+export interface Modifiers {
   mod: boolean;
   alt: boolean;
   shift: boolean;
+}
+
+export interface ParsedCombo extends Modifiers {
   key: string;
 }
 
@@ -115,7 +119,7 @@ export function isModifierCode(code: string): boolean {
 }
 
 /** The modifiers held during a keyboard event, in our terms. */
-export function modifiersFromEvent(event: KeyboardEvent): { mod: boolean; alt: boolean; shift: boolean } {
+export function modifiersFromEvent(event: KeyboardEvent): Modifiers {
   const mod = isMac() ? event.metaKey : event.ctrlKey;
   return { mod, alt: event.altKey, shift: event.shiftKey };
 }
