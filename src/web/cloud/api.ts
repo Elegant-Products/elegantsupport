@@ -1,4 +1,16 @@
-import type { AgentRole, Billing, BillingAddOn, CustomDomain, DataRegion, ImportJob, ImportSource, Integration, ReportSummary } from "../../shared/types";
+import type {
+  AgentRole,
+  Billing,
+  BillingAddOn,
+  CustomDomain,
+  DataRegion,
+  Id,
+  ImportJob,
+  ImportSource,
+  Integration,
+  Permission,
+  ReportSummary,
+} from "../../shared/types";
 
 /**
  * Everything the cloud screens can ask the backend. Same idea as ApiClient in
@@ -39,6 +51,26 @@ export interface CloudApiClient {
   getTrialEligibility(): Promise<TrialEligibility>;
   createWorkspace(input: CreateWorkspaceInput): Promise<WorkspaceMembership>;
   switchWorkspace(workspaceId: string): Promise<WorkspaceMembership>;
+
+  // Custom roles (on top of the fixed Owner, Admin and Agent)
+  listCustomRoles(): Promise<CustomRole[]>;
+  /** Creates a role, or updates it when `id` is given. */
+  saveCustomRole(input: CustomRoleInput): Promise<CustomRole>;
+  deleteCustomRole(roleId: Id): Promise<void>;
+}
+
+/** A role the workspace defined itself, with the permissions it picked. */
+export interface CustomRole {
+  id: Id;
+  name: string;
+  permissions: Permission[];
+  memberCount: number;
+}
+
+export interface CustomRoleInput {
+  id?: Id;
+  name: string;
+  permissions: Permission[];
 }
 
 export interface WorkspaceMembership {

@@ -1,7 +1,7 @@
 import type { Billing, CustomDomain, DataRegion, ImportJob, ImportSource, Integration, ReportSummary } from "../../shared/types";
 import { ApiError } from "../api";
 import { failingMethods } from "../api/mock/simulate";
-import type { CloudApiClient, ImportCredentials, ReportRange, WorkspaceMembership } from "./api";
+import type { CloudApiClient, CustomRole, CustomRoleInput, ImportCredentials, ReportRange, WorkspaceMembership } from "./api";
 
 /**
  * In-memory CloudApiClient for the dummy frontend, built the same way as
@@ -214,6 +214,16 @@ const membershipsFixture: WorkspaceMembership[] = [
   { workspaceId: "ws_northwind", name: "Northwind Apps", role: "admin", region: "us", billingStatus: "active", current: false },
 ];
 
+const customRolesFixture: CustomRole[] = [
+  {
+    id: "cr_support_lead",
+    name: "Support lead",
+    permissions: ["manageSettings", "editKnowledgeBase", "viewReports", "workTickets", "deleteTickets"],
+    // Nobody holds it yet: giving an agent a custom role isn't built.
+    memberCount: 0,
+  },
+];
+
 const store = {
   billing: structuredClone(billingFixture),
   integrations: structuredClone(integrationsFixture),
@@ -224,6 +234,7 @@ const store = {
   memberships: structuredClone(membershipsFixture),
   /** The demo account already used its trial on Lumen Plugins. */
   trialUsedOn: "Lumen Plugins" as string | null,
+  customRoles: structuredClone(customRolesFixture),
 };
 
 let idCounter = 1;
@@ -249,6 +260,36 @@ async function respond<T>(method: string, produce: () => T): Promise<T> {
 
 function notFound(what: string): never {
   throw new ApiError(`This ${what} doesn't exist or was removed.`, 404);
+}
+
+// ---------- Custom roles ----------
+
+const FIXED_ROLE_NAMES = ["owner", "admin", "agent"];
+
+function checkRoleNameIsFree(name: string, roleId: string | undefined): void {
+  const lowerName = name.toLowerCase();
+  if (FIXED_ROLE_NAMES.includes(lowerName)) {
+    throw new ApiError(`${name} is one of the fixed roles. Choose another name.`, 409);
+  }
+  for (const role of store.customRoles) {
+    if (role.name.toLowerCase() === lowerName && role.id !== roleId) {
+      throw new ApiError(`You already have a role called ${name}. Choose another name.`, 409);
+    }
+  }
+}
+
+function saveCustomRole(input: CustomRoleInput): CustomRole {
+  const name = input.name.trim();
+  checkRoleNameIsFree(name, input.id);
+  if (input.id) {
+    const role = store.customRoles.find((customRole) => customRole.id === input.id) ?? notFound("role");
+    role.name = name;
+    role.permissions = [...input.permissions];
+    return role;
+  }
+  const role: CustomRole = { id: newId("cr"), name, permissions: [...input.permissions], memberCount: 0 };
+  store.customRoles = [...store.customRoles, role];
+  return role;
 }
 
 // ---------- Imports ----------
@@ -441,6 +482,14 @@ export function createCloudMockApi(): CloudApiClient {
           membership.current = membership.workspaceId === workspaceId;
         }
         return target;
+      }),
+
+    // ---------- Custom roles ----------
+    listCustomRoles: () => respond("listCustomRoles", () => store.customRoles),
+    saveCustomRole: (input) => respond("saveCustomRole", () => saveCustomRole(input)),
+    deleteCustomRole: (roleId) =>
+      respond("deleteCustomRole", () => {
+        store.customRoles = store.customRoles.filter((role) => role.id !== roleId);
       }),
 
     signUp: (input) =>

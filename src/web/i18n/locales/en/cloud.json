@@ -290,5 +290,35 @@
       "nameRequired": "Enter a name for the workspace.",
       "createFailed": "The workspace wasn't created. Check your connection and try again."
     }
+  },
+  "customRoles": {
+    "title": "Custom roles",
+    "description": "Roles with exactly the permissions you choose, for when Owner, Admin and Agent don't fit.",
+    "what": "Custom roles",
+    "create": "Create role",
+    "edit": "Edit {{name}}",
+    "delete": "Delete {{name}}",
+    "summary": "{{count}} of {{total}} permissions",
+    "noPermissions": "No permissions",
+    "empty": {
+      "title": "No custom roles yet",
+      "body": "Create one when the fixed roles don't fit, like a support lead who can delete tickets but can't touch billing.",
+      "action": "Create role"
+    },
+    "modal": {
+      "newTitle": "Create role",
+      "editTitle": "Edit role",
+      "name": "Name",
+      "namePlaceholder": "Support lead",
+      "nameRequired": "Enter a name for the role.",
+      "permissions": "What this role can do",
+      "permissionsRequired": "Choose at least one permission.",
+      "created": "Role created",
+      "updated": "Role updated"
+    },
+    "deleteTitle": "Delete the role “{{name}}”?",
+    "deleteBody": "People with this role become agents. This can't be undone.",
+    "deleteConfirm": "Delete role",
+    "deleted": "{{name}} was deleted"
   }
 }
