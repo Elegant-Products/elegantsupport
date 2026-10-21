@@ -1,0 +1,94 @@
+import { useEffect, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
+
+/**
+ * The replies in the widget's chat preview, simulated: the AI teammate answers
+ * first (when it's on), and a teammate joins when the customer asks for a
+ * person or sends a second message.
+ */
+
+export type ChatEntry =
+  | { kind: "customer"; id: number; text: string }
+  | { kind: "agent"; id: number; text: string; author: string; ai: boolean }
+  | { kind: "event"; id: number; text: string };
+
+const AI_REPLY_DELAY_MS = 1200;
+const TEAMMATE_JOINS_DELAY_MS = 600;
+const TEAMMATE_REPLY_DELAY_MS = 2200;
+const ASKS_FOR_A_PERSON = /\b(human|person|agent|someone|real|staff)\b/i;
+/** The opening entry has id 1; later entries count up from here. */
+const FIRST_ENTRY_ID = 100;
+
+interface SimulatedChatOptions {
+  aiFirstResponder: boolean;
+  /** The teammate who joins. */
+  teammateName: string;
+}
+
+export function useSimulatedChat({ aiFirstResponder, teammateName }: SimulatedChatOptions) {
+  const { t } = useTranslation("widget");
+  const [entries, setEntries] = useState<ChatEntry[]>(() => openingEntries());
+  const [typingAuthor, setTypingAuthor] = useState<string | null>(null);
+  const [teammateJoined, setTeammateJoined] = useState(false);
+  const nextId = useRef(FIRST_ENTRY_ID);
+  const timers = useRef<number[]>([]);
+
+  function openingEntries(): ChatEntry[] {
+    if (aiFirstResponder) {
+      return [{ kind: "agent", id: 1, text: t("chat.aiGreeting"), author: t("chat.aiName"), ai: true }];
+    }
+    return [{ kind: "event", id: 1, text: t("chat.waiting") }];
+  }
+
+  // Stop pending simulated replies when the chat closes.
+  useEffect(() => {
+    const pending = timers.current;
+    return () => {
+      for (const timer of pending) {
+        window.clearTimeout(timer);
+      }
+    };
+  }, []);
+
+  function newId(): number {
+    nextId.current += 1;
+    return nextId.current;
+  }
+
+  function later(run: () => void, delay: number) {
+    timers.current.push(window.setTimeout(run, delay));
+  }
+
+  function replyAs(author: string, ai: boolean, text: string, delay: number) {
+    setTypingAuthor(author);
+    later(() => {
+      setTypingAuthor(null);
+      setEntries((current) => [...current, { kind: "agent", id: newId(), text, author, ai }]);
+    }, delay);
+  }
+
+  function bringInTeammate() {
+    setTeammateJoined(true);
+    setEntries((current) => [...current, { kind: "event", id: newId(), text: t("chat.joined", { name: teammateName }) }]);
+    replyAs(teammateName, false, t("chat.teammateReply", { name: teammateName.split(" ")[0] }), TEAMMATE_REPLY_DELAY_MS);
+  }
+
+  /** Adds the customer's message, then the simulated answer. */
+  function send(text: string) {
+    const hasWrittenBefore = entries.some((entry) => entry.kind === "customer");
+    setEntries((current) => [...current, { kind: "customer", id: newId(), text }]);
+
+    if (teammateJoined) {
+      replyAs(teammateName, false, t("chat.teammateFollowUp"), TEAMMATE_REPLY_DELAY_MS);
+      return;
+    }
+    const wantsPerson = ASKS_FOR_A_PERSON.test(text) || hasWrittenBefore;
+    if (wantsPerson || !aiFirstResponder) {
+      later(bringInTeammate, TEAMMATE_JOINS_DELAY_MS);
+      return;
+    }
+    replyAs(t("chat.aiName"), true, t("chat.aiReply"), AI_REPLY_DELAY_MS);
+  }
+
+  return { entries, typingAuthor, send };
+}

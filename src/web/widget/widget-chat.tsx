@@ -1,22 +1,18 @@
 import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
 import { useTranslation } from "react-i18next";
-import { Paperclip, SendHorizontal, Sparkles, ThumbsDown, ThumbsUp } from "lucide-react";
+import { Paperclip, SendHorizontal, Sparkles } from "lucide-react";
 import type { WidgetFieldRule } from "../../shared/types";
 import { cx } from "../lib/cx";
 import { initials } from "../lib/format";
-import { isValidEmail } from "../lib/validation";
-import { WidgetBackButton, WidgetButton, WidgetInput } from "./widget-ui";
+import { AwayState, DetailsStep, RatingStep } from "./chat-steps";
+import { DoneStep } from "./done-step";
+import { useSimulatedChat, type ChatEntry } from "./use-simulated-chat";
+import { WidgetBackButton } from "./widget-ui";
 
 /**
- * Live chat inside the widget, customer side. In the preview, replies are
- * simulated: the AI teammate answers first (when it's on), and a teammate
- * joins when the customer asks for a person or sends a second message.
+ * Live chat inside the widget, customer side. In the preview the replies are
+ * simulated (see useSimulatedChat).
  */
-
-type ChatEntry =
-  | { kind: "customer"; id: number; text: string }
-  | { kind: "agent"; id: number; text: string; author: string; ai: boolean }
-  | { kind: "event"; id: number; text: string };
 
 type ChatStage = "details" | "chatting" | "rating" | "ended";
 
@@ -32,74 +28,10 @@ interface WidgetChatProps {
   onLeaveMessage: () => void;
 }
 
-const AI_REPLY_DELAY_MS = 1200;
-const TEAMMATE_REPLY_DELAY_MS = 2200;
-const ASKS_FOR_A_PERSON = /\b(human|person|agent|someone|real|staff)\b/i;
-
 export function WidgetChat({ brandColor, teamOnline, aiFirstResponder, emailRule, teammateName, onBack, onLeaveMessage }: WidgetChatProps) {
   const { t } = useTranslation("widget");
   const [stage, setStage] = useState<ChatStage>(emailRule === "required" ? "details" : "chatting");
-  const [entries, setEntries] = useState<ChatEntry[]>(() => openingEntries());
-  const [typingAuthor, setTypingAuthor] = useState<string | null>(null);
-  const [teammateJoined, setTeammateJoined] = useState(false);
-  const nextId = useRef(100);
-  const timers = useRef<number[]>([]);
-
-  function openingEntries(): ChatEntry[] {
-    if (aiFirstResponder) {
-      return [{ kind: "agent", id: 1, text: t("chat.aiGreeting"), author: t("chat.aiName"), ai: true }];
-    }
-    return [{ kind: "event", id: 1, text: t("chat.waiting") }];
-  }
-
-  // Stop pending simulated replies when the chat closes.
-  useEffect(() => {
-    const pending = timers.current;
-    return () => {
-      for (const timer of pending) {
-        window.clearTimeout(timer);
-      }
-    };
-  }, []);
-
-  function newId(): number {
-    nextId.current += 1;
-    return nextId.current;
-  }
-
-  function later(run: () => void, delay: number) {
-    timers.current.push(window.setTimeout(run, delay));
-  }
-
-  function replyAs(author: string, ai: boolean, text: string, delay: number) {
-    setTypingAuthor(author);
-    later(() => {
-      setTypingAuthor(null);
-      setEntries((current) => [...current, { kind: "agent", id: newId(), text, author, ai }]);
-    }, delay);
-  }
-
-  function bringInTeammate() {
-    setTeammateJoined(true);
-    setEntries((current) => [...current, { kind: "event", id: newId(), text: t("chat.joined", { name: teammateName }) }]);
-    replyAs(teammateName, false, t("chat.teammateReply", { name: teammateName.split(" ")[0] }), TEAMMATE_REPLY_DELAY_MS);
-  }
-
-  function send(text: string) {
-    const customerMessages = entries.filter((entry) => entry.kind === "customer").length;
-    setEntries((current) => [...current, { kind: "customer", id: newId(), text }]);
-
-    if (teammateJoined) {
-      replyAs(teammateName, false, t("chat.teammateFollowUp"), TEAMMATE_REPLY_DELAY_MS);
-      return;
-    }
-    const wantsPerson = ASKS_FOR_A_PERSON.test(text) || customerMessages >= 1;
-    if (wantsPerson || !aiFirstResponder) {
-      later(bringInTeammate, 600);
-      return;
-    }
-    replyAs(t("chat.aiName"), true, t("chat.aiReply"), AI_REPLY_DELAY_MS);
-  }
+  const { entries, typingAuthor, send } = useSimulatedChat({ aiFirstResponder, teammateName });
 
   if (!teamOnline) {
     return <AwayState brandColor={brandColor} onBack={onBack} onLeaveMessage={onLeaveMessage} />;
@@ -111,7 +43,7 @@ export function WidgetChat({ brandColor, teamOnline, aiFirstResponder, emailRule
     return <RatingStep brandColor={brandColor} onRated={() => setStage("ended")} />;
   }
   if (stage === "ended") {
-    return <EndedStep brandColor={brandColor} onBack={onBack} />;
+    return <DoneStep brandColor={brandColor} title={t("chat.endedTitle")} body={t("chat.endedBody")} onBack={onBack} showTick={false} />;
   }
 
   return (
@@ -238,89 +170,5 @@ function Composer({ brandColor, onSend }: { brandColor: string; onSend: (text: s
         <SendHorizontal className="size-4" aria-hidden="true" />
       </button>
     </form>
-  );
-}
-
-function DetailsStep({ brandColor, onBack, onStart }: { brandColor: string; onBack: () => void; onStart: () => void }) {
-  const { t } = useTranslation("widget");
-  const [email, setEmail] = useState("");
-  const [error, setError] = useState<string | null>(null);
-
-  function submit(event: FormEvent) {
-    event.preventDefault();
-    if (!isValidEmail(email)) {
-      setError(t("form.errors.email"));
-      return;
-    }
-    onStart();
-  }
-
-  return (
-    <form noValidate onSubmit={submit} className="flex flex-col gap-3 p-4">
-      <WidgetBackButton onBack={onBack} />
-      <p className="text-[15px] font-semibold">{t("chat.detailsTitle")}</p>
-      <p className="text-[13px] text-widget-muted">{t("chat.detailsBody")}</p>
-      <WidgetInput label={t("form.email")} type="email" required value={email} onChange={(event) => setEmail(event.target.value)} error={error} />
-      <WidgetButton type="submit" brandColor={brandColor}>
-        {t("chat.start")}
-      </WidgetButton>
-    </form>
-  );
-}
-
-function AwayState({ brandColor, onBack, onLeaveMessage }: { brandColor: string; onBack: () => void; onLeaveMessage: () => void }) {
-  const { t } = useTranslation("widget");
-  return (
-    <div className="flex flex-col gap-3 p-4">
-      <WidgetBackButton onBack={onBack} />
-      <p className="text-[15px] font-semibold">{t("chat.awayTitle")}</p>
-      <p className="text-[13px] text-widget-muted">{t("chat.awayBody")}</p>
-      <WidgetButton brandColor={brandColor} onClick={onLeaveMessage} className="self-start">
-        {t("chat.leaveMessage")}
-      </WidgetButton>
-    </div>
-  );
-}
-
-function RatingStep({ brandColor, onRated }: { brandColor: string; onRated: () => void }) {
-  const { t } = useTranslation("widget");
-  return (
-    <div className="flex flex-col items-center gap-4 px-6 py-12 text-center">
-      <p className="text-[15px] font-semibold">{t("chat.rateTitle")}</p>
-      <div className="flex gap-3">
-        <button
-          type="button"
-          onClick={onRated}
-          aria-label={t("chat.rateGood")}
-          className="flex size-12 items-center justify-center rounded-full border border-widget-line hover:bg-widget-sunken"
-        >
-          <ThumbsUp className="size-5" style={{ color: brandColor }} aria-hidden="true" />
-        </button>
-        <button
-          type="button"
-          onClick={onRated}
-          aria-label={t("chat.rateBad")}
-          className="flex size-12 items-center justify-center rounded-full border border-widget-line hover:bg-widget-sunken"
-        >
-          <ThumbsDown className="size-5 text-widget-muted" aria-hidden="true" />
-        </button>
-      </div>
-      <button type="button" onClick={onRated} className="text-xs text-widget-muted hover:text-widget-text">
-        {t("chat.skipRating")}
-      </button>
-    </div>
-  );
-}
-
-function EndedStep({ brandColor, onBack }: { brandColor: string; onBack: () => void }) {
-  const { t } = useTranslation("widget");
-  return (
-    <div className="flex flex-col items-center gap-3 px-6 py-12 text-center">
-      <p className="text-[15px] font-semibold">{t("chat.endedTitle")}</p>
-      <p className="text-[13px] text-widget-muted">{t("chat.endedBody")}</p>
-      <WidgetButton brandColor={brandColor} variant="plain" onClick={onBack}>
-        {t("done.back")}
-      </WidgetButton>
-    </div>
   );
 }
