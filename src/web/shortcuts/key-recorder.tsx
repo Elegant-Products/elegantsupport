@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Keys } from "../components/keys";
 import { cx } from "../lib/cx";
-import { comboFromEvent, isModifierCode, modifiersFromEvent, type Modifiers } from "./combo";
+import { comboFromEvent, hasModifier, isModifierCode, modifiersFromEvent, type Modifiers } from "./combo";
 import { modifierLabels } from "./format";
 import { setRecordingShortcut } from "./guards";
 
@@ -51,7 +51,7 @@ export function KeyRecorder({ combo, customised, recording, actionLabel, onStart
         setHeld(modifiers);
         return;
       }
-      const pressedEscapeAlone = event.code === "Escape" && !modifiers.mod && !modifiers.alt && !modifiers.shift;
+      const pressedEscapeAlone = event.code === "Escape" && !hasModifier(modifiers);
       if (pressedEscapeAlone) {
         callbacks.current.onCancel();
         return;

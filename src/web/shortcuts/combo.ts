@@ -175,8 +175,8 @@ export function parseCombo(combo: string): ParsedCombo | null {
   return parsed;
 }
 
-export function hasModifier(parsed: ParsedCombo): boolean {
-  return parsed.mod || parsed.alt || parsed.shift;
+export function hasModifier(modifiers: Modifiers): boolean {
+  return modifiers.mod || modifiers.alt || modifiers.shift;
 }
 
 export type ComboCheck = "ok" | "invalid" | "needsModifier" | "reserved";
