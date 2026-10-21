@@ -1,4 +1,4 @@
-import { useEffect, useRef, type ReactNode } from "react";
+import { useEffect, useRef, type MouseEvent, type ReactNode, type SyntheticEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { X } from "lucide-react";
 import { cx } from "../lib/cx";
@@ -14,6 +14,45 @@ function focusStartingPoint(body: HTMLElement | null, closeButton: HTMLElement |
     return;
   }
   closeButton?.focus();
+}
+
+/**
+ * Opens and closes a <dialog> as a modal when `open` changes, so focus is
+ * trapped and the page behind is inert. Escape and a click on the backdrop
+ * call onClose. Spread the returned props onto the <dialog>. `onOpened` runs
+ * right after it opens.
+ */
+export function useModalDialog(open: boolean, onClose: () => void, onOpened?: () => void) {
+  const dialogRef = useRef<HTMLDialogElement>(null);
+
+  useEffect(() => {
+    const dialog = dialogRef.current;
+    if (!dialog) {
+      return;
+    }
+    if (open && !dialog.open) {
+      dialog.showModal();
+      onOpened?.();
+    }
+    if (!open && dialog.open) {
+      dialog.close();
+    }
+  }, [open]);
+
+  function onCancel(event: SyntheticEvent<HTMLDialogElement>) {
+    // Escape: let the owner close it, so `open` stays the one source of truth.
+    event.preventDefault();
+    onClose();
+  }
+
+  function onClick(event: MouseEvent<HTMLDialogElement>) {
+    const clickedBackdrop = event.target === dialogRef.current;
+    if (clickedBackdrop) {
+      onClose();
+    }
+  }
+
+  return { ref: dialogRef, onClose, onCancel, onClick };
 }
 
 interface ModalProps {
@@ -34,37 +73,13 @@ interface ModalProps {
  */
 export function Modal({ open, onClose, title, description, children, footer, width = "narrow" }: ModalProps) {
   const { t } = useTranslation();
-  const dialogRef = useRef<HTMLDialogElement>(null);
   const bodyRef = useRef<HTMLDivElement>(null);
   const closeButtonRef = useRef<HTMLButtonElement>(null);
-
-  useEffect(() => {
-    const dialog = dialogRef.current;
-    if (!dialog) {
-      return;
-    }
-    if (open && !dialog.open) {
-      dialog.showModal();
-      focusStartingPoint(bodyRef.current, closeButtonRef.current);
-    }
-    if (!open && dialog.open) {
-      dialog.close();
-    }
-  }, [open]);
+  const dialogProps = useModalDialog(open, onClose, () => focusStartingPoint(bodyRef.current, closeButtonRef.current));
 
   return (
     <dialog
-      ref={dialogRef}
-      onClose={onClose}
-      onCancel={(event) => {
-        event.preventDefault();
-        onClose();
-      }}
-      onClick={(event) => {
-        if (event.target === dialogRef.current) {
-          onClose();
-        }
-      }}
+      {...dialogProps}
       className={cx(
         "m-auto rounded-panel border border-line bg-surface p-0 text-text shadow-modal backdrop:bg-backdrop",
         width === "wide" ? "w-[min(720px,calc(100vw-32px))]" : "w-[min(480px,calc(100vw-32px))]",

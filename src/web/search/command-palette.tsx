@@ -3,6 +3,7 @@ import { useNavigate } from "react-router";
 import { useTranslation } from "react-i18next";
 import { Search, SearchX } from "lucide-react";
 import { Keys } from "../components/keys";
+import { useModalDialog } from "../components/modal";
 import { EmptyState, SectionError, Spinner } from "../components/states";
 import { useToast } from "../components/toast";
 import { insertIntoOpenReply } from "../screens/inbox/reply-insert";
@@ -20,34 +21,11 @@ import { usePaletteResults } from "./use-palette-results";
  */
 export function CommandPalette() {
   const open = commandPalette.useIsOpen();
-  const dialogRef = useRef<HTMLDialogElement>(null);
-
-  useEffect(() => {
-    const dialog = dialogRef.current;
-    if (!dialog) {
-      return;
-    }
-    if (open && !dialog.open) {
-      dialog.showModal();
-    }
-    if (!open && dialog.open) {
-      dialog.close();
-    }
-  }, [open]);
+  const dialogProps = useModalDialog(open, commandPalette.close);
 
   return (
     <dialog
-      ref={dialogRef}
-      onClose={commandPalette.close}
-      onCancel={(event) => {
-        event.preventDefault();
-        commandPalette.close();
-      }}
-      onClick={(event) => {
-        if (event.target === dialogRef.current) {
-          commandPalette.close();
-        }
-      }}
+      {...dialogProps}
       className="mx-auto mt-[10vh] mb-auto w-[min(600px,calc(100vw-32px))] overflow-hidden rounded-panel border border-line bg-surface p-0 text-text shadow-modal backdrop:bg-backdrop"
     >
       {open ? <PalettePanel /> : null}
