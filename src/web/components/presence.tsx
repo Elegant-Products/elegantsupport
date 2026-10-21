@@ -24,10 +24,10 @@ export function PresenceDot({ online, outlined = false, label }: { online: boole
 }
 
 /** An avatar with a presence dot on its corner. The label says the status to screen readers. */
-export function PresenceAvatar({ name, online, label, size = 32 }: { name: string; online: boolean; label: string; size?: number }) {
+export function PresenceAvatar({ name, online, label }: { name: string; online: boolean; label: string }) {
   return (
     <span className="relative inline-flex shrink-0">
-      <Avatar name={name} size={size} />
+      <Avatar name={name} size={32} />
       <span className="absolute -right-0.5 -bottom-0.5 flex">
         <PresenceDot online={online} outlined label={label} />
       </span>

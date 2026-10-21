@@ -2,7 +2,6 @@ import { useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { ArrowLeft, Check, Copy } from "lucide-react";
 import { Link } from "react-router";
-import { cx } from "../lib/cx";
 import { Button } from "./button";
 import { EmptyState, SkeletonRows } from "./states";
 import { useToast } from "./toast";
@@ -53,21 +52,9 @@ export function RowList({ children }: { children: ReactNode }) {
 }
 
 /** A bordered white block that groups one topic on a page. */
-export function Panel({
-  title,
-  description,
-  actions,
-  children,
-  className,
-}: {
-  title?: string;
-  description?: ReactNode;
-  actions?: ReactNode;
-  children: ReactNode;
-  className?: string;
-}) {
+export function Panel({ title, description, actions, children }: { title?: string; description?: ReactNode; actions?: ReactNode; children: ReactNode }) {
   return (
-    <section className={cx("flex flex-col rounded-panel border border-line bg-surface", className)}>
+    <section className="flex flex-col rounded-panel border border-line bg-surface">
       {title ? (
         <div className="flex flex-wrap items-start justify-between gap-3 border-b border-line px-5 py-4">
           {/* Grows beside the actions; wraps above them only when narrower than 14rem. */}

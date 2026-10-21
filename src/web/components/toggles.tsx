@@ -8,12 +8,10 @@ interface CheckboxProps {
   label: ReactNode;
   description?: ReactNode;
   disabled?: boolean;
-  id?: string;
 }
 
-export function Checkbox({ checked, onChange, label, description, disabled = false, id }: CheckboxProps) {
-  const generatedId = useId();
-  const inputId = id ?? generatedId;
+export function Checkbox({ checked, onChange, label, description, disabled = false }: CheckboxProps) {
+  const inputId = useId();
   return (
     <label htmlFor={inputId} className={cx("flex items-start gap-2.5", disabled ? "cursor-not-allowed opacity-60" : "cursor-pointer")}>
       <span className="relative mt-0.5 flex size-4 shrink-0">

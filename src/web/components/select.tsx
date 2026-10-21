@@ -10,7 +10,7 @@ import { MultiValue, SingleValue } from "./select-value";
 /**
  * Dropdowns: Select picks one option, MultiSelect picks any number.
  * - Options can carry an icon and a one-line description.
- * - A search box appears once there are 5 or more options (or force it with `searchable`).
+ * - A search box appears once there are 5 or more options.
  * - Keyboard: arrows move, Enter picks, Esc closes, typing a letter jumps to it.
  * - The menu opens in the browser's top layer, so dialogs and scroll areas never clip it.
  */
@@ -39,12 +39,9 @@ interface SharedProps<Value extends string> {
   /** 32px tall, for toolbars, filter bars and table rows. */
   compact?: boolean;
   id?: string;
-  labelAside?: ReactNode;
   fieldClassName?: string;
   /** Called when the dropdown closes, for "check this field on leave". */
   onBlur?: () => void;
-  /** Overrides the automatic choice (search at 5+ options). */
-  searchable?: boolean;
 }
 
 interface SelectProps<Value extends string> extends SharedProps<Value> {
@@ -113,7 +110,7 @@ interface DropdownProps<Value extends string> {
 
 function Dropdown<Value extends string>({ shared, trigger, multiple = false, isSelected, onPick, onClear, selectedCount = 0 }: DropdownProps<Value>) {
   const { t } = useTranslation();
-  const { options, label, placeholder, hint, error, required, disabled = false, compact = false, labelAside, fieldClassName, onBlur } = shared;
+  const { options, label, placeholder, hint, error, required, disabled = false, compact = false, fieldClassName, onBlur } = shared;
   const generatedId = useId();
   const triggerId = shared.id ?? generatedId;
   const listId = `${triggerId}-list`;
@@ -125,7 +122,7 @@ function Dropdown<Value extends string>({ shared, trigger, multiple = false, isS
   const [query, setQuery] = useState("");
   const [activeIndex, setActiveIndex] = useState(0);
 
-  const searchable = shared.searchable ?? options.length >= SEARCH_THRESHOLD;
+  const searchable = options.length >= SEARCH_THRESHOLD;
   const visibleOptions = filterOptions(options, query);
   const activeOption = visibleOptions[activeIndex];
 
@@ -245,7 +242,7 @@ function Dropdown<Value extends string>({ shared, trigger, multiple = false, isS
   }, [open, activeOption, listId]);
 
   return (
-    <FieldShell id={triggerId} label={label} hint={hint} error={error} required={required} labelAside={labelAside} className={fieldClassName}>
+    <FieldShell id={triggerId} label={label} hint={hint} error={error} required={required} className={fieldClassName}>
       <button
         ref={triggerRef}
         id={triggerId}

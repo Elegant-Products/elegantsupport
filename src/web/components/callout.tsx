@@ -16,7 +16,7 @@ const iconClasses: Record<CalloutTone, string> = {
   success: "text-success",
 };
 
-const defaultIcons: Record<CalloutTone, ReactNode> = {
+const icons: Record<CalloutTone, ReactNode> = {
   info: <Info className="size-4" aria-hidden="true" />,
   warn: <AlertTriangle className="size-4" aria-hidden="true" />,
   success: <CheckCircle2 className="size-4" aria-hidden="true" />,
@@ -24,22 +24,19 @@ const defaultIcons: Record<CalloutTone, ReactNode> = {
 
 interface CalloutProps {
   tone: CalloutTone;
-  /** Replaces the icon that comes with the tone. */
-  icon?: ReactNode;
   title?: string;
   children: ReactNode;
-  className?: string;
 }
 
 /**
  * A notice that is not an error: a warning to read, a note about the demo, a
  * success worth keeping on screen. Errors use InlineMessage or SectionError.
  */
-export function Callout({ tone, icon, title, children, className }: CalloutProps) {
+export function Callout({ tone, title, children }: CalloutProps) {
   const role = tone === "warn" ? "alert" : "status";
   return (
-    <div role={role} className={cx("flex items-start gap-2.5 rounded-control p-3", toneClasses[tone], className)}>
-      <span className={cx("mt-0.5 shrink-0", iconClasses[tone])}>{icon ?? defaultIcons[tone]}</span>
+    <div role={role} className={cx("flex items-start gap-2.5 rounded-control p-3", toneClasses[tone])}>
+      <span className={cx("mt-0.5 shrink-0", iconClasses[tone])}>{icons[tone]}</span>
       <div className="flex min-w-0 flex-col gap-0.5">
         {title ? <p className="font-medium text-ink">{title}</p> : null}
         <div className="text-text">{children}</div>

@@ -37,18 +37,13 @@ export function runShortcutAction(actionId: string): boolean {
   return true;
 }
 
-/** Runs `handler` when the action's shortcut is pressed, while this component is mounted and `enabled`. */
-export function useShortcut(actionId: string, handler: () => void, enabled = true): void {
+/** Runs `handler` when the action's shortcut is pressed, while this component is mounted. */
+export function useShortcut(actionId: string, handler: () => void): void {
   const handlerRef = useRef(handler);
 
   useEffect(() => {
     handlerRef.current = handler;
   });
 
-  useEffect(() => {
-    if (!enabled) {
-      return;
-    }
-    return registerShortcutHandler(actionId, () => handlerRef.current());
-  }, [actionId, enabled]);
+  useEffect(() => registerShortcutHandler(actionId, () => handlerRef.current()), [actionId]);
 }

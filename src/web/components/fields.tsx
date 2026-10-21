@@ -98,7 +98,6 @@ interface TextInputProps extends Omit<ComponentProps<"input">, "size"> {
   compact?: boolean;
   /** Adds a search icon and a search input type. */
   search?: boolean;
-  leading?: ReactNode;
   trailing?: ReactNode;
   /** Shown at the end of the label row, next to the character counter. Needs a `label`. */
   labelAside?: ReactNode;
@@ -111,7 +110,6 @@ export function TextInput({
   error,
   compact = false,
   search = false,
-  leading,
   trailing,
   labelAside,
   required,
@@ -124,14 +122,14 @@ export function TextInput({
 }: TextInputProps) {
   const generatedId = useId();
   const inputId = id ?? generatedId;
-  const leadingIcon = search ? <Search className="size-4" aria-hidden="true" /> : leading;
+  const searchIcon = search ? <Search className="size-4" aria-hidden="true" /> : null;
   const length = typeof value === "string" ? value.length : 0;
   const counter = maxLength && label ? <CharacterCount length={length} max={maxLength} /> : null;
 
   return (
     <FieldShell id={inputId} label={label} hint={hint} error={error} required={required} counter={counter} labelAside={labelAside} className={fieldClassName}>
       <div className="relative">
-        {leadingIcon ? <span className="pointer-events-none absolute inset-y-0 left-3 flex items-center text-muted">{leadingIcon}</span> : null}
+        {searchIcon ? <span className="pointer-events-none absolute inset-y-0 left-3 flex items-center text-muted">{searchIcon}</span> : null}
         <input
           id={inputId}
           type={search ? "search" : "text"}
@@ -144,7 +142,7 @@ export function TextInput({
             controlBase,
             borderFor(Boolean(error)),
             compact ? "h-control-sm text-[13px]" : "h-control text-sm",
-            leadingIcon ? "pl-9" : "pl-3",
+            searchIcon ? "pl-9" : "pl-3",
             trailing ? "pr-10" : "pr-3",
             className,
           )}
@@ -160,19 +158,17 @@ interface TextareaProps extends ComponentProps<"textarea"> {
   label?: string;
   hint?: ReactNode;
   error?: string | null;
-  /** Shown at the end of the label row, next to the character counter. Needs a `label`. */
-  labelAside?: ReactNode;
   fieldClassName?: string;
 }
 
-export function Textarea({ label, hint, error, labelAside, required, id, fieldClassName, className, maxLength, value, rows = 4, ...rest }: TextareaProps) {
+export function Textarea({ label, hint, error, required, id, fieldClassName, className, maxLength, value, rows = 4, ...rest }: TextareaProps) {
   const generatedId = useId();
   const inputId = id ?? generatedId;
   const length = typeof value === "string" ? value.length : 0;
   const counter = maxLength && label ? <CharacterCount length={length} max={maxLength} /> : null;
 
   return (
-    <FieldShell id={inputId} label={label} hint={hint} error={error} required={required} counter={counter} labelAside={labelAside} className={fieldClassName}>
+    <FieldShell id={inputId} label={label} hint={hint} error={error} required={required} counter={counter} className={fieldClassName}>
       <textarea
         id={inputId}
         rows={rows}
