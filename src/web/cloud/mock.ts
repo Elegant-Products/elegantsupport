@@ -1,7 +1,7 @@
 import type { Billing, CustomDomain, DataRegion, ImportJob, ImportSource, Integration, ReportSummary } from "../../shared/types";
 import { ApiError } from "../api";
 import { failingMethods } from "../api/mock/simulate";
-import type { CloudApiClient, ImportCredentials, ReportRange } from "./api";
+import type { CloudApiClient, ImportCredentials, ReportRange, WorkspaceMembership } from "./api";
 
 /**
  * In-memory CloudApiClient for the dummy frontend, built the same way as
@@ -209,6 +209,11 @@ function buildReportSummary(rangeDays: ReportRange): ReportSummary {
 
 // ---------- Store ----------
 
+const membershipsFixture: WorkspaceMembership[] = [
+  { workspaceId: "ws_lumen", name: "Lumen Plugins", role: "owner", region: "eu", billingStatus: "trialing", current: true },
+  { workspaceId: "ws_northwind", name: "Northwind Apps", role: "admin", region: "us", billingStatus: "active", current: false },
+];
+
 const store = {
   billing: structuredClone(billingFixture),
   integrations: structuredClone(integrationsFixture),
@@ -216,6 +221,9 @@ const store = {
   region: "eu" as DataRegion,
   domain: { hostname: null, status: "not_set", cnameTarget: "help.elegantsupport.ai" } as CustomDomain,
   domainPolls: 0,
+  memberships: structuredClone(membershipsFixture),
+  /** The demo account already used its trial on Lumen Plugins. */
+  trialUsedOn: "Lumen Plugins" as string | null,
 };
 
 let idCounter = 1;
@@ -398,6 +406,43 @@ export function createCloudMockApi(): CloudApiClient {
     getReportSummary: (rangeDays) => respond("getReportSummary", () => buildReportSummary(rangeDays)),
 
     // ---------- Sign-up ----------
+    // ---------- Workspaces ----------
+    listWorkspaces: () => respond("listWorkspaces", () => store.memberships),
+    getTrialEligibility: () => respond("getTrialEligibility", () => ({ eligible: store.trialUsedOn === null, usedOn: store.trialUsedOn })),
+    createWorkspace: ({ name, region }) =>
+      respond("createWorkspace", () => {
+        const trimmed = name.trim();
+        const taken = store.memberships.some((membership) => membership.name.toLowerCase() === trimmed.toLowerCase());
+        if (taken) {
+          throw new ApiError(`You already have a workspace called ${trimmed}. Choose another name.`, 409);
+        }
+        const startsTrial = store.trialUsedOn === null;
+        if (startsTrial) {
+          store.trialUsedOn = trimmed;
+        }
+        const created: WorkspaceMembership = {
+          workspaceId: newId("ws"),
+          name: trimmed,
+          role: "owner",
+          region,
+          billingStatus: startsTrial ? "trialing" : "active",
+          current: true,
+        };
+        for (const membership of store.memberships) {
+          membership.current = false;
+        }
+        store.memberships = [...store.memberships, created];
+        return created;
+      }),
+    switchWorkspace: (workspaceId) =>
+      respond("switchWorkspace", () => {
+        const target = store.memberships.find((membership) => membership.workspaceId === workspaceId) ?? notFound("workspace");
+        for (const membership of store.memberships) {
+          membership.current = membership.workspaceId === workspaceId;
+        }
+        return target;
+      }),
+
     signUp: (input) =>
       respond("signUp", () => {
         if (registeredEmails.includes(input.email.trim().toLowerCase())) {

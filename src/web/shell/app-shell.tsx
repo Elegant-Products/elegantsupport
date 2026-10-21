@@ -3,7 +3,7 @@ import { NavLink, Outlet, useLocation, useNavigate } from "react-router";
 import { useTranslation } from "react-i18next";
 import { ChevronDown, Keyboard, LayoutGrid, LogOut, Monitor, Moon, Palette, Sun, User } from "lucide-react";
 import type { ColorScheme } from "../../shared/types";
-import { getNavItems } from "../extensions";
+import { getNavItems, getSidebarHeader } from "../extensions";
 import { useCurrentAgent, useInboxCounts, useWorkspace } from "../api/queries";
 import { Avatar, Badge } from "../components/badges";
 import { Menu, MenuDivider, MenuItem, MenuLabel } from "../components/menu";
@@ -37,25 +37,43 @@ export function AppShell() {
   );
 }
 
-function Sidebar() {
+/** The workspace's name, unless an extension (the cloud's workspace switcher) replaces it. */
+function SidebarHeader() {
+  const Replacement = getSidebarHeader();
+  if (Replacement) {
+    return <Replacement />;
+  }
+  return <WorkspaceName />;
+}
+
+function WorkspaceName() {
   const { t } = useTranslation();
   const workspace = useWorkspace();
+  return (
+    <div className="flex w-full items-center gap-2.5 px-2 max-md:justify-center max-md:px-0">
+      <BrandMark />
+      <div className="flex min-w-0 flex-col max-md:hidden">
+        <span className="text-[13px] leading-tight font-semibold text-white">{t("appName")}</span>
+        {workspace.data ? (
+          <span className="truncate text-xs leading-tight text-side-muted">{workspace.data.name}</span>
+        ) : (
+          <Skeleton className="mt-1 h-2.5 w-20 opacity-30" />
+        )}
+      </div>
+    </div>
+  );
+}
+
+function Sidebar() {
+  const { t } = useTranslation();
   const counts = useInboxCounts();
   const location = useLocation();
   const navItems = getNavItems();
 
   return (
     <aside className="flex w-[216px] shrink-0 flex-col bg-deep text-side-text max-md:w-16">
-      <div className="flex h-14 items-center gap-2.5 px-4 max-md:justify-center max-md:px-0">
-        <BrandMark />
-        <div className="flex min-w-0 flex-col max-md:hidden">
-          <span className="text-[13px] leading-tight font-semibold text-white">{t("appName")}</span>
-          {workspace.data ? (
-            <span className="truncate text-xs leading-tight text-side-muted">{workspace.data.name}</span>
-          ) : (
-            <Skeleton className="mt-1 h-2.5 w-20 opacity-30" />
-          )}
-        </div>
+      <div className="flex h-14 items-center px-2">
+        <SidebarHeader />
       </div>
 
       <nav aria-label={t("nav.mainNavigation")} className="flex min-h-0 flex-1 flex-col gap-0.5 overflow-y-auto px-2 pt-2">

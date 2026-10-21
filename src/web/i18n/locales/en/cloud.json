@@ -268,5 +268,34 @@
     "import": "help scout fluentsupport freshdesk zendesk migrate",
     "integrations": "slack github stripe fluentcart edd freemius connect",
     "domain": "custom domain dns cname url"
+  },
+  "workspaces": {
+    "switcherLabel": "Workspace: {{name}}. Switch or create a workspace",
+    "menuTitle": "Your workspaces",
+    "loadFailed": "Workspaces didn't load. Try again in a moment.",
+    "roles": {
+      "owner": "Owner",
+      "admin": "Admin",
+      "agent": "Agent"
+    },
+    "create": "Create workspace",
+    "settings": "Workspace settings",
+    "switched": "Switched to {{name}}. Demo: other screens keep the Lumen Plugins data.",
+    "switchFailed": "Couldn't switch workspace. Try again.",
+    "newTitle": "Create a workspace",
+    "newDescription": "A separate inbox, team and help centre, for another product or brand.",
+    "name": "Workspace name",
+    "namePlaceholder": "For example, your product or company name",
+    "createButton": "Create workspace",
+    "created": "{{name}} is ready",
+    "billing": {
+      "trial": "This workspace starts with a free trial. After that it's {{price}} a month.",
+      "paid": "This workspace is {{price}} a month from today. Your account's free trial was used on {{workspace}}.",
+      "unknown": "Each workspace is {{price}} a month."
+    },
+    "errors": {
+      "nameRequired": "Enter a name for the workspace.",
+      "createFailed": "The workspace wasn't created. Check your connection and try again."
+    }
   }
 }

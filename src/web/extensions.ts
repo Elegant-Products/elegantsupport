@@ -76,6 +76,20 @@ export interface Command {
   order: number;
 }
 
+/**
+ * The top of the sidebar. The open app shows its one workspace's name; the
+ * cloud edition replaces it with a workspace switcher.
+ */
+let sidebarHeader: ComponentType | null = null;
+
+export function setSidebarHeader(component: ComponentType): void {
+  sidebarHeader = component;
+}
+
+export function getSidebarHeader(): ComponentType | null {
+  return sidebarHeader;
+}
+
 const navItems: NavItem[] = [];
 const settingsSections: SettingsSection[] = [];
 const extraRoutes: ExtraRoute[] = [];

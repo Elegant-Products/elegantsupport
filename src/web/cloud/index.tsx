@@ -1,10 +1,12 @@
 /**
  * Cloud edition screens: billing, importers, integrations, custom domain,
- * data region, reports and sign-up. They register through src/web/extensions.ts
+ * data region, reports, sign-up and multiple workspaces. They register through src/web/extensions.ts
  * and move to the private elegantsupport-cloud repo before launch.
  */
 import { BarChart3, CreditCard, Globe, Plug, Upload } from "lucide-react";
-import { registerCommand, registerNavItem, registerRoute, registerSettingsSection, registerShortcutAction } from "../extensions";
+import { registerCommand, registerNavItem, registerRoute, registerSettingsSection, registerShortcutAction, setSidebarHeader } from "../extensions";
+import { CreateWorkspacePage } from "./create-workspace";
+import { WorkspaceSwitcher } from "./workspace-switcher";
 import { BillingSettings } from "./billing";
 import { DomainSettings } from "./domain";
 import { ImportSettings } from "./import";
@@ -58,6 +60,10 @@ registerSettingsSection({
 });
 
 registerRoute({ path: "/sign-up", element: <SignUpPage />, insideShell: false });
+
+// Several workspaces per account: a switcher at the top of the sidebar, and a page to create one.
+setSidebarHeader(WorkspaceSwitcher);
+registerRoute({ path: "/workspaces/new", element: <CreateWorkspacePage />, insideShell: false });
 
 // Quick actions in the command palette.
 registerCommand({

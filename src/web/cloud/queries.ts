@@ -1,7 +1,7 @@
 import { useMutation, useQuery, type QueryKey } from "@tanstack/react-query";
 import type { BillingAddOn, ImportJob, ImportSource, Integration } from "../../shared/types";
 import { useApiMutation } from "../api/queries";
-import type { CloudApiClient, ImportCredentials, ReportRange, SignUpInput } from "./api";
+import type { CloudApiClient, CreateWorkspaceInput, ImportCredentials, ReportRange, SignUpInput } from "./api";
 import { createCloudMockApi } from "./mock";
 
 /**
@@ -18,6 +18,8 @@ export const cloudKeys = {
   dataRegion: ["cloud", "data-region"] as QueryKey,
   customDomain: ["cloud", "custom-domain"] as QueryKey,
   report: (rangeDays: ReportRange) => ["cloud", "report", rangeDays] as QueryKey,
+  workspaces: ["cloud", "workspaces"] as QueryKey,
+  trialEligibility: ["cloud", "trial-eligibility"] as QueryKey,
 };
 
 const IMPORT_POLL_MS = 1500;
@@ -28,6 +30,8 @@ const DOMAIN_POLL_MS = 3000;
 export const useBilling = () => useQuery({ queryKey: cloudKeys.billing, queryFn: cloudApi.getBilling });
 export const useIntegrations = () => useQuery({ queryKey: cloudKeys.integrations, queryFn: cloudApi.listIntegrations });
 export const useDataRegion = () => useQuery({ queryKey: cloudKeys.dataRegion, queryFn: cloudApi.getDataRegion });
+export const useWorkspaces = () => useQuery({ queryKey: cloudKeys.workspaces, queryFn: cloudApi.listWorkspaces });
+export const useTrialEligibility = () => useQuery({ queryKey: cloudKeys.trialEligibility, queryFn: cloudApi.getTrialEligibility });
 
 export function useReportSummary(rangeDays: ReportRange) {
   return useQuery({ queryKey: cloudKeys.report(rangeDays), queryFn: () => cloudApi.getReportSummary(rangeDays) });
@@ -82,3 +86,7 @@ export const useSetCustomDomain = () => useApiMutation((hostname: string) => clo
 export const useRemoveCustomDomain = () => useApiMutation(() => cloudApi.removeCustomDomain(), [cloudKeys.customDomain]);
 
 export const useSignUp = () => useMutation({ mutationFn: (input: SignUpInput) => cloudApi.signUp(input) });
+
+export const useCreateWorkspace = () =>
+  useApiMutation((input: CreateWorkspaceInput) => cloudApi.createWorkspace(input), [cloudKeys.workspaces, cloudKeys.trialEligibility]);
+export const useSwitchWorkspace = () => useApiMutation((workspaceId: string) => cloudApi.switchWorkspace(workspaceId), [cloudKeys.workspaces]);

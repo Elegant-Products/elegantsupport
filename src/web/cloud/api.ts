@@ -1,4 +1,4 @@
-import type { Billing, BillingAddOn, CustomDomain, DataRegion, ImportJob, ImportSource, Integration, ReportSummary } from "../../shared/types";
+import type { AgentRole, Billing, BillingAddOn, CustomDomain, DataRegion, ImportJob, ImportSource, Integration, ReportSummary } from "../../shared/types";
 
 /**
  * Everything the cloud screens can ask the backend. Same idea as ApiClient in
@@ -32,6 +32,34 @@ export interface CloudApiClient {
 
   // Sign-up
   signUp(input: SignUpInput): Promise<void>;
+
+  // Workspaces (one account can belong to several; self-hosted installs have exactly one)
+  listWorkspaces(): Promise<WorkspaceMembership[]>;
+  /** Only an account's first workspace gets a free trial. */
+  getTrialEligibility(): Promise<TrialEligibility>;
+  createWorkspace(input: CreateWorkspaceInput): Promise<WorkspaceMembership>;
+  switchWorkspace(workspaceId: string): Promise<WorkspaceMembership>;
+}
+
+export interface WorkspaceMembership {
+  workspaceId: string;
+  name: string;
+  role: AgentRole;
+  region: DataRegion;
+  billingStatus: Billing["status"];
+  /** The workspace the dashboard is showing. */
+  current: boolean;
+}
+
+export interface TrialEligibility {
+  eligible: boolean;
+  /** The workspace that used the account's trial, when it has been used. */
+  usedOn: string | null;
+}
+
+export interface CreateWorkspaceInput {
+  name: string;
+  region: DataRegion;
 }
 
 export type ReportRange = 7 | 30 | 90;

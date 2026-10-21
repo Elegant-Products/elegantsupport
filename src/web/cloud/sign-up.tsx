@@ -5,11 +5,11 @@ import type { TFunction } from "i18next";
 import { Check, Circle } from "lucide-react";
 import type { DataRegion } from "../../shared/types";
 import { Button } from "../components/button";
-import { ChoiceGroup } from "../components/choice-group";
 import { TextInput } from "../components/fields";
 import { InlineMessage } from "../components/states";
 import { focusFirstError, hasErrors, isValidEmail } from "../lib/validation";
 import { AuthCard } from "../screens/auth/auth-card";
+import { RegionChoice } from "./region-choice";
 import { useSignUp } from "./queries";
 
 type FieldName = "name" | "email" | "password" | "workspaceName" | "region";
@@ -149,7 +149,7 @@ export function SignUpPage() {
           autoComplete="organization"
           onChange={(event) => setWorkspaceName(event.target.value)}
         />
-        <RegionChoice region={region} error={errors.region} onChange={setRegion} />
+        <RegionChoice id="sign-up-region" region={region} error={errors.region} onChange={setRegion} />
 
         {signUp.isError ? <InlineMessage tone="error">{signUp.error.message}</InlineMessage> : null}
         <Button type="submit" variant="primary" loading={signUp.isPending} className="w-full">
@@ -184,32 +184,5 @@ function PasswordRules({ password }: { password: string }) {
         );
       })}
     </ul>
-  );
-}
-
-// ---------- Data region ----------
-
-const regions: DataRegion[] = ["us", "eu"];
-
-function RegionChoice({ region, error, onChange }: { region: DataRegion | null; error: string | undefined; onChange: (region: DataRegion) => void }) {
-  const { t } = useTranslation("cloud");
-  const options = regions.map((value) => ({
-    value,
-    label: t(`signUp.region.names.${value}`),
-    description: t(`signUp.region.details.${value}`),
-  }));
-
-  return (
-    <ChoiceGroup
-      id="sign-up-region"
-      label={t("signUp.region.label")}
-      hint={t("signUp.region.hint")}
-      error={error}
-      required
-      layout="grid"
-      value={region}
-      options={options}
-      onChange={onChange}
-    />
   );
 }
