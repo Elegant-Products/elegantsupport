@@ -55,7 +55,7 @@ export function NewTagModal({ existingTags, onClose }: { existingTags: Tag[]; on
     );
   }
 
-  const submitError = createTag.isError ? errorMessage(createTag.error, t("common:states.saveFailed")) : null;
+  const submitError = errorMessage(createTag.error, t("common:states.saveFailed"));
   const previewName = name.trim() === "" ? t("tags.modal.namePlaceholder") : name.trim();
 
   return (

@@ -112,7 +112,7 @@ function RevokeApiKeyDialog({ apiKey, onClose }: { apiKey: ApiKey; onClose: () =
       confirmLabel={t("api.keys.revokeConfirm")}
       danger
       loading={revokeApiKey.isPending}
-      error={revokeApiKey.isError ? errorMessage(revokeApiKey.error, t("common:states.saveFailed")) : null}
+      error={errorMessage(revokeApiKey.error, t("common:states.saveFailed"))}
     />
   );
 }

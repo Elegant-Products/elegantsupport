@@ -46,7 +46,7 @@ function ApiKeyNameModal({ onCreated, onClose }: { onCreated: (secret: string) =
     createApiKey.mutate(name.trim(), { onSuccess: (result) => onCreated(result.secret) });
   }
 
-  const submitError = createApiKey.isError ? errorMessage(createApiKey.error, t("common:states.saveFailed")) : null;
+  const submitError = errorMessage(createApiKey.error, t("common:states.saveFailed"));
 
   return (
     <Modal

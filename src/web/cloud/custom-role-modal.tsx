@@ -1,14 +1,13 @@
 import { useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
 import type { Permission } from "../../shared/types";
-import { ApiError } from "../api";
 import { Button } from "../components/button";
 import { TextInput } from "../components/fields";
 import { Modal } from "../components/modal";
 import { InlineMessage } from "../components/states";
 import { useToast } from "../components/toast";
 import { Checkbox } from "../components/toggles";
-import { errorMessage, focusField } from "../lib/validation";
+import { focusField, splitSaveError } from "../lib/validation";
 import { permissionGroups, type PermissionGroup } from "../screens/people/staff/roles";
 import type { CustomRole } from "./api";
 import { useSaveCustomRole } from "./queries";
@@ -77,10 +76,8 @@ export function CustomRoleModal({ role, onClose }: { role: CustomRole | null; on
   }
 
   // "Name already used" belongs to the name field. Any other failure goes under the form.
-  const apiError = saveCustomRole.isError ? errorMessage(saveCustomRole.error, t("common:states.saveFailed")) : null;
-  const isNameTaken = saveCustomRole.error instanceof ApiError && saveCustomRole.error.status === NAME_TAKEN;
-  const nameFieldError = nameError ?? (isNameTaken ? apiError : null);
-  const formError = isNameTaken ? null : apiError;
+  const saveError = splitSaveError(saveCustomRole.error, NAME_TAKEN, t("common:states.saveFailed"));
+  const nameFieldError = nameError ?? saveError.fieldError;
 
   const title = isEditing ? t("customRoles.modal.editTitle") : t("customRoles.modal.newTitle");
   const submitLabel = isEditing ? t("common:actions.save") : t("customRoles.create");
@@ -118,7 +115,7 @@ export function CustomRoleModal({ role, onClose }: { role: CustomRole | null; on
           ))}
           {permissionsError ? <InlineMessage tone="error">{permissionsError}</InlineMessage> : null}
         </div>
-        {formError ? <InlineMessage tone="error">{formError}</InlineMessage> : null}
+        {saveError.formError ? <InlineMessage tone="error">{saveError.formError}</InlineMessage> : null}
       </form>
     </Modal>
   );

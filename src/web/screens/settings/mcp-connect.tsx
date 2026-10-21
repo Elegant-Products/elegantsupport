@@ -115,7 +115,7 @@ function RevokeConnectionDialog({ connection, onClose }: { connection: McpConnec
       confirmLabel={t("api.connections.revokeConfirm")}
       danger
       loading={revokeConnection.isPending}
-      error={revokeConnection.isError ? errorMessage(revokeConnection.error, t("common:states.saveFailed")) : null}
+      error={errorMessage(revokeConnection.error, t("common:states.saveFailed"))}
     />
   );
 }

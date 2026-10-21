@@ -1,7 +1,6 @@
 import { useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
 import type { AgentRole } from "../../../../shared/types";
-import { ApiError } from "../../../api/client";
 import { useInviteAgent } from "../../../api/queries";
 import { Button } from "../../../components/button";
 import { TextInput } from "../../../components/fields";
@@ -9,7 +8,7 @@ import { Select } from "../../../components/select";
 import { Modal } from "../../../components/modal";
 import { InlineMessage } from "../../../components/states";
 import { useToast } from "../../../components/toast";
-import { errorMessage, focusField, isValidEmail } from "../../../lib/validation";
+import { focusField, isValidEmail, splitSaveError } from "../../../lib/validation";
 import { assignableRoleOptions } from "./roles";
 
 const EMAIL_FIELD_ID = "invite-email";
@@ -62,10 +61,8 @@ export function InviteAgentModal({ onClose }: { onClose: () => void }) {
   }
 
   // "Already on your team" belongs to the email field. Any other failure goes under the form.
-  const apiError = inviteAgent.isError ? errorMessage(inviteAgent.error, t("common:states.saveFailed")) : null;
-  const isDuplicate = inviteAgent.error instanceof ApiError && inviteAgent.error.status === ALREADY_ON_TEAM;
-  const emailFieldError = emailError ?? (isDuplicate ? apiError : null);
-  const formError = isDuplicate ? null : apiError;
+  const saveError = splitSaveError(inviteAgent.error, ALREADY_ON_TEAM, t("common:states.saveFailed"));
+  const emailFieldError = emailError ?? saveError.fieldError;
 
   return (
     <Modal
@@ -101,7 +98,7 @@ export function InviteAgentModal({ onClose }: { onClose: () => void }) {
           value={role}
           onChange={(value) => setRole(value as AgentRole)}
         />
-        {formError ? <InlineMessage tone="error">{formError}</InlineMessage> : null}
+        {saveError.formError ? <InlineMessage tone="error">{saveError.formError}</InlineMessage> : null}
       </form>
     </Modal>
   );

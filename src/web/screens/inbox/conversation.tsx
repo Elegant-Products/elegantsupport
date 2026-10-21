@@ -8,7 +8,7 @@ import { TypingIndicator } from "../../components/presence";
 import { EmptyState, SectionError, Skeleton } from "../../components/states";
 import { firstName, formatBytes, formatDateTime, relativeTime } from "../../lib/format";
 import { cx } from "../../lib/cx";
-import { ApiError } from "../../api";
+import { isNotFound } from "../../lib/validation";
 import { TicketHeader } from "./ticket-header";
 import { Composer } from "./composer";
 import { ChatEventLine } from "./chat-status";
@@ -29,7 +29,7 @@ export function Conversation({ ticketId }: { ticketId: string | undefined }) {
     return <ConversationSkeleton />;
   }
 
-  if (ticket.error instanceof ApiError && ticket.error.status === 404) {
+  if (isNotFound(ticket.error)) {
     return (
       <div className="flex min-w-0 flex-1 items-center justify-center bg-paper">
         <EmptyState icon={<FileWarning className="size-5" />} title={t("ticket.notFoundTitle")} body={t("ticket.notFoundBody")} />

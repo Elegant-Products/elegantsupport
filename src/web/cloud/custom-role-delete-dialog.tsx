@@ -42,7 +42,7 @@ function ConfirmDeleteRoleDialog({ role, onClose }: { role: CustomRole; onClose:
       confirmLabel={t("customRoles.deleteConfirm")}
       danger
       loading={deleteCustomRole.isPending}
-      error={deleteCustomRole.isError ? errorMessage(deleteCustomRole.error, t("common:states.saveFailed")) : null}
+      error={errorMessage(deleteCustomRole.error, t("common:states.saveFailed"))}
     />
   );
 }

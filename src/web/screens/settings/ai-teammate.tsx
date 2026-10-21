@@ -129,7 +129,7 @@ function AiSettingsForm({ settings }: { settings: AiSettings }) {
 
   const providerOptions = PROVIDERS.map((value) => ({ value, label: t(`ai.connection.providers.${value}`) }));
   const modeOptions = MODES.map((value) => ({ value, label: t(`ai.behaviour.modes.${value}`) }));
-  const saveError = saveSettings.isError ? errorMessage(saveSettings.error, t("common:states.saveFailed")) : null;
+  const saveError = errorMessage(saveSettings.error, t("common:states.saveFailed"));
 
   return (
     <form noValidate onSubmit={submit} className="flex flex-col gap-6">

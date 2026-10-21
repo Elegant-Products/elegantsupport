@@ -105,7 +105,7 @@ function BrandingForm({ workspace }: { workspace: Workspace }) {
     updateWorkspace.mutate({ brandColor: colour }, { onSuccess: () => showToast(t("branding.saved")) });
   }
 
-  const saveError = updateWorkspace.isError ? errorMessage(updateWorkspace.error, t("common:states.saveFailed")) : null;
+  const saveError = errorMessage(updateWorkspace.error, t("common:states.saveFailed"));
 
   return (
     <form noValidate onSubmit={submit} className="flex flex-col gap-6">

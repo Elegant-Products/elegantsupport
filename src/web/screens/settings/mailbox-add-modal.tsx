@@ -71,7 +71,7 @@ function MailboxDetailsModal({ onCreated, onClose }: { onCreated: (mailbox: Mail
     createMailbox.mutate({ name: values.name.trim(), supportAddress: values.supportAddress.trim() }, { onSuccess: onCreated });
   }
 
-  const submitError = createMailbox.isError ? errorMessage(createMailbox.error, t("common:states.saveFailed")) : null;
+  const submitError = errorMessage(createMailbox.error, t("common:states.saveFailed"));
 
   return (
     <Modal

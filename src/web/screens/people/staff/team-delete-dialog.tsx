@@ -29,7 +29,7 @@ export function DeleteTeamDialog({ team, onClose }: { team: Team; onClose: () =>
       confirmLabel={t("teams.deleteConfirm")}
       danger
       loading={deleteTeam.isPending}
-      error={deleteTeam.isError ? errorMessage(deleteTeam.error, t("common:states.saveFailed")) : null}
+      error={errorMessage(deleteTeam.error, t("common:states.saveFailed"))}
     />
   );
 }

@@ -29,7 +29,7 @@ export function RemoveAgentDialog({ agent, onClose }: { agent: Agent; onClose: (
       confirmLabel={t("agents.removeConfirm")}
       danger
       loading={removeAgent.isPending}
-      error={removeAgent.isError ? errorMessage(removeAgent.error, t("common:states.saveFailed")) : null}
+      error={errorMessage(removeAgent.error, t("common:states.saveFailed"))}
     />
   );
 }

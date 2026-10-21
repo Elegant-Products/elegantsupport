@@ -24,12 +24,40 @@ export function isValidHostname(value: string): boolean {
   return HOSTNAME_PATTERN.test(value.trim());
 }
 
-/** The API's own message when it sent one (for example "already on your team"), otherwise the fallback. */
-export function errorMessage(error: unknown, fallback: string): string {
+/**
+ * What to show for a failed call: the API's own message when it sent one (for
+ * example "already on your team"), otherwise the fallback. Null when there is
+ * no error, so `errorMessage(mutation.error, …)` can go straight into a prop.
+ */
+export function errorMessage(error: unknown, fallback: string): string | null {
+  if (error === null || error === undefined) {
+    return null;
+  }
   if (error instanceof ApiError) {
     return error.message;
   }
   return fallback;
+}
+
+const NOT_FOUND = 404;
+
+/** True when the API answered that the thing asked for doesn't exist (or was deleted). */
+export function isNotFound(error: unknown): boolean {
+  return error instanceof ApiError && error.status === NOT_FOUND;
+}
+
+/**
+ * A failed save's message, split by where it belongs: an error with
+ * `fieldStatus` (such as 409 "that name is taken") goes under the field it is
+ * about, any other under the form.
+ */
+export function splitSaveError(error: unknown, fieldStatus: number, fallback: string): { fieldError: string | null; formError: string | null } {
+  const message = errorMessage(error, fallback);
+  const belongsToField = error instanceof ApiError && error.status === fieldStatus;
+  if (belongsToField) {
+    return { fieldError: message, formError: null };
+  }
+  return { fieldError: null, formError: message };
 }
 
 /** True when any field has an error message. */
@@ -44,7 +72,7 @@ export function focusField(fieldId: string): void {
 type FieldErrors<Field extends string> = Partial<Record<Field, string | null>>;
 
 /** The first field that has an error. `fieldIds` lists the fields in the order they appear on screen. */
-export function firstErrorField<Field extends string>(fieldIds: Record<Field, string>, errors: FieldErrors<Field>): Field | null {
+function firstErrorField<Field extends string>(fieldIds: Record<Field, string>, errors: FieldErrors<Field>): Field | null {
   const fields = Object.keys(fieldIds) as Field[];
   for (const field of fields) {
     if (errors[field]) {

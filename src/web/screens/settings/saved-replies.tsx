@@ -119,7 +119,7 @@ function DeleteSavedReplyDialog({ reply, onClose }: { reply: SavedReply; onClose
       confirmLabel={t("savedReplies.deleteConfirm")}
       danger
       loading={deleteSavedReply.isPending}
-      error={deleteSavedReply.isError ? errorMessage(deleteSavedReply.error, t("common:states.saveFailed")) : null}
+      error={errorMessage(deleteSavedReply.error, t("common:states.saveFailed"))}
     />
   );
 }

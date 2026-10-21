@@ -56,7 +56,7 @@ export function RoleSelect({ agent, canChange }: OverrideProps["people.agentRole
 
   // While the change is saving, show the role that was picked.
   const roleBeingSaved = updateRole.isPending ? updateRole.variables.role : agent.role;
-  const roleError = updateRole.isError ? errorMessage(updateRole.error, t("common:states.saveFailed")) : null;
+  const roleError = errorMessage(updateRole.error, t("common:states.saveFailed"));
 
   function changeRole(role: AgentRole) {
     updateRole.mutate({ agentId: agent.id, role }, { onSuccess: () => showToast(t("agents.roleUpdated", { name: agent.name })) });

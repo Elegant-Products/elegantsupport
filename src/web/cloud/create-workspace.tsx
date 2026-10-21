@@ -66,7 +66,7 @@ export function CreateWorkspacePage() {
     );
   }
 
-  const saveError = createWorkspace.isError ? errorMessage(createWorkspace.error, t("workspaces.errors.createFailed")) : null;
+  const saveError = errorMessage(createWorkspace.error, t("workspaces.errors.createFailed"));
 
   return (
     <AuthCard title={t("workspaces.newTitle")} description={t("workspaces.newDescription")} width="wide">

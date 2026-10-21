@@ -60,7 +60,7 @@ function WidgetForm({ saved }: { saved: WidgetSettings }) {
     saveWidget.mutate(settings, { onSuccess: () => showToast(t("widget.saved")) });
   }
 
-  const saveError = saveWidget.isError ? errorMessage(saveWidget.error, t("common:states.saveFailed")) : null;
+  const saveError = errorMessage(saveWidget.error, t("common:states.saveFailed"));
   const snippet = `<script src="${WIDGET_SCRIPT_URL}" data-key="${saved.embedKey}" async></script>`;
 
   return (

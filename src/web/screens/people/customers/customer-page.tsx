@@ -1,18 +1,14 @@
 import { Link, useParams } from "react-router";
 import { useTranslation } from "react-i18next";
 import { KeyRound, MessageSquare, UserX } from "lucide-react";
-import { ApiError } from "../../../api";
 import { useCustomer, useCustomerTickets } from "../../../api/queries";
 import { Avatar, StatusBadge } from "../../../components/badges";
 import { ButtonLink } from "../../../components/button";
 import { BackLink, Card, DetailList, PageHeader, Panel } from "../../../components/layout";
 import { EmptyState, SectionError, Skeleton, SkeletonRows } from "../../../components/states";
 import { formatDate, relativeTime } from "../../../lib/format";
+import { isNotFound } from "../../../lib/validation";
 import { LicenceBadge, licenceSourceName } from "./licence-badge";
-
-function isNotFound(error: unknown): boolean {
-  return error instanceof ApiError && error.status === 404;
-}
 
 /** One customer: who they are, their licence, and every ticket they have opened. Each panel loads on its own. */
 export function CustomerPage() {

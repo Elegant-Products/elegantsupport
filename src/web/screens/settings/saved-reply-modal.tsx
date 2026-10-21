@@ -71,7 +71,7 @@ export function SavedReplyModal({ reply, onClose }: { reply: SavedReply | null; 
     );
   }
 
-  const submitError = saveSavedReply.isError ? errorMessage(saveSavedReply.error, t("common:states.saveFailed")) : null;
+  const submitError = errorMessage(saveSavedReply.error, t("common:states.saveFailed"));
   const title = reply ? t("savedReplies.modal.editTitle") : t("savedReplies.modal.newTitle");
   const submitLabel = reply ? t("common:actions.save") : t("savedReplies.modal.create");
 

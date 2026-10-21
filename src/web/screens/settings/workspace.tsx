@@ -125,7 +125,7 @@ function WorkspaceForm({ workspace }: { workspace: Workspace }) {
     return options;
   }
 
-  const saveError = updateWorkspace.isError ? errorMessage(updateWorkspace.error, t("common:states.saveFailed")) : null;
+  const saveError = errorMessage(updateWorkspace.error, t("common:states.saveFailed"));
 
   return (
     <form noValidate onSubmit={submit}>

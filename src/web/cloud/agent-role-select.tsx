@@ -43,7 +43,7 @@ export function CloudAgentRoleSelect({ agent, canChange }: OverrideProps["people
     chooseRole.mutate({ agentId: agent.id, value }, { onSuccess: () => showToast(t("people:agents.roleUpdated", { name: agent.name })) });
   }
 
-  const roleError = chooseRole.isError ? errorMessage(chooseRole.error, t("common:states.saveFailed")) : null;
+  const roleError = errorMessage(chooseRole.error, t("common:states.saveFailed"));
 
   return (
     <RoleField

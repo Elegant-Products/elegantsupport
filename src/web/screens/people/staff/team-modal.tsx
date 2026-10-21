@@ -1,7 +1,6 @@
 import { useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
 import type { Agent, Id, Team } from "../../../../shared/types";
-import { ApiError } from "../../../api/client";
 import { useAgents, useSaveTeam } from "../../../api/queries";
 import { Avatar } from "../../../components/badges";
 import { Button } from "../../../components/button";
@@ -10,7 +9,7 @@ import { Modal } from "../../../components/modal";
 import { MultiSelect, type SelectOption } from "../../../components/select";
 import { InlineMessage } from "../../../components/states";
 import { useToast } from "../../../components/toast";
-import { errorMessage, focusField } from "../../../lib/validation";
+import { focusField, splitSaveError } from "../../../lib/validation";
 
 const NAME_FIELD_ID = "team-name";
 const FORM_ID = "team-form";
@@ -72,10 +71,8 @@ export function TeamModal({ team, onClose }: { team: Team | null; onClose: () =>
   }
 
   // "Name already used" belongs to the name field. Any other failure goes under the form.
-  const apiError = saveTeam.isError ? errorMessage(saveTeam.error, t("common:states.saveFailed")) : null;
-  const isNameTaken = saveTeam.error instanceof ApiError && saveTeam.error.status === NAME_TAKEN;
-  const nameFieldError = nameError ?? (isNameTaken ? apiError : null);
-  const formError = isNameTaken ? null : apiError;
+  const saveError = splitSaveError(saveTeam.error, NAME_TAKEN, t("common:states.saveFailed"));
+  const nameFieldError = nameError ?? saveError.fieldError;
 
   const title = isEditing ? t("teams.modal.editTitle") : t("teams.modal.newTitle");
   const submitLabel = isEditing ? t("common:actions.save") : t("teams.modal.create");
@@ -122,7 +119,7 @@ export function TeamModal({ team, onClose }: { team: Team | null; onClose: () =>
           disabled={!agents.data}
           onChange={setMemberIds}
         />
-        {formError ? <InlineMessage tone="error">{formError}</InlineMessage> : null}
+        {saveError.formError ? <InlineMessage tone="error">{saveError.formError}</InlineMessage> : null}
       </form>
     </Modal>
   );

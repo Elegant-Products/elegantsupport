@@ -14,7 +14,7 @@ import { ConfirmDialog } from "../../components/modal";
 import { InlineMessage } from "../../components/states";
 import { useToast } from "../../components/toast";
 import { relativeTime } from "../../lib/format";
-import { errorMessage, firstErrorField, focusField } from "../../lib/validation";
+import { errorMessage, focusFirstError, hasErrors } from "../../lib/validation";
 import { ArticleStatusBadge } from "./article-status-badge";
 import {
   TITLE_MAX_LENGTH,
@@ -84,17 +84,12 @@ export function ArticleForm({ article, categories }: ArticleFormProps) {
     setErrors({ ...errors, [name]: validateField(name, fields, checkedFor, t) });
   }
 
-  function focusInvalidField(name: FieldName) {
-    focusField(fieldIds[name]);
-  }
-
   async function save(intent: SaveIntent) {
     const foundErrors = validateAll(fields, intent, t);
     setCheckedFor(intent);
     setErrors(foundErrors);
-    const firstInvalid = firstErrorField(fieldIds, foundErrors);
-    if (firstInvalid) {
-      focusInvalidField(firstInvalid);
+    if (hasErrors(foundErrors)) {
+      focusFirstError(fieldIds, foundErrors);
       return;
     }
 
@@ -244,7 +239,7 @@ export function ArticleForm({ article, categories }: ArticleFormProps) {
         confirmLabel={t("editor.deleteConfirm")}
         danger
         loading={deleteArticle.isPending}
-        error={deleteArticle.isError ? errorMessage(deleteArticle.error, t("editor.deleteFailed")) : null}
+        error={errorMessage(deleteArticle.error, t("editor.deleteFailed"))}
       />
       <ConfirmDialog
         open={blocker.state === "blocked"}

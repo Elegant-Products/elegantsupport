@@ -90,7 +90,7 @@ function DeleteTagDialog({ tag, onClose }: { tag: Tag; onClose: () => void }) {
       confirmLabel={t("tags.deleteConfirm")}
       danger
       loading={deleteTag.isPending}
-      error={deleteTag.isError ? errorMessage(deleteTag.error, t("common:states.saveFailed")) : null}
+      error={errorMessage(deleteTag.error, t("common:states.saveFailed"))}
     />
   );
 }
