@@ -2,6 +2,7 @@ import { useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { ArrowLeft, Check, Copy } from "lucide-react";
 import { Link } from "react-router";
+import { copyText } from "../lib/clipboard";
 import { Button } from "./button";
 import { EmptyState, SkeletonRows } from "./states";
 import { useToast } from "./toast";
@@ -70,6 +71,9 @@ export function Panel({ title, description, actions, children }: { title?: strin
   );
 }
 
+/** How long the button says "Copied" before it goes back to "Copy". */
+const COPIED_LABEL_MS = 1600;
+
 /** A read-only value with a Copy button: forwarding addresses, API keys, the MCP URL. */
 export function CopyField({ value, label }: { value: string; label: string }) {
   const { t } = useTranslation();
@@ -77,17 +81,16 @@ export function CopyField({ value, label }: { value: string; label: string }) {
   const [copied, setCopied] = useState(false);
 
   async function copy() {
-    try {
-      await navigator.clipboard.writeText(value);
+    if (await copyText(value)) {
       setCopied(true);
       showToast(t("actions.copied"));
-      setTimeout(() => setCopied(false), 1600);
-    } catch {
-      // Some browsers block clipboard access; selecting the text lets the user copy it themselves.
-      const element = document.getElementById(`copy-${value}`);
-      if (element) {
-        window.getSelection()?.selectAllChildren(element);
-      }
+      setTimeout(() => setCopied(false), COPIED_LABEL_MS);
+      return;
+    }
+    // Some browsers block clipboard access; selecting the text lets the user copy it themselves.
+    const element = document.getElementById(`copy-${value}`);
+    if (element) {
+      window.getSelection()?.selectAllChildren(element);
     }
   }
 

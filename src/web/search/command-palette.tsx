@@ -6,6 +6,7 @@ import { Keys } from "../components/keys";
 import { useModalDialog } from "../components/modal";
 import { EmptyState, SectionError, Spinner } from "../components/states";
 import { useToast } from "../components/toast";
+import { copyText } from "../lib/clipboard";
 import { insertIntoOpenReply } from "../screens/inbox/reply-insert";
 import { runShortcutAction } from "../shortcuts/handlers";
 import { flattenGroups, type PaletteItem } from "./palette-items";
@@ -67,12 +68,11 @@ function PalettePanel() {
       showToast(t("savedReply.inserted", { name }));
       return;
     }
-    try {
-      await navigator.clipboard.writeText(body);
+    if (await copyText(body)) {
       showToast(t("savedReply.copied", { name }));
-    } catch {
-      showToast(t("savedReply.copyFailed"), "info");
+      return;
     }
+    showToast(t("savedReply.copyFailed"), "info");
   }
 
   function choose(item: PaletteItem) {
