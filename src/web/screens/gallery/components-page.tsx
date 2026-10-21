@@ -231,7 +231,7 @@ function TablesSection() {
         <TableBody>
           <TableRow linked>
             <Td>
-              <RowLink to="/customers">Ava Brooks</RowLink>
+              <RowLink to="/people/customers">Ava Brooks</RowLink>
             </Td>
             <Td>Bright Pixel Studio</Td>
             <Td align="right" numeric>
@@ -243,7 +243,7 @@ function TablesSection() {
           </TableRow>
           <TableRow linked>
             <Td>
-              <RowLink to="/customers">Noah Reyes</RowLink>
+              <RowLink to="/people/customers">Noah Reyes</RowLink>
             </Td>
             <Td>{t("sample.noCompany")}</Td>
             <Td align="right" numeric>

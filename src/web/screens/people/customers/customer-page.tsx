@@ -1,13 +1,13 @@
 import { Link, useParams } from "react-router";
 import { useTranslation } from "react-i18next";
 import { KeyRound, MessageSquare, UserX } from "lucide-react";
-import { ApiError } from "../../api";
-import { useCustomer, useCustomerTickets } from "../../api/queries";
-import { Avatar, StatusBadge } from "../../components/badges";
-import { ButtonLink } from "../../components/button";
-import { BackLink, Card, DetailList, PageHeader, Panel } from "../../components/layout";
-import { EmptyState, SectionError, Skeleton, SkeletonRows } from "../../components/states";
-import { formatDate, relativeTime } from "../../lib/format";
+import { ApiError } from "../../../api";
+import { useCustomer, useCustomerTickets } from "../../../api/queries";
+import { Avatar, StatusBadge } from "../../../components/badges";
+import { ButtonLink } from "../../../components/button";
+import { BackLink, Card, DetailList, PageHeader, Panel } from "../../../components/layout";
+import { EmptyState, SectionError, Skeleton, SkeletonRows } from "../../../components/states";
+import { formatDate, relativeTime } from "../../../lib/format";
 import { LicenceBadge, licenceSourceName } from "./licence-badge";
 
 function isNotFound(error: unknown): boolean {
@@ -27,7 +27,7 @@ export function CustomerPage() {
 
   return (
     <div className="mx-auto flex max-w-5xl flex-col gap-6 p-6">
-      <BackLink to="/customers">{t("detail.back")}</BackLink>
+      <BackLink to="/people/customers">{t("detail.back")}</BackLink>
       <CustomerHeader customerId={customerId} />
       <div className="grid items-start gap-6 md:grid-cols-2">
         <DetailsPanel customerId={customerId} />
@@ -42,13 +42,13 @@ function CustomerNotFound() {
   const { t } = useTranslation("customers");
   return (
     <div className="mx-auto flex max-w-5xl flex-col gap-6 p-6">
-      <BackLink to="/customers">{t("detail.back")}</BackLink>
+      <BackLink to="/people/customers">{t("detail.back")}</BackLink>
       <Card>
         <EmptyState
           icon={<UserX className="size-5" />}
           title={t("detail.notFound.title")}
           body={t("detail.notFound.body")}
-          action={<ButtonLink to="/customers">{t("detail.notFound.action")}</ButtonLink>}
+          action={<ButtonLink to="/people/customers">{t("detail.notFound.action")}</ButtonLink>}
         />
       </Card>
     </div>

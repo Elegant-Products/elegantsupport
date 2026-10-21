@@ -165,7 +165,7 @@ function TopBar() {
             </button>
           )}
         >
-          <MenuItem icon={<User className="size-4" />} onSelect={() => navigate("/settings/team")}>
+          <MenuItem icon={<User className="size-4" />} onSelect={() => navigate("/people/staff/agents")}>
             {t("topbar.profile")}
           </MenuItem>
           <MenuItem icon={<Palette className="size-4" />} onSelect={() => navigate("/settings/appearance")}>

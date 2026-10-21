@@ -22,7 +22,7 @@
     },
     "nav": {
       "inbox": { "label": "Inbox", "description": "Go to the inbox." },
-      "customers": { "label": "Customers", "description": "Go to your customers." },
+      "people": { "label": "People", "description": "Go to your customers and staff." },
       "kb": { "label": "Knowledge base", "description": "Go to the knowledge base." },
       "settings": { "label": "Settings", "description": "Go to settings." }
     },

@@ -1,23 +1,24 @@
 import { useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
-import type { AgentRole } from "../../../shared/types";
-import { ApiError } from "../../api/client";
-import { useInviteAgent } from "../../api/queries";
-import { Button } from "../../components/button";
-import { TextInput } from "../../components/fields";
-import { Select } from "../../components/select";
-import { Modal } from "../../components/modal";
-import { InlineMessage } from "../../components/states";
-import { useToast } from "../../components/toast";
-import { errorMessage, focusField, isValidEmail } from "../../lib/validation";
+import type { AgentRole } from "../../../../shared/types";
+import { ApiError } from "../../../api/client";
+import { useInviteAgent } from "../../../api/queries";
+import { Button } from "../../../components/button";
+import { TextInput } from "../../../components/fields";
+import { Select } from "../../../components/select";
+import { Modal } from "../../../components/modal";
+import { InlineMessage } from "../../../components/states";
+import { useToast } from "../../../components/toast";
+import { errorMessage, focusField, isValidEmail } from "../../../lib/validation";
+import { assignableRoleOptions } from "./roles";
 
 const EMAIL_FIELD_ID = "invite-email";
 const ROLE_FIELD_ID = "invite-role";
-const FORM_ID = "invite-teammate-form";
+const FORM_ID = "invite-agent-form";
 const ALREADY_ON_TEAM = 409;
 
-export function InviteTeammateModal({ onClose }: { onClose: () => void }) {
-  const { t } = useTranslation("settings");
+export function InviteAgentModal({ onClose }: { onClose: () => void }) {
+  const { t } = useTranslation("people");
   const { showToast } = useToast();
   const inviteAgent = useInviteAgent();
   const [email, setEmail] = useState("");
@@ -26,10 +27,10 @@ export function InviteTeammateModal({ onClose }: { onClose: () => void }) {
 
   function findEmailError(value: string): string | undefined {
     if (value.trim() === "") {
-      return t("team.modal.emailRequired");
+      return t("agents.invite.emailRequired");
     }
     if (!isValidEmail(value)) {
-      return t("team.modal.emailInvalid");
+      return t("agents.invite.emailInvalid");
     }
     return undefined;
   }
@@ -53,7 +54,7 @@ export function InviteTeammateModal({ onClose }: { onClose: () => void }) {
       { email: trimmedEmail, role },
       {
         onSuccess: () => {
-          showToast(t("team.modal.sent", { email: trimmedEmail }));
+          showToast(t("agents.invite.sent", { email: trimmedEmail }));
           onClose();
         },
       },
@@ -70,13 +71,13 @@ export function InviteTeammateModal({ onClose }: { onClose: () => void }) {
     <Modal
       open
       onClose={onClose}
-      title={t("team.modal.title")}
-      description={t("team.modal.description")}
+      title={t("agents.invite.title")}
+      description={t("agents.invite.description")}
       footer={
         <>
           <Button onClick={onClose}>{t("common:actions.cancel")}</Button>
           <Button type="submit" form={FORM_ID} variant="primary" loading={inviteAgent.isPending}>
-            {t("team.modal.submit")}
+            {t("agents.invite.submit")}
           </Button>
         </>
       }
@@ -85,8 +86,8 @@ export function InviteTeammateModal({ onClose }: { onClose: () => void }) {
         <TextInput
           id={EMAIL_FIELD_ID}
           type="email"
-          label={t("team.modal.email")}
-          placeholder={t("team.modal.emailPlaceholder")}
+          label={t("agents.invite.email")}
+          placeholder={t("agents.invite.emailPlaceholder")}
           required
           value={email}
           error={emailFieldError}
@@ -95,11 +96,8 @@ export function InviteTeammateModal({ onClose }: { onClose: () => void }) {
         />
         <Select
           id={ROLE_FIELD_ID}
-          label={t("team.modal.role")}
-          options={[
-            { value: "admin", label: t("team.roles.admin") },
-            { value: "agent", label: t("team.roles.agent") },
-          ]}
+          label={t("agents.invite.role")}
+          options={assignableRoleOptions(t)}
           value={role}
           onChange={(value) => setRole(value as AgentRole)}
         />

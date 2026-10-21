@@ -1,0 +1,131 @@
+{
+  "subnav": {
+    "customers": "Customers",
+    "staff": "Staff"
+  },
+  "staff": {
+    "title": "Staff",
+    "description": "The people who answer your tickets and chats, what their roles let them do, and the teams they work in.",
+    "tabsLabel": "Staff pages",
+    "tabs": {
+      "agents": "Agents",
+      "roles": "Roles",
+      "teams": "Teams"
+    }
+  },
+  "peopleCount_one": "{{count}} person",
+  "peopleCount_other": "{{count}} people",
+  "roleNames": {
+    "owner": "Owner",
+    "admin": "Admin",
+    "agent": "Agent"
+  },
+  "agents": {
+    "what": "Agents",
+    "add": "Add agent",
+    "searchLabel": "Search agents",
+    "searchPlaceholder": "Search by name or email",
+    "tableLabel": "Agents",
+    "columns": {
+      "agent": "Agent",
+      "status": "Status",
+      "role": "Role",
+      "teams": "Team",
+      "firstResponse": "Avg. first response",
+      "chats": "Chats handled",
+      "actions": "Actions"
+    },
+    "status": {
+      "active": "Active",
+      "invited": "Invited"
+    },
+    "noTeam": "No team",
+    "noReplies": "No replies yet",
+    "roleFor": "Role for {{name}}",
+    "roleUpdated": "Role updated for {{name}}",
+    "remove": "Remove {{name}}",
+    "removeTitle": "Remove {{name}} from your workspace?",
+    "removeBody": "They lose access to this workspace straight away and leave every team they're on.",
+    "removeConfirm": "Remove teammate",
+    "removed": "{{name}} was removed",
+    "empty": {
+      "title": "No teammates yet",
+      "body": "Invite the people who will answer tickets with you.",
+      "action": "Invite a teammate"
+    },
+    "emptySearch": {
+      "title": "No agents match “{{search}}”",
+      "body": "Check the spelling, or search by email address instead.",
+      "action": "Clear search"
+    },
+    "invite": {
+      "title": "Invite a teammate",
+      "description": "They get an email invitation to join your workspace.",
+      "email": "Email address",
+      "emailPlaceholder": "name@yourcompany.com",
+      "emailRequired": "Enter an email address.",
+      "emailInvalid": "Enter a valid email address, like name@yourcompany.com.",
+      "role": "Role",
+      "submit": "Send invitation",
+      "sent": "Invitation sent to {{email}}"
+    }
+  },
+  "roles": {
+    "what": "Roles",
+    "descriptions": {
+      "owner": "Everything, including billing and the workspace itself.",
+      "admin": "Everything except billing: the team, settings and the knowledge base.",
+      "agent": "Answers tickets and chats, and can see reports."
+    },
+    "permissionsLabel": "What the {{role}} role can do",
+    "allowed": "Allowed",
+    "notAllowed": "Not allowed"
+  },
+  "permissions": {
+    "manageBilling": "Manage billing and workspace",
+    "manageTeam": "Manage team and roles",
+    "manageSettings": "Manage settings and integrations",
+    "editKnowledgeBase": "Edit the knowledge base",
+    "viewReports": "View reports",
+    "workTickets": "Work tickets and chats",
+    "deleteTickets": "Delete tickets"
+  },
+  "permissionGroups": {
+    "workspace": "Workspace",
+    "content": "Knowledge base and reports",
+    "tickets": "Tickets and chats"
+  },
+  "teams": {
+    "what": "Teams",
+    "new": "New team",
+    "edit": "Edit {{name}}",
+    "delete": "Delete {{name}}",
+    "memberCount_one": "{{count}} member",
+    "memberCount_other": "{{count}} members",
+    "noMembers": "No members yet",
+    "membersOf": "Members of {{name}}",
+    "empty": {
+      "title": "No teams yet",
+      "body": "Teams route tickets and chats to the right people. Group agents by product or skill, like Plugin support or Billing.",
+      "action": "New team"
+    },
+    "modal": {
+      "newTitle": "New team",
+      "editTitle": "Edit team",
+      "name": "Name",
+      "namePlaceholder": "Plugin support",
+      "nameRequired": "Enter a name for the team.",
+      "description": "Description",
+      "descriptionPlaceholder": "What this team handles",
+      "members": "Members",
+      "membersPlaceholder": "Choose agents",
+      "create": "Create team",
+      "created": "Team created",
+      "updated": "Team updated"
+    },
+    "deleteTitle": "Delete the team “{{name}}”?",
+    "deleteBody": "Tickets assigned to {{name}} become unassigned. Its members stay in your workspace. This can't be undone.",
+    "deleteConfirm": "Delete team",
+    "deleted": "{{name}} was deleted"
+  }
+}

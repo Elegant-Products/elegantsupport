@@ -8,7 +8,7 @@ import { cx } from "../lib/cx";
  *   <Table caption="Customers">
  *     <TableHeader><Th>Name</Th><Th align="right">Tickets</Th></TableHeader>
  *     <TableBody>
- *       <TableRow linked><Td><RowLink to="/customers/1">Ava</RowLink></Td><Td align="right">4</Td></TableRow>
+ *       <TableRow linked><Td><RowLink to="/people/customers/1">Ava</RowLink></Td><Td align="right">4</Td></TableRow>
  *     </TableBody>
  *   </Table>
  */

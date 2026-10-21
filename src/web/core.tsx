@@ -1,13 +1,13 @@
-import { BookOpen, Inbox, KeyRound, Keyboard, Mail, MessageSquareText, Moon, Settings, Tag, UserPlus, Users, type LucideIcon } from "lucide-react";
+import { BookOpen, Headset, Inbox, KeyRound, Keyboard, Mail, MessageSquareText, Moon, Settings, Tag, UserPlus, Users, type LucideIcon } from "lucide-react";
 import { registerCommand, registerNavItem, registerSettingsSection, registerShortcutAction } from "./extensions";
 import { WorkspaceSettings } from "./screens/settings/workspace";
 import { MailboxSettings } from "./screens/settings/mailboxes";
-import { TeamSettings } from "./screens/settings/team";
 import { TagSettings } from "./screens/settings/tags";
 import { SavedReplySettings } from "./screens/settings/saved-replies";
 import { AiTeammateSettings } from "./screens/settings/ai-teammate";
 import { ApiAndMcpSettings } from "./screens/settings/api-and-mcp";
 import { InboxSubnav } from "./screens/inbox/inbox-subnav";
+import { PeopleSubnav } from "./screens/people/people-subnav";
 import { AppearanceSettings } from "./screens/settings/appearance";
 import { BrandingSettings } from "./screens/settings/branding";
 import { WidgetSettingsPage } from "./screens/settings/widget";
@@ -17,7 +17,7 @@ import { inboxViews } from "./screens/inbox/links";
 /** The open-source app's own navigation and settings sections. */
 
 registerNavItem({ id: "inbox", labelKey: "common:nav.inbox", path: "/inbox", icon: Inbox, order: 10, subnav: InboxSubnav, shortcutId: "nav.inbox" });
-registerNavItem({ id: "customers", labelKey: "common:nav.customers", path: "/customers", icon: Users, order: 20, shortcutId: "nav.customers" });
+registerNavItem({ id: "people", labelKey: "common:nav.people", path: "/people", icon: Users, order: 20, subnav: PeopleSubnav, shortcutId: "nav.people" });
 registerNavItem({ id: "kb", labelKey: "common:nav.knowledgeBase", path: "/kb", icon: BookOpen, order: 30, shortcutId: "nav.kb" });
 registerNavItem({ id: "settings", labelKey: "common:nav.settings", path: "/settings", icon: Settings, order: 90, shortcutId: "nav.settings" });
 
@@ -45,7 +45,6 @@ registerSettingsSection({
   element: <WidgetSettingsPage />,
   order: 25,
 });
-registerSettingsSection({ id: "team", labelKey: "settings:nav.team", path: "team", group: "workspace", element: <TeamSettings />, order: 30 });
 registerSettingsSection({ id: "tags", labelKey: "settings:nav.tags", path: "tags", group: "workspace", element: <TagSettings />, order: 40 });
 registerSettingsSection({
   id: "saved-replies",
@@ -88,7 +87,7 @@ coreShortcut("global.shortcuts", "global", "mod+/", 20);
 coreShortcut("global.toggleTheme", "global", "shift+d", 30);
 coreShortcut("global.toggleAvailability", "global", "shift+o", 40);
 coreShortcut("nav.inbox", "navigation", "shift+i", 110, "/inbox");
-coreShortcut("nav.customers", "navigation", "shift+c", 120, "/customers");
+coreShortcut("nav.people", "navigation", "shift+c", 120, "/people");
 coreShortcut("nav.kb", "navigation", "shift+k", 130, "/kb");
 coreShortcut("nav.settings", "navigation", "shift+g", 190, "/settings");
 coreShortcut("create.article", "create", "shift+n", 210, "/kb/articles/new");
@@ -121,14 +120,15 @@ for (const view of inboxViews) {
   goTo(`inboxViews.${view}`, Inbox, `/inbox/${view}`, viewOrder);
   viewOrder += 1;
 }
-goTo("customers", Users, "/customers", 20, "nav.customers");
+goTo("customers", Users, "/people/customers", 20, "nav.people");
+goTo("staff", Headset, "/people/staff/agents", 21);
 goTo("knowledgeBase", BookOpen, "/kb", 30, "nav.kb");
 goTo("settings", Settings, "/settings", 90, "nav.settings");
 
 goTo("newArticle", BookOpen, "/kb/articles/new", 110, "create.article");
 goTo("newSavedReply", MessageSquareText, "/settings/saved-replies?new=1", 120);
 goTo("newTag", Tag, "/settings/tags?new=1", 130);
-goTo("inviteTeammate", UserPlus, "/settings/team?new=1", 140);
+goTo("inviteTeammate", UserPlus, "/people/staff/agents?new=1", 140);
 goTo("addMailbox", Mail, "/settings/mailboxes?new=1", 150);
 goTo("createApiKey", KeyRound, "/settings/api?new=1", 160);
 

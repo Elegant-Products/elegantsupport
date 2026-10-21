@@ -26,7 +26,7 @@ src/
     api/mock/            In-memory mock with example data for "Lumen Plugins".
     api/queries.ts       React Query hooks. Screens read and write data only through these.
     components/          The shared component library. Gallery at /dev/components.
-    screens/             One folder per area: inbox, customers, kb, settings, auth, gallery.
+    screens/             One folder per area: inbox, people (customers and staff), kb, settings, auth, gallery.
     shell/               Sidebar, top bar, search.
     extensions.ts        Extension points: nav items, settings sections, routes.
     core.tsx             Registers the open-source app's own nav and settings.

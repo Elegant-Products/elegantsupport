@@ -2,15 +2,15 @@ import { useEffect, useState } from "react";
 import { useSearchParams } from "react-router";
 import { useTranslation } from "react-i18next";
 import { Inbox, SearchX, Users } from "lucide-react";
-import type { Customer } from "../../../shared/types";
-import { useCustomers } from "../../api/queries";
-import { Avatar } from "../../components/badges";
-import { Button, ButtonLink } from "../../components/button";
-import { TextInput } from "../../components/fields";
-import { EmptyCard, LoadingCard, PageHeader } from "../../components/layout";
-import { SectionError } from "../../components/states";
-import { RowLink, Table, TableBody, TableHeader, TableRow, Td, Th } from "../../components/table";
-import { relativeTime } from "../../lib/format";
+import type { Customer } from "../../../../shared/types";
+import { useCustomers } from "../../../api/queries";
+import { Avatar } from "../../../components/badges";
+import { Button, ButtonLink } from "../../../components/button";
+import { TextInput } from "../../../components/fields";
+import { EmptyCard, LoadingCard, PageHeader } from "../../../components/layout";
+import { SectionError } from "../../../components/states";
+import { RowLink, Table, TableBody, TableHeader, TableRow, Td, Th } from "../../../components/table";
+import { relativeTime } from "../../../lib/format";
 import { LicenceBadge } from "./licence-badge";
 
 const SEARCH_DELAY_MS = 250;
@@ -139,7 +139,7 @@ function CustomerRow({ customer }: { customer: Customer }) {
         <div className="flex items-center gap-3">
           <Avatar name={customer.name} size={32} />
           <div className="flex min-w-0 flex-col">
-            <RowLink to={`/customers/${customer.id}`} className="truncate">
+            <RowLink to={`/people/customers/${customer.id}`} className="truncate">
               {customer.name}
             </RowLink>
             <span className="truncate text-muted">{customer.email}</span>

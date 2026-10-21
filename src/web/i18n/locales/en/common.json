@@ -2,6 +2,7 @@
   "appName": "ElegantSupport",
   "nav": {
     "inbox": "Inbox",
+    "people": "People",
     "customers": "Customers",
     "knowledgeBase": "Knowledge base",
     "reports": "Reports",

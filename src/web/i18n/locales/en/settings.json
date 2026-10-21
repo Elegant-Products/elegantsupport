@@ -7,7 +7,6 @@
   "nav": {
     "workspace": "General",
     "mailboxes": "Mailboxes",
-    "team": "Team",
     "tags": "Tags",
     "savedReplies": "Saved replies",
     "aiTeammate": "AI teammate",
@@ -93,43 +92,6 @@
       "doneTitle": "Mailbox added",
       "doneBody": "Forward the email sent to {{address}} to the address below. The status changes to verified when the first email arrives.",
       "done": "Done"
-    }
-  },
-  "team": {
-    "description": "Invite teammates and set each person's role.",
-    "what": "Team",
-    "invite": "Invite teammate",
-    "teammate": "Teammate",
-    "role": "Role",
-    "actions": "Actions",
-    "invited": "Invited",
-    "roles": {
-      "owner": "Owner",
-      "admin": "Admin",
-      "agent": "Agent"
-    },
-    "roleFor": "Role for {{name}}",
-    "roleUpdated": "Role updated for {{name}}",
-    "remove": "Remove {{name}}",
-    "removeTitle": "Remove {{name}} from the team?",
-    "removeBody": "They lose access to this workspace straight away.",
-    "removeConfirm": "Remove teammate",
-    "removed": "{{name}} was removed",
-    "empty": {
-      "title": "No teammates yet",
-      "body": "Invite the people who will answer tickets with you.",
-      "action": "Invite a teammate"
-    },
-    "modal": {
-      "title": "Invite a teammate",
-      "description": "They get an email invitation to join your workspace.",
-      "email": "Email address",
-      "emailPlaceholder": "name@yourcompany.com",
-      "emailRequired": "Enter an email address.",
-      "emailInvalid": "Enter a valid email address, like name@yourcompany.com.",
-      "role": "Role",
-      "submit": "Send invitation",
-      "sent": "Invitation sent to {{email}}"
     }
   },
   "tags": {

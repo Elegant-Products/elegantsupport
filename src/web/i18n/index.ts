@@ -3,7 +3,7 @@ import { initReactI18next } from "react-i18next";
 
 /**
  * Every user-facing string lives in src/web/i18n/locales/<language>/<namespace>.json.
- * One namespace per area of the app (common, inbox, customers, kb, settings,
+ * One namespace per area of the app (common, inbox, customers, people, kb, settings,
  * cloud, auth, gallery), so translators and screens never edit the same file.
  *
  * In components: const { t } = useTranslation("inbox"); t("composer.send").

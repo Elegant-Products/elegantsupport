@@ -126,7 +126,7 @@ function customerItems(results: SearchResults): PaletteItem[] {
       title: hit.title,
       subtitle: hit.subtitle,
       avatarName: hit.title,
-      choice: { kind: "navigate", path: `/customers/${hit.id}` },
+      choice: { kind: "navigate", path: `/people/customers/${hit.id}` },
     });
   }
   return items;
@@ -169,7 +169,7 @@ function agentItems(results: SearchResults): PaletteItem[] {
       title: hit.title,
       subtitle: hit.subtitle,
       avatarName: hit.title,
-      choice: { kind: "navigate", path: "/settings/team" },
+      choice: { kind: "navigate", path: "/people/staff/agents" },
     });
   }
   return items;

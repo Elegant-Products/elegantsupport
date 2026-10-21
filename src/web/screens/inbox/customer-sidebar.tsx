@@ -5,7 +5,7 @@ import { Avatar, StatusBadge } from "../../components/badges";
 import { DetailList } from "../../components/layout";
 import { SectionError, Skeleton } from "../../components/states";
 import { formatDate, relativeTime } from "../../lib/format";
-import { LicenceBadge, licenceSourceName } from "../customers/licence-badge";
+import { LicenceBadge, licenceSourceName } from "../people/customers/licence-badge";
 
 /** Who the customer is, their licence, and their other tickets. Each part loads on its own. */
 export function CustomerSidebar({ customerId, currentTicketId }: { customerId: string; currentTicketId: string }) {
@@ -46,7 +46,7 @@ function CustomerDetails({ customerId }: { customerId: string }) {
         <Avatar name={data.name} size={44} />
         <div className="flex flex-col">
           <p className="text-[15px] font-semibold text-ink">{data.name}</p>
-          <Link to={`/customers/${data.id}`} className="text-[13px] font-medium text-brand-ink hover:underline">
+          <Link to={`/people/customers/${data.id}`} className="text-[13px] font-medium text-brand-ink hover:underline">
             {t("customer.viewProfile")}
           </Link>
         </div>
