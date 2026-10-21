@@ -28,8 +28,15 @@ export interface Agent {
   role: AgentRole;
   /** Invited agents have not accepted yet. */
   status: "active" | "invited";
+  availability: AgentAvailability;
   avatarUrl: string | null;
 }
+
+/**
+ * Whether an agent is taking live chats right now. Away agents aren't offered
+ * new chats; when nobody is online, the widget takes a message instead.
+ */
+export type AgentAvailability = "online" | "away";
 
 /** The dashboard's accent colour. Each agent picks one from a fixed palette. */
 export type AccentTheme = "claret" | "red" | "orange" | "amber" | "green" | "teal" | "ocean" | "indigo" | "plum" | "pink" | "brown" | "graphite";

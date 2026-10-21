@@ -1,0 +1,48 @@
+import type { ButtonHTMLAttributes, ReactNode } from "react";
+import { useTranslation } from "react-i18next";
+import { ChevronDown } from "lucide-react";
+import type { AgentAvailability } from "../../shared/types";
+import { cx } from "../lib/cx";
+
+/**
+ * Who is around right now: an agent's availability and a chat customer's
+ * presence.
+ */
+
+/**
+ * Green when online, grey when not. `outlined` adds a ring in the surface
+ * colour, for a dot that sits on the corner of an avatar.
+ */
+export function PresenceDot({ online, outlined = false, label }: { online: boolean; outlined?: boolean; label?: string }) {
+  const colour = online ? "bg-success" : "bg-faint";
+  const shape = outlined ? "size-2.5 border-2 border-surface" : "size-2";
+  if (label) {
+    return <span role="img" aria-label={label} className={cx("inline-block shrink-0 rounded-full", colour, shape)} />;
+  }
+  return <span aria-hidden="true" className={cx("inline-block shrink-0 rounded-full", colour, shape)} />;
+}
+
+interface AvailabilityPillProps extends Omit<ButtonHTMLAttributes<HTMLButtonElement>, "className" | "children"> {
+  availability: AgentAvailability;
+  /** Extras that sit on the pill, like a ShortcutHint. */
+  children?: ReactNode;
+}
+
+/** The signed-in agent's status, as a menu trigger: "● Online ⌄". Spread the Menu's trigger props onto it. */
+export function AvailabilityPill({ availability, children, ...rest }: AvailabilityPillProps) {
+  const { t } = useTranslation();
+  const label = t(`availability.${availability}`);
+  return (
+    <button
+      type="button"
+      aria-label={t("availability.current", { status: label })}
+      className="relative inline-flex h-control-sm items-center gap-1.5 rounded-full border border-line bg-surface px-2.5 text-[13px] font-medium text-text hover:bg-sunken"
+      {...rest}
+    >
+      <PresenceDot online={availability === "online"} />
+      <span className="max-sm:hidden">{label}</span>
+      <ChevronDown className="size-3.5 text-muted" aria-hidden="true" />
+      {children}
+    </button>
+  );
+}

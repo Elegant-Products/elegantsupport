@@ -3,6 +3,7 @@ import { useNavigate } from "react-router";
 import { getShortcutActions } from "../extensions";
 import { commandPalette } from "../search/palette-state";
 import { useAppearance } from "../theme/use-appearance";
+import { useAvailability } from "../shell/availability";
 import { setActiveBindings, startShortcutDispatcher } from "./dispatcher";
 import { useShortcut, registerShortcutHandler } from "./handlers";
 import { startShiftOverlay } from "./overlay";
@@ -19,6 +20,7 @@ export function GlobalShortcuts() {
   const navigate = useNavigate();
   const { bindings } = useShortcutBindings();
   const { toggleScheme } = useAppearance();
+  const { toggle: toggleAvailability } = useAvailability();
 
   useEffect(() => startShortcutDispatcher(), []);
   useEffect(() => startShiftOverlay(), []);
@@ -30,6 +32,7 @@ export function GlobalShortcuts() {
   useShortcut("global.search", commandPalette.toggle);
   useShortcut("global.shortcuts", openShortcutsList);
   useShortcut("global.toggleTheme", toggleScheme);
+  useShortcut("global.toggleAvailability", toggleAvailability);
 
   // Actions that only open a page, including ones extensions register.
   useEffect(() => {

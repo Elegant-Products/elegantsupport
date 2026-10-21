@@ -86,6 +86,7 @@ function coreShortcut(id: string, category: string, defaultCombo: string, order:
 coreShortcut("global.search", "global", "mod+k", 10);
 coreShortcut("global.shortcuts", "global", "mod+/", 20);
 coreShortcut("global.toggleTheme", "global", "shift+d", 30);
+coreShortcut("global.toggleAvailability", "global", "shift+o", 40);
 coreShortcut("nav.inbox", "navigation", "shift+i", 110, "/inbox");
 coreShortcut("nav.customers", "navigation", "shift+c", 120, "/customers");
 coreShortcut("nav.kb", "navigation", "shift+k", 130, "/kb");

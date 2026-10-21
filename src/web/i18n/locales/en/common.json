@@ -111,5 +111,16 @@
     "selectedCount_one": "{{count}} selected",
     "selectedCount_other": "{{count}} selected",
     "clear": "Clear"
+  },
+  "availability": {
+    "label": "Your status",
+    "current": "Your status: {{status}}",
+    "online": "Online",
+    "away": "Away",
+    "changed": {
+      "online": "You're online",
+      "away": "You're away"
+    },
+    "changeFailed": "Your status didn't change. Check your connection and try again."
   }
 }

@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient, type QueryKey } from "@tanstack/react-query";
-import type { AgentPreferences, AgentRole, Id, TagColor, TicketFilter, WidgetSettings } from "../../shared/types";
+import type { Agent, AgentAvailability, AgentPreferences, AgentRole, Id, TagColor, TicketFilter, WidgetSettings } from "../../shared/types";
 import { api, type AiSettingsInput, type KbArticleInput, type TicketPatch } from "./index";
 
 /**
@@ -144,6 +144,33 @@ export function useChangePreferences() {
   }
 
   return { change, saveFailed };
+}
+
+/**
+ * Sets the signed-in agent's availability. The top bar shows the new status
+ * straight away; if saving fails, it goes back to what was saved.
+ */
+export function useSetAvailability() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (availability: AgentAvailability) => api.setAvailability(availability),
+    onMutate: (availability) => {
+      const previous = queryClient.getQueryData<Agent>(keys.currentAgent);
+      if (previous) {
+        queryClient.setQueryData<Agent>(keys.currentAgent, { ...previous, availability });
+      }
+      return { previous };
+    },
+    onError: (_error, _availability, context) => {
+      if (context?.previous) {
+        queryClient.setQueryData(keys.currentAgent, context.previous);
+      }
+    },
+    onSuccess: async (agent) => {
+      queryClient.setQueryData(keys.currentAgent, agent);
+      await queryClient.invalidateQueries({ queryKey: keys.agents });
+    },
+  });
 }
 
 export const useInviteAgent = () => useApiMutation((input: { email: string; role: AgentRole }) => api.inviteAgent(input), [keys.agents]);

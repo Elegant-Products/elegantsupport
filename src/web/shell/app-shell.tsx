@@ -18,6 +18,7 @@ import { GlobalShortcuts } from "../shortcuts/global-shortcuts";
 import { ShortcutHint } from "../shortcuts/shortcut-hint";
 import { shortcutsReference, ShortcutsModal } from "../shortcuts/shortcuts-modal";
 import { useShortcutBindings } from "../shortcuts/use-shortcut-bindings";
+import { AvailabilityChoices, AvailabilityMenu, useAvailability } from "./availability";
 
 /** The frame around every signed-in page: sidebar, top bar, and the page itself. */
 export function AppShell() {
@@ -132,6 +133,7 @@ function TopBar() {
   const { appearance, change } = useAppearance();
   const { bindings } = useShortcutBindings();
   const shortcutsCombo = bindings["global.shortcuts"];
+  const { availability, change: changeAvailability } = useAvailability();
 
   function setScheme(scheme: ColorScheme) {
     change({ scheme });
@@ -140,10 +142,11 @@ function TopBar() {
   return (
     <header className="flex h-14 shrink-0 items-center gap-3 border-b border-line bg-surface px-4">
       <SearchTrigger />
-      <Badge tone="warn" className="max-lg:hidden">
+      <Badge tone="warn" className="max-xl:hidden">
         {t("mock.banner")}
       </Badge>
-      <div className="ml-auto">
+      <div className="ml-auto flex shrink-0 items-center gap-2">
+        <AvailabilityMenu availability={availability} onChange={changeAvailability} />
         <Menu
           align="end"
           trigger={(props) => (
@@ -173,6 +176,9 @@ function TopBar() {
           >
             {t("shortcuts:reference.menuItem")}
           </MenuItem>
+          <MenuDivider />
+          <MenuLabel>{t("availability.label")}</MenuLabel>
+          <AvailabilityChoices availability={availability} onChange={changeAvailability} />
           <MenuDivider />
           <MenuLabel>{t("appearance:menu.theme")}</MenuLabel>
           <MenuItem icon={<Sun className="size-4" />} selected={appearance?.scheme === "light"} onSelect={() => setScheme("light")}>

@@ -16,7 +16,8 @@
     "global": {
       "search": { "label": "Search", "description": "Open the command palette to search everything or jump anywhere." },
       "shortcuts": { "label": "Keyboard shortcuts", "description": "Show this list of shortcuts." },
-      "toggleTheme": { "label": "Light or dark", "description": "Switch between light and dark mode." }
+      "toggleTheme": { "label": "Light or dark", "description": "Switch between light and dark mode." },
+      "toggleAvailability": { "label": "Online or away", "description": "Switch your live chat status between online and away." }
     },
     "nav": {
       "inbox": { "label": "Inbox", "description": "Go to the inbox." },

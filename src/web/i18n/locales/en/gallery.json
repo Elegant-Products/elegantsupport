@@ -13,7 +13,8 @@
     "tables": "Tables",
     "editor": "Rich text and colour swatches",
     "dropdowns": "Dropdowns",
-    "keyboard": "Keyboard shortcuts and search"
+    "keyboard": "Keyboard shortcuts and search",
+    "presence": "Presence and live chat"
   },
   "labels": {
     "variants": "Variants",
@@ -36,7 +37,9 @@
     "tablePlain": "A table without links",
     "keys": "Key combos (Mac symbols, or words on Windows and Linux)",
     "shortcutHint": "Shift overlay badge, shown here without holding Shift",
-    "palette": "Command palette"
+    "palette": "Command palette",
+    "availabilityPill": "Availability pill, the menu trigger in the top bar",
+    "presenceDots": "Presence dots, alone and on an avatar"
   },
   "sample": {
     "primary": "Send reply",

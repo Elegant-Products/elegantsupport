@@ -1,57 +1,15 @@
-import type { AgentPreferences, Agent, KbArticle, Message, Ticket, TicketSummary } from "../../../shared/types";
+import type { Agent, KbArticle, Message, Ticket, TicketSummary } from "../../../shared/types";
 import { ApiError, type ApiClient } from "../client";
 import * as data from "./fixtures";
 import { failingMethods } from "./simulate";
 import { searchEverything } from "./search";
+import { currentAgent, findTicket, newId, notFound, rememberAvailability, rememberPreferences, store } from "./store";
 
 /**
  * In-memory ApiClient for the dummy frontend. Each call waits a little like
  * a real network request, and any method listed in ?fail=… throws, so every
  * screen's loading and error states can be seen and checked.
  */
-
-/**
- * Appearance is the one thing the mock remembers across reloads, so a
- * theme picked in the demo doesn't snap back. Everything else resets.
- */
-const PREFERENCES_KEY = "es-mock-preferences";
-
-function loadSavedPreferences(): AgentPreferences {
-  try {
-    const raw = localStorage.getItem(PREFERENCES_KEY);
-    if (raw) {
-      return { ...data.preferences, ...(JSON.parse(raw) as Partial<AgentPreferences>) };
-    }
-  } catch {
-    // Unreadable or blocked storage: start from the demo default.
-  }
-  return { ...data.preferences };
-}
-
-function rememberPreferences(preferences: AgentPreferences): void {
-  try {
-    localStorage.setItem(PREFERENCES_KEY, JSON.stringify(preferences));
-  } catch {
-    // Blocked storage only means the choice resets on reload.
-  }
-}
-
-const store = {
-  workspace: { ...data.workspace },
-  agents: [...data.agents],
-  mailboxes: [...data.mailboxes],
-  tags: [...data.tags],
-  tickets: [...data.tickets],
-  customers: [...data.customers],
-  savedReplies: [...data.savedReplies],
-  kbCategories: [...data.kbCategories],
-  kbArticles: [...data.kbArticles],
-  aiSettings: { ...data.aiSettings },
-  widgetSettings: { ...data.widgetSettings },
-  preferences: loadSavedPreferences(),
-  apiKeys: [...data.apiKeys],
-  mcpConnections: [...data.mcpConnections],
-};
 
 function readAsDataUrl(file: File): Promise<string> {
   return new Promise((resolve, reject) => {
@@ -60,12 +18,6 @@ function readAsDataUrl(file: File): Promise<string> {
     reader.onerror = () => reject(new ApiError("We couldn't read that file. Try another one.", 400));
     reader.readAsDataURL(file);
   });
-}
-
-let idCounter = 1;
-function newId(prefix: string): string {
-  idCounter += 1;
-  return `${prefix}_${Date.now().toString(36)}${idCounter}`;
 }
 
 function wait(): Promise<void> {
@@ -83,18 +35,10 @@ async function respond<T>(method: string, produce: () => T): Promise<T> {
   return structuredClone(produce());
 }
 
-function notFound(what: string): never {
-  throw new ApiError(`This ${what} doesn't exist or was deleted.`, 404);
-}
-
 function summarise(ticket: Ticket): TicketSummary {
   const { messages, ...summary } = ticket;
   void messages;
   return summary;
-}
-
-function findTicket(ticketId: string): Ticket {
-  return store.tickets.find((t) => t.id === ticketId) ?? notFound("ticket");
 }
 
 function matchesView(ticket: Ticket, view: string): boolean {
@@ -136,7 +80,14 @@ export function createMockApi(): ApiClient {
         store.workspace = { ...store.workspace, ...patch };
         return store.workspace;
       }),
-    getCurrentAgent: () => respond("getCurrentAgent", () => store.agents.find((a) => a.id === data.currentAgentId) ?? notFound("agent")),
+    getCurrentAgent: () => respond("getCurrentAgent", currentAgent),
+    setAvailability: (availability) =>
+      respond("setAvailability", () => {
+        const me = currentAgent();
+        me.availability = availability;
+        rememberAvailability(availability);
+        return me;
+      }),
     signIn: ({ email, password }) =>
       respond("signIn", () => {
         const agent = store.agents.find((a) => a.email.toLowerCase() === email.trim().toLowerCase());
@@ -159,7 +110,7 @@ export function createMockApi(): ApiClient {
         if (store.agents.some((a) => a.email.toLowerCase() === email.toLowerCase())) {
           throw new ApiError(`${email} is already on your team.`, 409);
         }
-        const agent: Agent = { id: newId("ag"), name: email.split("@")[0], email, role, status: "invited", avatarUrl: null };
+        const agent: Agent = { id: newId("ag"), name: email.split("@")[0], email, role, status: "invited", availability: "away", avatarUrl: null };
         store.agents = [...store.agents, agent];
         return agent;
       }),

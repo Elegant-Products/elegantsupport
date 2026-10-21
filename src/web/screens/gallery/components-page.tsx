@@ -17,6 +17,7 @@ import { useToast } from "../../components/toast";
 import { RichTextEditor } from "../../components/rich-text-editor";
 import { SwatchGroup } from "../../components/swatch-group";
 import { Keys } from "../../components/keys";
+import { AvailabilityPill, PresenceDot } from "../../components/presence";
 import { ShortcutHint } from "../../shortcuts/shortcut-hint";
 import { commandPalette } from "../../search/palette-state";
 
@@ -37,6 +38,7 @@ export function ComponentsPage() {
       <ChoicesSection />
       <TablesSection />
       <BadgesSection />
+      <PresenceSection />
       <OverlaysSection />
       <KeyboardSection />
       <StatesSection />
@@ -304,6 +306,28 @@ function BadgesSection() {
         <Avatar name="Daniel Ortiz" size={32} />
         <Avatar name="Mei Tanaka" size={40} />
         <Avatar name="AI" ai size={32} />
+      </Row>
+    </Specimen>
+  );
+}
+
+function PresenceSection() {
+  const { t } = useTranslation("gallery");
+  return (
+    <Specimen title={t("sections.presence")}>
+      <Row label={t("labels.availabilityPill")}>
+        <AvailabilityPill availability="online" />
+        <AvailabilityPill availability="away" />
+      </Row>
+      <Row label={t("labels.presenceDots")}>
+        <PresenceDot online />
+        <PresenceDot online={false} />
+        <span className="relative inline-flex">
+          <Avatar name="Priya Nair" size={32} />
+          <span className="absolute -right-0.5 -bottom-0.5 flex">
+            <PresenceDot online outlined />
+          </span>
+        </span>
       </Row>
     </Specimen>
   );

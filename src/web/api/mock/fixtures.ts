@@ -42,10 +42,10 @@ export const workspace: Workspace = {
 };
 
 export const agents: Agent[] = [
-  { id: "ag_sara", name: "Sara Malik", email: "sara@lumenplugins.com", role: "owner", status: "active", avatarUrl: null },
-  { id: "ag_daniel", name: "Daniel Ortiz", email: "daniel@lumenplugins.com", role: "admin", status: "active", avatarUrl: null },
-  { id: "ag_mei", name: "Mei Tanaka", email: "mei@lumenplugins.com", role: "agent", status: "active", avatarUrl: null },
-  { id: "ag_jonas", name: "Jonas Berg", email: "jonas@lumenplugins.com", role: "agent", status: "invited", avatarUrl: null },
+  { id: "ag_sara", name: "Sara Malik", email: "sara@lumenplugins.com", role: "owner", status: "active", availability: "online", avatarUrl: null },
+  { id: "ag_daniel", name: "Daniel Ortiz", email: "daniel@lumenplugins.com", role: "admin", status: "active", availability: "online", avatarUrl: null },
+  { id: "ag_mei", name: "Mei Tanaka", email: "mei@lumenplugins.com", role: "agent", status: "active", availability: "away", avatarUrl: null },
+  { id: "ag_jonas", name: "Jonas Berg", email: "jonas@lumenplugins.com", role: "agent", status: "invited", availability: "away", avatarUrl: null },
 ];
 
 export const preferences: AgentPreferences = { accent: "claret", scheme: "system", shortcuts: {} };

@@ -1,5 +1,6 @@
 import type {
   Agent,
+  AgentAvailability,
   AgentPreferences,
   AgentRole,
   AiSettings,
@@ -37,6 +38,8 @@ export interface ApiClient {
   getWorkspace(): Promise<Workspace>;
   updateWorkspace(patch: Partial<Omit<Workspace, "id">>): Promise<Workspace>;
   getCurrentAgent(): Promise<Agent>;
+  /** Sets the signed-in agent's live chat availability. */
+  setAvailability(availability: AgentAvailability): Promise<Agent>;
   signIn(input: { email: string; password: string }): Promise<Agent>;
   getPreferences(): Promise<AgentPreferences>;
   savePreferences(preferences: AgentPreferences): Promise<AgentPreferences>;
