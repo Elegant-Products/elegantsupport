@@ -2,9 +2,9 @@ import { useNavigate } from "react-router";
 import { useTranslation } from "react-i18next";
 import { ChevronsUpDown, Plus, Settings } from "lucide-react";
 import { Menu, MenuDivider, MenuItem, MenuLabel } from "../components/menu";
-import { Skeleton } from "../components/states";
 import { useToast } from "../components/toast";
 import { BrandMark } from "../shell/brand-mark";
+import { WorkspaceTitle } from "../shell/workspace-title";
 import { cx } from "../lib/cx";
 import { initials } from "../lib/format";
 import { useSwitchWorkspace, useWorkspaces } from "./queries";
@@ -48,12 +48,7 @@ export function WorkspaceSwitcher() {
         >
           <BrandMark />
           <span className="flex min-w-0 flex-1 flex-col max-md:hidden">
-            <span className="text-[13px] leading-tight font-semibold text-white">{t("common:appName")}</span>
-            {current ? (
-              <span className="truncate text-xs leading-tight text-side-muted">{current.name}</span>
-            ) : (
-              <Skeleton className="mt-1 h-2.5 w-20 opacity-30" />
-            )}
+            <WorkspaceTitle workspaceName={current?.name} />
           </span>
           <ChevronsUpDown className="size-4 shrink-0 text-side-muted max-md:hidden" aria-hidden="true" />
         </button>

@@ -20,6 +20,7 @@ import { shortcutsReference, ShortcutsModal } from "../shortcuts/shortcuts-modal
 import { useShortcutBindings } from "../shortcuts/use-shortcut-bindings";
 import { AvailabilityChoices, AvailabilityMenu, useAvailability } from "./availability";
 import { LiveUpdates } from "./live-updates";
+import { WorkspaceTitle } from "./workspace-title";
 
 /** The frame around every signed-in page: sidebar, top bar, and the page itself. */
 export function AppShell() {
@@ -50,18 +51,12 @@ function SidebarHeader() {
 }
 
 function WorkspaceName() {
-  const { t } = useTranslation();
   const workspace = useWorkspace();
   return (
     <div className="flex w-full items-center gap-2.5 px-2 max-md:justify-center max-md:px-0">
       <BrandMark />
       <div className="flex min-w-0 flex-col max-md:hidden">
-        <span className="text-[13px] leading-tight font-semibold text-white">{t("appName")}</span>
-        {workspace.data ? (
-          <span className="truncate text-xs leading-tight text-side-muted">{workspace.data.name}</span>
-        ) : (
-          <Skeleton className="mt-1 h-2.5 w-20 opacity-30" />
-        )}
+        <WorkspaceTitle workspaceName={workspace.data?.name} />
       </div>
     </div>
   );
