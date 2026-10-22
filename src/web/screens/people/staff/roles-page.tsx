@@ -12,7 +12,7 @@ import { agentsWithRole, roleDescription, roleLabel } from "./roles";
 /**
  * People → Staff → Roles: every role the workspace has and what each may do.
  * Owner, Admin and Agent come first, then any custom roles. The cloud edition
- * adds the buttons that create, edit and delete custom roles.
+ * adds the buttons that create and edit custom roles and move them to Trash.
  */
 export function RolesPage() {
   const { t } = useTranslation("people");

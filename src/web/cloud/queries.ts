@@ -90,4 +90,3 @@ export const useSwitchWorkspace = () => useApiMutation(cloudApi.switchWorkspace,
 
 // Custom roles are listed by the open app's useRoles(), so that list refreshes.
 export const useSaveCustomRole = () => useApiMutation(cloudApi.saveCustomRole, [keys.roles]);
-export const useDeleteCustomRole = () => useApiMutation(cloudApi.deleteCustomRole, [keys.roles]);

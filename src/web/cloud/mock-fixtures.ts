@@ -204,7 +204,7 @@ export const membershipsFixture: WorkspaceMembership[] = [
   { workspaceId: "ws_northwind", name: "Northwind Apps", role: "admin", region: "us", billingStatus: "active", current: false },
 ];
 
-/** The demo custom role. Jonas Berg has it, so deleting it shows who still has the role. */
+/** The demo custom role. Jonas Berg has it, so moving it to Trash shows who still has the role. */
 export const supportLeadRole: Role = {
   id: "cr_support_lead",
   name: "Support lead",
@@ -215,3 +215,13 @@ export const supportLeadRole: Role = {
 };
 
 export const supportLeadMemberId = "ag_jonas";
+
+/** A custom role already in Trash, so the Trash page's Custom roles tab has something in it. */
+export const contractorRole: Role = {
+  id: "cr_contractor",
+  name: "Contractor",
+  description: "Answers tickets during launches. Nothing else.",
+  permissions: ["workTickets"],
+  builtIn: false,
+  trashedAt: daysAgo(4),
+};

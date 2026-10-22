@@ -3,7 +3,7 @@ import { ApiError } from "../api/client";
 import { respond } from "../api/mock/simulate";
 import { newId, notFound } from "../api/mock/store";
 import type { CloudApiClient, ImportCredentials, WorkspaceMembership } from "./api";
-import { addDemoCustomRole, deleteCustomRole, saveCustomRole } from "./mock-custom-roles";
+import { addDemoCustomRoles, registerCustomRoleTrash, saveCustomRole } from "./mock-custom-roles";
 import { buildReportSummary, connectedAccountNames, importSizes, registeredEmails, sourceNames, type MockImport } from "./mock-fixtures";
 import { store } from "./mock-store";
 
@@ -17,7 +17,7 @@ import { store } from "./mock-store";
  * - An API key that starts with "bad" makes the import fail part-way through.
  * - A new custom domain moves from waiting for DNS to active over a few polls.
  * - Signing up with sara@lumenplugins.com shows the "already registered" error.
- * - Jonas Berg has the custom role Support lead, so deleting it is refused until he has another role.
+ * - Jonas Berg has the custom role Support lead, so moving it to Trash is refused until he has another role.
  */
 
 // ---------- Imports ----------
@@ -97,7 +97,8 @@ function advanceDomain(): void {
 }
 
 export function createCloudMockApi(): CloudApiClient {
-  addDemoCustomRole();
+  addDemoCustomRoles();
+  registerCustomRoleTrash();
   return {
     // ---------- Billing ----------
     getBilling: () => respond("getBilling", () => store.billing),
@@ -222,6 +223,5 @@ export function createCloudMockApi(): CloudApiClient {
 
     // ---------- Custom roles ----------
     saveCustomRole: (input) => respond("saveCustomRole", () => saveCustomRole(input)),
-    deleteCustomRole: (roleId) => respond("deleteCustomRole", () => deleteCustomRole(roleId)),
   };
 }

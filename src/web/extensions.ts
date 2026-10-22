@@ -207,7 +207,7 @@ export function getTrashKind(kind: TrashKind): TrashKindDisplay | undefined {
  * - "people.roles.actions": beside the title of People → Staff → Roles.
  *   The cloud edition adds its Create role button.
  * - "people.customRole.actions": on each custom role's card on that page,
- *   with the role and the people who have it. The cloud edition adds Edit and Delete.
+ *   with the role and the people who have it. The cloud edition adds Edit and Move to trash.
  */
 export interface SlotProps {
   "people.roles.actions": object;

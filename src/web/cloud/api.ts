@@ -54,11 +54,10 @@ export interface CloudApiClient {
   switchWorkspace(workspaceId: string): Promise<WorkspaceMembership>;
 
   // Custom roles. They're listed with Owner, Admin and Agent by the open app's listRoles(),
-  // and given to people with its updateAgentRole(), like any other role.
+  // given to people with its updateAgentRole(), and moved to Trash with its moveToTrash("customRole", id),
+  // which refuses with 409 while anyone has the role.
   /** Creates a role, or updates it when `id` is given. Built-in roles can't be changed. */
   saveCustomRole(input: CustomRoleInput): Promise<Role>;
-  /** Refuses with 409 while anyone has the role. */
-  deleteCustomRole(roleId: Id): Promise<void>;
 }
 
 export interface CustomRoleInput {

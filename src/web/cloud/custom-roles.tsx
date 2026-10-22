@@ -2,9 +2,11 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Pencil, Plus, Trash2 } from "lucide-react";
 import { Button, IconButton } from "../components/button";
+import { InlineMessage } from "../components/states";
 import type { SlotProps } from "../extensions";
+import { useTrashActions } from "../trash/use-trash-actions";
 import { CustomRoleModal } from "./custom-role-modal";
-import { DeleteCustomRoleDialog } from "./custom-role-delete-dialog";
+import { RoleInUseDialog } from "./custom-role-in-use-dialog";
 
 /** Beside the title of People → Staff → Roles. Registered into the "people.roles.actions" slot. */
 export function CreateRoleButton() {
@@ -21,22 +23,35 @@ export function CreateRoleButton() {
   );
 }
 
-/** Edit and Delete on a custom role's card. Registered into the "people.customRole.actions" slot. */
+/**
+ * Edit and Move to trash on a custom role's card. Registered into the "people.customRole.actions" slot.
+ * A role somebody has can't go to Trash; the button says who has it instead.
+ */
 export function CustomRoleActions({ role, members }: SlotProps["people.customRole.actions"]) {
   const { t } = useTranslation("cloud");
+  const trash = useTrashActions();
   const [editOpen, setEditOpen] = useState(false);
-  const [deleteOpen, setDeleteOpen] = useState(false);
+  const [inUseOpen, setInUseOpen] = useState(false);
+
+  function moveToTrash() {
+    if (members.length > 0) {
+      setInUseOpen(true);
+      return;
+    }
+    void trash.moveToTrash({ kind: "customRole", id: role.id, name: role.name });
+  }
 
   return (
     <>
+      {trash.error ? <InlineMessage tone="error">{trash.error}</InlineMessage> : null}
       <IconButton label={t("customRoles.edit", { name: role.name })} onClick={() => setEditOpen(true)}>
         <Pencil className="size-4" aria-hidden="true" />
       </IconButton>
-      <IconButton label={t("customRoles.delete", { name: role.name })} onClick={() => setDeleteOpen(true)}>
+      <IconButton label={t("trash:actions.moveNamed", { name: role.name })} onClick={moveToTrash} disabled={trash.isMoving}>
         <Trash2 className="size-4" aria-hidden="true" />
       </IconButton>
       {editOpen ? <CustomRoleModal role={role} onClose={() => setEditOpen(false)} /> : null}
-      {deleteOpen ? <DeleteCustomRoleDialog role={role} members={members} onClose={() => setDeleteOpen(false)} /> : null}
+      {inUseOpen ? <RoleInUseDialog role={role} members={members} onClose={() => setInUseOpen(false)} /> : null}
     </>
   );
 }

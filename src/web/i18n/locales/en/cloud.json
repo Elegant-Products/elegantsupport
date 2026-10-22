@@ -289,7 +289,6 @@
   "customRoles": {
     "create": "Create role",
     "edit": "Edit {{name}}",
-    "delete": "Delete {{name}}",
     "modal": {
       "newTitle": "Create role",
       "editTitle": "Edit role",
@@ -303,13 +302,15 @@
       "created": "Role created",
       "updated": "Role updated"
     },
-    "deleteTitle": "Delete the role “{{name}}”?",
-    "deleteBody": "This can't be undone.",
-    "deleteConfirm": "Delete role",
-    "deleted": "{{name}} was deleted",
-    "inUseTitle": "You can't delete “{{name}}” yet",
+    "inUseTitle": "You can't move “{{name}}” to Trash yet",
     "inUseBody_one": "{{count}} person has this role. Give them another role first.",
     "inUseBody_other": "{{count}} people have this role. Give them another role first.",
-    "membersLabel": "People with the role {{name}}"
+    "membersLabel": "People with the role {{name}}",
+    "trash": {
+      "label": "Custom roles",
+      "empty": "No custom roles in Trash",
+      "role": "Role",
+      "description": "Description"
+    }
   }
 }

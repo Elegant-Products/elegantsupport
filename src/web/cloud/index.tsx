@@ -11,12 +11,14 @@ import {
   registerSettingsSection,
   registerShortcutAction,
   registerSlot,
+  registerTrashKind,
   setSidebarHeader,
 } from "../extensions";
 import { CreateWorkspacePage } from "./create-workspace";
 import { WorkspaceSwitcher } from "./workspace-switcher";
 import { BillingSettings } from "./billing";
 import { CreateRoleButton, CustomRoleActions } from "./custom-roles";
+import { customRoleTrash } from "./custom-role-trash";
 import { DomainSettings } from "./domain";
 import { ImportSettings } from "./import";
 import { IntegrationsSettings } from "./integrations";
@@ -74,9 +76,10 @@ registerRoute({ path: "/sign-up", element: <SignUpPage />, insideShell: false })
 setSidebarHeader(WorkspaceSwitcher);
 registerRoute({ path: "/workspaces/new", element: <CreateWorkspacePage />, insideShell: false });
 
-// Custom roles: created, edited and deleted on People → Staff → Roles. The open app lists and assigns them like any role.
+// Custom roles: created, edited and moved to Trash on People → Staff → Roles. The open app lists and assigns them like any role.
 registerSlot("people.roles.actions", CreateRoleButton);
 registerSlot("people.customRole.actions", CustomRoleActions);
+registerTrashKind(customRoleTrash);
 
 // Quick actions in the command palette.
 registerCommand({
