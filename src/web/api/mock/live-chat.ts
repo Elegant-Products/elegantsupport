@@ -1,7 +1,7 @@
 import type { LiveEvent, NotificationKind, Ticket } from "../../../shared/types";
 import * as data from "./fixtures";
 import { addNotification } from "./notifications";
-import { appendMessage, currentAgent, newId, store } from "./store";
+import { appendMessage, currentAgent, newId, nextTicketNumber, store } from "./store";
 
 /**
  * The live side of the mock: what the Worker will push over a WebSocket.
@@ -138,14 +138,6 @@ function deliverWhenOnline(): void {
   store.tickets = [ticket, ...store.tickets];
   publish({ type: "chat_arrived", ticketId: ticket.id, customerName: ticket.customerName });
   notify("chat_started", ticket, `${ticket.customerName} started a chat`, ticket.subject);
-}
-
-function nextTicketNumber(): number {
-  let highest = 0;
-  for (const ticket of store.tickets) {
-    highest = Math.max(highest, ticket.number);
-  }
-  return highest + 1;
 }
 
 /** The customer asked the AI teammate for a person, so the chat waits for someone to accept it. */

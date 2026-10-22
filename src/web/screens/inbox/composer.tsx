@@ -1,13 +1,12 @@
-import { useEffect, useId, useRef, useState, type ComponentProps, type KeyboardEvent, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
 import { useTranslation } from "react-i18next";
-import { MessageSquareText, Sparkles } from "lucide-react";
+import { Sparkles } from "lucide-react";
 import type { Ticket } from "../../../shared/types";
-import { useAddMessage, useDraftAiReply, useEndChat, useSavedReplies } from "../../api/queries";
-import { Button, IconButton } from "../../components/button";
+import { useAddMessage, useDraftAiReply, useEndChat } from "../../api/queries";
+import { Button } from "../../components/button";
 import { describedBy, Textarea } from "../../components/fields";
 import { Segmented } from "../../components/toggles";
-import { Menu, MenuItem } from "../../components/menu";
-import { InlineMessage, Spinner } from "../../components/states";
+import { InlineMessage } from "../../components/states";
 import { readDraft, saveDraft, type DraftMode } from "./drafts";
 import { useToast } from "../../components/toast";
 import { cx } from "../../lib/cx";
@@ -16,6 +15,7 @@ import { formatCombo } from "../../shortcuts/format";
 import { useShortcut } from "../../shortcuts/handlers";
 import { useShortcutBindings } from "../../shortcuts/use-shortcut-bindings";
 import { AcceptChatBar } from "./accept-chat-bar";
+import { SavedRepliesMenu, ToolbarAction } from "./composer-toolbar";
 import { useReplyInserter } from "./reply-insert";
 import { AttachButton, AttachmentTray, DropOverlay, useFileDrop } from "./attachment-picker";
 import { useMessageAttachments } from "./use-message-attachments";
@@ -328,53 +328,5 @@ function ReplyComposer({ ticket }: { ticket: Ticket }) {
         </div>
       </div>
     </div>
-  );
-}
-
-function SavedRepliesMenu({ onPick }: { onPick: (text: string) => void }) {
-  const { t } = useTranslation("inbox");
-  const savedReplies = useSavedReplies();
-
-  return (
-    <Menu
-      align="end"
-      width={280}
-      trigger={(props) => <ToolbarAction {...props} label={t("composer.savedReplies")} icon={<MessageSquareText className="size-4" aria-hidden="true" />} />}
-    >
-      {savedReplies.data?.length === 0 ? <p className="px-2 py-2 text-[13px] text-muted">{t("composer.noSavedReplies")}</p> : null}
-      {savedReplies.data?.map((reply) => (
-        <MenuItem key={reply.id} onSelect={() => onPick(reply.body)}>
-          {reply.name}
-        </MenuItem>
-      ))}
-    </Menu>
-  );
-}
-
-interface ToolbarActionProps extends ComponentProps<"button"> {
-  label: string;
-  icon: ReactNode;
-  loading?: boolean;
-}
-
-/**
- * A composer toolbar action. In a wide composer it shows its text label; when
- * the conversation column is narrow it shows only its icon, named by its
- * tooltip, so it stays on the line with the Reply/Note switch.
- */
-function ToolbarAction({ label, icon, loading = false, disabled, ...rest }: ToolbarActionProps) {
-  let shownIcon = icon;
-  if (loading) {
-    shownIcon = <Spinner size={14} />;
-  }
-  return (
-    <>
-      <Button {...rest} size="small" variant="ghost" icon={icon} loading={loading} disabled={disabled} className="@max-md:hidden">
-        {label}
-      </Button>
-      <IconButton {...rest} size="small" label={label} disabled={disabled || loading} aria-busy={loading || undefined} className="@min-md:hidden">
-        {shownIcon}
-      </IconButton>
-    </>
   );
 }

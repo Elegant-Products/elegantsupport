@@ -29,6 +29,7 @@
       "settings": { "label": "Settings", "description": "Go to settings." }
     },
     "create": {
+      "conversation": { "label": "New conversation", "description": "Write an email to a customer, which starts a new ticket." },
       "article": { "label": "New article", "description": "Start a new knowledge base article." }
     },
     "ticket": {

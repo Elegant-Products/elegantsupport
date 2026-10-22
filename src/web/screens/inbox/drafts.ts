@@ -1,4 +1,5 @@
-import type { Attachment } from "../../../shared/types";
+import type { Assignee, Attachment, Id, TicketStatus } from "../../../shared/types";
+import type { PickedRecipient } from "./recipient-field";
 
 /**
  * Unsent replies, one per ticket, kept while the dashboard is open. Switching
@@ -27,4 +28,43 @@ export function saveDraft(ticketId: string, draft: Draft): void {
     return;
   }
   drafts.set(ticketId, draft);
+}
+
+// ---------- The New conversation view ----------
+
+/**
+ * The conversation an agent is starting, kept the same way: leaving the New
+ * conversation view and coming back brings it back; sending or discarding
+ * clears it.
+ */
+export interface NewConversationDraft {
+  recipient: PickedRecipient | null;
+  /** Null until the agent picks one; the view shows the workspace's first mailbox. */
+  mailboxId: Id | null;
+  subject: string;
+  body: string;
+  attachments: Attachment[];
+  /** The ticket's status once it's sent. */
+  status: TicketStatus;
+  /** Null until the agent picks someone; the view assigns it to them. */
+  assignee: Assignee | null;
+  tagIds: Id[];
+}
+
+function emptyNewConversation(): NewConversationDraft {
+  return { recipient: null, mailboxId: null, subject: "", body: "", attachments: [], status: "pending", assignee: null, tagIds: [] };
+}
+
+let newConversationDraft: NewConversationDraft = emptyNewConversation();
+
+export function readNewConversationDraft(): NewConversationDraft {
+  return newConversationDraft;
+}
+
+export function saveNewConversationDraft(draft: NewConversationDraft): void {
+  newConversationDraft = draft;
+}
+
+export function clearNewConversationDraft(): void {
+  newConversationDraft = emptyNewConversation();
 }

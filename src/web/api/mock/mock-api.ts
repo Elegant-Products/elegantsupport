@@ -13,6 +13,7 @@ import { deleteForever, listTrash, moveToTrash, notTrashed, restoreAllFromTrash,
 import { registerCoreTrashKinds } from "./trash-kinds";
 import { countInView, newestFirst, ticketsMatching } from "./ticket-views";
 import { checkNameIsFree } from "./names";
+import { startConversation } from "./conversations";
 import { readAttachment, uploadAttachment, uploadedAttachments } from "./attachments";
 
 /**
@@ -220,6 +221,8 @@ export function createMockApi(): ApiClient {
         const ticket = findTicket(ticketId);
         return `Hi ${firstName(ticket.customerName)},\n\nThanks for the details. I've checked this against our docs and recent releases. Could you confirm which version of the plugin you're running? If it's older than 4.1.2, updating should fix it.\n\nI'll stay on this until it's sorted.`;
       }),
+
+    startConversation: (input) => respond("startConversation", () => presentTicket(startConversation(input))),
 
     // ---------- Live chat ----------
     acceptChat: (ticketId) =>

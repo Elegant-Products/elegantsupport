@@ -25,6 +25,8 @@ export function InboxSubnav() {
   const [searchParams] = useSearchParams();
   const match = matchPath("/inbox/:view/:ticketId?", location.pathname);
   const view = readView(match?.params.view);
+  // The New conversation view isn't one of the views, so none of them shows as current there.
+  const writingNew = location.pathname === "/inbox/new";
   const mailboxId = searchParams.get("mailbox") ?? undefined;
   const tagId = searchParams.get("tag") ?? undefined;
 
@@ -39,7 +41,7 @@ export function InboxSubnav() {
           const Icon = viewIcons[item];
           const count = item === "closed" ? undefined : counts.data?.[item];
           return (
-            <SubnavLink key={item} to={inboxPath({ view: item, mailboxId })} active={view === item && !tagId}>
+            <SubnavLink key={item} to={inboxPath({ view: item, mailboxId })} active={view === item && !tagId && !writingNew}>
               <Icon className="size-3.5 shrink-0 opacity-80" />
               <span className="flex-1 truncate">{t(`views.${item}`)}</span>
               {count ? <span className="text-[11px] text-side-muted tabular-nums">{count}</span> : null}

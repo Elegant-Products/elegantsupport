@@ -75,6 +75,8 @@ export interface ApiClient {
   /** Adds a reply or note. `attachmentIds` are files uploaded with uploadAttachment first. */
   addMessage(ticketId: Id, input: NewMessageInput): Promise<Message>;
   draftAiReply(ticketId: Id): Promise<string>;
+  /** An agent starts an email conversation: creates the ticket with the agent's first message and emails it to the customer. */
+  startConversation(input: NewConversationInput): Promise<Ticket>;
 
   // Live chat
   /** Joins a waiting chat: assigns it to the signed-in agent and tells the customer they joined. */
@@ -165,6 +167,21 @@ export interface NewMessageInput {
   kind: "reply" | "note";
   body: string;
   attachmentIds: Id[];
+}
+
+/** Who a new conversation goes to: an existing customer, or an email address that becomes a new customer. */
+export type ConversationRecipient = { kind: "customer"; customerId: Id } | { kind: "email"; email: string };
+
+export interface NewConversationInput {
+  to: ConversationRecipient;
+  mailboxId: Id;
+  subject: string;
+  body: string;
+  attachmentIds: Id[];
+  /** The ticket's status once the email is sent. */
+  status: TicketStatus;
+  assignee: Assignee;
+  tagIds: Id[];
 }
 
 export interface TeamInput {

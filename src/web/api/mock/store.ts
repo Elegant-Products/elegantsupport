@@ -85,6 +85,15 @@ export function findTicket(ticketId: string): Ticket {
   return store.tickets.find((t) => t.id === ticketId) ?? notFound("ticket");
 }
 
+/** The number the next ticket gets: one past the highest so far, Trash included. */
+export function nextTicketNumber(): number {
+  let highest = 0;
+  for (const ticket of store.tickets) {
+    highest = Math.max(highest, ticket.number);
+  }
+  return highest + 1;
+}
+
 export function findRole(roleId: string): Role {
   return store.roles.find((role) => role.id === roleId) ?? notFound("role");
 }

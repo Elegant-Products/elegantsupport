@@ -269,6 +269,9 @@ export function useAddMessage() {
 
 export const useDraftAiReply = () => useMutation({ mutationFn: api.draftAiReply });
 
+/** Starting a conversation can add a customer as well as a ticket, so both refresh. */
+export const useStartConversation = () => useApiMutation(api.startConversation, [keys.tickets, keys.inboxCounts, keys.customers]);
+
 /**
  * Looks a ticket up when something needs it right away, like its status
  * before opening it from a notification. Shares the ticket's cache entry.

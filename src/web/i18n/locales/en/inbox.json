@@ -23,7 +23,8 @@
     "searchingFor": "Results for “{{search}}”",
     "clearSearch": "Clear search",
     "filteredBy": "Filtered by {{name}}",
-    "clearFilter": "Clear filter"
+    "clearFilter": "Clear filter",
+    "newConversation": "New conversation"
   },
   "empty": {
     "unassigned": {
@@ -165,5 +166,41 @@
     "email": "Email",
     "widget": "Widget",
     "chat": "Live chat"
+  },
+  "newConversation": {
+    "title": "New conversation",
+    "description": "Email a customer. Their replies come back to this ticket.",
+    "to": "To",
+    "toPlaceholder": "Search customers, or type an email address",
+    "from": "From",
+    "subject": "Subject",
+    "message": "Message",
+    "messagePlaceholder": "Write your email…",
+    "statusAfter": "Status after sending",
+    "assignee": "Assign to",
+    "noTags": "No tags",
+    "send": "Send",
+    "discard": "Discard",
+    "discardTitle": "Discard this conversation?",
+    "discardBody": "What you've written and the attached files will be thrown away. This can't be undone.",
+    "sent": "Email sent to {{name}}",
+    "sendFailed": "Your email wasn't sent. Check your connection and try again.",
+    "newCustomer": "New customer",
+    "newCustomerOption": "New customer: {{email}}",
+    "changeRecipient": "Choose someone else",
+    "searching": "Searching customers…",
+    "searchFailed": "Couldn't search customers.",
+    "noMatches": "No customers match “{{query}}”. Type their full email address to add them.",
+    "mailboxesWhat": "Your mailboxes",
+    "noMailbox": {
+      "title": "Add a mailbox first",
+      "body": "Conversations are sent from one of your mailboxes. Add your support address, then come back to write the email.",
+      "action": "Add mailbox"
+    },
+    "errors": {
+      "to": "Choose a customer, or type their email address.",
+      "subject": "Add a subject.",
+      "body": "Write a message, or attach a file."
+    }
   }
 }

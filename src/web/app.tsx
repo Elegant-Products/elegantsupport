@@ -4,6 +4,7 @@ import { createBrowserRouter, Navigate, RouterProvider, type RouteObject } from 
 import { ToastProvider } from "./components/toast";
 import { AppShell } from "./shell/app-shell";
 import { InboxPage } from "./screens/inbox/inbox-page";
+import { NewConversationPage } from "./screens/inbox/new-conversation-page";
 import { CustomersPage } from "./screens/people/customers/customers-page";
 import { CustomerPage } from "./screens/people/customers/customer-page";
 import { PeopleLayout } from "./screens/people/people-layout";
@@ -29,6 +30,7 @@ function buildRoutes(): RouteObject[] {
   const shellChildren: RouteObject[] = [
     { index: true, element: <Navigate to="/inbox/unassigned" replace /> },
     { path: "inbox", element: <Navigate to="/inbox/unassigned" replace /> },
+    { path: "inbox/new", element: <NewConversationPage /> },
     { path: "inbox/:view/:ticketId?", element: <InboxPage /> },
     {
       path: "people",

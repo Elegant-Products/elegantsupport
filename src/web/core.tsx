@@ -13,6 +13,7 @@ import {
   PanelLeft,
   RotateCcw,
   Settings,
+  SquarePen,
   Tag,
   Trash2,
   UserCheck,
@@ -122,6 +123,7 @@ coreShortcut("nav.people", "navigation", "shift+c", 120, "/people");
 coreShortcut("nav.kb", "navigation", "shift+k", 130, "/kb");
 coreShortcut("nav.trash", "navigation", "shift+t", 180, "/trash");
 coreShortcut("nav.settings", "navigation", "shift+g", 190, "/settings");
+coreShortcut("create.conversation", "create", "shift+e", 205, "/inbox/new");
 coreShortcut("create.article", "create", "shift+n", 210, "/kb/articles/new");
 coreShortcut("ticket.focusReply", "ticket", "/", 310);
 coreShortcut("ticket.send", "ticket", "mod+enter", 320);
@@ -158,6 +160,7 @@ goTo("knowledgeBase", BookOpen, "/kb", 30, "nav.kb");
 goTo("trash", Trash2, "/trash", 80, "nav.trash");
 goTo("settings", Settings, "/settings", 90, "nav.settings");
 
+goTo("newConversation", SquarePen, "/inbox/new", 105, "create.conversation");
 goTo("newArticle", BookOpen, "/kb/articles/new", 110, "create.article");
 goTo("newSavedReply", MessageSquareText, "/settings/saved-replies?new=1", 120);
 goTo("newTag", Tag, "/settings/tags?new=1", 130);

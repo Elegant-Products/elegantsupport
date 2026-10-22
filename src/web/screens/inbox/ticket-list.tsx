@@ -1,7 +1,7 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { Link, useNavigate } from "react-router";
 import { useTranslation } from "react-i18next";
-import { PartyPopper, SearchX, X } from "lucide-react";
+import { PartyPopper, SearchX, SquarePen, X } from "lucide-react";
 import type { Tag, TicketFilter, TicketSummary } from "../../../shared/types";
 import { useTags, useTickets } from "../../api/queries";
 import { PriorityBadge, TagChip } from "../../components/badges";
@@ -16,6 +16,7 @@ import { WaitingChip } from "./chat-status";
 import { PresenceAvatar } from "../../components/presence";
 import { inboxPath } from "./links";
 import { useShortcut } from "../../shortcuts/handlers";
+import { ShortcutHint } from "../../shortcuts/shortcut-hint";
 import { hiddenInOnePane, listWidth } from "./inbox-layout";
 
 export function TicketList({ filter, selectedTicketId }: { filter: TicketFilter; selectedTicketId: string | undefined }) {
@@ -87,9 +88,15 @@ function ListHeader({ filter, count, activeTag }: { filter: TicketFilter; count:
 
   return (
     <div className="flex flex-col gap-3 border-b border-line px-4 pt-4 pb-3">
-      <div className="flex items-baseline justify-between gap-2">
-        <h1 className="text-base font-semibold">{t(`views.${filter.view}`)}</h1>
-        {count !== undefined ? <span className="text-xs text-muted">{t("list.count", { count })}</span> : null}
+      <div className="flex items-center justify-between gap-2">
+        <h1 className="min-w-0 truncate text-base font-semibold">{t(`views.${filter.view}`)}</h1>
+        <div className="flex shrink-0 items-center gap-2">
+          {count !== undefined ? <span className="text-xs text-muted">{t("list.count", { count })}</span> : null}
+          <IconButton size="small" label={t("list.newConversation")} onClick={() => navigate("/inbox/new")}>
+            <SquarePen className="size-4" aria-hidden="true" />
+            <ShortcutHint actionId="create.conversation" />
+          </IconButton>
+        </div>
       </div>
       <form role="search" onSubmit={submit}>
         <TextInput
