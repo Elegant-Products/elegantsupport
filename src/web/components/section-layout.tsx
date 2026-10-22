@@ -21,7 +21,7 @@ export interface SectionLink {
   count?: number;
 }
 
-interface SectionGroup {
+export interface SectionGroup {
   label: string;
   links: SectionLink[];
 }

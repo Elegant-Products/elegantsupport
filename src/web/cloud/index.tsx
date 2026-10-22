@@ -8,6 +8,7 @@ import {
   registerCommand,
   registerNavItem,
   registerRoute,
+  registerSettingsGroup,
   registerSettingsSection,
   registerSetupStep,
   registerShortcutAction,
@@ -39,6 +40,7 @@ registerShortcutAction({
 });
 registerRoute({ path: "/reports", element: <ReportsPage />, insideShell: true });
 
+registerSettingsGroup({ id: "account", labelKey: "settings:groups.account", order: 30 });
 registerSettingsSection({
   id: "billing",
   labelKey: "cloud:settings.billing",

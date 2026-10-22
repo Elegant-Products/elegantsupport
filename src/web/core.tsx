@@ -31,6 +31,7 @@ import {
   type CommandContext,
   registerNotificationKind,
   registerRoute,
+  registerSettingsGroup,
   registerSettingsSection,
   registerSetupStep,
   registerShortcutAction,
@@ -68,6 +69,9 @@ registerNavItem({ id: "people", labelKey: "common:nav.people", path: "/people", 
 registerNavItem({ id: "kb", labelKey: "common:nav.knowledgeBase", path: "/kb", icon: BookOpen, order: 30, shortcutId: "nav.kb" });
 registerNavItem({ id: "trash", labelKey: "common:nav.trash", path: "/trash", icon: Trash2, order: 80, shortcutId: "nav.trash" });
 registerNavItem({ id: "settings", labelKey: "common:nav.settings", path: "/settings", icon: Settings, order: 90, shortcutId: "nav.settings" });
+
+registerSettingsGroup({ id: "workspace", labelKey: "settings:groups.workspace", order: 10 });
+registerSettingsGroup({ id: "personal", labelKey: "appearance:group", order: 20 });
 
 registerSettingsSection({
   id: "workspace",
@@ -111,7 +115,7 @@ registerSettingsSection({
   element: <SavedReplySettings />,
   order: 50,
 });
-// Satisfaction ratings: collecting them is part of the open app; the CSAT report is cloud-only.
+// Satisfaction ratings: asking customers to rate a conversation, and the score on its thread.
 registerSettingsSection({
   id: "satisfaction",
   labelKey: "satisfaction:nav",
@@ -290,7 +294,6 @@ coreNotificationKind("snooze_ended", AlarmClock, 60);
 coreNotificationKind("rating_bad", Frown, 70);
 
 // ---------- Trash ----------
-// The cloud edition registers its own kinds, like custom roles.
 
 registerTrashKind(conversationTrash);
 registerTrashKind(articleTrash);
@@ -302,7 +305,6 @@ registerTrashKind(agentTrash);
 registerTrashKind(webhookEndpointTrash);
 
 // ---------- Setup checklist ----------
-// The cloud edition adds its own step ("Choose your plan") the same way.
 
 for (const step of coreSetupSteps) {
   registerSetupStep(step);

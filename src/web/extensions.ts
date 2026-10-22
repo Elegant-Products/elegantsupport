@@ -4,11 +4,11 @@ import type { Agent, NotificationKind, Role, TrashKind, TrashRecords } from "../
 
 /**
  * Extension points. The open-source app registers its own screens here, and
- * extensions add theirs without touching app code. The cloud edition's
- * screens (src/web/cloud) register through this file too; when they move to
- * the private elegantsupport-cloud repo, nothing in the open app changes.
+ * extensions add theirs without touching app code. An extension imports these
+ * from the package's "elegantsupport/web" entry (src/web/index.ts).
  *
  * Labels are i18n keys ("namespace:key") so they follow the user's language.
+ * An extension adds its own namespaces with addLocaleFiles (src/web/i18n).
  */
 
 export interface NavItem {
@@ -24,13 +24,21 @@ export interface NavItem {
   shortcutId?: string;
 }
 
+/** A heading in the Settings list. The open app has "workspace" and "personal"; extensions add their own. */
+export interface SettingsGroup {
+  id: string;
+  labelKey: string;
+  /** Lower comes first. Core groups use 10 and 20; extensions fit after. */
+  order: number;
+}
+
 export interface SettingsSection {
   id: string;
   labelKey: string;
-  /** Relative to /settings, e.g. "billing" → /settings/billing. */
+  /** Relative to /settings, e.g. "tags" → /settings/tags. */
   path: string;
-  /** "personal" holds settings that belong to one agent, like Appearance. */
-  group: "workspace" | "personal" | "account";
+  /** The id of the SettingsGroup it's listed under. "personal" holds settings that belong to one agent, like Appearance. */
+  group: string;
   element: ReactNode;
   order: number;
 }
@@ -108,9 +116,9 @@ export interface TrashColumn<Kind extends TrashKind> {
 
 /**
  * How the Trash page shows one kind of record: its tab, its table, and where
- * a restored record opens. The open app registers its kinds in core.tsx; a
- * kind that doesn't exist in an edition (custom roles on self-hosted) is never
- * registered, so it gets no tab.
+ * a restored record opens. The open app registers its kinds in core.tsx; an
+ * extension that adds a kind of record adds it to TrashRecords (src/shared/types.ts)
+ * and registers it here. A kind nobody registers gets no tab.
  */
 export interface TrashKindDisplay<Kind extends TrashKind = TrashKind> {
   kind: Kind;
@@ -133,8 +141,8 @@ export interface TrashKindDisplay<Kind extends TrashKind = TrashKind> {
 }
 
 /**
- * The top of the sidebar. The open app shows its one workspace's name; the
- * cloud edition replaces it with a workspace switcher.
+ * The top of the sidebar. The open app shows its one workspace's name; an
+ * extension can replace it, for example with a switcher between workspaces.
  */
 let sidebarHeader: ComponentType | null = null;
 
@@ -147,6 +155,7 @@ export function getSidebarHeader(): ComponentType | null {
 }
 
 const navItems: NavItem[] = [];
+const settingsGroups: SettingsGroup[] = [];
 const settingsSections: SettingsSection[] = [];
 const extraRoutes: ExtraRoute[] = [];
 const shortcutActions: ShortcutAction[] = [];
@@ -156,6 +165,10 @@ const trashKinds: TrashKindDisplay[] = [];
 
 export function registerNavItem(item: NavItem): void {
   navItems.push(item);
+}
+
+export function registerSettingsGroup(group: SettingsGroup): void {
+  settingsGroups.push(group);
 }
 
 export function registerSettingsSection(section: SettingsSection): void {
@@ -184,6 +197,10 @@ export function registerTrashKind<Kind extends TrashKind>(display: TrashKindDisp
 
 export function getNavItems(): NavItem[] {
   return [...navItems].sort((a, b) => a.order - b.order);
+}
+
+export function getSettingsGroups(): SettingsGroup[] {
+  return [...settingsGroups].sort((a, b) => a.order - b.order);
 }
 
 export function getSettingsSections(): SettingsSection[] {
@@ -226,7 +243,7 @@ export function getTrashKind(kind: TrashKind): TrashKindDisplay | undefined {
 /**
  * One step of the first-run setup checklist (the card on a new workspace
  * and the ring at the top of the sidebar). The open app registers its six
- * steps in core.tsx; the cloud edition adds "Choose your plan".
+ * steps in core.tsx; extensions add their own between or after them.
  */
 export interface SetupStep {
   /** Stable, e.g. "connectEmail". */
@@ -263,12 +280,12 @@ export function getSetupSteps(): SetupStep[] {
  * A named place on a page where extensions add their own controls. Each name
  * maps to the props its components receive; add a name here when a page
  * gains a slot.
- * - "people.roles.actions": beside the title of People → Staff → Roles.
- *   The cloud edition adds its Create role button.
- * - "people.customRole.actions": on each custom role's card on that page,
- *   with the role and the people who have it. The cloud edition adds Edit and Move to trash.
+ * - "people.roles.actions": beside the title of People → Staff → Roles,
+ *   for an extension that creates roles of its own.
+ * - "people.customRole.actions": on the card of each role that isn't built in,
+ *   with the role and the people who have it, for editing or trashing it.
  * - "settings.helpCentre.address": under the help centre's address in
- *   Settings → Help centre. The cloud edition links to its custom domain.
+ *   Settings → Help centre, for an extension that changes the address.
  */
 export interface SlotProps {
   "people.roles.actions": object;

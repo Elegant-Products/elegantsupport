@@ -4,6 +4,12 @@
   "private": true,
   "type": "module",
   "license": "AGPL-3.0-only",
+  "exports": {
+    "./web": "./src/web/index.ts",
+    "./web/start": "./src/web/start.tsx",
+    "./web/mock": "./src/web/api/mock/index.ts",
+    "./shared": "./src/shared/index.ts"
+  },
   "engines": {
     "node": ">=22.5"
   },
