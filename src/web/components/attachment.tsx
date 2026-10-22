@@ -5,7 +5,7 @@ import type { Attachment as AttachmentFile } from "../../shared/types";
 import { attachmentUrl } from "../api";
 import { previewKind, previewableAttachments, type PreviewKind } from "../lib/attachment-kind";
 import { formatBytes } from "../lib/format";
-import { AttachmentViewer } from "./attachment-viewer";
+import { MediaViewer, type ViewerItem } from "./media-viewer";
 import { Button, DownloadLink, IconButton } from "./button";
 import { cx } from "../lib/cx";
 
@@ -124,6 +124,14 @@ function splitImagesFromFiles(attachments: AttachmentFile[]): { images: Attachme
   return { images, files };
 }
 
+function viewerItems(attachments: AttachmentFile[]): ViewerItem[] {
+  const items: ViewerItem[] = [];
+  for (const attachment of attachments) {
+    items.push({ kind: "attachment", attachment });
+  }
+  return items;
+}
+
 /**
  * A message's attachments: images side by side as thumbnails (wrapping when
  * the column is narrow), then the other files as chips. It owns the viewer,
@@ -147,7 +155,7 @@ export function AttachmentList({ attachments }: { attachments: AttachmentFile[] 
     <div role="group" aria-label={t("attachments.list")} className="flex flex-col gap-3">
       {images.length > 0 ? <ul className="flex flex-wrap gap-3">{images.map(renderItem)}</ul> : null}
       {files.length > 0 ? <ul className="flex flex-wrap gap-2">{files.map(renderItem)}</ul> : null}
-      <AttachmentViewer attachments={previewable} index={openIndex} onIndexChange={setOpenIndex} onClose={() => setOpenIndex(null)} />
+      <MediaViewer items={viewerItems(previewable)} index={openIndex} onIndexChange={setOpenIndex} onClose={() => setOpenIndex(null)} />
     </div>
   );
 }

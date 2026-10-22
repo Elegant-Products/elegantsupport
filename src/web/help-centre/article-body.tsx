@@ -1,6 +1,8 @@
-import type { ReactNode } from "react";
+import { createContext, use, useMemo, useState, type ReactNode } from "react";
+import { useTranslation } from "react-i18next";
 import { MarkdownManager } from "@tiptap/markdown";
 import type { JSONContent } from "@tiptap/react";
+import { MediaViewer, type ViewerItem } from "../components/media-viewer";
 import { articleExtensions } from "../components/rich-text-extensions";
 
 /**
@@ -155,17 +157,74 @@ function ArticleNode({ node }: { node: JSONContent }): ReactNode {
     case "hardBreak":
       return <br />;
     case "image":
-      return <img src={node.attrs?.src} alt={node.attrs?.alt ?? ""} loading="lazy" />;
+      return <ArticleImage node={node} />;
     default:
       return <>{children}</>;
   }
 }
 
-/** The article's text, in the app's formatted-text style. */
-export function ArticleBody({ doc }: { doc: JSONContent }) {
+// ---------- Images open in the viewer ----------
+
+interface ArticleImages {
+  /** The article's image nodes, in reading order; an image's place here is its place in the viewer. */
+  nodes: JSONContent[];
+  open: (index: number) => void;
+}
+
+const ArticleImagesContext = createContext<ArticleImages | null>(null);
+
+/** Every image in the article, in reading order. */
+function imageNodesOf(node: JSONContent): JSONContent[] {
+  const images: JSONContent[] = [];
+  if (node.type === "image") {
+    images.push(node);
+  }
+  for (const child of node.content ?? []) {
+    images.push(...imageNodesOf(child));
+  }
+  return images;
+}
+
+function viewerItemsOf(imageNodes: JSONContent[]): ViewerItem[] {
+  const items: ViewerItem[] = [];
+  for (const node of imageNodes) {
+    items.push({ kind: "image", src: node.attrs?.src ?? "", alt: node.attrs?.alt ?? "" });
+  }
+  return items;
+}
+
+/** An image in the article. A click, Enter or Space opens it in the viewer, which moves through the article's other images. */
+function ArticleImage({ node }: { node: JSONContent }) {
+  const { t } = useTranslation();
+  const images = use(ArticleImagesContext);
+  const alt: string = node.attrs?.alt ?? "";
+  let label = t("viewer.openUntitledImage");
+  if (alt.trim() !== "") {
+    label = t("viewer.openImage", { alt });
+  }
   return (
-    <div className="es-prose">
-      <ArticleNode node={doc} />
-    </div>
+    <button
+      type="button"
+      aria-label={label}
+      onClick={() => images?.open(images.nodes.indexOf(node))}
+      className="block max-w-full cursor-zoom-in rounded-control"
+    >
+      <img src={node.attrs?.src} alt={alt} loading="lazy" />
+    </button>
+  );
+}
+
+/** The article's text, in the app's formatted-text style. Its images open in the viewer. */
+export function ArticleBody({ doc }: { doc: JSONContent }) {
+  const [openIndex, setOpenIndex] = useState<number | null>(null);
+  const nodes = useMemo(() => imageNodesOf(doc), [doc]);
+  const images: ArticleImages = { nodes, open: setOpenIndex };
+  return (
+    <ArticleImagesContext value={images}>
+      <div className="es-prose">
+        <ArticleNode node={doc} />
+      </div>
+      <MediaViewer items={viewerItemsOf(nodes)} index={openIndex} onIndexChange={setOpenIndex} onClose={() => setOpenIndex(null)} />
+    </ArticleImagesContext>
   );
 }

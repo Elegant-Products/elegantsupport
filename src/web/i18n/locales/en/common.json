@@ -146,5 +146,12 @@
     "uploadFailed": "{{name}} didn't upload. Try again, or remove it.",
     "stillUploading": "Wait for the files to finish uploading, or remove them.",
     "failedUploads": "Some files didn't upload. Try them again, or remove them."
+  },
+  "viewer": {
+    "image": "Image",
+    "openImage": "Open image: {{alt}}",
+    "openUntitledImage": "Open image",
+    "imageFailed": "This image couldn't be loaded.",
+    "imageFailedHint": "Check your connection, then close the viewer and open the image again."
   }
 }

@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { AlertTriangle, Download } from "lucide-react";
 import type { Attachment as AttachmentFile } from "../../shared/types";
@@ -21,37 +21,53 @@ export function AttachmentPreview({ attachment }: { attachment: AttachmentFile }
   if (kind === "pdf") {
     return <PdfPreview attachment={attachment} />;
   }
-  return <FilePreview attachment={attachment} kind={kind} />;
+  return <MediaPreview kind={kind} url={attachmentUrl(attachment)} label={attachment.fileName} failure={<AttachmentError attachment={attachment} />} />;
+}
+
+/** An image from page content, such as a help-centre article, inside the viewer. */
+export function ImagePreview({ src, alt }: { src: string; alt: string }) {
+  const { t } = useTranslation();
+  const failure = <PreviewError title={t("viewer.imageFailed")} hint={t("viewer.imageFailedHint")} />;
+  return <MediaPreview kind="image" url={src} label={alt} failure={failure} />;
 }
 
 type LoadStatus = "loading" | "ready" | "failed";
 
+interface MediaPreviewProps {
+  kind: PreviewKind;
+  url: string;
+  /** What the image is, for screen readers. */
+  label: string;
+  /** Shown in its place when the browser can't load it. */
+  failure: ReactNode;
+}
+
 /** An image, video or audio file: the browser loads it, and tells us when it has or when it can't. */
-function FilePreview({ attachment, kind }: { attachment: AttachmentFile; kind: PreviewKind }) {
+function MediaPreview({ kind, url, label, failure }: MediaPreviewProps) {
   const [status, setStatus] = useState<LoadStatus>("loading");
   if (status === "failed") {
-    return <PreviewError attachment={attachment} />;
+    return failure;
   }
   return (
     <div className="relative flex size-full items-center justify-center">
       {status === "loading" ? <PreviewLoading /> : null}
-      <FileElement attachment={attachment} kind={kind} onReady={() => setStatus("ready")} onFailed={() => setStatus("failed")} />
+      <MediaElement kind={kind} url={url} label={label} onReady={() => setStatus("ready")} onFailed={() => setStatus("failed")} />
     </div>
   );
 }
 
-interface FileElementProps {
-  attachment: AttachmentFile;
+interface MediaElementProps {
   kind: PreviewKind;
+  url: string;
+  label: string;
   onReady: () => void;
   onFailed: () => void;
 }
 
 /** The element that shows the file. An image is never enlarged past its own size. */
-function FileElement({ attachment, kind, onReady, onFailed }: FileElementProps) {
-  const url = attachmentUrl(attachment);
+function MediaElement({ kind, url, label, onReady, onFailed }: MediaElementProps) {
   if (kind === "image") {
-    return <img src={url} alt={attachment.fileName} onLoad={onReady} onError={onFailed} className="max-h-full max-w-full rounded-control object-contain" />;
+    return <img src={url} alt={label} onLoad={onReady} onError={onFailed} className="max-h-full max-w-full rounded-control object-contain" />;
   }
   if (kind === "video") {
     return <video src={url} controls preload="metadata" onLoadedMetadata={onReady} onError={onFailed} className="max-h-full max-w-full rounded-control" />;
@@ -79,7 +95,7 @@ function PdfPreview({ attachment }: { attachment: AttachmentFile }) {
   }, [file.data]);
 
   if (file.isError) {
-    return <PreviewError attachment={attachment} />;
+    return <AttachmentError attachment={attachment} />;
   }
   if (address === null) {
     return (
@@ -101,7 +117,7 @@ function TextPreview({ attachment }: { attachment: AttachmentFile }) {
     );
   }
   if (text.isError) {
-    return <PreviewError attachment={attachment} />;
+    return <AttachmentError attachment={attachment} />;
   }
   // Focusable, so the box scrolls with the keyboard too.
   return (
@@ -126,15 +142,31 @@ function PreviewLoading() {
   );
 }
 
-function PreviewError({ attachment }: { attachment: AttachmentFile }) {
-  const { t } = useTranslation();
+interface PreviewErrorProps {
+  title: string;
+  hint: string;
+  /** A way forward, such as Download. */
+  children?: ReactNode;
+}
+
+function PreviewError({ title, hint, children }: PreviewErrorProps) {
   return (
     <div role="alert" className="flex max-w-sm flex-col items-center gap-3 rounded-panel border border-line bg-surface p-6 text-center">
       <AlertTriangle className="size-5 text-danger" aria-hidden="true" />
       <div className="flex flex-col gap-1">
-        <p className="font-medium text-ink">{t("attachments.loadFailed")}</p>
-        <p className="text-muted">{t("attachments.loadFailedHint")}</p>
+        <p className="font-medium text-ink">{title}</p>
+        <p className="text-muted">{hint}</p>
       </div>
+      {children}
+    </div>
+  );
+}
+
+/** A file that couldn't be shown can still be downloaded and opened on the device. */
+function AttachmentError({ attachment }: { attachment: AttachmentFile }) {
+  const { t } = useTranslation();
+  return (
+    <PreviewError title={t("attachments.loadFailed")} hint={t("attachments.loadFailedHint")}>
       <DownloadLink
         variant="primary"
         size="small"
@@ -144,6 +176,6 @@ function PreviewError({ attachment }: { attachment: AttachmentFile }) {
       >
         {t("attachments.downloadButton")}
       </DownloadLink>
-    </div>
+    </PreviewError>
   );
 }
