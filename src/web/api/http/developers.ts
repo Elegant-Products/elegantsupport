@@ -1,4 +1,4 @@
-import type { WebhookDelivery, WebhookEndpoint } from "../../../shared/types";
+import type { ApiKey, WebhookDelivery, WebhookEndpoint } from "../../../shared/types";
 import type { ApiClient } from "../client";
 import { notBuilt } from "./not-built";
 import { requestJson } from "./request";
@@ -25,9 +25,9 @@ export const developersApi: Pick<
   | "listWebhookDeliveries"
   | "resendWebhookDelivery"
 > = {
-  listApiKeys: () => notBuilt("listApiKeys"),
-  createApiKey: () => notBuilt("createApiKey"),
-  revokeApiKey: () => notBuilt("revokeApiKey"),
+  listApiKeys: () => requestJson<ApiKey[]>("GET", "/api-keys"),
+  createApiKey: (name) => requestJson<{ apiKey: ApiKey; secret: string }>("POST", "/api-keys", { name }),
+  revokeApiKey: (apiKeyId) => requestJson<void>("DELETE", `/api-keys/${encodeURIComponent(apiKeyId)}`),
   getMcpServerUrl: () => notBuilt("getMcpServerUrl"),
   listMcpConnections: () => notBuilt("listMcpConnections"),
   revokeMcpConnection: () => notBuilt("revokeMcpConnection"),

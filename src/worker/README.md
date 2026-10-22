@@ -52,6 +52,20 @@ realtime/           The per-workspace Durable Object (REALTIME). A stub for now.
 
 Why this and not a hosted auth service: self-hosting must work from a Deploy to Cloudflare button with nothing else to sign up for, and ShipBench already runs this shape.
 
+## The public REST API (API keys)
+
+Scripts and other tools call the same `/api/*` routes as the dashboard, with an API key instead of the session cookie:
+
+```bash
+curl -H "Authorization: Bearer es_live_…" https://your-helpdesk.example.com/api/tickets?view=all
+```
+
+- **Keys** are `es_live_` plus 32 random hex characters, created in Settings → API and MCP. The full key is shown once; D1 keeps its SHA-256 (`api_keys.secret_hash`) and its first 12 characters as the `prefix` the list shows. Revoking deletes the row, so the key stops working straight away.
+- **What a key may do:** it acts as the agent who created it, in that key's workspace, with that agent's role. Reads and writes follow the role's permissions exactly as in the dashboard (an Agent's key can work tickets but not change settings), and every query stays scoped to the key's workspace. A key stops working if its agent leaves or is moved to Trash. There are no separate read or write scopes: the dashboard's contract has none.
+- `requireMember` (`auth/middleware.ts`) accepts either; `context.var.signedInWith` says which. `requireSession` keeps a route dashboard-only: API keys can't list, create or revoke keys, so a leaked key can't mint a spare.
+- `last_used_at` is written at most once a minute per key.
+- **CSRF:** the CSRF check is skipped for requests with a Bearer key: another site can't send an `Authorization` header without a CORS preflight, which this API never grants, and a key request rides no cookie.
+
 ## Background jobs
 
 Rows in `jobs`, worked through by the once-a-minute cron (`jobs/run-jobs.ts`). A handler (`jobs/handlers.ts`, one per `kind`) must be safe to run twice.

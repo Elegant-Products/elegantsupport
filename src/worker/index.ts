@@ -1,6 +1,7 @@
 import { Hono, type Context } from "hono";
 import { csrf } from "hono/csrf";
 import { HTTPException } from "hono/http-exception";
+import { readApiKey } from "./auth/api-key-auth";
 import { requireMember } from "./auth/middleware";
 import { openDb } from "./db/client";
 import { receiveEmail } from "./email/receive-email";
@@ -10,6 +11,7 @@ import { runDueJobs } from "./jobs/run-jobs";
 import { RequestError } from "./lib/errors";
 import { closeStalePendingTicketsEverywhere } from "./domain/auto-close";
 import { authRoutes } from "./routes/auth";
+import { apiKeyRoutes } from "./routes/api-keys";
 import { automationRoutes } from "./routes/automations";
 import { ratingPageRoutes } from "./routes/rating-pages";
 import { satisfactionRoutes } from "./routes/satisfaction";
@@ -36,7 +38,16 @@ const app = new Hono<AppEnv>().basePath("/api");
 // Refuses form-style requests from other sites (Hono's built-in CSRF check). JSON
 // requests from another site can't be sent without a CORS preflight, which this API
 // never grants, so together with the SameSite cookie the session can't be ridden.
-app.use(csrf());
+// An API key request is left alone: it carries an Authorization header, which another
+// site can't send without that same preflight, and it uses no cookie to ride.
+const refuseOtherSites = csrf();
+app.use(async (context, next) => {
+  if (readApiKey(context) !== null) {
+    await next();
+    return;
+  }
+  await refuseOtherSites(context, next);
+});
 
 app.use(async (context, next) => {
   context.set("db", openDb(context.env.DB));
@@ -60,6 +71,7 @@ memberRoutes.route("/", trashRoutes);
 memberRoutes.route("/", automationRoutes);
 memberRoutes.route("/", satisfactionRoutes);
 memberRoutes.route("/", webhookRoutes);
+memberRoutes.route("/", apiKeyRoutes);
 app.route("/", memberRoutes);
 
 app.notFound((context) => {
