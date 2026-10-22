@@ -13,6 +13,7 @@ import { liveRoutes } from "./routes/live";
 import { liveChatRoutes } from "./routes/live-chat";
 import { notificationRoutes } from "./routes/notifications";
 import { ticketRoutes } from "./routes/tickets";
+import { widgetChatRoutes } from "./routes/widget-chat";
 import { workspaceRoutes } from "./routes/workspace";
 
 /**
@@ -26,7 +27,8 @@ const app = new Hono<AppEnv>().basePath("/api");
 
 // Refuses form-style requests from other sites (Hono's built-in CSRF check). JSON
 // requests from another site can't be sent without a CORS preflight, which this API
-// never grants, so together with the SameSite cookie the session can't be ridden.
+// grants only to the widget's chat endpoints (they use a token, never the cookie), so
+// together with the SameSite cookie the session can't be ridden.
 app.use(csrf());
 
 app.use(async (context, next) => {
@@ -36,6 +38,9 @@ app.use(async (context, next) => {
 
 // Before the membership check: nobody is signed in yet.
 app.route("/", authRoutes);
+
+// Realtime: the website widget's live chat, public and called from customers' sites.
+app.route("/", widgetChatRoutes);
 
 // Everything below needs a signed-in member of the workspace.
 const memberRoutes = new Hono<AppEnv>();

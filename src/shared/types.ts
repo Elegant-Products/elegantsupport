@@ -776,7 +776,50 @@ export interface WidgetSettings {
   chatEmail: Exclude<WidgetFieldRule, "hidden">;
 }
 
-// ---------- Website widget: live chat ----------
+// ---------- Website widget: live chat (public API) ----------
+// The widget runs on the customer's website, so it calls the Worker without a
+// cookie: starting a chat returns a session token it sends with every later call.
+
+/** What the widget sends to start a chat. Name and email may be empty; the email is required when the widget's chatEmail says so. */
+export interface WidgetChatStart {
+  embedKey: string;
+  name: string;
+  email: string;
+  message: string;
+}
+
+/** One line of the chat as the customer sees it. Internal notes and most events never reach the widget. */
+export interface WidgetChatLine {
+  id: Id;
+  kind: "customer" | "reply" | "event";
+  /** For kind "event": a teammate joined, or the chat ended. Null for every other kind. */
+  event: "joined" | "ended" | null;
+  authorName: string;
+  body: string;
+  createdAt: string;
+  /** Written by the AI teammate. */
+  ai: boolean;
+}
+
+/** The customer's open chat. */
+export interface WidgetChat {
+  status: LiveChat["status"];
+  lines: WidgetChatLine[];
+  /** The customer already rated this conversation. */
+  rated: boolean;
+}
+
+/** A chat that just started: the token for the widget's later calls, and the chat. */
+export interface WidgetChatSession {
+  token: string;
+  chat: WidgetChat;
+}
+
+export interface WidgetChatRating {
+  score: SatisfactionScore;
+  /** Empty when the customer added none, or comments are off. */
+  comment: string;
+}
 
 /** Pushed to the widget's open chat over its event stream. On "changed" the widget fetches the chat again. */
 export type WidgetChatEvent = { type: "changed" } | { type: "agent_typing"; agentName: string | null };
