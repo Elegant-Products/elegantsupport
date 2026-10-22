@@ -12,6 +12,7 @@ import { applyTicketPatch, presentTicket, summarise } from "./tickets";
 import { deleteForever, listTrash, moveToTrash, notTrashed, restoreAllFromTrash, restoreFromTrash } from "./trash";
 import { registerCoreTrashKinds } from "./trash-kinds";
 import { countInView, newestFirst, ticketsMatching } from "./ticket-views";
+import { checkNameIsFree } from "./names";
 
 /**
  * In-memory ApiClient for the dummy frontend. Each call waits a little like
@@ -140,6 +141,7 @@ export function createMockApi(): ApiClient {
     listTags: () => respond("listTags", () => notTrashed(store.tags)),
     createTag: ({ name, color }) =>
       respond("createTag", () => {
+        checkNameIsFree(store.tags, name, undefined, "tag");
         const tag = { id: newId("tg"), name, color, trashedAt: null };
         store.tags = [...store.tags, tag];
         return tag;

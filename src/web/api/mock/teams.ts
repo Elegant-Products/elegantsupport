@@ -1,7 +1,8 @@
 import type { Id, Team } from "../../../shared/types";
-import { ApiError, type TeamInput } from "../client";
+import type { TeamInput } from "../client";
 import { newId, notFound, store } from "./store";
 import { isTrashed } from "./trash";
+import { checkNameIsFree } from "./names";
 
 /**
  * Teams in the mock. A team's memberIds and each agent's teamIds describe the
@@ -12,15 +13,6 @@ import { isTrashed } from "./trash";
 
 function findTeam(teamId: Id): Team {
   return store.teams.find((team) => team.id === teamId) ?? notFound("team");
-}
-
-function checkNameIsFree(name: string, teamId: Id | undefined): void {
-  for (const team of store.teams) {
-    const sameName = team.name.toLowerCase() === name.toLowerCase();
-    if (sameName && team.id !== teamId) {
-      throw new ApiError(`You already have a team called ${name}. Choose another name.`, 409);
-    }
-  }
 }
 
 /** Gives every agent the teamIds that match the member lists of the teams that aren't in Trash. */
@@ -59,7 +51,7 @@ function trashedMembersOf(team: Team): Id[] {
 
 export function saveTeam(input: TeamInput): Team {
   const name = input.name.trim();
-  checkNameIsFree(name, input.id);
+  checkNameIsFree(store.teams, name, input.id, "team");
 
   let team: Team;
   if (input.id) {
