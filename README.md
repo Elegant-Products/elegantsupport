@@ -28,7 +28,7 @@ Sign in as `sara@lumenplugins.com` with the seed's demo password (`DEMO_PASSWORD
 
 ### Deploy
 
-`npm run deploy` builds, deploys the Worker with the dashboard as its static assets, and applies the D1 migrations. `wrangler.jsonc` names every resource and sets no account, so it works in any Cloudflare account (and from a Deploy to Cloudflare button).
+`npm run deploy` builds the dashboard for the Worker (`VITE_API=http`, so the demo data isn't shipped), applies the D1 migrations, then deploys the Worker with the dashboard as its static assets. Migrations run first so new code never meets an old schema. `wrangler.jsonc` names every resource and sets no account, so it works in any Cloudflare account (and from a Deploy to Cloudflare button).
 
 To see a screen's error state, add `?fail=` with the API method names to the URL, for example `http://localhost:5182/inbox/all?fail=listTickets,getCustomer`. Those mock calls fail until the tab is closed; `?fail=` on its own clears the list. `?fail=attachmentUrl` breaks every attachment's file, to see the thumbnails' and the file viewer's error states. `?fail=uploadAttachment` stops every upload in the composer halfway. `?fail=bulkPartial` makes a bulk action in the ticket list fail for its first ticket, to see the partial-failure report.
 
