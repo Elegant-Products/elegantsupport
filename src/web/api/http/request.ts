@@ -26,10 +26,15 @@ export async function errorFrom(response: Response): Promise<ApiError> {
   return new ApiError(message, response.status);
 }
 
-/** A signed-out session (expired, or signed out in another tab) goes back to the sign-in page. */
+/**
+ * A signed-out session (expired, or signed out in another tab) goes back to the
+ * sign-in page, which returns to this page afterwards (an app's connect page, say).
+ */
 function goToSignIn(): void {
-  if (window.location.pathname !== SIGN_IN_PATH) {
-    window.location.assign(SIGN_IN_PATH);
+  const { pathname, search } = window.location;
+  if (pathname !== SIGN_IN_PATH) {
+    const next = encodeURIComponent(`${pathname}${search}`);
+    window.location.assign(`${SIGN_IN_PATH}?next=${next}`);
   }
 }
 

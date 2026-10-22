@@ -1,6 +1,6 @@
 import { Hono } from "hono";
 import { z } from "zod";
-import type { BulkTicketChange, NewConversationInput, NewMessageInput, TicketFilter, TicketPatch } from "../../shared/types";
+import type { BulkTicketChange, NewConversationInput, TicketFilter } from "../../shared/types";
 import { requirePermission } from "../auth/middleware";
 import { bulkUpdateTickets } from "../domain/bulk";
 import { startConversation } from "../domain/conversations";
@@ -8,6 +8,7 @@ import { mergeTicket } from "../domain/merge";
 import { addAgentMessage } from "../domain/replies";
 import { getInboxCounts, listTickets, openTicket, updateTicket } from "../domain/tickets";
 import type { AppEnv } from "../env";
+import { assigneeSchema, attachmentIdsSchema, inboxViewSchema, newMessageSchema, ticketPatchSchema, ticketStatusSchema } from "../lib/schemas";
 import { jsonBody, queryParams } from "../lib/validation";
 
 /** The inbox: lists by view, the views' counts, one ticket, changing tickets, their messages, merging, and new conversations. */
@@ -16,27 +17,11 @@ export const ticketRoutes = new Hono<AppEnv>();
 const canWorkTickets = requirePermission("workTickets");
 
 const ticketFilterSchema = z.object({
-  view: z.enum(["unassigned", "chats", "mine", "ai", "all", "pending", "snoozed", "closed"]),
+  view: inboxViewSchema,
   mailboxId: z.string().optional(),
   tagId: z.string().optional(),
   search: z.string().optional(),
 }) satisfies z.ZodType<TicketFilter>;
-
-const assigneeSchema = z.discriminatedUnion("kind", [
-  z.object({ kind: z.literal("agent"), agentId: z.string().min(1) }),
-  z.object({ kind: z.literal("ai") }),
-  z.object({ kind: z.literal("none") }),
-]);
-
-const ticketStatusSchema = z.enum(["open", "pending", "closed"]);
-
-const ticketPatchSchema = z.object({
-  status: ticketStatusSchema.optional(),
-  priority: z.enum(["low", "normal", "high", "urgent"]).optional(),
-  assignee: assigneeSchema.optional(),
-  tagIds: z.array(z.string().min(1)).optional(),
-  snoozedUntil: z.iso.datetime().nullable().optional(),
-}) satisfies z.ZodType<TicketPatch>;
 
 ticketRoutes.get("/tickets", canWorkTickets, queryParams(ticketFilterSchema), async (context) => {
   return context.json(await listTickets(context.var.db, context.var.member, context.req.valid("query")));
@@ -76,14 +61,6 @@ const bulkSchema = z.object({
 });
 
 const mergeSchema = z.object({ targetId: z.string().min(1) });
-
-const attachmentIdsSchema = z.array(z.string().min(1));
-
-const newMessageSchema = z.object({
-  kind: z.enum(["reply", "note"]),
-  body: z.string(),
-  attachmentIds: attachmentIdsSchema,
-}) satisfies z.ZodType<NewMessageInput>;
 
 const recipientSchema = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("customer"), customerId: z.string().min(1) }),

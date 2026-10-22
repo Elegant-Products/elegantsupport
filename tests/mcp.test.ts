@@ -1,0 +1,309 @@
+import { eq } from "drizzle-orm";
+import { describe, expect, it } from "vitest";
+import type { ApiKey, McpConnection, McpConsentDecision, Message, Ticket } from "../src/shared/types";
+import { agents, kbArticles, mcpConnections } from "../src/worker/db/schema";
+import { workspaceWithAdmin } from "./support/automation-world";
+import { signedInAs } from "./support/inbox-world";
+import { addKbArticle, addKbCategory } from "./support/knowledge-base-world";
+import {
+  APP_ORIGIN,
+  callTool,
+  callWorker,
+  connectApp,
+  decide,
+  exchangeCode,
+  MCP_URL,
+  mcpCall,
+  readConsent,
+  refresh,
+  registerApp,
+  startSignIn,
+  toolNames,
+} from "./support/mcp-world";
+import { addAgent, addTag, addTicket, callApi, db, jsonRequest, withCookie } from "./support/world";
+
+function sameOrigin(cookie: string): RequestInit {
+  return { method: "DELETE", headers: { Cookie: cookie, "Sec-Fetch-Site": "same-origin" } };
+}
+
+describe("MCP sign-in", () => {
+  it("points an app without a token at the sign-in, and publishes where it is", async () => {
+    const challenge = await callWorker("/mcp", { method: "POST", body: "{}" });
+    expect(challenge.status).toBe(401);
+    expect(challenge.headers.get("WWW-Authenticate")).toContain(`resource_metadata="${APP_ORIGIN}/.well-known/oauth-protected-resource/mcp"`);
+
+    const resource = await (await callWorker("/.well-known/oauth-protected-resource/mcp")).json();
+    expect(resource).toMatchObject({ resource: MCP_URL, authorization_servers: [APP_ORIGIN] });
+    const server = await (await callWorker("/.well-known/oauth-authorization-server")).json();
+    expect(server).toMatchObject({
+      issuer: APP_ORIGIN,
+      authorization_endpoint: `${APP_ORIGIN}/oauth/authorize`,
+      token_endpoint: `${APP_ORIGIN}/oauth/token`,
+      registration_endpoint: `${APP_ORIGIN}/oauth/register`,
+    });
+  });
+
+  it("connects an app: register, the connect page, Allow, tokens, then tools as the agent", async () => {
+    const { workspaceId, me, cookie } = await signedInAs("admin");
+    const ticketId = await addTicket(workspaceId, { subject: "Refund for order 88" });
+
+    const started = await startSignIn(await registerApp("Claude"));
+    const shown = await readConsent(cookie, started.connectQuery);
+    expect(shown.consent).toMatchObject({ clientName: "Claude", clientDomain: null, redirectHost: "client.example.com", redirectIsLoopback: false });
+
+    const allowed = await decide("allow", shown);
+    expect(allowed.status).toBe(200);
+    const { redirectTo } = (await allowed.json()) as McpConsentDecision;
+    const redirect = new URL(redirectTo);
+    expect(redirect.searchParams.get("state")).toBe("state-123");
+    expect(redirect.searchParams.get("iss")).toBe(APP_ORIGIN);
+
+    const tokens = await exchangeCode(started, redirectTo);
+    const initialize = await mcpCall(tokens.access_token, "initialize", {
+      protocolVersion: "2025-11-25",
+      capabilities: {},
+      clientInfo: { name: "test", version: "1" },
+    });
+    expect(await initialize.json()).toMatchObject({ result: { protocolVersion: "2025-11-25", serverInfo: { name: "ElegantSupport" } } });
+
+    const listed = await callTool(tokens.access_token, "list_conversations", { view: "all" });
+    expect(listed.isError).toBe(false);
+    expect(listed.value).toMatchObject({ total: 1, conversations: [{ id: ticketId, subject: "Refund for order 88" }] });
+
+    const note = await callTool(tokens.access_token, "add_message", { conversationId: ticketId, kind: "note", body: "Checked the order." });
+    expect(note.value).toMatchObject({ kind: "note", authorId: me.agentId, body: "Checked the order." });
+
+    const connections = (await (await callApi("/mcp/connections", withCookie(cookie))).json()) as McpConnection[];
+    expect(connections).toHaveLength(1);
+    expect(connections[0]).toMatchObject({ clientName: "Claude", agentName: me.name });
+    expect(connections[0].lastUsedAt).not.toBeNull();
+  });
+
+  it("sends Cancel back to the app as access_denied, and connects nothing", async () => {
+    const { cookie } = await signedInAs("admin");
+    const started = await startSignIn(await registerApp());
+    const denied = await decide("deny", await readConsent(cookie, started.connectQuery));
+    const { redirectTo } = (await denied.json()) as McpConsentDecision;
+    expect(new URL(redirectTo).searchParams.get("error")).toBe("access_denied");
+    expect(await (await callApi("/mcp/connections", withCookie(cookie))).json()).toEqual([]);
+  });
+
+  it("lets a handle work once, and only in the browser that opened the page", async () => {
+    const { cookie } = await signedInAs("admin");
+    const started = await startSignIn(await registerApp());
+    const shown = await readConsent(cookie, started.connectQuery);
+
+    const otherBrowser = await decide("allow", { ...shown, cookies: cookie });
+    expect(otherBrowser.status).toBe(400);
+    expect((await decide("allow", shown)).status).toBe(200);
+    expect((await decide("allow", shown)).status).toBe(400);
+  });
+
+  it("refuses a connect request that isn't valid, on the page", async () => {
+    const { cookie } = await signedInAs("admin");
+    const response = await callApi(`/mcp/consent?request=${encodeURIComponent("response_type=code&client_id=nobody")}`, withCookie(cookie));
+    expect(response.status).toBe(400);
+  });
+
+  it("needs a signed-in session to connect or list apps, not an API key", async () => {
+    const { adminCookie } = await workspaceWithAdmin();
+    const created = await callApi("/api-keys", jsonRequest("POST", { name: "Script" }, adminCookie));
+    const { secret } = (await created.json()) as { apiKey: ApiKey; secret: string };
+    const withKey = { headers: { Authorization: `Bearer ${secret}` } };
+    expect((await callApi("/mcp/connections", withKey)).status).toBe(403);
+    expect((await callApi("/mcp/consent?request=a", withKey)).status).toBe(403);
+  });
+
+  it("refuses a revoked connection at once, and its refresh token too", async () => {
+    const { cookie } = await signedInAs("admin");
+    const tokens = await connectApp(cookie);
+    expect((await mcpCall(tokens.access_token, "tools/list")).status).toBe(200);
+
+    const [connection] = (await (await callApi("/mcp/connections", withCookie(cookie))).json()) as McpConnection[];
+    expect((await callApi(`/mcp/connections/${connection.id}`, sameOrigin(cookie))).status).toBe(204);
+
+    const refused = await mcpCall(tokens.access_token, "tools/list");
+    expect(refused.status).toBe(401);
+    expect(refused.headers.get("WWW-Authenticate")).toContain('error="invalid_token"');
+    expect((await refresh(tokens.clientId, tokens.refresh_token)).status).toBe(400);
+  });
+
+  it("refuses an app whose agent left the workspace", async () => {
+    const { me, cookie } = await signedInAs("admin");
+    const tokens = await connectApp(cookie);
+    await db.update(agents).set({ trashedAt: new Date().toISOString() }).where(eq(agents.id, me.agentId));
+    expect((await mcpCall(tokens.access_token, "tools/list")).status).toBe(401);
+  });
+
+  it("replaces an app's earlier connection when it connects again", async () => {
+    const { cookie } = await signedInAs("admin");
+    const clientId = await registerApp("Codex");
+    for (let round = 0; round < 2; round += 1) {
+      const started = await startSignIn(clientId);
+      const allowed = await decide("allow", await readConsent(cookie, started.connectQuery));
+      expect(allowed.status).toBe(200);
+    }
+    expect(await (await callApi("/mcp/connections", withCookie(cookie))).json()).toHaveLength(1);
+  });
+
+  it("lists and disconnects everyone's apps for admins, and only their own for agents", async () => {
+    const { workspaceId, adminCookie, agentCookie } = await workspaceWithAdmin();
+    await connectApp(adminCookie, "Claude");
+    await connectApp(agentCookie, "Codex");
+
+    const adminSees = (await (await callApi("/mcp/connections", withCookie(adminCookie))).json()) as McpConnection[];
+    const agentSees = (await (await callApi("/mcp/connections", withCookie(agentCookie))).json()) as McpConnection[];
+    expect(adminSees).toHaveLength(2);
+    expect(agentSees.map((connection) => connection.clientName)).toEqual(["Codex"]);
+
+    const adminsApp = adminSees.find((connection) => connection.clientName === "Claude")!;
+    expect((await callApi(`/mcp/connections/${adminsApp.id}`, sameOrigin(agentCookie))).status).toBe(404);
+    const rows = await db.select().from(mcpConnections).where(eq(mcpConnections.workspaceId, workspaceId));
+    expect(rows).toHaveLength(2);
+  });
+
+  it("answers the MCP server's address from APP_URL", async () => {
+    const { cookie } = await signedInAs();
+    expect(await (await callApi("/mcp/server-url", withCookie(cookie))).json()).toEqual({ url: MCP_URL });
+  });
+});
+
+describe("MCP with an API key", () => {
+  it("works for headless agents, and stops when the key is revoked", async () => {
+    const { workspaceId, adminCookie } = await workspaceWithAdmin();
+    const ticketId = await addTicket(workspaceId);
+    const created = await callApi("/api-keys", jsonRequest("POST", { name: "Agent" }, adminCookie));
+    const { apiKey, secret } = (await created.json()) as { apiKey: ApiKey; secret: string };
+
+    const read = await callTool(secret, "get_conversation", { conversationId: ticketId });
+    expect((read.value as unknown as Ticket).messages).toHaveLength(1);
+
+    await callApi(`/api-keys/${apiKey.id}`, sameOrigin(adminCookie));
+    expect((await mcpCall(secret, "tools/list")).status).toBe(401);
+  });
+});
+
+describe("MCP tools", () => {
+  it("only reach the caller's own workspace", async () => {
+    const mine = await signedInAs("admin");
+    const theirs = await signedInAs("admin");
+    const myTicket = await addTicket(mine.workspaceId);
+    const theirTicket = await addTicket(theirs.workspaceId, { subject: "Their secret" });
+    const theirCategory = await addKbCategory(theirs.workspaceId);
+    const theirArticle = await addKbArticle(theirs.workspaceId, theirCategory.id, { title: "Their article", status: "draft" });
+    const { access_token: token } = await connectApp(mine.cookie);
+
+    const listed = await callTool(token, "list_conversations");
+    expect(listed.value).toMatchObject({ total: 1, conversations: [{ id: myTicket }] });
+    expect((await callTool(token, "search_conversations", { query: "secret" })).value).toMatchObject({ total: 0 });
+    expect((await callTool(token, "get_conversation", { conversationId: theirTicket })).isError).toBe(true);
+    expect((await callTool(token, "add_message", { conversationId: theirTicket, kind: "note", body: "Hi" })).isError).toBe(true);
+    expect((await callTool(token, "update_conversation", { conversationId: theirTicket, status: "closed" })).isError).toBe(true);
+    expect((await callTool(token, "get_article", { articleId: theirArticle.id })).isError).toBe(true);
+    expect((await callTool(token, "search_knowledge_base", { query: "their" })).value).toEqual({ articles: [] });
+    const draftInTheirCategory = await callTool(token, "save_draft_article", { categoryId: theirCategory.id, title: "Mine", body: "Text" });
+    expect(draftInTheirCategory.isError).toBe(true);
+  });
+
+  it("follow the agent's role", async () => {
+    const { workspaceId, cookie } = await signedInAs("writers");
+    const ticketId = await addTicket(workspaceId);
+    const { access_token: token } = await connectApp(cookie);
+
+    expect(await toolNames(token)).toEqual(["search_knowledge_base", "get_article", "save_draft_article", "get_workspace_reference"]);
+    const refused = await callTool(token, "get_conversation", { conversationId: ticketId });
+    expect(refused).toMatchObject({ isError: true, text: "Your role doesn't allow this. Ask an admin if you need it." });
+    const reference = await callTool(token, "get_workspace_reference");
+    expect(reference.value).toMatchObject({ tags: [] });
+  });
+
+  it("change status, assignee and tags through the inbox's own rules", async () => {
+    const { workspaceId, cookie } = await signedInAs("agent");
+    const teammate = await addAgent(workspaceId);
+    const tagId = await addTag(workspaceId);
+    const ticketId = await addTicket(workspaceId);
+    const { access_token: token } = await connectApp(cookie);
+
+    const changed = await callTool(token, "update_conversation", {
+      conversationId: ticketId,
+      status: "pending",
+      assignee: { kind: "agent", agentId: teammate.agentId },
+      tagIds: [tagId],
+    });
+    expect(changed.value).toMatchObject({ status: "pending", assignee: { kind: "agent", agentId: teammate.agentId }, tagIds: [tagId] });
+    const nothing = await callTool(token, "update_conversation", { conversationId: ticketId });
+    expect(nothing.isError).toBe(true);
+    const badArguments = await callTool(token, "update_conversation", { conversationId: ticketId, status: "done" });
+    expect(badArguments.isError).toBe(true);
+    expect(badArguments.text).toContain("status");
+  });
+
+  it("draft articles, and leave published ones alone", async () => {
+    const { workspaceId, cookie } = await signedInAs("admin");
+    const category = await addKbCategory(workspaceId);
+    const published = await addKbArticle(workspaceId, category.id, { title: "Install the plugin", body: "Upload the zip file." });
+    const { access_token: token } = await connectApp(cookie);
+
+    const found = await callTool(token, "search_knowledge_base", { query: "ZIP" });
+    expect(found.value).toMatchObject({ articles: [{ id: published.id, title: "Install the plugin" }] });
+
+    const draft = await callTool(token, "save_draft_article", { categoryId: category.id, title: "Refunds", body: "We refund within 30 days." });
+    expect(draft.value).toMatchObject({ title: "Refunds", status: "draft" });
+    const draftId = (draft.value as { id: string }).id;
+    const updated = await callTool(token, "save_draft_article", { articleId: draftId, categoryId: category.id, title: "Refunds", body: "Within 14 days." });
+    expect(updated.value).toMatchObject({ id: draftId, body: "Within 14 days.", status: "draft" });
+
+    const refused = await callTool(token, "save_draft_article", { articleId: published.id, categoryId: category.id, title: "Changed", body: "Changed" });
+    expect(refused.isError).toBe(true);
+    const row = await db.query.kbArticles.findFirst({ where: eq(kbArticles.id, published.id) });
+    expect(row?.title).toBe("Install the plugin");
+  });
+
+  it("find customers and send replies", async () => {
+    const { workspaceId, cookie } = await signedInAs("agent");
+    const ticketId = await addTicket(workspaceId);
+    const { access_token: token } = await connectApp(cookie);
+
+    const customers = await callTool(token, "find_customer", { query: "marco" });
+    expect(customers.value).toMatchObject({ total: 1, customers: [{ name: "Marco Rossi" }] });
+    const reply = await callTool(token, "add_message", { conversationId: ticketId, kind: "reply", body: "Thanks, **fixed**." });
+    expect((reply.value as unknown as Message).kind).toBe("reply");
+  });
+
+  it("answer an unknown tool as a protocol error", async () => {
+    const { cookie } = await signedInAs("agent");
+    const { access_token: token } = await connectApp(cookie);
+    const response = await mcpCall(token, "tools/call", { name: "delete_everything", arguments: {} });
+    expect(await response.json()).toMatchObject({ error: { code: -32602 } });
+  });
+});
+
+describe("MCP protocol", () => {
+  it("serves a modern client that states its version and mirrors the method into headers", async () => {
+    const { adminCookie } = await workspaceWithAdmin();
+    const created = await callApi("/api-keys", jsonRequest("POST", { name: "Agent" }, adminCookie));
+    const { secret } = (await created.json()) as { secret: string };
+    const headers = { Authorization: `Bearer ${secret}`, "Content-Type": "application/json", "MCP-Protocol-Version": "2026-07-28" };
+
+    const discover = await callWorker("/mcp", {
+      method: "POST",
+      headers: { ...headers, "Mcp-Method": "server/discover" },
+      body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "server/discover" }),
+    });
+    expect(await discover.json()).toMatchObject({ result: { resultType: "complete", supportedVersions: ["2026-07-28", "2025-11-25"] } });
+
+    const mismatch = await callWorker("/mcp", {
+      method: "POST",
+      headers: { ...headers, "Mcp-Method": "tools/list" },
+      body: JSON.stringify({ jsonrpc: "2.0", id: 2, method: "server/discover" }),
+    });
+    expect(mismatch.status).toBe(400);
+
+    const unsupported = await callWorker("/mcp", {
+      method: "POST",
+      headers: { ...headers, "MCP-Protocol-Version": "2024-01-01" },
+      body: JSON.stringify({ jsonrpc: "2.0", id: 3, method: "tools/list" }),
+    });
+    expect(await unsupported.json()).toMatchObject({ error: { code: -32022 } });
+  });
+});
