@@ -108,6 +108,7 @@
     "aiDraftFailed": "The AI teammate couldn't write a draft. Try again, or write the reply yourself.",
     "empty": "Write a message before sending.",
     "sendFailed": "Your reply wasn't sent. Check your connection and try again.",
+    "closeFailed": "Your reply was sent, but the ticket couldn't be closed. Close it again from the header.",
     "sent": "Reply sent",
     "sentNowPending": "Reply sent. The ticket is now Pending.",
     "noteAdded": "Note added",

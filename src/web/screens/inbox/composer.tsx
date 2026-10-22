@@ -207,6 +207,8 @@ function ReplyComposer({ ticket }: { ticket: Ticket }) {
   const sendError = addMessage.isError ? t("composer.sendFailed") : null;
   const aiError = draftAiReply.isError ? t("composer.aiDraftFailed") : null;
   const endError = endChat.isError ? t("chat.endFailed") : null;
+  // The reply went out; only the close that follows it failed.
+  const closeError = changes.failed ? t("composer.closeFailed") : null;
   const rows = inLiveChat ? 2 : 4;
 
   const hint = modeHint();
@@ -259,6 +261,7 @@ function ReplyComposer({ ticket }: { ticket: Ticket }) {
         {sendError ? <InlineMessage tone="error">{sendError}</InlineMessage> : null}
         {aiError ? <InlineMessage tone="error">{aiError}</InlineMessage> : null}
         {endError ? <InlineMessage tone="error">{endError}</InlineMessage> : null}
+        {closeError ? <InlineMessage tone="error">{closeError}</InlineMessage> : null}
 
         <div className="flex flex-wrap items-center justify-end gap-2">
           <p className={footerTextClasses}>
