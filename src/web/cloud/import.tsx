@@ -38,7 +38,7 @@ function SourcesPanel({ onConnect }: { onConnect: (source: SourceConfig) => void
 
   return (
     <Panel title={t("import.sources.title")} description={t("import.sources.migrationHelp")}>
-      <ul className="grid grid-cols-2 gap-3 max-md:grid-cols-1">
+      <ul className="grid grid-cols-1 gap-3 @xl:grid-cols-2">
         {sources.map((source) => (
           <li key={source.id} className="flex items-center justify-between gap-3 rounded-control border border-line p-4">
             <div className="flex min-w-0 flex-col gap-0.5">

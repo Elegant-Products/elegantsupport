@@ -129,8 +129,9 @@ function UnpricedAddOn({ addOn }: { addOn: BillingAddOn }) {
   }
 
   return (
-    <div className="flex items-start justify-between gap-4">
-      <div className="flex min-w-0 flex-col gap-0.5">
+    // The text keeps at least 14rem; when the row is tighter, the button wraps under it.
+    <div className="flex flex-wrap items-start justify-between gap-4">
+      <div className="flex min-w-0 flex-[1_1_14rem] flex-col gap-0.5">
         <p className="font-medium text-ink">{addOn.name}</p>
         <p className="text-[13px] text-muted">{addOn.description}</p>
         <p className="text-[13px] text-text">{t("billing.addOns.priceComingSoon")}</p>

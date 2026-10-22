@@ -10,7 +10,7 @@ export const customRoleTrash: TrashKindDisplay<"customRole"> = {
   emptyTitleKey: "cloud:customRoles.trash.empty",
   columns: [
     { labelKey: "cloud:customRoles.trash.role", render: (role) => <span className="font-medium text-ink">{role.name}</span> },
-    { labelKey: "cloud:customRoles.trash.description", render: (role) => <span className="text-muted">{role.description}</span> },
+    { labelKey: "cloud:customRoles.trash.description", render: (role) => <span className="block min-w-48 text-muted">{role.description}</span> },
   ],
   nameOf: (role) => role.name,
   openPath: () => "/people/staff/roles",

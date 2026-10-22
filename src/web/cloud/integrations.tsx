@@ -73,8 +73,9 @@ function IntegrationRow({ integration }: { integration: Integration }) {
 
   return (
     <div className="flex flex-col gap-2">
-      <div className="flex items-start justify-between gap-4">
-        <div className="flex min-w-0 flex-col gap-0.5">
+      {/* The text keeps at least 14rem; when the row is tighter, the button wraps under it. */}
+      <div className="flex flex-wrap items-start justify-between gap-4">
+        <div className="flex min-w-0 flex-[1_1_14rem] flex-col gap-0.5">
           <div className="flex items-center gap-2">
             <p className="font-medium text-ink">{integration.name}</p>
             {integration.connected ? <Badge tone="success">{t("integrations.connectedBadge")}</Badge> : null}

@@ -6,6 +6,8 @@ import type { ReportSummary } from "../../shared/types";
 import { Segmented } from "../components/toggles";
 import { PageFrame, PageHeader, Panel } from "../components/layout";
 import { EmptyState, SectionError, Skeleton } from "../components/states";
+import { phoneTapHeight } from "../components/tap-area";
+import { cx } from "../lib/cx";
 import { formatDuration, formatNumber } from "../lib/format";
 import type { ReportRange } from "./api";
 import { DailyChart } from "./reports-chart";
@@ -64,7 +66,7 @@ function ReportBody({ rangeDays }: { rangeDays: ReportRange }) {
 
   return (
     <>
-      <div className="grid grid-cols-3 gap-4 max-md:grid-cols-1">
+      <div className="grid grid-cols-1 gap-4 @2xl:grid-cols-3">
         <StatTile label={t("reports.tiles.created")} value={formatNumber(summary.ticketsCreated)} />
         <StatTile label={t("reports.tiles.resolved")} value={formatNumber(summary.ticketsResolved)} />
         <StatTile label={t("reports.tiles.firstResponse")} value={formatDuration(summary.medianFirstResponseMinutes, t)} />
@@ -89,7 +91,7 @@ function ReportSkeleton() {
 /** Three grey tiles in place of a row of numbers. */
 function TileRowSkeleton() {
   return (
-    <div className="grid grid-cols-3 gap-4 max-md:grid-cols-1" aria-busy="true">
+    <div className="grid grid-cols-1 gap-4 @2xl:grid-cols-3" aria-busy="true">
       <Skeleton className="h-20" />
       <Skeleton className="h-20" />
       <Skeleton className="h-20" />
@@ -148,7 +150,7 @@ function AdvancedTiles({ summary }: { summary: ReportSummary }) {
   }
 
   return (
-    <div className="grid grid-cols-3 gap-4 max-md:grid-cols-1">
+    <div className="grid grid-cols-1 gap-4 @2xl:grid-cols-3">
       <StatTile label={t("reports.tiles.csat")} value={formatPercent(summary.csatPercent)} />
       <StatTile label={t("reports.tiles.slaBreaches")} value={formatNumber(summary.slaBreaches)} />
       <StatTile label={t("reports.tiles.aiResolution")} value={formatPercent(summary.aiResolutionRate)} />
@@ -161,7 +163,7 @@ function AdvancedReportsNote() {
   return (
     <Panel title={t("reports.advanced.title")}>
       <p className="max-w-2xl text-text">{t("reports.advanced.note")}</p>
-      <Link to="/settings/billing" className="text-[13px] font-medium text-brand-ink hover:underline">
+      <Link to="/settings/billing" className={cx("relative self-start text-[13px] font-medium text-brand-ink hover:underline", phoneTapHeight)}>
         {t("reports.advanced.link")}
       </Link>
     </Panel>
