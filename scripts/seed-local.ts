@@ -12,6 +12,7 @@ import { drizzle } from "drizzle-orm/sqlite-proxy";
 import * as schema from "../src/worker/db/schema";
 import * as fixtures from "../src/web/api/mock/fixtures";
 import { DEMO_PASSWORD, demoRows, type DemoRows } from "./seed/demo-rows";
+import { webhookRows } from "./seed/webhook-rows";
 
 const SQL_FILE = ".wrangler/seed.sql";
 /** wrangler.jsonc → r2_buckets. */
@@ -97,10 +98,14 @@ async function main(): Promise<void> {
   await capture.insert(schema.kbArticles).values(rows.kbArticles);
   await capture.insert(schema.workspaceSettings).values(rows.workspaceSettings);
   await capture.insert(schema.automationRules).values(rows.automationRules);
+  await capture.insert(schema.automationRoundRobin).values(rows.automationRoundRobin);
   await capture.insert(schema.apiKeys).values(rows.apiKeys);
   await capture.insert(schema.mcpConnections).values(rows.mcpConnections);
   await capture.insert(schema.invites).values(rows.invites);
   await capture.insert(schema.passwordResets).values(rows.passwordResets);
+  const webhooks = webhookRows();
+  await capture.insert(schema.webhookEndpoints).values(webhooks.webhookEndpoints);
+  await capture.insert(schema.webhookDeliveries).values(webhooks.webhookDeliveries);
 
   mkdirSync(".wrangler", { recursive: true });
   writeFileSync(SQL_FILE, statements.join("\n"));

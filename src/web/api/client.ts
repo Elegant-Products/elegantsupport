@@ -48,6 +48,7 @@ import type {
   WebhookEvent,
   AutoCloseSettings,
   AutomationRule,
+  AutomationRuleInput,
   BusinessHours,
   BulkTicketResult,
   BulkTicketChange,
@@ -283,15 +284,6 @@ export interface ApiClient {
   getSetupChecklist(): Promise<SetupChecklist>;
   /** Hides the checklist for the signed-in agent, or shows it again. */
   setSetupChecklistDismissed(dismissed: boolean): Promise<SetupChecklist>;
-}
-
-export interface AutomationRuleInput {
-  id?: Id;
-  name: string;
-  enabled: boolean;
-  trigger: AutomationRule["trigger"];
-  conditions: AutomationRule["conditions"];
-  actions: AutomationRule["actions"];
 }
 
 /** An error the screens can show as-is: what happened and what to do. */

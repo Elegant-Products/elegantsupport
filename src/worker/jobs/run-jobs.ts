@@ -1,4 +1,4 @@
-import { and, asc, eq, inArray, lte, sql } from "drizzle-orm";
+import { and, asc, eq, inArray, lte, or, sql } from "drizzle-orm";
 import type { Id } from "../../shared/types";
 import type { Db } from "../db/client";
 import { jobs } from "../db/schema";
@@ -7,16 +7,27 @@ import { isoTime, minutesFrom } from "../lib/time";
 
 /**
  * Background jobs: rows in the jobs table, worked through by the once-a-minute cron.
- * Taking a job pushes its run_at five minutes on, like a lease: an overlapping cron
- * run can't take it too, and a run that dies leaves it to be retried after that.
+ *
+ * - Claiming is one UPDATE … WHERE id IN (SELECT …) RETURNING statement. D1 runs a
+ *   database's writes one at a time, so a single statement is atomic: two cron runs
+ *   that overlap can never claim the same job. The claim marks the job "running",
+ *   stamps it with the run's own id (claimed_by) and a lease.
+ * - Only the run that holds the claim may finish the job (the update checks
+ *   claimed_by). A run that dies leaves the job "running"; once its lease ends, the
+ *   next cron run claims it again.
+ * - A job that fails waits longer before each retry (RETRY_DELAYS_MINUTES). After
+ *   MAX_ATTEMPTS tries it is "dead": never run again, kept with its last error.
  */
 
 export type JobRow = typeof jobs.$inferSelect;
 export type JobHandler = (db: Db, env: Env, job: JobRow) => Promise<void>;
 
 const JOBS_PER_RUN = 25;
-const LEASE_MINUTES = 5;
-const MAX_ATTEMPTS = 5;
+/** Long enough for a full run: 25 jobs that each wait out a 10-second webhook timeout. */
+const LEASE_MINUTES = 10;
+/** How long to wait after the 1st, 2nd, … failed try. Six tries span about ten and a half hours. */
+const RETRY_DELAYS_MINUTES = [1, 5, 30, 120, 480];
+const MAX_ATTEMPTS = RETRY_DELAYS_MINUTES.length + 1;
 
 export async function enqueueJob(db: Db, workspaceId: Id, kind: string, payload: unknown, runAt: Date): Promise<void> {
   await db.insert(jobs).values({
@@ -29,21 +40,42 @@ export async function enqueueJob(db: Db, workspaceId: Id, kind: string, payload:
     attempts: 0,
     lastError: null,
     createdAt: isoTime(new Date()),
+    claimedBy: null,
+    leaseUntil: null,
   });
 }
 
-async function takeDueJobs(db: Db, now: Date): Promise<JobRow[]> {
-  const due = db
-    .select({ id: jobs.id })
-    .from(jobs)
-    .where(and(eq(jobs.status, "pending"), lte(jobs.runAt, isoTime(now))))
-    .orderBy(asc(jobs.runAt))
-    .limit(JOBS_PER_RUN);
+/** True while the job runs its last try: a handler that keeps a record of failures (webhooks) counts it as given up. */
+export function isLastAttempt(job: JobRow): boolean {
+  return job.attempts >= MAX_ATTEMPTS;
+}
+
+/** Due pending jobs, and running ones whose run died (the lease ended). */
+async function claimDueJobs(db: Db, runId: string, now: Date): Promise<JobRow[]> {
+  const nowText = isoTime(now);
+  const isDue = and(eq(jobs.status, "pending"), lte(jobs.runAt, nowText));
+  const wasAbandoned = and(eq(jobs.status, "running"), lte(jobs.leaseUntil, nowText));
+  const due = db.select({ id: jobs.id }).from(jobs).where(or(isDue, wasAbandoned)).orderBy(asc(jobs.runAt)).limit(JOBS_PER_RUN);
   return db
     .update(jobs)
-    .set({ attempts: sql`${jobs.attempts} + 1`, runAt: isoTime(minutesFrom(now, LEASE_MINUTES)) })
+    .set({
+      status: "running",
+      claimedBy: runId,
+      leaseUntil: isoTime(minutesFrom(now, LEASE_MINUTES)),
+      attempts: sql`${jobs.attempts} + 1`,
+    })
     .where(inArray(jobs.id, due))
     .returning();
+}
+
+type JobOutcome = Pick<JobRow, "status" | "lastError"> & Partial<Pick<JobRow, "runAt">>;
+
+/** Lets go of the claim. A run whose claim was taken over (its lease ran out) changes nothing. */
+async function finish(db: Db, job: JobRow, runId: string, outcome: JobOutcome): Promise<void> {
+  await db
+    .update(jobs)
+    .set({ ...outcome, claimedBy: null, leaseUntil: null })
+    .where(and(eq(jobs.id, job.id), eq(jobs.claimedBy, runId)));
 }
 
 function describeError(error: unknown): string {
@@ -53,31 +85,38 @@ function describeError(error: unknown): string {
   return String(error);
 }
 
-async function runOne(db: Db, env: Env, job: JobRow, handlers: Record<string, JobHandler>): Promise<void> {
+function retryTime(job: JobRow, now: Date): Date {
+  const delay = RETRY_DELAYS_MINUTES[job.attempts - 1];
+  return minutesFrom(now, delay);
+}
+
+async function runOne(db: Db, env: Env, job: JobRow, runId: string, handlers: Record<string, JobHandler>, now: Date): Promise<void> {
+  // Runs that died part-way count as tries too.
+  if (job.attempts > MAX_ATTEMPTS) {
+    await finish(db, job, runId, { status: "dead", lastError: job.lastError ?? "Its runs kept stopping before they finished." });
+    return;
+  }
   const handler = handlers[job.kind];
   if (!handler) {
-    await db
-      .update(jobs)
-      .set({ status: "failed", lastError: `No handler for jobs of kind "${job.kind}".` })
-      .where(eq(jobs.id, job.id));
+    await finish(db, job, runId, { status: "dead", lastError: `No handler for jobs of kind "${job.kind}".` });
     return;
   }
   try {
     await handler(db, env, job);
-    await db.update(jobs).set({ status: "done", lastError: null }).where(eq(jobs.id, job.id));
+    await finish(db, job, runId, { status: "done", lastError: null });
   } catch (error) {
-    // Left pending, it runs again when its lease ends, until it has had MAX_ATTEMPTS tries.
-    const status = job.attempts >= MAX_ATTEMPTS ? "failed" : "pending";
-    await db
-      .update(jobs)
-      .set({ status, lastError: describeError(error) })
-      .where(eq(jobs.id, job.id));
+    if (isLastAttempt(job)) {
+      await finish(db, job, runId, { status: "dead", lastError: describeError(error) });
+      return;
+    }
+    await finish(db, job, runId, { status: "pending", lastError: describeError(error), runAt: isoTime(retryTime(job, now)) });
   }
 }
 
 export async function runDueJobs(db: Db, env: Env, handlers: Record<string, JobHandler>, now: Date): Promise<void> {
-  const taken = await takeDueJobs(db, now);
-  for (const job of taken) {
-    await runOne(db, env, job, handlers);
+  const runId = newId("run");
+  const claimed = await claimDueJobs(db, runId, now);
+  for (const job of claimed) {
+    await runOne(db, env, job, runId, handlers, now);
   }
 }

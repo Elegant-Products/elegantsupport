@@ -1,5 +1,5 @@
-import type { AutomationAction, AutomationCondition, AutomationRule, Id } from "../../../shared/types";
-import { ApiError, type AutomationRuleInput } from "../client";
+import type { AutomationAction, AutomationCondition, AutomationRule, AutomationRuleInput, Id } from "../../../shared/types";
+import { ApiError } from "../client";
 import { checkNameIsFree } from "./names";
 import { newId, notFound, store } from "./store";
 import { automationStore } from "./automations-store";

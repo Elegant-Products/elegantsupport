@@ -1,0 +1,99 @@
+import { and, eq, gt } from "drizzle-orm";
+import type { Id } from "../../shared/types";
+import { hashToken, randomToken } from "../auth/tokens";
+import type { Db } from "../db/client";
+import { customers, ratingRequests, tickets, workspaces } from "../db/schema";
+import { sendSystemEmail } from "../hooks/email";
+import { enqueueJob, type JobHandler } from "../jobs/run-jobs";
+import { isoTime } from "../lib/time";
+import { ratingEmail } from "./rating-email";
+import { getSatisfactionSettings, ratingRefusal } from "./satisfaction";
+
+/**
+ * Asking a customer to rate a closed conversation. Closing queues a job for the
+ * workspace's delay; when it runs, and the ticket is still closed, unrated and not in
+ * Trash, the customer gets an email whose three links each record a rating with one
+ * click. The links need no sign-in: each email holds a random token whose SHA-256 is
+ * in rating_requests, and it works for 30 days.
+ */
+
+export const RATING_JOB_KIND = "satisfaction.ask";
+
+const HOUR_MS = 60 * 60_000;
+const LINK_DAYS = 30;
+const DAY_MS = 24 * HOUR_MS;
+
+interface RatingJobPayload {
+  ticketId: Id;
+}
+
+/** Called when a ticket closes: queues the rating email, unless ratings are off or the conversation was already rated. */
+export async function scheduleRatingEmail(db: Db, workspaceId: Id, ticketId: Id, now: Date): Promise<void> {
+  if ((await ratingRefusal(db, workspaceId, ticketId)) !== null) {
+    return;
+  }
+  const settings = await getSatisfactionSettings(db, workspaceId);
+  const sendAt = new Date(now.getTime() + settings.delayHours * HOUR_MS);
+  const payload: RatingJobPayload = { ticketId };
+  await enqueueJob(db, workspaceId, RATING_JOB_KIND, payload, sendAt);
+}
+
+/**
+ * The job: sends the email if the ticket can still be rated. Its link's id is the
+ * job's, so running twice replaces the first link rather than adding another.
+ */
+export const sendRatingEmail: JobHandler = async (db, env, job) => {
+  const { ticketId } = job.payload as RatingJobPayload;
+  const workspaceId = job.workspaceId;
+  // Reopened, moved to Trash or rated since it closed, or ratings were turned off: nothing to ask.
+  if ((await ratingRefusal(db, workspaceId, ticketId)) !== null) {
+    return;
+  }
+  const [row] = await db
+    .select({ ticket: tickets, customer: customers, workspace: workspaces })
+    .from(tickets)
+    .innerJoin(customers, eq(customers.id, tickets.customerId))
+    .innerJoin(workspaces, eq(workspaces.id, tickets.workspaceId))
+    .where(and(eq(tickets.workspaceId, workspaceId), eq(tickets.id, ticketId)))
+    .limit(1);
+  if (!row) {
+    return;
+  }
+  const now = new Date();
+  const token = randomToken();
+  const tokenHash = await hashToken(token);
+  const expiresAt = isoTime(new Date(now.getTime() + LINK_DAYS * DAY_MS));
+  await db
+    .insert(ratingRequests)
+    .values({ id: job.id, workspaceId, ticketId, tokenHash, createdAt: isoTime(now), expiresAt })
+    .onConflictDoUpdate({ target: ratingRequests.id, set: { tokenHash, createdAt: isoTime(now), expiresAt } });
+
+  const settings = await getSatisfactionSettings(db, workspaceId);
+  const email = ratingEmail({
+    appUrl: env.APP_URL,
+    token,
+    workspaceName: row.workspace.name,
+    customerName: row.customer.name,
+    ticketNumber: row.ticket.number,
+    ticketSubject: row.ticket.subject,
+    question: settings.question,
+    askForComment: settings.askForComment,
+  });
+  await sendSystemEmail(env, { workspaceId, to: row.customer.email, ...email });
+};
+
+export interface RatingRequest {
+  workspaceId: Id;
+  ticketId: Id;
+}
+
+/** The ticket a rating link is for, or null when the link is unknown or has expired. */
+export async function findRatingRequest(db: Db, token: string, now: Date): Promise<RatingRequest | null> {
+  const row = await db.query.ratingRequests.findFirst({
+    where: and(eq(ratingRequests.tokenHash, await hashToken(token)), gt(ratingRequests.expiresAt, isoTime(now))),
+  });
+  if (!row) {
+    return null;
+  }
+  return { workspaceId: row.workspaceId, ticketId: row.ticketId };
+}

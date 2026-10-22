@@ -2,6 +2,7 @@ import { Hono, type Context } from "hono";
 import { csrf } from "hono/csrf";
 import { HTTPException } from "hono/http-exception";
 import { HELP_CENTRE_ROUTE } from "../shared/help-centre";
+import { readApiKey } from "./auth/api-key-auth";
 import { requireMember } from "./auth/middleware";
 import { openDb } from "./db/client";
 import { receiveEmail } from "./email/receive-email";
@@ -10,19 +11,25 @@ import { helpCentreApp } from "./help-centre/app";
 import { jobHandlers } from "./jobs/handlers";
 import { runDueJobs } from "./jobs/run-jobs";
 import { RequestError } from "./lib/errors";
+import { closeStalePendingTicketsEverywhere } from "./domain/auto-close";
 import { accountRoutes } from "./routes/account";
 import { accountLinkRoutes } from "./routes/account-links";
 import { aiSettingsRoutes } from "./routes/ai-settings";
+import { apiKeyRoutes } from "./routes/api-keys";
 import { authRoutes } from "./routes/auth";
 import { liveRoutes } from "./routes/live";
 import { liveChatRoutes } from "./routes/live-chat";
 import { notificationRoutes } from "./routes/notifications";
 import { widgetChatRoutes } from "./routes/widget-chat";
+import { automationRoutes } from "./routes/automations";
 import { knowledgeBaseRoutes } from "./routes/knowledge-base";
 import { peopleRoutes } from "./routes/people";
 import { devOutboxRoutes } from "./routes/dev-outbox";
 import { fileRoutes, imageRoutes } from "./routes/files";
 import { mailboxRoutes } from "./routes/mailboxes";
+import { ratingPageRoutes } from "./routes/rating-pages";
+import { satisfactionRoutes } from "./routes/satisfaction";
+import { webhookRoutes } from "./routes/webhooks";
 import { ticketRoutes } from "./routes/tickets";
 import { widgetSettingsRoutes } from "./routes/widget-settings";
 // ---------- Tickets area: tags, saved replies, search and Trash ----------
@@ -48,7 +55,16 @@ const app = new Hono<AppEnv>().basePath("/api");
 // requests from another site can't be sent without a CORS preflight, which this API
 // grants only to the widget's chat endpoints (they use a token, never the cookie), so
 // together with the SameSite cookie the session can't be ridden.
-app.use(csrf());
+// An API key request is left alone: it carries an Authorization header, which another
+// site can't send without that same preflight, and it uses no cookie to ride.
+const refuseOtherSites = csrf();
+app.use(async (context, next) => {
+  if (readApiKey(context) !== null) {
+    await next();
+    return;
+  }
+  await refuseOtherSites(context, next);
+});
 
 app.use(async (context, next) => {
   context.set("db", openDb(context.env.DB));
@@ -60,6 +76,8 @@ app.route("/", authRoutes);
 app.route("/", accountLinkRoutes);
 // Public images: articles, logos and images in replies, shown in the help centre and in email.
 app.route("/", imageRoutes);
+// The rating email's links: the customer has no account; the link's token is the key.
+app.route("/", ratingPageRoutes);
 
 // Realtime: the website widget's live chat, public and called from customers' sites.
 app.route("/", widgetChatRoutes);
@@ -87,6 +105,11 @@ memberRoutes.route("/", aiSettingsRoutes);
 memberRoutes.route("/", mailboxRoutes);
 memberRoutes.route("/", fileRoutes);
 memberRoutes.route("/", devOutboxRoutes);
+// Automations, satisfaction ratings, webhooks and API keys.
+memberRoutes.route("/", automationRoutes);
+memberRoutes.route("/", satisfactionRoutes);
+memberRoutes.route("/", webhookRoutes);
+memberRoutes.route("/", apiKeyRoutes);
 app.route("/", memberRoutes);
 
 app.notFound((context) => {
@@ -115,6 +138,8 @@ export { WorkspaceRealtime } from "./realtime/workspace-realtime";
 
 /** The daily cron in wrangler.jsonc: deletes for good whatever has been in Trash for 30 days. */
 const DAILY_CRON = "0 3 * * *";
+/** The hourly cron in wrangler.jsonc: closes tickets left in Pending (auto-close). */
+const HOURLY_CRON = "0 * * * *";
 
 /** /help and the pages under it, not an address that only starts the same, like /helpful. */
 function isHelpCentrePath(pathname: string): boolean {
@@ -129,11 +154,17 @@ export default {
     return app.fetch(request, env, executionContext);
   },
   async scheduled(controller, env) {
+    const db = openDb(env.DB);
+    const now = new Date();
     if (controller.cron === DAILY_CRON) {
-      await purgeExpiredTrash(env, openDb(env.DB), trashKinds, new Date());
+      await purgeExpiredTrash(env, db, trashKinds, now);
       return;
     }
-    await runDueJobs(openDb(env.DB), env, jobHandlers, new Date());
+    if (controller.cron === HOURLY_CRON) {
+      await closeStalePendingTicketsEverywhere(env, db, now);
+      return;
+    }
+    await runDueJobs(db, env, jobHandlers, now);
   },
   async email(message, env) {
     await receiveEmail(message, env);

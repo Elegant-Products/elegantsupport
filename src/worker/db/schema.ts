@@ -464,6 +464,35 @@ export const automationRules = sqliteTable(
   (table) => [index("automation_rules_workspace").on(table.workspaceId, table.position)],
 );
 
+/** Whose turn it was last in each team, for rules that assign to a team (round-robin). */
+export const automationRoundRobin = sqliteTable("automation_round_robin", {
+  workspaceId: workspaceId(),
+  teamId: text("team_id")
+    .primaryKey()
+    .references(() => teams.id, { onDelete: "cascade" }),
+  lastAgentId: text("last_agent_id")
+    .notNull()
+    .references(() => agents.id, { onDelete: "cascade" }),
+});
+
+// ---------- Satisfaction ratings ----------
+
+/** A rating email's link: the token is in the email, only its hash is kept. The id is the job that sent it. */
+export const ratingRequests = sqliteTable(
+  "rating_requests",
+  {
+    id: text("id").primaryKey(),
+    workspaceId: workspaceId(),
+    ticketId: text("ticket_id")
+      .notNull()
+      .references(() => tickets.id, { onDelete: "cascade" }),
+    tokenHash: text("token_hash").notNull().unique(),
+    createdAt: text("created_at").notNull(),
+    expiresAt: text("expires_at").notNull(),
+  },
+  (table) => [index("rating_requests_ticket").on(table.ticketId)],
+);
+
 // ---------- API keys, MCP and webhooks ----------
 
 export const apiKeys = sqliteTable(
@@ -512,6 +541,8 @@ export const webhookEndpoints = sqliteTable(
     secret: text("secret").notNull(),
     createdAt: text("created_at").notNull(),
     trashedAt: text("trashed_at"),
+    /** Events in a row that failed after every retry. At 5 the endpoint is turned off. */
+    failedEventsInRow: integer("failed_events_in_row").notNull().default(0),
   },
   (table) => [index("webhook_endpoints_workspace").on(table.workspaceId)],
 );
@@ -572,12 +603,17 @@ export const jobs = sqliteTable(
     payload: text("payload", { mode: "json" }).notNull(),
     /** Not before this time. */
     runAt: text("run_at").notNull(),
-    status: text("status").$type<"pending" | "done" | "failed">().notNull(),
+    /** "dead" ran out of tries and is never run again; it stays for a look. */
+    status: text("status").$type<"pending" | "running" | "done" | "dead">().notNull(),
     attempts: integer("attempts").notNull(),
     lastError: text("last_error"),
     createdAt: text("created_at").notNull(),
+    /** The cron run that holds a running job. Only that run may finish it. */
+    claimedBy: text("claimed_by"),
+    /** A running job whose lease has ended was abandoned, and is claimed again. */
+    leaseUntil: text("lease_until"),
   },
-  (table) => [index("jobs_due").on(table.status, table.runAt)],
+  (table) => [index("jobs_due").on(table.status, table.runAt), index("jobs_lease").on(table.status, table.leaseUntil)],
 );
 
 // ---------- Email in and out ----------

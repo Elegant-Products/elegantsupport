@@ -18,5 +18,7 @@ export interface AppEnv {
   Variables: {
     db: Db;
     member: SignedInMember;
+    /** How the request proved who it is: the dashboard's session cookie, or an API key (auth/api-key-auth.ts). */
+    signedInWith: "session" | "apiKey";
   };
 }
