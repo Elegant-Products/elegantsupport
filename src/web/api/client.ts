@@ -285,7 +285,6 @@ export interface ApiClient {
   setSetupChecklistDismissed(dismissed: boolean): Promise<SetupChecklist>;
 }
 
-
 export interface AutomationRuleInput {
   id?: Id;
   name: string;

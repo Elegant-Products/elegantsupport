@@ -1,4 +1,4 @@
-import { and, asc, eq, isNull, type SQL, sql } from "drizzle-orm";
+import { and, asc, eq, isNotNull, isNull, type SQL, sql } from "drizzle-orm";
 import { newestFirst } from "../../shared/inbox-views";
 import type { Customer, Id, TicketSummary } from "../../shared/types";
 import type { Db } from "../db/client";
@@ -55,6 +55,11 @@ async function selectCustomers(db: Db, workspaceId: Id, condition: SQL | undefin
 /** Customers not in Trash, by name. */
 export async function listCustomers(db: Db, member: SignedInMember, search: string): Promise<Customer[]> {
   return selectCustomers(db, member.workspace.id, and(isNull(customers.trashedAt), matchesSearch(search)));
+}
+
+/** Customers in Trash, for the Trash page. */
+export async function trashedCustomers(db: Db, workspaceId: Id): Promise<Customer[]> {
+  return selectCustomers(db, workspaceId, isNotNull(customers.trashedAt));
 }
 
 /** A customer in Trash still opens, so the screen can say so. */

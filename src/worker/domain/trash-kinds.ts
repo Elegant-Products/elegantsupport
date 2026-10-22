@@ -1,4 +1,5 @@
 import { and, eq, inArray, isNotNull } from "drizzle-orm";
+import { OWNER_ROLE_ID } from "../../shared/roles";
 import type { Id } from "../../shared/types";
 import type { Db, Statement } from "../db/client";
 import {
@@ -24,7 +25,9 @@ import { toSavedReply } from "./saved-replies";
 import { toTag } from "./tags";
 import { selectTicketSummaries } from "./ticket-records";
 import type { TrashKinds } from "./trash";
-import { trashedArticles, trashedAutomationRules, trashedCustomers, trashedTeams, trashedWebhookEndpoints } from "./trash-records";
+import { trashedArticles, trashedAutomationRules, trashedWebhookEndpoints } from "./trash-records";
+import { trashedCustomers } from "./customers";
+import { trashedTeams } from "./teams";
 
 /** Every kind of record that can go to Trash, and what follows each one in and out. */
 
@@ -89,7 +92,7 @@ async function checkAgentCanBeTrashed(db: Db, member: SignedInMember, agentId: I
     .from(agents)
     .innerJoin(users, eq(users.id, agents.userId))
     .where(and(eq(agents.workspaceId, member.workspace.id), eq(agents.id, agentId)));
-  if (agent && agent.roleId === "owner") {
+  if (agent && agent.roleId === OWNER_ROLE_ID) {
     throw new RequestError(409, `${agent.name} owns this workspace and can't be moved to Trash.`);
   }
   if (agentId === member.agent.id) {

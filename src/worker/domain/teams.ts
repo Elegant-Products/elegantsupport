@@ -1,4 +1,4 @@
-import { and, asc, eq, inArray, isNull } from "drizzle-orm";
+import { and, asc, eq, inArray, isNotNull, isNull } from "drizzle-orm";
 import type { Id, Team, TeamInput } from "../../shared/types";
 import { runTogether, type Db, type Statement } from "../db/client";
 import { agents, teamMembers, teams } from "../db/schema";
@@ -65,6 +65,16 @@ export async function listTeams(db: Db, member: SignedInMember): Promise<Team[]>
     .select()
     .from(teams)
     .where(and(eq(teams.workspaceId, workspaceId), isNull(teams.trashedAt)))
+    .orderBy(asc(teams.createdAt));
+  return presentTeams(db, workspaceId, rows);
+}
+
+/** Teams in Trash, for the Trash page. Their members show as they will once the team is restored. */
+export async function trashedTeams(db: Db, workspaceId: Id): Promise<Team[]> {
+  const rows = await db
+    .select()
+    .from(teams)
+    .where(and(eq(teams.workspaceId, workspaceId), isNotNull(teams.trashedAt)))
     .orderBy(asc(teams.createdAt));
   return presentTeams(db, workspaceId, rows);
 }
