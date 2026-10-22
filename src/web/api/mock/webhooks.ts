@@ -1,6 +1,7 @@
 import type { Id, Ticket, WebhookDelivery, WebhookDeliveryTrigger, WebhookEndpoint, WebhookEvent } from "../../../shared/types";
 import { isSuccessCode, isValidWebhookUrl, WEBHOOK_EVENTS, WEBHOOK_TIMEOUT_SECONDS } from "../../../shared/webhooks";
 import { ApiError } from "../client";
+import { startsAsNewWorkspace } from "./new-workspace";
 import { newId, notFound, store } from "./store";
 import { registerMockTrashKind } from "./trash";
 
@@ -216,6 +217,10 @@ function seedDeliveries(): void {
   }
 }
 
+// A brand-new workspace (?seed=new) has no endpoints yet, and no tickets to build their history from.
+if (startsAsNewWorkspace()) {
+  endpoints = [];
+}
 seedDeliveries();
 
 // ---------- API ----------
