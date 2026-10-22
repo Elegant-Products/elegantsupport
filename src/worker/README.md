@@ -54,6 +54,14 @@ Why this and not a hosted auth service: self-hosting must work from a Deploy to 
 
 ## Seams for the next pieces
 
+**Cross-area hooks** (`hooks/`): one file per owning area. The owner fills in the bodies; every other area only calls them.
+
+| File                   | Functions                                            | Owner       |
+| ---------------------- | ---------------------------------------------------- | ----------- |
+| `hooks/realtime.ts`    | `publishLiveEvent`, `notifyAgent`                    | realtime    |
+| `hooks/automations.ts` | `runAutomations`, `emitWebhookEvent`, `askForRating` | automations |
+| `hooks/email.ts`       | `sendReplyEmail`, `sendSystemEmail`                  | email       |
+
 | Piece                                       | Where it plugs in                                                                                                                                                        |
 | ------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | Realtime (live events, presence, live chat) | `realtime/workspace-realtime.ts` (binding `REALTIME`). Browser SSE → Worker → the Durable Object's hibernating WebSockets.                                               |
