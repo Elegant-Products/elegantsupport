@@ -245,21 +245,22 @@ export function listWebhookEndpoints(): WebhookEndpoint[] {
   return endpoints.filter((endpoint) => endpoint.trashedAt === null);
 }
 
-function checkEndpointInput(url: string, events: WebhookEvent[]): void {
+/** Checks a new or changed endpoint. `endpointId` is the one being changed, which may keep its own URL; null for a new one. */
+function checkEndpointInput(url: string, events: WebhookEvent[], endpointId: Id | null): void {
   if (!isValidWebhookUrl(url)) {
     throw new ApiError("Enter an https address, like https://example.com/webhooks.", 400);
   }
   if (events.length === 0) {
     throw new ApiError("Choose at least one event to send.", 400);
   }
-  const taken = endpoints.some((endpoint) => endpoint.url === url.trim() && endpoint.trashedAt === null);
+  const taken = endpoints.some((endpoint) => endpoint.id !== endpointId && endpoint.url === url.trim() && endpoint.trashedAt === null);
   if (taken) {
     throw new ApiError("This URL already receives events. Change the existing endpoint instead.", 409);
   }
 }
 
 export function createWebhookEndpoint(url: string, events: WebhookEvent[]): { endpoint: WebhookEndpoint; secret: string } {
-  checkEndpointInput(url, events);
+  checkEndpointInput(url, events, null);
   const secret = newSecret();
   const endpoint: WebhookEndpoint = {
     id: newId("wh"),
@@ -273,6 +274,15 @@ export function createWebhookEndpoint(url: string, events: WebhookEvent[]): { en
   };
   endpoints = [...endpoints, endpoint];
   return { endpoint, secret };
+}
+
+/** The secret, the enabled switch and the delivery log stay; only where events go and which ones change. */
+export function updateWebhookEndpoint(endpointId: Id, url: string, events: WebhookEvent[]): WebhookEndpoint {
+  const endpoint = findUsableEndpoint(endpointId);
+  checkEndpointInput(url, events, endpointId);
+  endpoint.url = url.trim();
+  endpoint.events = [...events];
+  return endpoint;
 }
 
 export function setWebhookEndpointEnabled(endpointId: Id, enabled: boolean): WebhookEndpoint {

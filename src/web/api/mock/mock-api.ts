@@ -467,6 +467,7 @@ export function createMockApi(): ApiClient {
     // ---------- Webhooks ----------
     listWebhookEndpoints: () => respond("listWebhookEndpoints", webhooks.listWebhookEndpoints),
     createWebhookEndpoint: ({ url, events }) => respond("createWebhookEndpoint", () => webhooks.createWebhookEndpoint(url, events)),
+    updateWebhookEndpoint: (endpointId, { url, events }) => respond("updateWebhookEndpoint", () => webhooks.updateWebhookEndpoint(endpointId, url, events)),
     setWebhookEndpointEnabled: (endpointId, enabled) => respond("setWebhookEndpointEnabled", () => webhooks.setWebhookEndpointEnabled(endpointId, enabled)),
     rollWebhookSecret: (endpointId) => respond("rollWebhookSecret", () => webhooks.rollWebhookSecret(endpointId)),
     sendWebhookTestEvent: (endpointId) => respond("sendWebhookTestEvent", () => webhooks.sendWebhookTestEvent(endpointId)),

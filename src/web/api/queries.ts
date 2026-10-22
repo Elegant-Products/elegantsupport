@@ -12,6 +12,7 @@ import type {
   Ticket,
   TicketFilter,
   TrashKind,
+  WebhookEvent,
 } from "../../shared/types";
 import { api, type AcceptInviteInput, type BulkTicketChange, type TicketPatch } from "./index";
 import { putBackLists, showChangeInLists, snapshotLists } from "./bulk-cache";
@@ -587,6 +588,11 @@ export const useWebhookEndpoints = () => useQuery({ queryKey: keys.webhookEndpoi
 export const useWebhookDeliveries = (endpointId: Id) =>
   useQuery({ queryKey: keys.webhookDeliveries(endpointId), queryFn: () => api.listWebhookDeliveries(endpointId) });
 export const useCreateWebhookEndpoint = () => useApiMutation(api.createWebhookEndpoint, [keys.webhookEndpoints]);
+export const useUpdateWebhookEndpoint = () =>
+  useApiMutation(
+    (input: { endpointId: Id; url: string; events: WebhookEvent[] }) => api.updateWebhookEndpoint(input.endpointId, { url: input.url, events: input.events }),
+    [keys.webhookEndpoints],
+  );
 export const useSetWebhookEndpointEnabled = () =>
   useApiMutation((input: { endpointId: Id; enabled: boolean }) => api.setWebhookEndpointEnabled(input.endpointId, input.enabled), [keys.webhookEndpoints]);
 export const useRollWebhookSecret = () => useApiMutation(api.rollWebhookSecret, [keys.webhookEndpoints]);

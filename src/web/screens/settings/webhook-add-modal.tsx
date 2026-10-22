@@ -1,18 +1,19 @@
 import { useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
-import type { WebhookEvent } from "../../../shared/types";
+import type { WebhookEndpoint, WebhookEvent } from "../../../shared/types";
 import { isValidWebhookUrl } from "../../../shared/webhooks";
-import { useCreateWebhookEndpoint } from "../../api/queries";
+import { useCreateWebhookEndpoint, useUpdateWebhookEndpoint } from "../../api/queries";
 import { TextInput } from "../../components/fields";
 import { FormModalFooter, Modal } from "../../components/modal";
 import { MultiSelect } from "../../components/select";
 import { InlineMessage } from "../../components/states";
+import { useToast } from "../../components/toast";
 import { errorMessage, focusFirstError, hasErrors } from "../../lib/validation";
 import { eventOptions } from "./webhook-labels";
 import { WebhookSecretModal } from "./webhook-secret-modal";
 
-const FORM_ID = "add-webhook-form";
+const FORM_ID = "webhook-endpoint-form";
 
 /** In the order the fields appear on screen. */
 const FIELD_IDS = { url: "webhook-url", events: "webhook-events" };
@@ -36,19 +37,77 @@ function findErrors(url: string, events: WebhookEvent[], t: TFunction): Endpoint
 /** Step one takes the URL and events. Step two shows the signing secret, once. */
 export function AddWebhookModal({ onClose }: { onClose: () => void }) {
   const { t } = useTranslation("webhooks");
+  const createEndpoint = useCreateWebhookEndpoint();
   const [secret, setSecret] = useState<string | null>(null);
 
   if (secret) {
     return <WebhookSecretModal title={t("secretModal.createdTitle")} secret={secret} onClose={onClose} />;
   }
-  return <EndpointFormModal onCreated={setSecret} onClose={onClose} />;
+  return (
+    <EndpointFormModal
+      initialUrl=""
+      initialEvents={[]}
+      title={t("addModal.title")}
+      description={t("addModal.description")}
+      submitLabel={t("addModal.submit")}
+      saving={createEndpoint.isPending}
+      saveError={errorMessage(createEndpoint.error, t("common:states.saveFailed"))}
+      onSave={(url, events) => createEndpoint.mutate({ url, events }, { onSuccess: (result) => setSecret(result.secret) })}
+      onClose={onClose}
+    />
+  );
 }
 
-function EndpointFormModal({ onCreated, onClose }: { onCreated: (secret: string) => void; onClose: () => void }) {
+/** The same form, filled in with the endpoint's URL and events. The secret isn't shown and doesn't change; the delivery log stays. */
+export function EditWebhookModal({ endpoint, onClose }: { endpoint: WebhookEndpoint; onClose: () => void }) {
   const { t } = useTranslation("webhooks");
-  const createEndpoint = useCreateWebhookEndpoint();
-  const [url, setUrl] = useState("");
-  const [events, setEvents] = useState<WebhookEvent[]>([]);
+  const { showToast } = useToast();
+  const updateEndpoint = useUpdateWebhookEndpoint();
+
+  function save(url: string, events: WebhookEvent[]) {
+    updateEndpoint.mutate(
+      { endpointId: endpoint.id, url, events },
+      {
+        onSuccess: () => {
+          showToast(t("addModal.saved"));
+          onClose();
+        },
+      },
+    );
+  }
+
+  return (
+    <EndpointFormModal
+      initialUrl={endpoint.url}
+      initialEvents={endpoint.events}
+      title={t("addModal.editTitle")}
+      description={t("addModal.editDescription")}
+      submitLabel={t("addModal.editSubmit")}
+      saving={updateEndpoint.isPending}
+      saveError={errorMessage(updateEndpoint.error, t("common:states.saveFailed"))}
+      onSave={save}
+      onClose={onClose}
+    />
+  );
+}
+
+interface EndpointFormModalProps {
+  initialUrl: string;
+  initialEvents: WebhookEvent[];
+  title: string;
+  description: string;
+  submitLabel: string;
+  saving: boolean;
+  saveError: string | null;
+  /** Called with the trimmed URL once the fields are valid. */
+  onSave: (url: string, events: WebhookEvent[]) => void;
+  onClose: () => void;
+}
+
+function EndpointFormModal({ initialUrl, initialEvents, title, description, submitLabel, saving, saveError, onSave, onClose }: EndpointFormModalProps) {
+  const { t } = useTranslation("webhooks");
+  const [url, setUrl] = useState(initialUrl);
+  const [events, setEvents] = useState<WebhookEvent[]>(initialEvents);
   const [triedToSubmit, setTriedToSubmit] = useState(false);
   const [urlChecked, setUrlChecked] = useState(false);
 
@@ -69,18 +128,16 @@ function EndpointFormModal({ onCreated, onClose }: { onCreated: (secret: string)
       focusFirstError(FIELD_IDS, allErrors);
       return;
     }
-    createEndpoint.mutate({ url: url.trim(), events }, { onSuccess: (result) => onCreated(result.secret) });
+    onSave(url.trim(), events);
   }
-
-  const submitError = errorMessage(createEndpoint.error, t("common:states.saveFailed"));
 
   return (
     <Modal
       open
       onClose={onClose}
-      title={t("addModal.title")}
-      description={t("addModal.description")}
-      footer={<FormModalFooter formId={FORM_ID} submitLabel={t("addModal.submit")} loading={createEndpoint.isPending} onCancel={onClose} />}
+      title={title}
+      description={description}
+      footer={<FormModalFooter formId={FORM_ID} submitLabel={submitLabel} loading={saving} onCancel={onClose} />}
     >
       <form id={FORM_ID} noValidate onSubmit={submit} className="flex flex-col gap-4">
         <TextInput
@@ -108,7 +165,7 @@ function EndpointFormModal({ onCreated, onClose }: { onCreated: (secret: string)
           error={errors.events}
           onChange={setEvents}
         />
-        {submitError ? <InlineMessage tone="error">{submitError}</InlineMessage> : null}
+        {saveError ? <InlineMessage tone="error">{saveError}</InlineMessage> : null}
       </form>
     </Modal>
   );

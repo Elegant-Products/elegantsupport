@@ -26,6 +26,8 @@
     "secret": "Signing secret ends in {{hint}}",
     "lastDelivery": "Last delivery",
     "noDeliveries": "Nothing sent yet",
+    "edit": "Edit",
+    "editLabel": "Edit {{url}}",
     "sendTest": "Send test event",
     "testSucceeded": "Test event delivered: {{code}}",
     "testFailed": "The test event wasn't delivered: {{result}}. Check the delivery log.",
@@ -62,7 +64,11 @@
     "events": "Events to send",
     "eventsPlaceholder": "Choose events",
     "eventsError": "Choose at least one event to send.",
-    "submit": "Add endpoint"
+    "submit": "Add endpoint",
+    "editTitle": "Edit webhook endpoint",
+    "editDescription": "Change where events go and which ones are sent. The signing secret and the delivery log stay as they are.",
+    "editSubmit": "Save changes",
+    "saved": "Endpoint saved"
   },
   "secretModal": {
     "createdTitle": "Endpoint added",

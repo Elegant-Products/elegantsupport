@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { ChevronDown, ChevronUp, KeyRound, MoreHorizontal, Send, Trash2 } from "lucide-react";
+import { ChevronDown, ChevronUp, KeyRound, MoreHorizontal, Pencil, Send, Trash2 } from "lucide-react";
 import type { WebhookDelivery, WebhookEndpoint } from "../../../shared/types";
 import { useSendWebhookTestEvent, useSetWebhookEndpointEnabled } from "../../api/queries";
 import { Badge } from "../../components/badges";
@@ -13,6 +13,7 @@ import { relativeTime } from "../../lib/format";
 import { errorMessage } from "../../lib/validation";
 import { DeliveryResultBadge, eventLabel, resultLabel } from "./webhook-labels";
 import { WebhookDeliveries } from "./webhook-deliveries";
+import { EditWebhookModal } from "./webhook-add-modal";
 import { RollSecretDialog } from "./webhook-roll-secret";
 
 interface WebhookEndpointCardProps {
@@ -28,6 +29,7 @@ export function WebhookEndpointCard({ endpoint, onTrash }: WebhookEndpointCardPr
   const sendTest = useSendWebhookTestEvent();
   const [logOpen, setLogOpen] = useState(false);
   const [rollOpen, setRollOpen] = useState(false);
+  const [editOpen, setEditOpen] = useState(false);
 
   // The switch moves straight away and settles on the saved value once the save finishes.
   let shownEnabled = endpoint.enabled;
@@ -79,6 +81,15 @@ export function WebhookEndpointCard({ endpoint, onTrash }: WebhookEndpointCardPr
           {logOpen ? t("endpoint.hideDeliveries") : t("endpoint.showDeliveries")}
         </Button>
         <div className="ml-auto flex items-center gap-2">
+          <Button
+            size="small"
+            variant="ghost"
+            icon={<Pencil className="size-3.5" aria-hidden="true" />}
+            aria-label={t("endpoint.editLabel", { url: endpoint.url })}
+            onClick={() => setEditOpen(true)}
+          >
+            {t("endpoint.edit")}
+          </Button>
           <Button size="small" icon={<Send className="size-3.5" aria-hidden="true" />} loading={sendTest.isPending} onClick={sendTestEvent}>
             {t("endpoint.sendTest")}
           </Button>
@@ -113,6 +124,7 @@ export function WebhookEndpointCard({ endpoint, onTrash }: WebhookEndpointCardPr
         </div>
       ) : null}
       {rollOpen ? <RollSecretDialog endpoint={endpoint} onClose={() => setRollOpen(false)} /> : null}
+      {editOpen ? <EditWebhookModal endpoint={endpoint} onClose={() => setEditOpen(false)} /> : null}
     </article>
   );
 }

@@ -248,6 +248,8 @@ export interface ApiClient {
   listWebhookEndpoints(): Promise<WebhookEndpoint[]>;
   /** Returns the signing secret once; afterwards only its last four characters come back. */
   createWebhookEndpoint(input: { url: string; events: WebhookEvent[] }): Promise<{ endpoint: WebhookEndpoint; secret: string }>;
+  /** Changes the URL and events. The signing secret and the delivery log stay as they are. */
+  updateWebhookEndpoint(endpointId: Id, input: { url: string; events: WebhookEvent[] }): Promise<WebhookEndpoint>;
   setWebhookEndpointEnabled(endpointId: Id, enabled: boolean): Promise<WebhookEndpoint>;
   /** Replaces the signing secret straight away and returns the new one, once. */
   rollWebhookSecret(endpointId: Id): Promise<{ endpoint: WebhookEndpoint; secret: string }>;
