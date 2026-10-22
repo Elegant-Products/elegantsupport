@@ -1,11 +1,11 @@
 import type { ImportJob, ImportSource } from "../../shared/types";
 import { ApiError } from "../api/client";
 import { respond } from "../api/mock/simulate";
-import { newId } from "../api/mock/store";
+import { newId, notFound } from "../api/mock/store";
 import type { CloudApiClient, ImportCredentials, WorkspaceMembership } from "./api";
 import { addDemoCustomRole, deleteCustomRole, saveCustomRole } from "./mock-custom-roles";
 import { buildReportSummary, connectedAccountNames, importSizes, registeredEmails, sourceNames, type MockImport } from "./mock-fixtures";
-import { notFound, store } from "./mock-store";
+import { store } from "./mock-store";
 
 /**
  * In-memory CloudApiClient for the dummy frontend. Like the open app's mock
