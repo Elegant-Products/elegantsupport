@@ -75,6 +75,17 @@
   }
 }
 
+/* titled-rail: the rail an agent collapses to on wider screens, where each
+   icon has its title under it. Phones keep the icon-only rail. Declared
+   after rail, so where both apply, titled-rail wins. */
+@custom-variant titled-rail {
+  @media (width >= 48rem) {
+    &:where([data-sidebar="rail"], [data-sidebar="rail"] *) {
+      @slot;
+    }
+  }
+}
+
 html,
 body,
 #root {
