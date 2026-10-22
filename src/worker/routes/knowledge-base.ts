@@ -1,13 +1,13 @@
 import { Hono } from "hono";
 import { z } from "zod";
 import { HELP_CENTRE_INTRO_MAX_LENGTH, HELP_CENTRE_TITLE_MAX_LENGTH } from "../../shared/help-centre";
-import { ARTICLE_TITLE_MAX_LENGTH } from "../../shared/knowledge-base";
 import type { HelpCentreSettingsInput, KbArticleInput } from "../../shared/types";
 import { requirePermission } from "../auth/middleware";
 import { getHelpCentreSettings, helpCentreAddress, saveHelpCentreSettings } from "../domain/help-centre-settings";
 import { getKbArticle, listKbArticles, listKbCategories, saveKbArticle } from "../domain/knowledge-base";
 import type { AppEnv } from "../env";
 import { RequestError } from "../lib/errors";
+import { articleInputSchema } from "../lib/schemas";
 import { jsonBody, queryParams } from "../lib/validation";
 
 /**
@@ -15,14 +15,6 @@ import { jsonBody, queryParams } from "../lib/validation";
  * saving an article needs editKnowledgeBase, saving the help centre manageSettings.
  */
 export const knowledgeBaseRoutes = new Hono<AppEnv>();
-
-const articleInputSchema = z.object({
-  id: z.string().min(1).optional(),
-  categoryId: z.string().min(1),
-  title: z.string().trim().min(1).max(ARTICLE_TITLE_MAX_LENGTH),
-  body: z.string(),
-  status: z.enum(["draft", "published"]),
-}) satisfies z.ZodType<KbArticleInput>;
 
 const helpCentreSettingsSchema = z.object({
   enabled: z.boolean(),
