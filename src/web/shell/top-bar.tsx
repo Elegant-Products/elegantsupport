@@ -31,7 +31,7 @@ export function TopBar() {
       </Badge>
       <div className="ml-auto flex shrink-0 items-center gap-2">
         <AvailabilityMenu availability={availability} onChange={changeAvailability} />
-        <IconButton label={t("shortcuts:reference.menuItem")} size="small" onClick={shortcutsReference.open}>
+        <IconButton label={t("shortcuts:reference.menuItem")} size="small" className="max-sm:hidden" onClick={shortcutsReference.open}>
           <Keyboard className="size-4" aria-hidden="true" />
         </IconButton>
         <NotificationBell />
