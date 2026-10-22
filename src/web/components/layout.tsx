@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from "react";
+import { useId, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { ArrowLeft, Check, Copy } from "lucide-react";
 import { Link } from "react-router";
@@ -79,6 +79,7 @@ export function CopyField({ value, label }: { value: string; label: string }) {
   const { t } = useTranslation();
   const { showToast } = useToast();
   const [copied, setCopied] = useState(false);
+  const valueId = useId();
 
   async function copy() {
     if (await copyText(value)) {
@@ -88,7 +89,7 @@ export function CopyField({ value, label }: { value: string; label: string }) {
       return;
     }
     // Some browsers block clipboard access; selecting the text lets the user copy it themselves.
-    const element = document.getElementById(`copy-${value}`);
+    const element = document.getElementById(valueId);
     if (element) {
       window.getSelection()?.selectAllChildren(element);
     }
@@ -99,7 +100,7 @@ export function CopyField({ value, label }: { value: string; label: string }) {
       <span className="text-[13px] font-medium text-ink">{label}</span>
       <div className="flex min-w-0 items-center gap-2">
         <code
-          id={`copy-${value}`}
+          id={valueId}
           className="flex h-control min-w-0 flex-1 items-center overflow-x-auto rounded-control border border-line bg-sunken px-3 font-mono text-[13px] whitespace-nowrap text-ink"
         >
           {value}
