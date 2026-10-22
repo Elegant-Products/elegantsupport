@@ -65,10 +65,11 @@
     },
   ],
 
-  // Background jobs: the jobs table is worked through once a minute. Once a day at
-  // 03:00 UTC, whatever has been in Trash for 30 days is deleted for good.
+  // Background jobs: the jobs table is worked through once a minute. Once an hour,
+  // auto-close closes tickets left in Pending. Once a day at 03:00 UTC, whatever has
+  // been in Trash for 30 days is deleted for good. src/worker/index.ts tells them apart.
   "triggers": {
-    "crons": ["* * * * *", "0 3 * * *"],
+    "crons": ["* * * * *", "0 * * * *", "0 3 * * *"],
   },
 
   "observability": {
@@ -93,5 +94,8 @@
     // Who account email (password resets, invites) comes from. Its domain must be
     // verified at Postmark.
     "SYSTEM_EMAIL_FROM": "ElegantSupport <no-reply@example.com>",
+    // The dashboard's public address, for links in email a job sends with no request to
+    // take the address from (the rating email). Set it to your own address when you deploy.
+    "APP_URL": "http://localhost:5182",
   },
 }

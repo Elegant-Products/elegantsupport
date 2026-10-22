@@ -2,6 +2,7 @@ import { and, eq } from "drizzle-orm";
 import type { Assignee, Id, TicketSummary, WebhookEvent } from "../../shared/types";
 import type { Db } from "../db/client";
 import { customers } from "../db/schema";
+import type { SignedInMember } from "../env";
 import { askForRating, emitWebhookEvent, runAutomations } from "../hooks/automations";
 import { notifyAgent, publishLiveEvent } from "../hooks/realtime";
 import { scheduleSnoozeEnd } from "./snooze";
@@ -20,8 +21,23 @@ export interface Actor {
   name: string;
 }
 
+/**
+ * Who changes a ticket: a signed-in agent, or an automation rule acting for the
+ * workspace. A rule's own change has every consequence an agent's has, except one:
+ * it never sets off more rules, so two rules can't keep triggering each other.
+ */
+export interface TicketChanger {
+  workspaceId: Id;
+  actor: Actor;
+  byRule: boolean;
+}
+
+export function agentChanger(member: SignedInMember): TicketChanger {
+  return { workspaceId: member.workspace.id, actor: member.agent, byRule: false };
+}
+
 /** The part of every conversation webhook that describes the ticket and its customer. */
-async function conversationWebhookData(db: Db, workspaceId: Id, ticket: TicketSummary): Promise<Record<string, unknown>> {
+export async function conversationWebhookData(db: Db, workspaceId: Id, ticket: TicketSummary): Promise<Record<string, unknown>> {
   const customer = await db.query.customers.findFirst({
     columns: { email: true },
     where: and(eq(customers.workspaceId, workspaceId), eq(customers.id, ticket.customerId)),
@@ -77,11 +93,14 @@ export async function tellNewAssignee(env: Env, db: Db, workspaceId: Id, ticket:
   });
 }
 
-async function afterStatusChange(env: Env, db: Db, workspaceId: Id, before: TicketSummary, after: TicketSummary): Promise<void> {
+async function afterStatusChange(env: Env, db: Db, changer: TicketChanger, before: TicketSummary, after: TicketSummary): Promise<void> {
+  const workspaceId = changer.workspaceId;
   if (after.status === "closed") {
     await askForRating(env, db, workspaceId, after.id);
   }
-  await runAutomations(env, db, workspaceId, "status_changed", after.id);
+  if (!changer.byRule) {
+    await runAutomations(env, db, workspaceId, "status_changed", after.id);
+  }
   await emitConversationEvent(env, db, workspaceId, "conversation.status_changed", after, { change: { from: before.status, to: after.status } });
 }
 
@@ -93,20 +112,13 @@ async function afterAssigneeChange(env: Env, db: Db, workspaceId: Id, after: Tic
   await tellNewAssignee(env, db, workspaceId, after, actor);
 }
 
-export async function afterTicketChange(
-  env: Env,
-  db: Db,
-  workspaceId: Id,
-  actor: Actor,
-  before: TicketSummary,
-  after: TicketSummary,
-  now: Date,
-): Promise<void> {
+export async function afterTicketChange(env: Env, db: Db, changer: TicketChanger, before: TicketSummary, after: TicketSummary, now: Date): Promise<void> {
+  const workspaceId = changer.workspaceId;
   if (after.status !== before.status) {
-    await afterStatusChange(env, db, workspaceId, before, after);
+    await afterStatusChange(env, db, changer, before, after);
   }
   if (!sameAssignee(before.assignee, after.assignee)) {
-    await afterAssigneeChange(env, db, workspaceId, after, actor);
+    await afterAssigneeChange(env, db, workspaceId, after, changer.actor);
   }
   for (const tagId of addedTagIds(before, after)) {
     await emitConversationEvent(env, db, workspaceId, "conversation.tag_added", after, { tagId });

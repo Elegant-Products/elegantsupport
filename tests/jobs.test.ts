@@ -5,6 +5,9 @@ import { jobs } from "../src/worker/db/schema";
 import { enqueueJob, runDueJobs, type JobHandler } from "../src/worker/jobs/run-jobs";
 import { addWorkspace, db } from "./support/world";
 
+const MINUTE_MS = 60_000;
+const DAY_MS = 24 * 60 * MINUTE_MS;
+
 async function onlyJobOf(workspaceId: string) {
   const rows = await db.select().from(jobs).where(eq(jobs.workspaceId, workspaceId));
   return rows[0];
@@ -43,5 +46,77 @@ describe("background jobs", () => {
     const job = await onlyJobOf(workspaceId);
     expect(job).toMatchObject({ status: "pending", attempts: 1, lastError: "Provider unavailable" });
     expect(job.runAt > later.toISOString()).toBe(true);
+  });
+
+  it("wait longer before each retry, then go dead after the last try", async () => {
+    const workspaceId = await addWorkspace();
+    let runs = 0;
+    const handlers: Record<string, JobHandler> = {
+      "test.backoff": async () => {
+        runs += 1;
+        throw new Error("Still down");
+      },
+    };
+    let now = new Date();
+    await enqueueJob(db, workspaceId, "test.backoff", {}, now);
+    const waits: number[] = [];
+    for (let attempt = 1; attempt <= 6; attempt += 1) {
+      await runDueJobs(db, env, handlers, now);
+      const job = await onlyJobOf(workspaceId);
+      if (job.status === "pending") {
+        waits.push((Date.parse(job.runAt) - now.getTime()) / MINUTE_MS);
+        now = new Date(job.runAt);
+      }
+    }
+    expect(waits).toEqual([1, 5, 30, 120, 480]);
+    expect(await onlyJobOf(workspaceId)).toMatchObject({ status: "dead", attempts: 6, lastError: "Still down" });
+
+    await runDueJobs(db, env, handlers, new Date(now.getTime() + DAY_MS));
+    expect(runs).toBe(6);
+  });
+
+  it("run once when two cron runs overlap", async () => {
+    const workspaceId = await addWorkspace();
+    let runs = 0;
+    const handlers: Record<string, JobHandler> = {
+      "test.slow": async () => {
+        runs += 1;
+        await new Promise((resolve) => setTimeout(resolve, 20));
+      },
+    };
+    const now = new Date();
+    await enqueueJob(db, workspaceId, "test.slow", {}, now);
+    await Promise.all([runDueJobs(db, env, handlers, now), runDueJobs(db, env, handlers, now), runDueJobs(db, env, handlers, now)]);
+    expect(runs).toBe(1);
+    expect((await onlyJobOf(workspaceId)).status).toBe("done");
+  });
+
+  it("are claimed again when the run that held them died, and the old run can't finish them", async () => {
+    const workspaceId = await addWorkspace();
+    const now = new Date();
+    await enqueueJob(db, workspaceId, "test.record", {}, now);
+    // A run claimed the job and then stopped, leaving it running under its claim.
+    await db
+      .update(jobs)
+      .set({ status: "running", claimedBy: "run_dead", leaseUntil: now.toISOString(), attempts: 1 })
+      .where(eq(jobs.workspaceId, workspaceId));
+
+    let runs = 0;
+    const handlers: Record<string, JobHandler> = {
+      "test.record": async () => {
+        runs += 1;
+      },
+    };
+    await runDueJobs(db, env, handlers, new Date(now.getTime() + MINUTE_MS));
+    expect(runs).toBe(1);
+    expect(await onlyJobOf(workspaceId)).toMatchObject({ status: "done", attempts: 2, claimedBy: null });
+  });
+
+  it("go dead when no handler knows their kind", async () => {
+    const workspaceId = await addWorkspace();
+    const now = new Date();
+    await enqueueJob(db, workspaceId, "test.unknown", {}, now);
+    await runDueJobs(db, env, {}, now);
+    expect(await onlyJobOf(workspaceId)).toMatchObject({ status: "dead", lastError: 'No handler for jobs of kind "test.unknown".' });
   });
 });

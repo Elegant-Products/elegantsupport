@@ -1,7 +1,9 @@
 import type { Id, Ticket, WebhookDelivery, WebhookDeliveryTrigger, WebhookEndpoint, WebhookEvent } from "../../../shared/types";
-import { isSuccessCode, isValidWebhookUrl, WEBHOOK_EVENTS, WEBHOOK_TIMEOUT_SECONDS } from "../../../shared/webhooks";
+import { isSuccessCode, isValidWebhookUrl } from "../../../shared/webhooks";
 import { ApiError } from "../client";
 import { startsAsNewWorkspace } from "./new-workspace";
+import * as fixtures from "./webhook-fixtures";
+import type { MockAnswer } from "./webhook-fixtures";
 import { newId, notFound, store } from "./store";
 import { registerMockTrashKind } from "./trash";
 
@@ -12,69 +14,16 @@ import { registerMockTrashKind } from "./trash";
  * 200. Deliveries are made up for the last few days so the log has history.
  */
 
-/** What the pretend server behind an endpoint sends back. */
-interface MockAnswer {
-  responseCode: number | null;
-  responseBody: string;
-  /** Roughly how long it takes; each delivery varies a little. */
-  durationMs: number;
-}
-
 const MINUTE = 60_000;
 const HOUR = 60 * MINUTE;
 const MAX_DELIVERIES_PER_ENDPOINT = 50;
-
-const acceptedAnswer: MockAnswer = { responseCode: 200, responseBody: '{"received":true}', durationMs: 180 };
-
-const answers = new Map<Id, MockAnswer>([
-  ["wh_zapier", { responseCode: 200, responseBody: '{"status":"success","attempt":"018f2c7e-5b1a"}', durationMs: 240 }],
-  [
-    "wh_lumen",
-    {
-      responseCode: 503,
-      responseBody: "<html><head><title>503 Service Unavailable</title></head><body>The server is temporarily unable to handle your request.</body></html>",
-      durationMs: 1200,
-    },
-  ],
-  ["wh_staging", { responseCode: null, responseBody: "", durationMs: WEBHOOK_TIMEOUT_SECONDS * 1000 }],
-]);
 
 function ago(ms: number): string {
   return new Date(Date.now() - ms).toISOString();
 }
 
-let endpoints: WebhookEndpoint[] = [
-  {
-    id: "wh_zapier",
-    url: "https://hooks.zapier.com/hooks/catch/18273645/bq7xk2/",
-    events: ["conversation.created", "conversation.customer_replied", "conversation.status_changed"],
-    enabled: true,
-    secretHint: "9fQ2",
-    createdAt: ago(40 * 24 * HOUR),
-    lastDelivery: null,
-    trashedAt: null,
-  },
-  {
-    id: "wh_lumen",
-    url: "https://api.lumenplugins.com/support/webhooks",
-    events: ["conversation.assigned", "conversation.tag_added", "conversation.rated"],
-    enabled: true,
-    secretHint: "Lk7d",
-    createdAt: ago(12 * 24 * HOUR),
-    lastDelivery: null,
-    trashedAt: null,
-  },
-  {
-    id: "wh_staging",
-    url: "https://staging.lumenplugins.com/hooks/elegantsupport",
-    events: [...WEBHOOK_EVENTS],
-    enabled: false,
-    secretHint: "x03B",
-    createdAt: ago(30 * 24 * HOUR),
-    lastDelivery: null,
-    trashedAt: null,
-  },
-];
+let endpoints: WebhookEndpoint[] = structuredClone(fixtures.webhookEndpoints);
+const answers = new Map(fixtures.webhookAnswers);
 
 let deliveries: WebhookDelivery[] = [];
 
@@ -130,7 +79,7 @@ function buildRequestBody(event: WebhookEvent, ticket: Ticket, createdAt: string
 // ---------- Deliveries ----------
 
 function answerFor(endpointId: Id): MockAnswer {
-  return answers.get(endpointId) ?? acceptedAnswer;
+  return answers.get(endpointId) ?? fixtures.acceptedAnswer;
 }
 
 /** A delivery's time varies a little around the server's usual speed; a timeout is always the full wait. */
@@ -201,10 +150,9 @@ function updateLastDelivery(endpointId: Id): void {
 
 /** A few days of history: one event every few hours, from each endpoint's own events. */
 function seedDeliveries(): void {
-  const historyFor: Record<string, number> = { wh_zapier: 14, wh_lumen: 8, wh_staging: 3 };
   let ticketIndex = 0;
   for (const endpoint of endpoints) {
-    const count = historyFor[endpoint.id] ?? 0;
+    const count = fixtures.deliveryHistory[endpoint.id] ?? 0;
     // A disabled endpoint's history stops when it was turned off, two days ago.
     const startsAgo = endpoint.enabled ? 25 * MINUTE : 2 * 24 * HOUR;
     for (let step = 0; step < count; step += 1) {

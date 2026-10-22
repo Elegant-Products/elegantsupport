@@ -1,7 +1,7 @@
 import { and, eq, inArray, isNull, sql } from "drizzle-orm";
 import type { SQLiteUpdateSetSource } from "drizzle-orm/sqlite-core";
 import { messagePreview } from "../../shared/message-preview";
-import type { ConversationEvent, Id, SatisfactionScore } from "../../shared/types";
+import type { ConversationEvent, Id, SatisfactionRating, SatisfactionScore } from "../../shared/types";
 import type { Db, Statement } from "../db/client";
 import { attachments, messages, tickets } from "../db/schema";
 import { RequestError } from "../lib/errors";
@@ -21,6 +21,10 @@ export interface NewEvent {
   authorName: string;
   /** The other ticket a merge event points to. */
   eventTicketId?: Id;
+  /** The event's own words, like the assignee's first name for "assignedByRule". */
+  detail?: string;
+  /** For "rated": the score and comment. */
+  rating?: SatisfactionRating;
 }
 
 /** A line about the conversation itself, like "Sara Malik ended the chat". Events never become the ticket's preview. */
@@ -35,9 +39,9 @@ export function addEvent(db: Db, workspaceId: Id, input: NewEvent, now: Date): S
     body: "",
     event: input.event,
     eventTicketId: input.eventTicketId ?? null,
-    eventDetail: null,
-    ratingScore: null,
-    ratingComment: null,
+    eventDetail: input.detail ?? null,
+    ratingScore: input.rating?.score ?? null,
+    ratingComment: input.rating?.comment ?? null,
     signature: null,
     createdAt: isoTime(now),
   });

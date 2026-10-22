@@ -1,7 +1,7 @@
 import { BUILT_IN_ROLES } from "../../src/shared/roles";
 import type { Agent, Message, Ticket } from "../../src/shared/types";
 import * as data from "../../src/web/api/mock/fixtures";
-import { autoClose, automationRules, businessHours } from "../../src/web/api/mock/automation-fixtures";
+import { autoClose, automationRules, businessHours, lastRoundRobinAgents } from "../../src/web/api/mock/automation-fixtures";
 import { satisfactionSettings } from "../../src/web/api/mock/rating-fixtures";
 import { hashPassword } from "../../src/worker/auth/passwords";
 import { hashToken, randomToken } from "../../src/worker/auth/tokens";
@@ -17,7 +17,7 @@ import { attachmentStorageKey } from "../../src/worker/lib/storage-keys";
  * (inv_used), Sara's reset link (rst_demo, for an hour after seeding) and Daniel's
  * expired one (rst_expired). Priya's invite needs a second workspace, so it stays mock-only.
  *
- * Not seeded yet: webhooks (their example data lives inside the mock's webhooks.ts).
+ * Webhooks are seeded by webhook-rows.ts.
  * Whoever builds that area moves its fixtures where this file can read them.
  */
 
@@ -43,6 +43,7 @@ export interface DemoRows {
   kbArticles: Insert<typeof schema.kbArticles>[];
   workspaceSettings: Insert<typeof schema.workspaceSettings>[];
   automationRules: Insert<typeof schema.automationRules>[];
+  automationRoundRobin: Insert<typeof schema.automationRoundRobin>[];
   apiKeys: Insert<typeof schema.apiKeys>[];
   invites: Insert<typeof schema.invites>[];
   passwordResets: Insert<typeof schema.passwordResets>[];
@@ -335,6 +336,7 @@ export async function demoRows(): Promise<DemoRows> {
     kbArticles,
     workspaceSettings: settings(),
     automationRules: automationRules.map((rule, position) => ({ ...rule, workspaceId, position })),
+    automationRoundRobin: Object.entries(lastRoundRobinAgents).map(([teamId, lastAgentId]) => ({ workspaceId, teamId, lastAgentId })),
     apiKeys,
     mcpConnections,
     invites,
