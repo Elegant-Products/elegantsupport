@@ -404,12 +404,6 @@ export const useEndChat = () => useApiMutation(api.endChat, [keys.tickets, keys.
 
 // ---------- Live updates ----------
 
-/**
- * Keeps tickets, inbox counts and notifications current as live events
- * arrive (a chat message, a customer typing, a new chat, a new
- * notification), and passes each event on.
- * Mount it once, in the app frame.
- */
 /** The queries a "records_changed" live event refreshes. Trash covers every kind's tab. */
 function keyForRecords(records: LiveRecords): QueryKey {
   if (records === "tags") {
@@ -421,6 +415,12 @@ function keyForRecords(records: LiveRecords): QueryKey {
   return ["trash"];
 }
 
+/**
+ * Keeps tickets, inbox counts, notifications, tags, saved replies and Trash
+ * current as live events arrive (a chat message, a customer typing, a new
+ * chat, a new notification, a list another teammate changed), and passes
+ * each event on. Mount it once, in the app frame.
+ */
 export function useLiveEvents(onEvent: (event: LiveEvent) => void) {
   const queryClient = useQueryClient();
   const onEventRef = useRef(onEvent);
