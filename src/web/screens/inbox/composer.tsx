@@ -1,10 +1,10 @@
-import { useEffect, useRef, useState, type KeyboardEvent } from "react";
+import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { MessageSquareText, Sparkles } from "lucide-react";
 import type { Ticket } from "../../../shared/types";
 import { useAddMessage, useDraftAiReply, useEndChat, useSavedReplies, useUpdateTicket } from "../../api/queries";
 import { Button } from "../../components/button";
-import { Textarea } from "../../components/fields";
+import { describedBy, Textarea } from "../../components/fields";
 import { Segmented } from "../../components/toggles";
 import { Menu, MenuItem } from "../../components/menu";
 import { InlineMessage } from "../../components/states";
@@ -120,17 +120,31 @@ function ReplyComposer({ ticket }: { ticket: Ticket }) {
   useShortcut("ticket.focusReply", () => textareaRef.current?.focus());
   useShortcut("ticket.send", () => send());
   useReplyInserter(insert);
+  const fieldId = useId();
+  const hintId = useId();
 
   function draftWithAi() {
     draftAiReply.mutate(ticket.id, { onSuccess: (draft) => insert(draft) });
   }
 
-  function fieldHint(): string | undefined {
+  /** Shown in the footer row, not under the field, so switching Reply/Note never changes the composer's height. */
+  function modeHint(): string | null {
     if (mode === "note") {
       return t("composer.noteHint");
     }
     if (chatStatus === "ended") {
       return t("chat.emailHint", { name: customerFirstName });
+    }
+    return null;
+  }
+
+  /** The field's own error wins over the footer hint, as it does for every field. */
+  function hintDescribedBy(): string | undefined {
+    if (validationError) {
+      return describedBy(fieldId, validationError);
+    }
+    if (hint) {
+      return hintId;
     }
     return undefined;
   }
@@ -166,6 +180,8 @@ function ReplyComposer({ ticket }: { ticket: Ticket }) {
   const endError = endChat.isError ? t("chat.endFailed") : null;
   const rows = inLiveChat ? 2 : 4;
 
+  const hint = modeHint();
+
   return (
     <div className={cx("border-t px-6 py-4 max-sm:px-4", mode === "note" ? "border-note-line bg-note-bg" : "border-line bg-surface")}>
       <div className="mx-auto flex max-w-3xl flex-col gap-3">
@@ -190,6 +206,7 @@ function ReplyComposer({ ticket }: { ticket: Ticket }) {
         </div>
 
         <Textarea
+          id={fieldId}
           ref={textareaRef}
           aria-label={mode === "reply" ? t("composer.reply") : t("composer.note")}
           value={body}
@@ -201,7 +218,7 @@ function ReplyComposer({ ticket }: { ticket: Ticket }) {
           rows={rows}
           placeholder={mode === "reply" ? t("composer.replyPlaceholder", { name: customerFirstName }) : t("composer.notePlaceholder")}
           error={validationError}
-          hint={fieldHint()}
+          aria-describedby={hintDescribedBy()}
         />
 
         {sendError ? <InlineMessage tone="error">{sendError}</InlineMessage> : null}
@@ -209,7 +226,10 @@ function ReplyComposer({ ticket }: { ticket: Ticket }) {
         {endError ? <InlineMessage tone="error">{endError}</InlineMessage> : null}
 
         <div className="flex flex-wrap items-center justify-end gap-2">
-          <span className="mr-auto text-xs text-muted max-sm:hidden">{keysHint()}</span>
+          <p className="mr-auto flex flex-col text-xs text-muted">
+            {hint ? <span id={hintId}>{hint}</span> : null}
+            <span className="max-sm:hidden">{keysHint()}</span>
+          </p>
           {mode === "reply" ? (
             <>
               {finishButton()}
