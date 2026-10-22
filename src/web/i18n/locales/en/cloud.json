@@ -19,6 +19,7 @@
       "resolved": "Tickets resolved",
       "firstResponse": "Median first response",
       "csat": "Customer satisfaction",
+      "csatNone": "No ratings yet",
       "slaBreaches": "SLA breaches",
       "aiResolution": "AI resolution rate"
     },

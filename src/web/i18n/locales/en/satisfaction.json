@@ -1,0 +1,63 @@
+{
+  "nav": "Satisfaction ratings",
+  "scores": {
+    "good": "Good",
+    "okay": "Okay",
+    "bad": "Bad"
+  },
+  "settings": {
+    "description": "Ask customers how their conversation went. Their ratings show on the ticket and on the customer's page.",
+    "panelTitle": "Ratings",
+    "panelDescription": "Customers answer with one click: Good, Okay or Bad.",
+    "enabled": "Ask customers to rate conversations",
+    "enabledHint": "Closed tickets get a short email. Customers who end a live chat are asked in the widget straight away.",
+    "question": "Question",
+    "questionHint": "Shown above the three choices, in the email and in the widget.",
+    "questionRequired": "Write the question customers are asked.",
+    "comment": "Ask for a comment",
+    "commentHint": "After choosing, customers can add a few words about why.",
+    "when": "When to email",
+    "whenHint": "Each conversation is rated once. If the ticket is reopened before the email goes out, it isn't sent.",
+    "delays": {
+      "now": "As soon as the ticket is closed",
+      "hours_one": "{{count}} hour after the ticket is closed",
+      "hours_other": "{{count}} hours after the ticket is closed",
+      "days_one": "{{count}} day after the ticket is closed",
+      "days_other": "{{count}} days after the ticket is closed"
+    },
+    "saved": "Satisfaction settings saved"
+  },
+  "preview": {
+    "title": "Email preview",
+    "off": "Ratings are off, so this email isn't sent.",
+    "widgetHint": "Customers who end a live chat see the same question in the widget.",
+    "widgetLink": "Try the widget"
+  },
+  "email": {
+    "from": "From",
+    "to": "To",
+    "subject": "Subject",
+    "sampleCustomer": "Tom Becker",
+    "sampleTicket": "How do I translate the error messages?",
+    "subjectLine": "How did we do? [#{{number}}]",
+    "greeting": "Hi {{name}},",
+    "intro": "Your conversation “{{subject}}” is closed. We'd love to know how it went.",
+    "oneClick": "One click is all it takes.",
+    "oneClickWithComment": "One click is all it takes, and you can add a comment after.",
+    "footer": "Sent by {{workspace}} about ticket #{{number}}."
+  },
+  "event": "{{name}} rated the conversation",
+  "quote": "“{{comment}}”",
+  "overview": {
+    "rating": "Rating"
+  },
+  "customer": {
+    "title": "Satisfaction ratings",
+    "what": "Satisfaction ratings",
+    "count_one": "{{count}} rating",
+    "count_other": "{{count}} ratings",
+    "emptyTitle": "No ratings yet",
+    "emptyBody": "When this customer rates a conversation, it shows here.",
+    "ticket": "#{{number}} {{subject}}"
+  }
+}

@@ -42,6 +42,7 @@ import { AppearanceSettings } from "./screens/settings/appearance";
 import { BrandingSettings } from "./screens/settings/branding";
 import { WidgetSettingsPage } from "./screens/settings/widget";
 import { KeyboardShortcutSettings } from "./screens/settings/keyboard-shortcuts";
+import { SatisfactionSettingsPage } from "./screens/settings/satisfaction";
 import { inboxViews } from "./screens/inbox/links";
 import { agentTrash, articleTrash, conversationTrash, customerTrash, savedReplyTrash, tagTrash, teamTrash } from "./trash/core-kinds";
 
@@ -85,6 +86,15 @@ registerSettingsSection({
   group: "workspace",
   element: <SavedReplySettings />,
   order: 50,
+});
+// Satisfaction ratings: collecting them is part of the open app; the CSAT report is cloud-only.
+registerSettingsSection({
+  id: "satisfaction",
+  labelKey: "satisfaction:nav",
+  path: "satisfaction",
+  group: "workspace",
+  element: <SatisfactionSettingsPage />,
+  order: 55,
 });
 registerSettingsSection({ id: "ai", labelKey: "settings:nav.aiTeammate", path: "ai", group: "workspace", element: <AiTeammateSettings />, order: 60 });
 registerSettingsSection({ id: "api", labelKey: "settings:nav.apiAndMcp", path: "api", group: "workspace", element: <ApiAndMcpSettings />, order: 70 });

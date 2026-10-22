@@ -185,8 +185,9 @@ export type MessageKind = "customer" | "reply" | "note" | "event";
  * - "reopened": a customer's reply reopened a closed ticket; authorName is the customer.
  * - "mergedInto": this ticket was merged into eventTicket. "mergedFrom": eventTicket was merged into this one.
  * - "snoozeEnded": the snooze ran out, or the customer replied; authorName is empty.
+ * - "rated": the customer rated the conversation; authorName is the customer and the message's rating holds the score and comment.
  */
-export type ConversationEvent = "joined" | "ended" | "reopened" | "mergedInto" | "mergedFrom" | "snoozeEnded";
+export type ConversationEvent = "joined" | "ended" | "reopened" | "mergedInto" | "mergedFrom" | "snoozeEnded" | "rated";
 
 export interface Attachment {
   id: Id;
@@ -212,6 +213,8 @@ export interface Message {
   eventTicket: TicketRef | null;
   createdAt: string;
   attachments: Attachment[];
+  /** Set for an event "rated"; null for every other message. */
+  rating: SatisfactionRating | null;
 }
 
 export interface Ticket extends TicketSummary {
@@ -291,6 +294,45 @@ export interface SavedReply {
   usageCount: number;
   /** When it was moved to Trash; null while it isn't in Trash. */
   trashedAt: string | null;
+}
+
+// ---------- Satisfaction ratings ----------
+
+/**
+ * How a customer rated a conversation. Three choices rather than a 1–5
+ * scale: one tap answers it straight from the email, and every choice means
+ * the same to everyone, where a 3 out of 5 doesn't.
+ */
+export type SatisfactionScore = "good" | "okay" | "bad";
+
+export interface SatisfactionRating {
+  score: SatisfactionScore;
+  /** What the customer wrote with the rating; empty when they wrote nothing. */
+  comment: string;
+}
+
+/** One of a customer's ratings with the conversation it is about, for their page. */
+export interface CustomerRating extends SatisfactionRating {
+  ticketId: Id;
+  ticketNumber: number;
+  ticketSubject: string;
+  ticketStatus: TicketStatus;
+  ratedAt: string;
+}
+
+/**
+ * Asking customers to rate their conversations. A closed ticket's customer is
+ * emailed the question; a customer who ends a live chat sees it in the widget
+ * straight away. Each conversation is rated once.
+ */
+export interface SatisfactionSettings {
+  enabled: boolean;
+  /** The question customers see, like "How would you rate the help you received?". */
+  question: string;
+  /** After picking a rating, the customer can add a comment. */
+  askForComment: boolean;
+  /** How long after a ticket is closed the email goes out: one of SATISFACTION_DELAY_HOURS. 0 sends it straight away. */
+  delayHours: number;
 }
 
 // ---------- Search ----------
@@ -504,7 +546,8 @@ export interface ReportSummary {
   ticketsCreated: number;
   ticketsResolved: number;
   medianFirstResponseMinutes: number;
-  csatPercent: number;
+  /** The share of ratings in the range that were Good, 0–100. Null when nobody rated a conversation in the range. */
+  csatPercent: number | null;
   slaBreaches: number;
   aiResolutionRate: number;
   /** One point per day, oldest first. */

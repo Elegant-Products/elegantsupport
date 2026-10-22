@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { MessageCircle, X } from "lucide-react";
-import type { KbArticle, WidgetSettings } from "../../shared/types";
+import type { KbArticle, SatisfactionSettings, WidgetSettings } from "../../shared/types";
 import { cx } from "../lib/cx";
 import { AnswerStep } from "./answer-step";
 import { ArticleStep } from "./article-step";
@@ -21,6 +21,8 @@ type Step = "home" | "article" | "answer" | "form" | "sent" | "solved" | "chat";
 
 interface WidgetPreviewProps {
   settings: WidgetSettings;
+  /** Whether a chat's "Chat ended" screen asks for a rating, and how. */
+  satisfaction: SatisfactionSettings;
   brandColor: string;
   helpCentreName: string;
   articles: KbArticle[];
@@ -34,6 +36,7 @@ interface WidgetPreviewProps {
 
 export function WidgetPreview({
   settings,
+  satisfaction,
   brandColor,
   helpCentreName,
   articles,
@@ -119,6 +122,7 @@ export function WidgetPreview({
                 teamOnline={teamOnline}
                 aiFirstResponder={settings.aiFirstResponder}
                 emailRule={settings.chatEmail}
+                satisfaction={satisfaction}
                 teammateName={teammateName}
                 onBack={restart}
                 onLeaveMessage={() => setStep("form")}

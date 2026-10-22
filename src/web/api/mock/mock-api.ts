@@ -17,6 +17,7 @@ import { startConversation } from "./conversations";
 import { mergeTickets } from "./merge";
 import { reportTicketPresence, subscribeTicketPresence } from "./presence";
 import { readAttachment, uploadAttachment, uploadedAttachments } from "./attachments";
+import { askForRating, getSatisfactionSettings, listCustomerRatings, saveSatisfactionSettings } from "./satisfaction";
 
 /**
  * In-memory ApiClient for the dummy frontend. Each call waits a little like
@@ -205,10 +206,15 @@ export function createMockApi(): ApiClient {
           endLiveChat(ticket, chat);
         }
         checkSnoozeTime(patch);
+        const wasClosed = ticket.status === "closed";
         applyTicketPatch(ticket, patch);
         // A closed ticket has nothing to come back for.
         if (patch.status === "closed") {
           ticket.snoozedUntil = null;
+        }
+        // Closing a ticket asks the customer to rate it (satisfaction.ts).
+        if (!wasClosed && ticket.status === "closed") {
+          askForRating(ticket);
         }
         return presentTicket(ticket);
       }),
@@ -364,6 +370,11 @@ export function createMockApi(): ApiClient {
         store.widgetSettings = { ...settings, embedKey: store.widgetSettings.embedKey };
         return store.widgetSettings;
       }),
+
+    // ---------- Satisfaction ratings ----------
+    getSatisfactionSettings: () => respond("getSatisfactionSettings", getSatisfactionSettings),
+    saveSatisfactionSettings: (settings) => respond("saveSatisfactionSettings", () => saveSatisfactionSettings(settings)),
+    listCustomerRatings: (customerId) => respond("listCustomerRatings", () => listCustomerRatings(customerId)),
 
     // ---------- AI teammate ----------
     getAiSettings: () => respond("getAiSettings", () => store.aiSettings),

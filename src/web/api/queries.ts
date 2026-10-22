@@ -40,6 +40,9 @@ export const keys = {
   search: (query: string) => ["search", query] as QueryKey,
   notifications: ["notifications"] as QueryKey,
   trashList: (kind: TrashKind) => ["trash", kind] as QueryKey,
+  satisfactionSettings: ["satisfaction-settings"] as QueryKey,
+  // Ratings come from tickets, so they sit under "tickets" and refresh whenever a ticket changes.
+  customerRatings: (customerId: Id) => ["tickets", "customer-ratings", customerId] as QueryKey,
 };
 
 // ---------- Reads ----------
@@ -232,6 +235,7 @@ function pendingMessage(input: NewMessageInput, author: Agent | undefined): Mess
     eventTicket: null,
     createdAt: new Date().toISOString(),
     attachments: input.attachments,
+    rating: null,
   };
 }
 
@@ -405,6 +409,15 @@ export function useAttachmentText(attachment: Attachment) {
 }
 
 export const useSaveWidgetSettings = () => useApiMutation(api.saveWidgetSettings, [keys.widgetSettings]);
+
+// ---------- Satisfaction ratings ----------
+
+export const useSatisfactionSettings = () => useQuery({ queryKey: keys.satisfactionSettings, queryFn: api.getSatisfactionSettings });
+export const useSaveSatisfactionSettings = () => useApiMutation(api.saveSatisfactionSettings, [keys.satisfactionSettings]);
+
+export function useCustomerRatings(customerId: Id) {
+  return useQuery({ queryKey: keys.customerRatings(customerId), queryFn: () => api.listCustomerRatings(customerId) });
+}
 export const useSaveAiSettings = () => useApiMutation(api.saveAiSettings, [keys.aiSettings]);
 
 export const useCreateApiKey = () => useApiMutation(api.createApiKey, [keys.apiKeys]);

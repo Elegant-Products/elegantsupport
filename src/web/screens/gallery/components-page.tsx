@@ -12,6 +12,7 @@ import { MultiSelect, Select } from "../../components/select";
 import { RowLink, Table, TableBody, TableHeader, TableRow, Td, Th } from "../../components/table";
 import { Checkbox, Segmented, Switch } from "../../components/toggles";
 import { Avatar, Badge, PriorityBadge, StatusBadge, TagChip } from "../../components/badges";
+import { RatingBadge } from "../../components/rating-badge";
 import { ConfirmDialog, Modal } from "../../components/modal";
 import { AttachmentList, AttachmentUpload } from "../../components/attachment";
 import { Menu, MenuDivider, MenuItem, MenuLabel } from "../../components/menu";
@@ -317,6 +318,11 @@ function BadgesSection() {
         <StatusBadge status="closed" />
         <PriorityBadge priority="high" />
         <PriorityBadge priority="urgent" />
+      </Row>
+      <Row label={t("labels.ratings")}>
+        <RatingBadge score="good" />
+        <RatingBadge score="okay" />
+        <RatingBadge score="bad" />
       </Row>
       <Row label={t("labels.tags")}>
         <TagChip name="Bug" color="claret" />

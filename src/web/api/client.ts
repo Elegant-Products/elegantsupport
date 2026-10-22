@@ -6,6 +6,7 @@ import type {
   ApiKey,
   Attachment,
   Customer,
+  CustomerRating,
   Id,
   InboxCounts,
   KbArticle,
@@ -17,6 +18,7 @@ import type {
   Notification,
   PresenceActivity,
   Role,
+  SatisfactionSettings,
   SavedReply,
   SearchResults,
   Tag,
@@ -136,6 +138,12 @@ export interface ApiClient {
   // Website widget
   getWidgetSettings(): Promise<WidgetSettings>;
   saveWidgetSettings(settings: Omit<WidgetSettings, "embedKey">): Promise<WidgetSettings>;
+
+  // Satisfaction ratings
+  getSatisfactionSettings(): Promise<SatisfactionSettings>;
+  saveSatisfactionSettings(settings: SatisfactionSettings): Promise<SatisfactionSettings>;
+  /** The customer's ratings, newest first. Conversations in Trash are left out. */
+  listCustomerRatings(customerId: Id): Promise<CustomerRating[]>;
 
   // AI teammate
   getAiSettings(): Promise<AiSettings>;

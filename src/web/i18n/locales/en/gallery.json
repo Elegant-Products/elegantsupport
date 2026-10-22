@@ -18,6 +18,7 @@
     "attachments": "Attachments and the file viewer"
   },
   "labels": {
+    "ratings": "Satisfaction ratings",
     "variants": "Variants",
     "small": "Small size, for toolbars and table rows",
     "pill": "Pill, for a small expand control like a notification's updates",
