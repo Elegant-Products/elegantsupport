@@ -244,6 +244,20 @@ export interface InboxCounts {
   snoozed: number;
 }
 
+// Bulk changes from the ticket list
+/** What a bulk change did: the tickets it changed, and the ones it couldn't, each with why. */
+export interface BulkTicketResult {
+  /** The changed tickets, as they are now. */
+  updated: TicketSummary[];
+  failed: BulkTicketFailure[];
+}
+
+export interface BulkTicketFailure {
+  ticketId: Id;
+  /** A sentence the dashboard shows as-is, like "It was merged into #1040." */
+  reason: string;
+}
+
 /** What a teammate is doing on a ticket right now. */
 export type PresenceActivity = "viewing" | "replying";
 
@@ -319,6 +333,8 @@ export interface CustomerRating extends SatisfactionRating {
   ticketNumber: number;
   ticketSubject: string;
   ticketStatus: TicketStatus;
+  /** So the rating's link opens a snoozed ticket in Snoozed. */
+  ticketSnoozedUntil: string | null;
   ratedAt: string;
 }
 
@@ -351,6 +367,8 @@ export interface SearchHit {
 export interface TicketSearchHit extends SearchHit {
   number: number;
   status: TicketStatus;
+  /** Same as TicketSummary.snoozedUntil, so the hit opens in the Snoozed view while it is snoozed. */
+  snoozedUntil: string | null;
 }
 
 /** A message that matched; choosing it opens its ticket. */
@@ -358,6 +376,8 @@ export interface MessageSearchHit extends SearchHit {
   ticketId: Id;
   ticketNumber: number;
   ticketStatus: TicketStatus;
+  /** The ticket's snoozedUntil, so the hit opens in the Snoozed view while it is snoozed. */
+  ticketSnoozedUntil: string | null;
 }
 
 /** Carries the body, so choosing it can copy or insert the reply. */

@@ -1,5 +1,5 @@
 import { useId, type ReactNode } from "react";
-import { Check } from "lucide-react";
+import { Check, Minus } from "lucide-react";
 import { cx } from "../lib/cx";
 
 interface CheckboxProps {
@@ -34,6 +34,57 @@ export function Checkbox({ checked, onChange, label, description, disabled = fal
         {description ? <span className="text-[13px] text-muted">{description}</span> : null}
       </span>
     </label>
+  );
+}
+
+// ---------- SelectionCheckbox ----------
+
+/** Some of the items it stands for are selected. */
+export type SelectionState = boolean | "some";
+
+interface SelectionCheckboxProps {
+  checked: SelectionState;
+  /** Read by screen readers, e.g. "Select #1031"; there is no visible label. */
+  label: string;
+  /** `shiftKey` is true for a Shift-click, which lists use to select a range. */
+  onToggle: (shiftKey: boolean) => void;
+  className?: string;
+}
+
+function selectionBoxClasses(checked: SelectionState): string {
+  if (checked === false) {
+    return "border-line-strong bg-surface";
+  }
+  return "border-brand-500 bg-brand-500";
+}
+
+/**
+ * A checkbox with no visible label, for picking rows in a list. It can also
+ * show "some" (a dash), for a header box when part of the list is selected.
+ */
+export function SelectionCheckbox({ checked, label, onToggle, className }: SelectionCheckboxProps) {
+  let ariaChecked: boolean | "mixed" = checked === true;
+  if (checked === "some") {
+    ariaChecked = "mixed";
+  }
+  return (
+    <button
+      type="button"
+      role="checkbox"
+      aria-checked={ariaChecked}
+      aria-label={label}
+      title={label}
+      onClick={(event) => onToggle(event.shiftKey)}
+      className={cx(
+        "flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-md focus-visible:shadow-focus focus-visible:outline-none",
+        className,
+      )}
+    >
+      <span className={cx("flex size-4 items-center justify-center rounded border text-white", selectionBoxClasses(checked))}>
+        {checked === true ? <Check className="size-3" strokeWidth={3} aria-hidden="true" /> : null}
+        {checked === "some" ? <Minus className="size-3" strokeWidth={3} aria-hidden="true" /> : null}
+      </span>
+    </button>
   );
 }
 

@@ -52,6 +52,7 @@ function ratingFromTicket(ticket: Ticket): CustomerRating | null {
     ticketNumber: ticket.number,
     ticketSubject: ticket.subject,
     ticketStatus: ticket.status,
+    ticketSnoozedUntil: ticket.snoozedUntil,
     ratedAt: rated.ratedAt,
   };
 }

@@ -49,7 +49,7 @@ function RatingItem({ rating }: { rating: CustomerRating }) {
   const { t } = useTranslation("satisfaction");
   return (
     <li>
-      <Link to={ticketPath(rating.ticketId, rating.ticketStatus)} className="flex flex-col gap-1.5 py-3 hover:text-brand-ink">
+      <Link to={ticketPath(rating.ticketId, rating.ticketStatus, rating.ticketSnoozedUntil)} className="flex flex-col gap-1.5 py-3 hover:text-brand-ink">
         <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
           <RatingBadge score={rating.score} />
           <span className="min-w-0 flex-1 truncate text-[13px] font-medium text-ink">

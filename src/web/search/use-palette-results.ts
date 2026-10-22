@@ -101,7 +101,7 @@ function ticketItems(results: SearchResults, t: TFunction): PaletteItem[] {
       excerpt: hit.excerpt,
       subtitle,
       icon: Ticket,
-      choice: { kind: "navigate", path: ticketPath(hit.id, hit.status) },
+      choice: { kind: "navigate", path: ticketPath(hit.id, hit.status, hit.snoozedUntil) },
     });
   }
   return items;
@@ -116,7 +116,7 @@ function messageItems(results: SearchResults, t: TFunction): PaletteItem[] {
       excerpt: hit.excerpt,
       subtitle: t("hit.message", { number: hit.ticketNumber, author: hit.subtitle ?? "" }),
       icon: MessageSquare,
-      choice: { kind: "navigate", path: ticketPath(hit.ticketId, hit.ticketStatus) },
+      choice: { kind: "navigate", path: ticketPath(hit.ticketId, hit.ticketStatus, hit.ticketSnoozedUntil) },
     });
   }
   return items;

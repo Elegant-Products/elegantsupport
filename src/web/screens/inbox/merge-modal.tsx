@@ -14,15 +14,28 @@ import { firstName, relativeTime } from "../../lib/format";
 import { errorMessage } from "../../lib/validation";
 import { ticketPath } from "./links";
 
-/** The tickets this one can merge into: the customer's others, leaving out ones already merged away. */
-function mergeTargets(tickets: TicketSummary[], source: Ticket): TicketSummary[] {
+/** The tickets that move into `target`: every ticket being merged except the target itself. */
+function sourcesFor(tickets: TicketSummary[], target: TicketSummary): TicketSummary[] {
+  return tickets.filter((ticket) => ticket.id !== target.id);
+}
+
+/**
+ * The tickets these can merge into: the customer's conversations, leaving out
+ * ones already merged away and a lone ticket itself. When several are being
+ * merged, one of them can be the target and the others move into it.
+ */
+function mergeTargets(customerTickets: TicketSummary[], tickets: TicketSummary[]): TicketSummary[] {
   const targets: TicketSummary[] = [];
-  for (const candidate of tickets) {
-    if (candidate.id !== source.id && candidate.mergedInto === null) {
+  for (const candidate of customerTickets) {
+    if (candidate.mergedInto === null && sourcesFor(tickets, candidate).length > 0) {
       targets.push(candidate);
     }
   }
   return targets;
+}
+
+function numbersOf(tickets: TicketSummary[]): string {
+  return tickets.map((ticket) => `#${ticket.number}`).join(", ");
 }
 
 function matchesSearch(ticket: TicketSummary, search: string): boolean {
@@ -48,16 +61,19 @@ function targetOptions(tickets: TicketSummary[], search: string, t: TFunction) {
 }
 
 interface MergeModalProps {
-  ticket: Ticket;
+  /** One ticket from its header, or several of the same customer's from the list's bulk actions. */
+  tickets: TicketSummary[];
   open: boolean;
   onClose: () => void;
+  /** Runs once every ticket has merged and the target has opened. */
+  onMerged?: () => void;
 }
 
 /**
  * "Merge into…": pick another conversation with the same customer, then
  * confirm, because a merge can't be undone. Opens the target once it's done.
  */
-export function MergeModal({ ticket, open, onClose }: MergeModalProps) {
+export function MergeModal({ tickets, open, onClose, onMerged }: MergeModalProps) {
   const { t } = useTranslation("inbox");
   const navigate = useNavigate();
   const { showToast } = useToast();
@@ -65,9 +81,14 @@ export function MergeModal({ ticket, open, onClose }: MergeModalProps) {
   const [targetId, setTargetId] = useState<string | null>(null);
   const [confirming, setConfirming] = useState(false);
   const [pickError, setPickError] = useState<string | null>(null);
-  const customerTickets = useCustomerTickets(ticket.customerId);
-  const targets = mergeTargets(customerTickets.data ?? [], ticket);
+  const [mergeError, setMergeError] = useState<string | null>(null);
+  const [mergedIds, setMergedIds] = useState<string[]>([]);
+  const [merging, setMerging] = useState(false);
+  const customer = tickets[0];
+  const customerTickets = useCustomerTickets(customer.customerId);
+  const targets = mergeTargets(customerTickets.data ?? [], tickets);
   const target = targets.find((candidate) => candidate.id === targetId);
+  const isSingle = tickets.length === 1;
 
   function continueToConfirm() {
     if (!target) {
@@ -77,43 +98,74 @@ export function MergeModal({ ticket, open, onClose }: MergeModalProps) {
     setConfirming(true);
   }
 
+  /** The sources not merged yet, so trying again after a failure skips the ones already done. */
+  function sourcesLeft(chosen: TicketSummary): TicketSummary[] {
+    return sourcesFor(tickets, chosen).filter((ticket) => !mergedIds.includes(ticket.id));
+  }
+
+  function doneMessage(chosen: TicketSummary): string {
+    if (isSingle) {
+      return t("merge.done", { number: chosen.number });
+    }
+    return t("merge.doneMany", { count: sourcesFor(tickets, chosen).length, number: chosen.number });
+  }
+
   /**
-   * Awaited rather than given onSuccess: once the merge lands, this ticket
-   * re-renders as merged and the header holding this modal goes away, and a
+   * One merge per source, in turn. Awaited rather than given onSuccess: once
+   * a merge lands, a ticket's header holding this modal goes away, and a
    * mutation's per-call callbacks don't run after their component unmounts.
    */
   async function merge() {
     if (!target) {
       return;
     }
-    try {
-      const merged = await mergeTicket.mutateAsync({ sourceId: ticket.id, targetId: target.id });
-      onClose();
-      showToast(t("merge.done", { number: merged.number }));
-      navigate(ticketPath(merged.id, merged.status));
-    } catch {
-      // The failure shows in the footer, read from mergeTicket.error.
+    setMerging(true);
+    setMergeError(null);
+    let merged: Ticket | null = null;
+    for (const source of sourcesLeft(target)) {
+      try {
+        merged = await mergeTicket.mutateAsync({ sourceId: source.id, targetId: target.id });
+        setMergedIds((current) => [...current, source.id]);
+      } catch (error) {
+        setMergeError(t("merge.failedOne", { number: source.number, reason: errorMessage(error, t("merge.failed")) }));
+        setMerging(false);
+        return;
+      }
     }
+    setMerging(false);
+    onClose();
+    showToast(doneMessage(target));
+    if (merged) {
+      navigate(ticketPath(merged.id, merged.status, merged.snoozedUntil));
+    }
+    onMerged?.();
   }
 
   if (confirming && target) {
+    const sources = sourcesFor(tickets, target);
+    let title = t("merge.confirmTitle", { source: customer.number, target: target.number });
+    let description = t("merge.confirmBody", { source: customer.number, target: target.number });
+    if (!isSingle) {
+      title = t("merge.confirmTitleMany", { count: sources.length, target: target.number });
+      description = t("merge.confirmBodyMany", { count: sources.length, sources: numbersOf(sources), target: target.number });
+    }
     return (
       <Modal
         open={open}
         onClose={onClose}
-        title={t("merge.confirmTitle", { source: ticket.number, target: target.number })}
-        description={t("merge.confirmBody", { source: ticket.number, target: target.number })}
+        title={title}
+        description={description}
         footer={
           <>
-            {mergeTicket.isError ? (
+            {mergeError ? (
               <span className="mr-auto self-center">
-                <InlineMessage tone="error">{errorMessage(mergeTicket.error, t("merge.failed"))}</InlineMessage>
+                <InlineMessage tone="error">{mergeError}</InlineMessage>
               </span>
             ) : null}
-            <Button onClick={() => setConfirming(false)} disabled={mergeTicket.isPending}>
+            <Button onClick={() => setConfirming(false)} disabled={merging}>
               {t("merge.back")}
             </Button>
-            <Button variant="danger" onClick={() => void merge()} loading={mergeTicket.isPending}>
+            <Button variant="danger" onClick={() => void merge()} loading={merging}>
               {t("merge.confirm")}
             </Button>
           </>
@@ -122,13 +174,17 @@ export function MergeModal({ ticket, open, onClose }: MergeModalProps) {
     );
   }
 
+  let description = t("merge.description", { name: firstName(customer.customerName) });
+  if (!isSingle) {
+    description = t("merge.descriptionMany", { count: tickets.length, name: firstName(customer.customerName) });
+  }
   return (
     <Modal
       open={open}
       onClose={onClose}
       width="wide"
       title={t("merge.title")}
-      description={t("merge.description", { name: firstName(ticket.customerName) })}
+      description={description}
       footer={
         <>
           <Button onClick={onClose}>{t("common:actions.cancel")}</Button>
@@ -139,7 +195,7 @@ export function MergeModal({ ticket, open, onClose }: MergeModalProps) {
       }
     >
       <TargetPicker
-        ticket={ticket}
+        customerName={customer.customerName}
         customerTickets={customerTickets}
         targets={targets}
         targetId={targetId}
@@ -154,7 +210,7 @@ export function MergeModal({ ticket, open, onClose }: MergeModalProps) {
 }
 
 interface TargetPickerProps {
-  ticket: Ticket;
+  customerName: string;
   customerTickets: ReturnType<typeof useCustomerTickets>;
   targets: TicketSummary[];
   targetId: string | null;
@@ -163,10 +219,10 @@ interface TargetPickerProps {
 }
 
 /** The search box and the customer's other conversations, with their own loading, error and empty states. */
-function TargetPicker({ ticket, customerTickets, targets, targetId, error, onPick }: TargetPickerProps) {
+function TargetPicker({ customerName, customerTickets, targets, targetId, error, onPick }: TargetPickerProps) {
   const { t } = useTranslation("inbox");
   const [search, setSearch] = useState("");
-  const name = firstName(ticket.customerName);
+  const name = firstName(customerName);
 
   if (customerTickets.isPending) {
     return <SkeletonRows rows={3} />;

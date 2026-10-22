@@ -109,7 +109,7 @@ export function TicketHeader({ ticket }: { ticket: Ticket }) {
           onSnoozed={() => afterSnoozing(pathAfterLeaving(filter, listedTickets.data ?? [], ticket.id))}
         />
       ) : null}
-      {openModal === "merge" ? <MergeModal ticket={ticket} open onClose={() => setOpenModal(null)} /> : null}
+      {openModal === "merge" ? <MergeModal tickets={[ticket]} open onClose={() => setOpenModal(null)} /> : null}
     </div>
   );
 }

@@ -25,10 +25,20 @@ export function inboxPath(filter: TicketFilter, ticketId?: string): string {
   return query ? `${path}?${query}` : path;
 }
 
-/** Opens a ticket from outside the inbox: in "Closed" when it is closed, otherwise in "All open". */
-export function ticketPath(ticketId: string, status: TicketStatus): string {
-  const view: InboxView = status === "closed" ? "closed" : "all";
-  return inboxPath({ view }, ticketId);
+/** The view a ticket lives in when it is opened from outside the inbox: Snoozed while snoozed, Closed once closed, otherwise All open. */
+function homeViewOf(status: TicketStatus, snoozedUntil: string | null): InboxView {
+  if (snoozedUntil !== null) {
+    return "snoozed";
+  }
+  if (status === "closed") {
+    return "closed";
+  }
+  return "all";
+}
+
+/** Opens a ticket from outside the inbox (search, notifications, a customer's page) in the view it lives in. */
+export function ticketPath(ticketId: string, status: TicketStatus, snoozedUntil: string | null): string {
+  return inboxPath({ view: homeViewOf(status, snoozedUntil) }, ticketId);
 }
 
 /** Where to go once a ticket leaves the list: the next ticket, the previous one if it was last, or the list itself. */

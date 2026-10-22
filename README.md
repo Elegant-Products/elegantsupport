@@ -13,7 +13,7 @@ npm run typecheck
 npm run format
 ```
 
-To see a screen's error state, add `?fail=` with the API method names to the URL, for example `http://localhost:5182/inbox/all?fail=listTickets,getCustomer`. Those mock calls fail until the tab is closed; `?fail=` on its own clears the list. `?fail=attachmentUrl` breaks every attachment's file, to see the thumbnails' and the file viewer's error states. `?fail=uploadAttachment` stops every upload in the composer halfway.
+To see a screen's error state, add `?fail=` with the API method names to the URL, for example `http://localhost:5182/inbox/all?fail=listTickets,getCustomer`. Those mock calls fail until the tab is closed; `?fail=` on its own clears the list. `?fail=attachmentUrl` breaks every attachment's file, to see the thumbnails' and the file viewer's error states. `?fail=uploadAttachment` stops every upload in the composer halfway. `?fail=bulkPartial` makes a bulk action in the ticket list fail for its first ticket, to see the partial-failure report.
 
 To see the app as a brand-new workspace (no mailbox, teammates, articles or conversations, and the setup checklist showing), add `?seed=new`, for example `http://localhost:5182/inbox?seed=new`. The tab remembers it until it is closed; `?seed=` goes back to the Lumen Plugins example.
 
@@ -26,6 +26,7 @@ src/
   shared/attachments.ts  What can be attached: the 20 MB limit and the blocked program types. Web and Worker share it.
   shared/satisfaction.ts Satisfaction ratings: the email delays, where a conversation's rating lives, and the CSAT sum. Web and Worker share it.
   shared/markdown.ts     Article Markdown as plain text, for the widget's previews and the help centre's excerpts. Web and Worker share it.
+  shared/inbox-views.ts  Which inbox view a ticket belongs in. Web and Worker share it.
   web/
     api/client.ts        ApiClient: everything the dashboard can ask the backend.
     api/index.ts         Picks the implementation (the mock today, the Worker client later).

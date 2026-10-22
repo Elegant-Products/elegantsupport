@@ -30,7 +30,7 @@ export function NotificationPanel({ onClose }: { onClose: () => void }) {
     lookUpTicket.mutate(group.ticketId, {
       onSuccess: (ticket) => {
         onClose();
-        navigate(ticketPath(ticket.id, ticket.status));
+        navigate(ticketPath(ticket.id, ticket.status, ticket.snoozedUntil));
       },
     });
   }

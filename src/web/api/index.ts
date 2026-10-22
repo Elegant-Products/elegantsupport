@@ -27,6 +27,7 @@ export type {
   ApiClient,
   AcceptInviteInput,
   TicketPatch,
+  BulkTicketChange,
   KbArticleInput,
   AiSettingsInput,
   TeamInput,

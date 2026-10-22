@@ -88,6 +88,8 @@
     "search": "Search tickets",
     "checkbox": "Answer from the knowledge base",
     "checkboxHint": "The AI teammate cites your published articles.",
+    "selectRow": "Select row",
+    "selectRowHint": "Row checkbox for bulk actions: off, some, on",
     "switch": "AI teammate",
     "switchHint": "Replies on its own to simple questions.",
     "segmented": "Message type",

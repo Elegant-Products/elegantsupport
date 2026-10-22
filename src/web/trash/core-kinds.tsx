@@ -45,7 +45,7 @@ export const conversationTrash: TrashKindDisplay<"conversation"> = {
     { labelKey: "trash:columns.channel", render: (ticket) => <ChannelBadge channel={ticket.channel} /> },
   ],
   nameOf: (ticket) => ticket.subject,
-  openPath: (ticket) => ticketPath(ticket.id, ticket.status),
+  openPath: (ticket) => ticketPath(ticket.id, ticket.status, ticket.snoozedUntil),
   order: 10,
 };
 

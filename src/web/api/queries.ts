@@ -13,7 +13,8 @@ import type {
   TicketFilter,
   TrashKind,
 } from "../../shared/types";
-import { api, type AcceptInviteInput, type TicketPatch } from "./index";
+import { api, type AcceptInviteInput, type BulkTicketChange, type TicketPatch } from "./index";
+import { putBackLists, showChangeInLists, snapshotLists } from "./bulk-cache";
 
 /**
  * Every screen reads and writes data through these hooks. Each section of a
@@ -308,6 +309,68 @@ export function useLookUpTicket() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (ticketId: Id) => queryClient.fetchQuery({ queryKey: keys.ticket(ticketId), queryFn: () => api.getTicket(ticketId) }),
+  });
+}
+
+// ---------- Bulk actions in the ticket list ----------
+
+interface BulkUpdateInput {
+  ticketIds: Id[];
+  change: BulkTicketChange;
+}
+
+function succeededIds(ticketIds: Id[], failedIds: Set<Id>): Set<Id> {
+  const succeeded = new Set<Id>();
+  for (const ticketId of ticketIds) {
+    if (!failedIds.has(ticketId)) {
+      succeeded.add(ticketId);
+    }
+  }
+  return succeeded;
+}
+
+/**
+ * One change to many tickets. The lists show it straight away (bulk-cache.ts);
+ * if the call fails they go back, and if some tickets fail only those go back.
+ * Moving to Trash and back reaches the Trash lists too, so every query refreshes then.
+ */
+export function useBulkUpdateTickets() {
+  const queryClient = useQueryClient();
+
+  function currentAgentId(): Id {
+    return queryClient.getQueryData<Agent>(keys.currentAgent)?.id ?? "";
+  }
+
+  return useMutation({
+    mutationFn: (input: BulkUpdateInput) => api.bulkUpdateTickets(input.ticketIds, input.change),
+    onMutate: async (input) => {
+      await queryClient.cancelQueries({ queryKey: keys.tickets });
+      const snapshot = snapshotLists(queryClient);
+      showChangeInLists(queryClient, new Set(input.ticketIds), input.change, currentAgentId());
+      return { snapshot };
+    },
+    onSuccess: (result, input, context) => {
+      if (result.failed.length === 0) {
+        return;
+      }
+      const failedIds = new Set(result.failed.map((failure) => failure.ticketId));
+      putBackLists(queryClient, context.snapshot);
+      showChangeInLists(queryClient, succeededIds(input.ticketIds, failedIds), input.change, currentAgentId());
+    },
+    onError: (_error, _input, context) => {
+      if (context) {
+        putBackLists(queryClient, context.snapshot);
+      }
+    },
+    // Not awaited, so the screen can say what happened as soon as the server answers.
+    onSettled: (_result, _error, input) => {
+      if (input.change.kind === "trash" || input.change.kind === "restore") {
+        void queryClient.invalidateQueries();
+        return;
+      }
+      void queryClient.invalidateQueries({ queryKey: keys.tickets });
+      void queryClient.invalidateQueries({ queryKey: keys.inboxCounts });
+    },
   });
 }
 

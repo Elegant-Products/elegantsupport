@@ -10,7 +10,7 @@ import { PropertyList, PropertyRow, PropertyTextRow } from "../../components/pro
 import { SidebarCard, SidebarCardFootnote } from "../../components/sidebar-card";
 import { MultiSelect, Select } from "../../components/select";
 import { RowLink, Table, TableBody, TableHeader, TableRow, Td, Th } from "../../components/table";
-import { Checkbox, Segmented, Switch } from "../../components/toggles";
+import { Checkbox, Segmented, SelectionCheckbox, Switch, type SelectionState } from "../../components/toggles";
 import { Avatar, Badge, PriorityBadge, StatusBadge, TagChip } from "../../components/badges";
 import { RatingBadge } from "../../components/rating-badge";
 import { ConfirmDialog, Modal } from "../../components/modal";
@@ -204,6 +204,29 @@ function FieldsSection() {
   );
 }
 
+/** The list-row checkbox: off, part of the list ("some"), and on. Click to cycle. */
+function SelectionSample() {
+  const { t } = useTranslation("gallery");
+  const [state, setState] = useState<SelectionState>("some");
+
+  function cycle() {
+    if (state === false) {
+      setState("some");
+    } else if (state === "some") {
+      setState(true);
+    } else {
+      setState(false);
+    }
+  }
+
+  return (
+    <div className="-ml-2 flex items-center gap-1 text-[13px] text-muted">
+      <SelectionCheckbox checked={state} label={t("sample.selectRow")} onToggle={cycle} />
+      {t("sample.selectRowHint")}
+    </div>
+  );
+}
+
 function TogglesSection() {
   const { t } = useTranslation("gallery");
   const [checked, setChecked] = useState(true);
@@ -213,6 +236,7 @@ function TogglesSection() {
     <Specimen title={t("sections.toggles")}>
       <Checkbox checked={checked} onChange={setChecked} label={t("sample.checkbox")} description={t("sample.checkboxHint")} />
       <Checkbox checked={false} onChange={() => undefined} label={t("sample.disabled")} disabled />
+      <SelectionSample />
       <Switch checked={enabled} onChange={setEnabled} label={t("sample.switch")} description={t("sample.switchHint")} />
       <Segmented
         label={t("sample.segmented")}

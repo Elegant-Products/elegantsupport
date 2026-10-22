@@ -85,6 +85,7 @@ function searchTickets(tickets: Ticket[], needle: string): TicketSearchHit[] {
       subtitle: ticket.customerName,
       number: ticket.number,
       status: ticket.status,
+      snoozedUntil: ticket.snoozedUntil,
     };
   });
 }
@@ -110,6 +111,7 @@ function searchMessages(tickets: Ticket[], needle: string): MessageSearchHit[] {
       ticketId: ticket.id,
       ticketNumber: ticket.number,
       ticketStatus: ticket.status,
+      ticketSnoozedUntil: ticket.snoozedUntil,
     });
   }
   return hits;
