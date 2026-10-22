@@ -6,6 +6,7 @@
     "ai": "AI teammate",
     "all": "All open",
     "pending": "Pending",
+    "snoozed": "Snoozed",
     "closed": "Closed"
   },
   "sidebar": {
@@ -51,6 +52,10 @@
       "title": "Nothing waiting on customers",
       "body": "Tickets you set to Pending wait here until the customer replies."
     },
+    "snoozed": {
+      "title": "Nothing snoozed",
+      "body": "Snooze a ticket from its ⋯ menu to put it away until later. It comes back to Open on time, or sooner if the customer replies."
+    },
     "closed": {
       "title": "No closed tickets yet",
       "body": "Closed tickets stay here so you can look back at past conversations."
@@ -83,7 +88,8 @@
     "notFoundTitle": "This ticket doesn't exist",
     "notFoundBody": "It may have been deleted or merged into another ticket.",
     "close": "Close ticket",
-    "reopen": "Reopen"
+    "reopen": "Reopen",
+    "moreActions": "More actions"
   },
   "thread": {
     "label": "Conversation",
@@ -160,7 +166,10 @@
   "events": {
     "joined": "{{name}} joined the chat",
     "ended": "Chat ended",
-    "reopened": "Reopened by {{name}}'s reply"
+    "reopened": "Reopened by {{name}}'s reply",
+    "mergedInto": "Merged into #{{number}}",
+    "mergedFrom": "Merged #{{number}} into this ticket",
+    "snoozeEnded": "Snooze ended"
   },
   "channels": {
     "email": "Email",
@@ -211,5 +220,49 @@
     "warningTitle_one": "{{names}} is replying to this ticket too",
     "warningTitle_other": "{{names}} are replying to this ticket too",
     "warningBody": "Check with them before you send, so the customer doesn't get two answers."
+  },
+  "snooze": {
+    "menu": "Snooze until…",
+    "title": "Snooze until…",
+    "description": "The ticket waits in Snoozed and comes back to Open at this time, or sooner if the customer replies.",
+    "when": "Snooze until",
+    "presets": {
+      "laterToday": "Later today",
+      "tomorrowMorning": "Tomorrow morning",
+      "nextWeek": "Next week",
+      "custom": "Pick a date and time"
+    },
+    "customLabel": "Date and time",
+    "customRequired": "Pick a date and time.",
+    "customPast": "That time has already passed. Pick a time in the future.",
+    "submit": "Snooze",
+    "snoozed": "Snoozed until {{time}}",
+    "until": "Snoozed until {{time}}",
+    "wake": "Unsnooze",
+    "woken": "Back in the inbox",
+    "badge": "Until {{time}}"
+  },
+  "merge": {
+    "menu": "Merge into…",
+    "title": "Merge into another ticket",
+    "description": "Pick another conversation with {{name}}. This ticket's messages move into it.",
+    "search": "Search by subject or number",
+    "into": "Merge into",
+    "what": "{{name}}'s conversations",
+    "empty": "{{name}} has no other conversations to merge into.",
+    "noMatches": "No conversations match “{{query}}”.",
+    "choose": "Choose the ticket to merge into.",
+    "next": "Continue",
+    "option": "#{{number}} · {{subject}}",
+    "optionMeta": "{{status}} · {{time}}",
+    "confirmTitle": "Merge #{{source}} into #{{target}}?",
+    "confirmBody": "Its messages move into #{{target}} in time order, and #{{source}} closes. Merging can't be undone.",
+    "confirm": "Merge",
+    "back": "Back",
+    "failed": "Couldn't merge the tickets. Check your connection and try again.",
+    "done": "Merged into #{{number}}",
+    "noticeTitle": "Merged into #{{number}}",
+    "noticeBody": "This conversation's messages moved to #{{number}}. Reply there.",
+    "open": "Open #{{number}}"
   }
 }

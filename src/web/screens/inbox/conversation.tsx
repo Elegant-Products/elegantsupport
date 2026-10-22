@@ -1,9 +1,12 @@
 import { useEffect, useRef, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { FileWarning, MessagesSquare, StickyNote } from "lucide-react";
-import type { Message, Ticket } from "../../../shared/types";
+import type { Message, Ticket, TicketRef } from "../../../shared/types";
 import { useMailboxes, useTicket } from "../../api/queries";
 import { AttachmentList } from "../../components/attachment";
+import { ButtonLink } from "../../components/button";
+import { Callout } from "../../components/callout";
+import { inboxPath } from "./links";
 import { Avatar } from "../../components/badges";
 import { TypingIndicator } from "../../components/presence";
 import { EmptyState, SectionError, Skeleton } from "../../components/states";
@@ -54,6 +57,10 @@ export function Conversation({ ticketId }: { ticketId: string | undefined }) {
     return <TrashedConversation ticket={ticket.data} trashedAt={ticket.data.trashedAt} />;
   }
 
+  if (ticket.data.mergedInto !== null) {
+    return <MergedConversation ticket={ticket.data} target={ticket.data.mergedInto} />;
+  }
+
   // A size container: the header, thread and composer follow the column's width, not the window's.
   return (
     <section aria-label={t("thread.label")} className="@container flex min-w-0 flex-1 flex-col bg-paper">
@@ -72,6 +79,27 @@ function TrashedConversation({ ticket, trashedAt }: { ticket: Ticket; trashedAt:
       <div className="flex flex-col gap-3 border-b border-line bg-surface px-6 py-4 @max-lg:px-4">
         <TicketTitle ticket={ticket} />
         <TrashedNotice target={{ kind: "conversation", id: ticket.id, name: ticket.subject }} trashedAt={trashedAt} title={t("trash:notice.conversation")} />
+      </div>
+      <Thread ticket={ticket} />
+    </section>
+  );
+}
+
+/** A ticket merged into another, opened by its old address: where its messages went, and the line that says so. */
+function MergedConversation({ ticket, target }: { ticket: Ticket; target: TicketRef }) {
+  const { t } = useTranslation("inbox");
+  return (
+    <section aria-label={t("thread.label")} className="@container flex min-w-0 flex-1 flex-col bg-paper">
+      <div className="flex flex-col gap-3 border-b border-line bg-surface px-6 py-4 @max-lg:px-4">
+        <TicketTitle ticket={ticket} />
+        <Callout tone="info" title={t("merge.noticeTitle", { number: target.number })}>
+          <div className="flex flex-col items-start gap-2">
+            <p>{t("merge.noticeBody", { number: target.number })}</p>
+            <ButtonLink size="small" to={inboxPath({ view: "all" }, target.id)}>
+              {t("merge.open", { number: target.number })}
+            </ButtonLink>
+          </div>
+        </Callout>
       </div>
       <Thread ticket={ticket} />
     </section>

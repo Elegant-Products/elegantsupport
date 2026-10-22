@@ -76,6 +76,8 @@ export function startConversation(input: NewConversationInput): Ticket {
     mailboxId: input.mailboxId,
     channel: "email",
     chat: null,
+    snoozedUntil: null,
+    mergedInto: null,
     tagIds: input.tagIds,
     customerId: customer.id,
     customerName: customer.name,

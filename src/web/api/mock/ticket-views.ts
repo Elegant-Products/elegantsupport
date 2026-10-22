@@ -8,7 +8,18 @@ function isOpenChat(ticket: Ticket): boolean {
   return ticket.status !== "closed" && ticket.chat !== null && ticket.chat.status !== "ended";
 }
 
+function isSnoozed(ticket: Ticket): boolean {
+  return ticket.snoozedUntil !== null;
+}
+
+/** A snoozed ticket shows only in Snoozed until it comes back. */
 function matchesView(ticket: Ticket, view: InboxView): boolean {
+  if (view === "snoozed") {
+    return isSnoozed(ticket);
+  }
+  if (isSnoozed(ticket)) {
+    return false;
+  }
   switch (view) {
     case "unassigned":
       return ticket.status !== "closed" && ticket.assignee.kind === "none";
@@ -72,9 +83,17 @@ function chatQueueOrder(a: Ticket, b: Ticket): number {
   return newestFirst(a, b);
 }
 
+/** Snoozed: the one coming back soonest first. */
+function wakesSoonestFirst(a: Ticket, b: Ticket): number {
+  return (a.snoozedUntil ?? "").localeCompare(b.snoozedUntil ?? "");
+}
+
 function orderFor(view: InboxView): (a: Ticket, b: Ticket) => number {
   if (view === "chats") {
     return chatQueueOrder;
+  }
+  if (view === "snoozed") {
+    return wakesSoonestFirst;
   }
   return newestFirst;
 }

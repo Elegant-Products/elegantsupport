@@ -74,6 +74,8 @@ export interface ApiClient {
   listTickets(filter: TicketFilter): Promise<TicketSummary[]>;
   getTicket(ticketId: Id): Promise<Ticket>;
   updateTicket(ticketId: Id, patch: TicketPatch): Promise<Ticket>;
+  /** Moves every message of the source ticket into the target (same customer) and closes the source. Can't be undone. Returns the target. */
+  mergeTicket(sourceId: Id, targetId: Id): Promise<Ticket>;
   /** Adds a reply or note. `attachmentIds` are files uploaded with uploadAttachment first. */
   addMessage(ticketId: Id, input: NewMessageInput): Promise<Message>;
   draftAiReply(ticketId: Id): Promise<string>;
@@ -169,6 +171,8 @@ export interface TicketPatch {
   priority?: TicketPriority;
   assignee?: Assignee;
   tagIds?: Id[];
+  /** A time in the future snoozes the ticket until then; null brings it back now. */
+  snoozedUntil?: string | null;
 }
 
 export interface NewMessageInput {

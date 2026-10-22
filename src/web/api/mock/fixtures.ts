@@ -763,6 +763,7 @@ function buildMessage(ticketId: string, entry: ThreadEntry, index: number): Mess
     authorName: authorNameFor(authorId),
     body,
     event,
+    eventTicket: null,
     createdAt: ago(msAgo),
     attachments: attachmentsByMessage[id] ?? [],
   };
@@ -793,6 +794,23 @@ function latestCustomerVisible(messages: Message[]): Message {
   return messages[messages.length - 1];
 }
 
+/**
+ * Snoozed tickets, by ticket id, with how long after the page loads each
+ * comes back. Hannah's refund ticket comes back after a minute, so the demo
+ * shows a snooze ending.
+ */
+const snoozeEndsInMs: Record<string, number> = {
+  tk_1040: MINUTE,
+};
+
+function snoozedUntilFor(ticketId: string): string | null {
+  const endsInMs = snoozeEndsInMs[ticketId];
+  if (endsInMs === undefined) {
+    return null;
+  }
+  return ago(-endsInMs);
+}
+
 function buildTicket(seed: TicketSeed): Ticket {
   const messages: Message[] = seed.thread.map((entry, index) => buildMessage(seed.id, entry, index));
   const latest = latestCustomerVisible(messages);
@@ -808,6 +826,8 @@ function buildTicket(seed: TicketSeed): Ticket {
     mailboxId: seed.mailboxId,
     channel: seed.channel,
     chat: buildChat(seed.chat),
+    snoozedUntil: snoozedUntilFor(seed.id),
+    mergedInto: null,
     tagIds: seed.tagIds,
     customerId: seed.customerId,
     customerName: customer ? customer.name : "Unknown customer",

@@ -1,6 +1,6 @@
 import type { Agent, Attachment, KbArticle, LiveChat, Ticket, TrashKind } from "../../../shared/types";
 import { firstName } from "../../lib/format";
-import { ApiError, type ApiClient } from "../client";
+import { ApiError, type ApiClient, type TicketPatch } from "../client";
 import * as data from "./fixtures";
 import { respond } from "./simulate";
 import { searchEverything } from "./search";
@@ -14,6 +14,7 @@ import { registerCoreTrashKinds } from "./trash-kinds";
 import { countInView, newestFirst, ticketsMatching } from "./ticket-views";
 import { checkNameIsFree } from "./names";
 import { startConversation } from "./conversations";
+import { mergeTickets } from "./merge";
 import { reportTicketPresence, subscribeTicketPresence } from "./presence";
 import { readAttachment, uploadAttachment, uploadedAttachments } from "./attachments";
 
@@ -38,6 +39,14 @@ function articlesIn(categoryId: string): KbArticle[] {
 
 function visibleTickets(): Ticket[] {
   return notTrashed(store.tickets);
+}
+
+/** Snoozing needs a time that hasn't passed yet. */
+function checkSnoozeTime(patch: TicketPatch): void {
+  const until = patch.snoozedUntil;
+  if (until && Date.parse(until) <= Date.now()) {
+    throw new ApiError("That time has already passed. Pick a time in the future.", 422);
+  }
 }
 
 function fileNames(attachments: Attachment[]): string {
@@ -177,6 +186,7 @@ export function createMockApi(): ApiClient {
         ai: countInView(visibleTickets(), "ai"),
         all: countInView(visibleTickets(), "all"),
         pending: countInView(visibleTickets(), "pending"),
+        snoozed: countInView(visibleTickets(), "snoozed"),
       })),
     listTickets: (filter) => respond("listTickets", () => ticketsMatching(visibleTickets(), filter).map(summarise)),
     getTicket: (ticketId) =>
@@ -194,9 +204,15 @@ export function createMockApi(): ApiClient {
         if (patch.status === "closed" && chat && chat.status !== "ended") {
           endLiveChat(ticket, chat);
         }
+        checkSnoozeTime(patch);
         applyTicketPatch(ticket, patch);
+        // A closed ticket has nothing to come back for.
+        if (patch.status === "closed") {
+          ticket.snoozedUntil = null;
+        }
         return presentTicket(ticket);
       }),
+    mergeTicket: (sourceId, targetId) => respond("mergeTicket", () => presentTicket(mergeTickets(sourceId, targetId))),
     addMessage: (ticketId, { kind, body, attachmentIds }) =>
       respond("addMessage", () => {
         const ticket = findTicket(ticketId);

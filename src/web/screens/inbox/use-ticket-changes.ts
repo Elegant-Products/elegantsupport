@@ -3,12 +3,13 @@ import type { Assignee, Id, TicketPriority, TicketStatus } from "../../../shared
 import { useUpdateTicket } from "../../api/queries";
 import type { TicketPatch } from "../../api";
 import { useToast } from "../../components/toast";
+import { formatDateTime } from "../../lib/format";
 
 /**
  * The changes an agent makes to a ticket's properties, each with its toast.
- * The header (Close, Reopen, Shift+M), the properties card and the composer's
- * Send and close all change the ticket through this, so the messages can't
- * drift apart.
+ * The header (Close, Reopen, Shift+M, Unsnooze), the properties card, the
+ * Snooze dialog and the composer's Send and close all change the ticket
+ * through this, so the messages can't drift apart.
  */
 export function useTicketChanges(ticketId: Id) {
   const { t } = useTranslation("inbox");
@@ -41,10 +42,39 @@ export function useTicketChanges(ticketId: Id) {
     updateTicket.mutate({ ticketId, patch: { tagIds } });
   }
 
+  /** Snoozes the ticket until the given time; `onSnoozed` runs once it's saved, for moving on to the next ticket. */
+  function snooze(until: string, onSnoozed: () => void) {
+    updateTicket.mutate(
+      { ticketId, patch: { snoozedUntil: until } },
+      {
+        onSuccess: () => {
+          showToast(t("snooze.snoozed", { time: formatDateTime(until) }));
+          onSnoozed();
+        },
+      },
+    );
+  }
+
+  /** Brings a snoozed ticket back now. */
+  function unsnooze() {
+    update({ snoozedUntil: null }, t("snooze.woken"));
+  }
+
   /** Send and close: no toast of its own, because the composer's "Sent" toast already covers it. */
   function closeAfterSending() {
     updateTicket.mutate({ ticketId, patch: { status: "closed" } });
   }
 
-  return { setStatus, setPriority, assign, unassign, setTags, closeAfterSending, failed: updateTicket.isError };
+  return {
+    setStatus,
+    setPriority,
+    assign,
+    unassign,
+    setTags,
+    snooze,
+    unsnooze,
+    closeAfterSending,
+    saving: updateTicket.isPending,
+    failed: updateTicket.isError,
+  };
 }

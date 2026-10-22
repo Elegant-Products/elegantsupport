@@ -229,6 +229,7 @@ function pendingMessage(input: NewMessageInput, author: Agent | undefined): Mess
     authorName: author?.name ?? "",
     body: input.body,
     event: null,
+    eventTicket: null,
     createdAt: new Date().toISOString(),
     attachments: input.attachments,
   };
@@ -268,6 +269,10 @@ export function useAddMessage() {
 }
 
 export const useDraftAiReply = () => useMutation({ mutationFn: api.draftAiReply });
+
+/** A merge changes both tickets and the customer's list of conversations. */
+export const useMergeTicket = () =>
+  useApiMutation((input: { sourceId: Id; targetId: Id }) => api.mergeTicket(input.sourceId, input.targetId), [keys.tickets, keys.inboxCounts, keys.customers]);
 
 /** Starting a conversation can add a customer as well as a ticket, so both refresh. */
 export const useStartConversation = () => useApiMutation(api.startConversation, [keys.tickets, keys.inboxCounts, keys.customers]);

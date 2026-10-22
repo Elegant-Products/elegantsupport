@@ -1,14 +1,14 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { Link, useNavigate } from "react-router";
 import { useTranslation } from "react-i18next";
-import { PartyPopper, SearchX, SquarePen, X } from "lucide-react";
+import { AlarmClock, PartyPopper, SearchX, SquarePen, X } from "lucide-react";
 import type { Tag, TicketFilter, TicketSummary } from "../../../shared/types";
 import { useTags, useTickets } from "../../api/queries";
-import { PriorityBadge, TagChip } from "../../components/badges";
+import { Badge, PriorityBadge, TagChip } from "../../components/badges";
 import { TextInput } from "../../components/fields";
 import { IconButton } from "../../components/button";
 import { EmptyState, SectionError, SkeletonRows } from "../../components/states";
-import { relativeTime } from "../../lib/format";
+import { formatDateTime, relativeTime } from "../../lib/format";
 import { cx } from "../../lib/cx";
 import { ChannelIcon } from "./channel-badge";
 import { ReplyingIndicator } from "./ticket-presence";
@@ -178,6 +178,17 @@ function ListBody({ filter, selectedTicketId, tickets, tags, isPending, error, r
   );
 }
 
+/** "Until 23 Oct, 9:00", on a snoozed ticket's row. */
+function SnoozedChip({ until }: { until: string }) {
+  const { t } = useTranslation("inbox");
+  return (
+    <Badge>
+      <AlarmClock className="size-3" aria-hidden="true" />
+      {t("snooze.badge", { time: formatDateTime(until) })}
+    </Badge>
+  );
+}
+
 function TicketRow({ ticket, tags, selected, to }: { ticket: TicketSummary; tags: Tag[]; selected: boolean; to: string }) {
   const { t } = useTranslation("inbox");
   const ticketTags = tags.filter((tag) => ticket.tagIds.includes(tag.id));
@@ -187,7 +198,7 @@ function TicketRow({ ticket, tags, selected, to }: { ticket: TicketSummary; tags
   const presence = customerOnline ? { online: true, label: t("chat.presence.online") } : null;
   const unreadLabel = ticket.unread ? t("list.unread") : undefined;
   const loudPriority = ticket.priority === "high" || ticket.priority === "urgent";
-  const showBadges = ticketTags.length > 0 || loudPriority || since !== null;
+  const showBadges = ticketTags.length > 0 || loudPriority || since !== null || ticket.snoozedUntil !== null;
 
   return (
     <Link
@@ -212,6 +223,7 @@ function TicketRow({ ticket, tags, selected, to }: { ticket: TicketSummary; tags
         {showBadges ? (
           <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
             {since ? <WaitingChip since={since} /> : null}
+            {ticket.snoozedUntil ? <SnoozedChip until={ticket.snoozedUntil} /> : null}
             <PriorityBadge priority={ticket.priority} />
             {ticketTags.map((tag) => (
               <TagChip key={tag.id} name={tag.name} color={tag.color} />

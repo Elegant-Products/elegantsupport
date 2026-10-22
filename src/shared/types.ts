@@ -130,6 +130,12 @@ export interface Tag {
 
 export type TagColor = "claret" | "amber" | "green" | "blue" | "slate" | "violet";
 
+/** Another ticket, by its id and the number people know it by. */
+export interface TicketRef {
+  id: Id;
+  number: number;
+}
+
 export interface TicketSummary {
   id: Id;
   number: number;
@@ -151,6 +157,10 @@ export interface TicketSummary {
   messageCount: number;
   /** The live side of a chat ticket. Null for email and widget-form tickets. */
   chat: LiveChat | null;
+  /** While set, the ticket waits in the Snoozed view; at this time it returns to Open. A customer reply wakes it sooner. */
+  snoozedUntil: string | null;
+  /** Set once this ticket was merged into another: its messages moved there and it closed. */
+  mergedInto: TicketRef | null;
   /** When it was moved to Trash; null while it isn't in Trash. */
   trashedAt: string | null;
 }
@@ -170,8 +180,13 @@ export interface LiveChat {
 /** "event" is a line about the conversation itself, like "Sara Malik joined the chat" or "Reopened by Marco Rossi's reply". */
 export type MessageKind = "customer" | "reply" | "note" | "event";
 
-/** What happened, for a message of kind "event". "reopened": a customer's reply reopened a closed ticket; authorName is the customer. */
-export type ConversationEvent = "joined" | "ended" | "reopened";
+/**
+ * What happened, for a message of kind "event".
+ * - "reopened": a customer's reply reopened a closed ticket; authorName is the customer.
+ * - "mergedInto": this ticket was merged into eventTicket. "mergedFrom": eventTicket was merged into this one.
+ * - "snoozeEnded": the snooze ran out, or the customer replied; authorName is empty.
+ */
+export type ConversationEvent = "joined" | "ended" | "reopened" | "mergedInto" | "mergedFrom" | "snoozeEnded";
 
 export interface Attachment {
   id: Id;
@@ -193,6 +208,8 @@ export interface Message {
   body: string;
   /** Set for kind "event", whose body is empty; authorName is who did it and may be empty. Null for every other kind. */
   event: ConversationEvent | null;
+  /** The other ticket of a merge event. Null for every other message. */
+  eventTicket: TicketRef | null;
   createdAt: string;
   attachments: Attachment[];
 }
@@ -202,7 +219,8 @@ export interface Ticket extends TicketSummary {
 }
 
 /** "chats" holds open live chats: waiting ones first, longest wait first, then active ones. */
-export type InboxView = "unassigned" | "chats" | "mine" | "ai" | "all" | "pending" | "closed";
+/** Every view but Snoozed leaves snoozed tickets out. */
+export type InboxView = "unassigned" | "chats" | "mine" | "ai" | "all" | "pending" | "snoozed" | "closed";
 
 export interface TicketFilter {
   view: InboxView;
@@ -218,6 +236,7 @@ export interface InboxCounts {
   ai: number;
   all: number;
   pending: number;
+  snoozed: number;
 }
 
 /** What a teammate is doing on a ticket right now. */
@@ -250,8 +269,9 @@ export type LiveEvent =
  * - "ticket_assigned": a ticket was assigned to you.
  * - "mention": a teammate @mentioned you in an internal note.
  * - "ticket_reopened": a customer replied to a closed ticket assigned to you, which reopened it.
+ * - "snooze_ended": a ticket assigned to you came back from Snoozed.
  */
-export type NotificationKind = "chat_started" | "customer_message" | "ticket_assigned" | "mention" | "ticket_reopened";
+export type NotificationKind = "chat_started" | "customer_message" | "ticket_assigned" | "mention" | "ticket_reopened" | "snooze_ended";
 
 /** Something the signed-in agent should know about, always about one ticket. Title and body are written by the server. */
 export interface Notification {

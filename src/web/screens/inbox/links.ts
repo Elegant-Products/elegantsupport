@@ -1,6 +1,6 @@
 import type { InboxView, TicketFilter, TicketStatus, TicketSummary } from "../../../shared/types";
 
-export const inboxViews: InboxView[] = ["unassigned", "chats", "mine", "ai", "all", "pending", "closed"];
+export const inboxViews: InboxView[] = ["unassigned", "chats", "mine", "ai", "all", "pending", "snoozed", "closed"];
 
 /** Turns the :view part of the URL into a known view, falling back to Unassigned. */
 export function readView(value: string | undefined): InboxView {

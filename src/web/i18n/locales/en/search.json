@@ -45,6 +45,7 @@
       "ai": "Inbox › AI teammate",
       "all": "Inbox › All open",
       "pending": "Inbox › Pending",
+      "snoozed": "Inbox › Snoozed",
       "closed": "Inbox › Closed"
     },
     "customers": "Customers",
@@ -71,6 +72,7 @@
       "ai": "tickets bot go",
       "all": "tickets open go",
       "pending": "tickets waiting go",
+      "snoozed": "tickets later remind wake hidden go",
       "closed": "tickets resolved done go"
     },
     "customers": "people contacts users go",

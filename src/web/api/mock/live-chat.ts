@@ -1,6 +1,7 @@
 import type { LiveEvent, NotificationKind, Ticket } from "../../../shared/types";
 import * as data from "./fixtures";
 import { addNotification } from "./notifications";
+import { endSnooze, snoozesDue } from "./snooze";
 import { appendMessage, currentAgent, newId, nextTicketNumber, store } from "./store";
 
 /**
@@ -8,6 +9,7 @@ import { appendMessage, currentAgent, newId, nextTicketNumber, store } from "./s
  * - A customer in an active chat types for a moment, then answers each reply.
  * - One new chat arrives about 20 seconds after the page loads, once the agent is online.
  * - About 40 seconds after the page loads, a customer replies to their closed ticket, which reopens it.
+ * - Every few seconds, snoozed tickets whose time has come return to Open.
  * Each new customer message also adds a notification, so the bell ticks.
  */
 
@@ -35,6 +37,7 @@ export function subscribe(listener: Listener): () => void {
   listeners.add(listener);
   scheduleArrivingChat();
   scheduleClosedTicketReply();
+  scheduleSnoozeChecks();
   return () => {
     listeners.delete(listener);
   };
@@ -56,11 +59,18 @@ function reopenByCustomerReply(ticket: Ticket, body: string): void {
   }
 }
 
-/** Adds a message from the ticket's customer. Every customer message comes through here, so a reply to a closed ticket always reopens it. */
+/**
+ * Adds a message from the ticket's customer. Every customer message comes
+ * through here, so a reply to a closed ticket always reopens it, and a reply
+ * to a snoozed one always brings it back early.
+ */
 function appendCustomerMessage(ticket: Ticket, body: string): void {
   appendMessage(ticket, { kind: "customer", authorId: ticket.customerId, authorName: ticket.customerName, body, event: null });
   if (ticket.status === "closed") {
     reopenByCustomerReply(ticket, body);
+  }
+  if (ticket.snoozedUntil !== null) {
+    endSnooze(ticket);
   }
 }
 
@@ -154,6 +164,8 @@ function buildArrivingChat(): Ticket {
     mailboxId: "mb_support",
     channel: "chat",
     chat: { status: "waiting", customerOnline: true, waitingSince: now, customerTyping: false },
+    snoozedUntil: null,
+    mergedInto: null,
     tagIds: ["tg_bug"],
     customerId: customer.id,
     customerName: customer.name,
@@ -196,4 +208,30 @@ function deliverClosedTicketReply(): void {
   }
   appendCustomerMessage(ticket, followUp.body);
   publishChange(ticket);
+}
+
+// ---------- Snoozed tickets come back ----------
+
+const SNOOZE_CHECK_MS = 5_000;
+
+let snoozeChecksScheduled = false;
+
+function scheduleSnoozeChecks(): void {
+  if (snoozeChecksScheduled) {
+    return;
+  }
+  snoozeChecksScheduled = true;
+  setInterval(wakeDueSnoozes, SNOOZE_CHECK_MS);
+}
+
+/** Each ticket whose snooze ran out returns to Open, and its assignee hears about it. */
+function wakeDueSnoozes(): void {
+  for (const ticket of snoozesDue(store.tickets, Date.now())) {
+    endSnooze(ticket);
+    // The mock only holds the signed-in agent's notifications.
+    if (isAssignedToMe(ticket)) {
+      notify("snooze_ended", ticket, `${ticket.customerName}'s ticket is back from Snoozed`, ticket.subject);
+    }
+    publishChange(ticket);
+  }
 }
