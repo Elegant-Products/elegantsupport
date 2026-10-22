@@ -75,13 +75,7 @@ export function saveTeam(input: TeamInput): Team {
   return presentTeam(team);
 }
 
-export function deleteTeam(teamId: Id): void {
-  findTeam(teamId);
-  store.teams = store.teams.filter((team) => team.id !== teamId);
-  syncAgentTeams();
-}
-
-/** Takes a removed agent off every team they were on. */
+/** Takes an agent deleted for good off every team they were on. */
 export function removeFromAllTeams(agentId: Id): void {
   for (const team of store.teams) {
     team.memberIds = team.memberIds.filter((memberId) => memberId !== agentId);

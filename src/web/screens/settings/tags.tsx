@@ -3,15 +3,13 @@ import { useOpenOnNewParam } from "../../lib/use-open-on-new-param";
 import { useTranslation } from "react-i18next";
 import { Plus, Tag as TagIcon, Trash2 } from "lucide-react";
 import type { Tag } from "../../../shared/types";
-import { useDeleteTag, useTags } from "../../api/queries";
+import { useTags } from "../../api/queries";
 import { TagChip } from "../../components/badges";
 import { Button, IconButton } from "../../components/button";
 import { EmptyCard, LoadingCard, RowList } from "../../components/layout";
-import { SectionError } from "../../components/states";
-import { ConfirmDialog } from "../../components/modal";
-import { useToast } from "../../components/toast";
-import { errorMessage } from "../../lib/validation";
+import { InlineMessage, SectionError } from "../../components/states";
 import { SectionPage } from "../../components/section-layout";
+import { useTrashActions } from "../../trash/use-trash-actions";
 import { NewTagModal } from "./tag-new-modal";
 
 export function TagSettings() {
@@ -19,7 +17,11 @@ export function TagSettings() {
   const tags = useTags();
   const [newTagOpen, setNewTagOpen] = useState(false);
   useOpenOnNewParam(() => setNewTagOpen(true));
-  const [tagToDelete, setTagToDelete] = useState<Tag | null>(null);
+  const trash = useTrashActions();
+
+  function moveToTrash(tag: Tag) {
+    trash.moveToTrash({ kind: "tag", id: tag.id, name: tag.name });
+  }
 
   const newTagButton = (
     <Button variant="primary" icon={<Plus className="size-4" aria-hidden="true" />} onClick={() => setNewTagOpen(true)}>
@@ -43,54 +45,25 @@ export function TagSettings() {
           }
         />
       ) : null}
-      {tags.data && tags.data.length > 0 ? <TagList tags={tags.data} onDelete={setTagToDelete} /> : null}
+      {trash.error ? <InlineMessage tone="error">{trash.error}</InlineMessage> : null}
+      {tags.data && tags.data.length > 0 ? <TagList tags={tags.data} onTrash={moveToTrash} /> : null}
       {newTagOpen && tags.data ? <NewTagModal existingTags={tags.data} onClose={() => setNewTagOpen(false)} /> : null}
-      {tagToDelete ? <DeleteTagDialog tag={tagToDelete} onClose={() => setTagToDelete(null)} /> : null}
     </SectionPage>
   );
 }
 
-function TagList({ tags, onDelete }: { tags: Tag[]; onDelete: (tag: Tag) => void }) {
+function TagList({ tags, onTrash }: { tags: Tag[]; onTrash: (tag: Tag) => void }) {
   const { t } = useTranslation("settings");
   return (
     <RowList>
       {tags.map((tag) => (
         <li key={tag.id} className="flex items-center justify-between gap-3 px-5 py-3">
           <TagChip name={tag.name} color={tag.color} />
-          <IconButton label={t("tags.delete", { name: tag.name })} onClick={() => onDelete(tag)}>
+          <IconButton label={t("trash:actions.moveNamed", { name: tag.name })} onClick={() => onTrash(tag)}>
             <Trash2 className="size-4" aria-hidden="true" />
           </IconButton>
         </li>
       ))}
     </RowList>
-  );
-}
-
-function DeleteTagDialog({ tag, onClose }: { tag: Tag; onClose: () => void }) {
-  const { t } = useTranslation("settings");
-  const { showToast } = useToast();
-  const deleteTag = useDeleteTag();
-
-  function confirm() {
-    deleteTag.mutate(tag.id, {
-      onSuccess: () => {
-        showToast(t("tags.deleted"));
-        onClose();
-      },
-    });
-  }
-
-  return (
-    <ConfirmDialog
-      open
-      onClose={onClose}
-      onConfirm={confirm}
-      title={t("tags.deleteTitle", { name: tag.name })}
-      body={t("tags.deleteBody")}
-      confirmLabel={t("tags.deleteConfirm")}
-      danger
-      loading={deleteTag.isPending}
-      error={errorMessage(deleteTag.error, t("common:states.saveFailed"))}
-    />
   );
 }

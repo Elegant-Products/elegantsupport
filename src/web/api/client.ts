@@ -51,7 +51,6 @@ export interface ApiClient {
   listAgents(): Promise<Agent[]>;
   inviteAgent(input: { email: string; roleId: Id }): Promise<Agent>;
   updateAgentRole(agentId: Id, roleId: Id): Promise<Agent>;
-  removeAgent(agentId: Id): Promise<void>;
   /** Every role the workspace has: Owner, Admin and Agent, plus any custom roles (cloud edition). */
   listRoles(): Promise<Role[]>;
 
@@ -59,15 +58,12 @@ export interface ApiClient {
   listTeams(): Promise<Team[]>;
   /** Creates a team, or updates it when `id` is given. Each member's teamIds follow. */
   saveTeam(input: TeamInput): Promise<Team>;
-  /** Tickets assigned to the team become unassigned. */
-  deleteTeam(teamId: Id): Promise<void>;
 
   // Mailboxes and tags
   listMailboxes(): Promise<Mailbox[]>;
   createMailbox(input: { name: string; supportAddress: string }): Promise<Mailbox>;
   listTags(): Promise<Tag[]>;
   createTag(input: { name: string; color: TagColor }): Promise<Tag>;
-  deleteTag(tagId: Id): Promise<void>;
 
   // Tickets
   getInboxCounts(): Promise<InboxCounts>;
@@ -94,7 +90,6 @@ export interface ApiClient {
   // Saved replies
   listSavedReplies(): Promise<SavedReply[]>;
   saveSavedReply(input: { id?: Id; name: string; body: string }): Promise<SavedReply>;
-  deleteSavedReply(savedReplyId: Id): Promise<void>;
 
   // Customers
   listCustomers(search: string): Promise<Customer[]>;
@@ -106,7 +101,6 @@ export interface ApiClient {
   listKbArticles(categoryId: Id | null): Promise<KbArticle[]>;
   getKbArticle(articleId: Id): Promise<KbArticle>;
   saveKbArticle(input: KbArticleInput): Promise<KbArticle>;
-  deleteKbArticle(articleId: Id): Promise<void>;
   /** Stores an image for an article or reply and returns its public URL (R2 in production). */
   uploadImage(file: File): Promise<{ url: string }>;
 

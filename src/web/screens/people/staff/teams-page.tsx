@@ -6,10 +6,10 @@ import { useAgents, useTeams } from "../../../api/queries";
 import { Button } from "../../../components/button";
 import { EmptyCard, LoadingCard } from "../../../components/layout";
 import { SectionPage } from "../../../components/section-layout";
-import { SectionError } from "../../../components/states";
+import { InlineMessage, SectionError } from "../../../components/states";
 import { useOpenOnNewParam } from "../../../lib/use-open-on-new-param";
+import { useTrashActions } from "../../../trash/use-trash-actions";
 import { TeamCard } from "./team-card";
-import { DeleteTeamDialog } from "./team-delete-dialog";
 import { TeamModal } from "./team-modal";
 
 /** People → Staff → Teams: groups of agents that tickets and chats are routed to. */
@@ -19,7 +19,7 @@ export function TeamsPage() {
   const agents = useAgents();
   const [modalOpen, setModalOpen] = useState(false);
   const [teamToEdit, setTeamToEdit] = useState<Team | null>(null);
-  const [teamToDelete, setTeamToDelete] = useState<Team | null>(null);
+  const trash = useTrashActions();
 
   function openNewTeam() {
     setTeamToEdit(null);
@@ -31,6 +31,10 @@ export function TeamsPage() {
   function openEditTeam(team: Team) {
     setTeamToEdit(team);
     setModalOpen(true);
+  }
+
+  function moveToTrash(team: Team) {
+    trash.moveToTrash({ kind: "team", id: team.id, name: team.name });
   }
 
   function retry() {
@@ -59,7 +63,7 @@ export function TeamsPage() {
         />
       );
     }
-    return <TeamGrid teams={teams.data} agents={agents.data} onEdit={openEditTeam} onDelete={setTeamToDelete} />;
+    return <TeamGrid teams={teams.data} agents={agents.data} onEdit={openEditTeam} onTrash={moveToTrash} />;
   }
 
   const newTeamButton = (
@@ -70,9 +74,9 @@ export function TeamsPage() {
 
   return (
     <SectionPage title={t("teams.title")} description={t("teams.description")} actions={newTeamButton}>
+      {trash.error ? <InlineMessage tone="error">{trash.error}</InlineMessage> : null}
       {renderTeams()}
       {modalOpen ? <TeamModal team={teamToEdit} onClose={() => setModalOpen(false)} /> : null}
-      {teamToDelete ? <DeleteTeamDialog team={teamToDelete} onClose={() => setTeamToDelete(null)} /> : null}
     </SectionPage>
   );
 }
@@ -81,14 +85,14 @@ interface TeamGridProps {
   teams: Team[];
   agents: Agent[];
   onEdit: (team: Team) => void;
-  onDelete: (team: Team) => void;
+  onTrash: (team: Team) => void;
 }
 
-function TeamGrid({ teams, agents, onEdit, onDelete }: TeamGridProps) {
+function TeamGrid({ teams, agents, onEdit, onTrash }: TeamGridProps) {
   return (
     <div className="grid gap-4 md:grid-cols-2">
       {teams.map((team) => (
-        <TeamCard key={team.id} team={team} agents={agents} onEdit={() => onEdit(team)} onDelete={() => onDelete(team)} />
+        <TeamCard key={team.id} team={team} agents={agents} onEdit={() => onEdit(team)} onTrash={() => onTrash(team)} />
       ))}
     </div>
   );

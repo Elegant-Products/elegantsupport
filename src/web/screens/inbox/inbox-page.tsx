@@ -1,10 +1,9 @@
-import { useParams, useSearchParams } from "react-router";
-import type { TicketFilter } from "../../../shared/types";
+import { useParams } from "react-router";
 import { TicketList } from "./ticket-list";
 import { Conversation } from "./conversation";
 import { CustomerSidebar } from "./customer-sidebar";
 import { useTicket } from "../../api/queries";
-import { readView } from "./links";
+import { useInboxFilter } from "./use-inbox-filter";
 
 /**
  * The inbox: the ticket list, the open conversation, and
@@ -14,17 +13,8 @@ import { readView } from "./links";
  */
 export function InboxPage() {
   const params = useParams();
-  const [searchParams] = useSearchParams();
-  const view = readView(params.view);
   const ticketId = params.ticketId;
-
-  const filter: TicketFilter = {
-    view,
-    mailboxId: searchParams.get("mailbox") ?? undefined,
-    tagId: searchParams.get("tag") ?? undefined,
-    search: searchParams.get("search") ?? undefined,
-  };
-
+  const filter = useInboxFilter();
   const ticket = useTicket(ticketId);
 
   return (

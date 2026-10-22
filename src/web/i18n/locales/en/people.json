@@ -34,11 +34,6 @@
     "noReplies": "No replies yet",
     "roleFor": "Role for {{name}}",
     "roleUpdated": "Role updated for {{name}}",
-    "remove": "Remove {{name}}",
-    "removeTitle": "Remove {{name}} from your workspace?",
-    "removeBody": "They lose access to this workspace straight away and leave every team they're on.",
-    "removeConfirm": "Remove teammate",
-    "removed": "{{name}} was removed",
     "empty": {
       "title": "No teammates yet",
       "body": "Invite the people who will answer tickets with you.",
@@ -102,7 +97,6 @@
     "what": "Teams",
     "new": "New team",
     "edit": "Edit {{name}}",
-    "delete": "Delete {{name}}",
     "memberCount_one": "{{count}} member",
     "memberCount_other": "{{count}} members",
     "noMembers": "No members yet",
@@ -125,10 +119,6 @@
       "create": "Create team",
       "created": "Team created",
       "updated": "Team updated"
-    },
-    "deleteTitle": "Delete the team “{{name}}”?",
-    "deleteBody": "Tickets assigned to {{name}} become unassigned. Its members stay in your workspace. This can't be undone.",
-    "deleteConfirm": "Delete team",
-    "deleted": "{{name}} was deleted"
+    }
   }
 }

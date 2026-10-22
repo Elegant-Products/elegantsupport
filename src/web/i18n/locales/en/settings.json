@@ -98,11 +98,6 @@
     "description": "Tags label tickets so you can sort and find them.",
     "what": "Tags",
     "new": "New tag",
-    "delete": "Delete {{name}}",
-    "deleteTitle": "Delete the tag “{{name}}”?",
-    "deleteBody": "It will be removed from every ticket that uses it. This can't be undone.",
-    "deleteConfirm": "Delete tag",
-    "deleted": "Tag deleted",
     "empty": {
       "title": "No tags yet",
       "body": "Tags help you sort tickets, for example billing or bug reports.",
@@ -135,11 +130,6 @@
     "usedCount_one": "Used {{count}} time",
     "usedCount_other": "Used {{count}} times",
     "edit": "Edit {{name}}",
-    "delete": "Delete {{name}}",
-    "deleteTitle": "Delete “{{name}}”?",
-    "deleteBody": "Your team won't be able to insert it into replies any more. This can't be undone.",
-    "deleteConfirm": "Delete saved reply",
-    "deleted": "Saved reply deleted",
     "empty": {
       "title": "No saved replies yet",
       "body": "A saved reply is an answer you write once and insert into any reply, like a refund policy or a setup guide.",

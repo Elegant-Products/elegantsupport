@@ -1,28 +1,36 @@
 import { useTranslation } from "react-i18next";
-import { Bot, Check, ChevronDown, Plus, UserMinus } from "lucide-react";
+import { useNavigate } from "react-router";
+import { Bot, Check, ChevronDown, Plus, Trash2, UserMinus } from "lucide-react";
 import { ChannelBadge } from "./channel-badge";
 import { ChatPresence } from "./chat-status";
 import type { Agent, Assignee, Ticket, TicketPriority, TicketStatus } from "../../../shared/types";
-import { useAgents, useCurrentAgent, useTags, useUpdateTicket } from "../../api/queries";
+import { useAgents, useCurrentAgent, useTags, useTickets, useUpdateTicket } from "../../api/queries";
 import type { TicketPatch } from "../../api";
 import { Avatar, StatusBadge, TagChip, TagDot } from "../../components/badges";
-import { Button } from "../../components/button";
+import { Button, IconButton } from "../../components/button";
 import { Menu, MenuDivider, MenuItem, MenuLabel } from "../../components/menu";
 import { useToast } from "../../components/toast";
 import { InlineMessage } from "../../components/states";
 import { cx } from "../../lib/cx";
 import { useShortcut } from "../../shortcuts/handlers";
 import { ShortcutHint } from "../../shortcuts/shortcut-hint";
+import { useTrashActions } from "../../trash/use-trash-actions";
+import { pathAfterLeaving } from "./links";
+import { useInboxFilter } from "./use-inbox-filter";
 
 const statuses: TicketStatus[] = ["open", "pending", "closed"];
 const priorities: TicketPriority[] = ["low", "normal", "high", "urgent"];
 
-/** Subject, and the controls that change the ticket: status, owner, priority, tags. */
+/** Subject, and the controls that change the ticket: status, owner, priority, tags, and Move to trash. */
 export function TicketHeader({ ticket }: { ticket: Ticket }) {
   const { t } = useTranslation("inbox");
+  const navigate = useNavigate();
   const updateTicket = useUpdateTicket();
   const { showToast } = useToast();
   const me = useCurrentAgent();
+  const filter = useInboxFilter();
+  const listedTickets = useTickets(filter);
+  const trash = useTrashActions();
 
   function update(patch: TicketPatch, successMessage: string) {
     updateTicket.mutate({ ticketId: ticket.id, patch }, { onSuccess: () => showToast(successMessage) });
@@ -50,6 +58,12 @@ export function TicketHeader({ ticket }: { ticket: Ticket }) {
     close();
   }
 
+  function moveToTrash() {
+    // Worked out now, while the ticket is still in the list.
+    const nextPath = pathAfterLeaving(filter, listedTickets.data ?? [], ticket.id);
+    trash.moveToTrash({ kind: "conversation", id: ticket.id, name: ticket.subject }, () => navigate(nextPath));
+  }
+
   useShortcut("ticket.close", closeOrReopen);
   useShortcut("ticket.assignToMe", assignToMe);
 
@@ -70,6 +84,9 @@ export function TicketHeader({ ticket }: { ticket: Ticket }) {
             <ShortcutHint actionId="ticket.close" />
           </Button>
         )}
+        <IconButton size="small" label={t("trash:actions.move")} onClick={moveToTrash} disabled={trash.isMoving}>
+          <Trash2 className="size-4" aria-hidden="true" />
+        </IconButton>
       </div>
 
       <div className="flex flex-wrap items-center gap-2">
@@ -82,6 +99,7 @@ export function TicketHeader({ ticket }: { ticket: Ticket }) {
         <TagEditor ticket={ticket} onChange={(tagIds) => updateTicket.mutate({ ticketId: ticket.id, patch: { tagIds } })} />
       </div>
       {updateTicket.isError ? <InlineMessage tone="error">{t("ticket.updateFailed")}</InlineMessage> : null}
+      {trash.error ? <InlineMessage tone="error">{trash.error}</InlineMessage> : null}
     </div>
   );
 }

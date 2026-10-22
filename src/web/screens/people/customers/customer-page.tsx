@@ -1,13 +1,15 @@
-import { Link, useParams } from "react-router";
+import { Link, useNavigate, useParams } from "react-router";
 import { useTranslation } from "react-i18next";
-import { KeyRound, MessageSquare, UserX } from "lucide-react";
+import { KeyRound, MessageSquare, Trash2, UserX } from "lucide-react";
+import type { Customer } from "../../../../shared/types";
 import { useCustomer, useCustomerTickets } from "../../../api/queries";
 import { Avatar, StatusBadge } from "../../../components/badges";
-import { ButtonLink } from "../../../components/button";
+import { Button, ButtonLink } from "../../../components/button";
 import { Card, DetailList, PageHeader, Panel } from "../../../components/layout";
-import { EmptyState, SectionError, Skeleton, SkeletonRows } from "../../../components/states";
+import { EmptyState, InlineMessage, SectionError, Skeleton, SkeletonRows } from "../../../components/states";
 import { formatDate, relativeTime } from "../../../lib/format";
 import { isNotFound } from "../../../lib/validation";
+import { useTrashActions } from "../../../trash/use-trash-actions";
 import { ticketPath } from "../../inbox/links";
 import { LicenceBadge, licenceSourceName } from "./licence-badge";
 
@@ -73,8 +75,30 @@ function CustomerHeader({ customerId }: { customerId: string }) {
   return (
     <div className="flex items-start gap-4">
       <Avatar name={data.name} size={48} />
-      <PageHeader title={data.name} description={contact} />
+      <div className="min-w-0 flex-1">
+        <PageHeader title={data.name} description={contact} actions={<MoveCustomerToTrash customer={data} />} />
+      </div>
     </div>
+  );
+}
+
+/** Their conversations stay where they are; the customer leaves the list and search until restored. */
+function MoveCustomerToTrash({ customer }: { customer: Customer }) {
+  const { t } = useTranslation("trash");
+  const navigate = useNavigate();
+  const trash = useTrashActions();
+
+  function moveToTrash() {
+    trash.moveToTrash({ kind: "customer", id: customer.id, name: customer.name }, () => navigate("/people/customers"));
+  }
+
+  return (
+    <>
+      {trash.error ? <InlineMessage tone="error">{trash.error}</InlineMessage> : null}
+      <Button icon={<Trash2 className="size-4" aria-hidden="true" />} onClick={moveToTrash} loading={trash.isMoving}>
+        {t("actions.move")}
+      </Button>
+    </>
   );
 }
 

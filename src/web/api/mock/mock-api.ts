@@ -7,7 +7,7 @@ import { searchEverything } from "./search";
 import { appendMessage, currentAgent, findRole, findTicket, newId, notFound, rememberAvailability, rememberPreferences, store } from "./store";
 import { simulateCustomerReply, subscribe } from "./live-chat";
 import { markAllRead, markRead, notificationsNewestFirst } from "./notifications";
-import { deleteTeam, presentTeam, removeFromAllTeams, saveTeam } from "./teams";
+import { presentTeam, saveTeam } from "./teams";
 import { applyTicketPatch, presentTicket, summarise } from "./tickets";
 import { deleteForever, listTrash, moveToTrash, notTrashed, restoreAllFromTrash, restoreFromTrash } from "./trash";
 import { registerCoreTrashKinds } from "./trash-kinds";
@@ -112,17 +112,11 @@ export function createMockApi(): ApiClient {
         agent.roleId = findRole(roleId).id;
         return agent;
       }),
-    removeAgent: (agentId) =>
-      respond("removeAgent", () => {
-        store.agents = store.agents.filter((agent) => agent.id !== agentId);
-        removeFromAllTeams(agentId);
-      }),
     listRoles: () => respond("listRoles", () => notTrashed(store.roles)),
 
     // ---------- Teams ----------
     listTeams: () => respond("listTeams", () => notTrashed(store.teams).map(presentTeam)),
     saveTeam: (input) => respond("saveTeam", () => saveTeam(input)),
-    deleteTeam: (teamId) => respond("deleteTeam", () => deleteTeam(teamId)),
 
     // ---------- Mailboxes and tags ----------
     listMailboxes: () => respond("listMailboxes", () => store.mailboxes),
@@ -149,13 +143,6 @@ export function createMockApi(): ApiClient {
         const tag = { id: newId("tg"), name, color, trashedAt: null };
         store.tags = [...store.tags, tag];
         return tag;
-      }),
-    deleteTag: (tagId) =>
-      respond("deleteTag", () => {
-        store.tags = store.tags.filter((tag) => tag.id !== tagId);
-        for (const ticket of store.tickets) {
-          ticket.tagIds = ticket.tagIds.filter((id) => id !== tagId);
-        }
       }),
 
     // ---------- Tickets ----------
@@ -249,10 +236,6 @@ export function createMockApi(): ApiClient {
         store.savedReplies = [...store.savedReplies, reply];
         return reply;
       }),
-    deleteSavedReply: (savedReplyId) =>
-      respond("deleteSavedReply", () => {
-        store.savedReplies = store.savedReplies.filter((savedReply) => savedReply.id !== savedReplyId);
-      }),
 
     // ---------- Customers ----------
     listCustomers: (search) =>
@@ -316,10 +299,6 @@ export function createMockApi(): ApiClient {
         return { url };
       });
     },
-    deleteKbArticle: (articleId) =>
-      respond("deleteKbArticle", () => {
-        store.kbArticles = store.kbArticles.filter((article) => article.id !== articleId);
-      }),
 
     // ---------- Website widget ----------
     getWidgetSettings: () => respond("getWidgetSettings", () => store.widgetSettings),

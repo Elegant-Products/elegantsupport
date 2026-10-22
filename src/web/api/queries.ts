@@ -182,15 +182,12 @@ export function useSetAvailability() {
 
 export const useInviteAgent = () => useApiMutation(api.inviteAgent, [keys.agents]);
 export const useUpdateAgentRole = () => useApiMutation((input: { agentId: Id; roleId: Id }) => api.updateAgentRole(input.agentId, input.roleId), [keys.agents]);
-export const useRemoveAgent = () => useApiMutation(api.removeAgent, [keys.agents, keys.teams]);
 
-// Saving or deleting a team changes its members' teamIds too, so both lists refresh.
+// Saving a team changes its members' teamIds too, so both lists refresh.
 export const useSaveTeam = () => useApiMutation(api.saveTeam, [keys.teams, keys.agents]);
-export const useDeleteTeam = () => useApiMutation(api.deleteTeam, [keys.teams, keys.agents]);
 
 export const useCreateMailbox = () => useApiMutation(api.createMailbox, [keys.mailboxes]);
 export const useCreateTag = () => useApiMutation(api.createTag, [keys.tags]);
-export const useDeleteTag = () => useApiMutation(api.deleteTag, [keys.tags, keys.tickets]);
 
 export const useUpdateTicket = () =>
   useApiMutation((input: { ticketId: Id; patch: TicketPatch }) => api.updateTicket(input.ticketId, input.patch), [keys.tickets, keys.inboxCounts]);
@@ -347,11 +344,9 @@ export function useMarkAllNotificationsRead() {
 }
 
 export const useSaveSavedReply = () => useApiMutation(api.saveSavedReply, [keys.savedReplies]);
-export const useDeleteSavedReply = () => useApiMutation(api.deleteSavedReply, [keys.savedReplies]);
 
 export const useSaveKbArticle = () => useApiMutation(api.saveKbArticle, [keys.kb]);
 export const useUploadImage = () => useMutation({ mutationFn: api.uploadImage });
-export const useDeleteKbArticle = () => useApiMutation(api.deleteKbArticle, [keys.kb]);
 
 export const useSaveWidgetSettings = () => useApiMutation(api.saveWidgetSettings, [keys.widgetSettings]);
 export const useSaveAiSettings = () => useApiMutation(api.saveAiSettings, [keys.aiSettings]);

@@ -3,15 +3,13 @@ import { useOpenOnNewParam } from "../../lib/use-open-on-new-param";
 import { useTranslation } from "react-i18next";
 import { MessageSquareText, Pencil, Plus, Trash2 } from "lucide-react";
 import type { SavedReply } from "../../../shared/types";
-import { useDeleteSavedReply, useSavedReplies } from "../../api/queries";
+import { useSavedReplies } from "../../api/queries";
 import { Button, IconButton } from "../../components/button";
 import { EmptyCard, LoadingCard, RowList } from "../../components/layout";
-import { ConfirmDialog } from "../../components/modal";
-import { SectionError } from "../../components/states";
-import { useToast } from "../../components/toast";
-import { errorMessage } from "../../lib/validation";
+import { InlineMessage, SectionError } from "../../components/states";
 import { SavedReplyModal } from "./saved-reply-modal";
 import { SectionPage } from "../../components/section-layout";
+import { useTrashActions } from "../../trash/use-trash-actions";
 
 /** The text of a saved reply up to the first line break. */
 function firstLine(body: string): string {
@@ -23,7 +21,7 @@ export function SavedReplySettings() {
   const savedReplies = useSavedReplies();
   const [modalOpen, setModalOpen] = useState(false);
   const [replyToEdit, setReplyToEdit] = useState<SavedReply | null>(null);
-  const [replyToDelete, setReplyToDelete] = useState<SavedReply | null>(null);
+  const trash = useTrashActions();
 
   function openNewReply() {
     setReplyToEdit(null);
@@ -35,6 +33,10 @@ export function SavedReplySettings() {
   function openEditReply(reply: SavedReply) {
     setReplyToEdit(reply);
     setModalOpen(true);
+  }
+
+  function moveToTrash(reply: SavedReply) {
+    trash.moveToTrash({ kind: "savedReply", id: reply.id, name: reply.name });
   }
 
   const newButton = (
@@ -61,16 +63,14 @@ export function SavedReplySettings() {
           }
         />
       ) : null}
-      {savedReplies.data && savedReplies.data.length > 0 ? (
-        <SavedReplyList replies={savedReplies.data} onEdit={openEditReply} onDelete={setReplyToDelete} />
-      ) : null}
+      {trash.error ? <InlineMessage tone="error">{trash.error}</InlineMessage> : null}
+      {savedReplies.data && savedReplies.data.length > 0 ? <SavedReplyList replies={savedReplies.data} onEdit={openEditReply} onTrash={moveToTrash} /> : null}
       {modalOpen ? <SavedReplyModal reply={replyToEdit} onClose={() => setModalOpen(false)} /> : null}
-      {replyToDelete ? <DeleteSavedReplyDialog reply={replyToDelete} onClose={() => setReplyToDelete(null)} /> : null}
     </SectionPage>
   );
 }
 
-function SavedReplyList({ replies, onEdit, onDelete }: { replies: SavedReply[]; onEdit: (reply: SavedReply) => void; onDelete: (reply: SavedReply) => void }) {
+function SavedReplyList({ replies, onEdit, onTrash }: { replies: SavedReply[]; onEdit: (reply: SavedReply) => void; onTrash: (reply: SavedReply) => void }) {
   const { t } = useTranslation("settings");
   return (
     <RowList>
@@ -85,41 +85,12 @@ function SavedReplyList({ replies, onEdit, onDelete }: { replies: SavedReply[]; 
             <IconButton label={t("savedReplies.edit", { name: reply.name })} onClick={() => onEdit(reply)}>
               <Pencil className="size-4" aria-hidden="true" />
             </IconButton>
-            <IconButton label={t("savedReplies.delete", { name: reply.name })} onClick={() => onDelete(reply)}>
+            <IconButton label={t("trash:actions.moveNamed", { name: reply.name })} onClick={() => onTrash(reply)}>
               <Trash2 className="size-4" aria-hidden="true" />
             </IconButton>
           </div>
         </li>
       ))}
     </RowList>
-  );
-}
-
-function DeleteSavedReplyDialog({ reply, onClose }: { reply: SavedReply; onClose: () => void }) {
-  const { t } = useTranslation("settings");
-  const { showToast } = useToast();
-  const deleteSavedReply = useDeleteSavedReply();
-
-  function confirm() {
-    deleteSavedReply.mutate(reply.id, {
-      onSuccess: () => {
-        showToast(t("savedReplies.deleted"));
-        onClose();
-      },
-    });
-  }
-
-  return (
-    <ConfirmDialog
-      open
-      onClose={onClose}
-      onConfirm={confirm}
-      title={t("savedReplies.deleteTitle", { name: reply.name })}
-      body={t("savedReplies.deleteBody")}
-      confirmLabel={t("savedReplies.deleteConfirm")}
-      danger
-      loading={deleteSavedReply.isPending}
-      error={errorMessage(deleteSavedReply.error, t("common:states.saveFailed"))}
-    />
   );
 }

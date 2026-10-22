@@ -22,11 +22,11 @@ interface TeamCardProps {
   team: Team;
   agents: Agent[];
   onEdit: () => void;
-  onDelete: () => void;
+  onTrash: () => void;
 }
 
-/** A team's name, description and members, with Edit and Delete. */
-export function TeamCard({ team, agents, onEdit, onDelete }: TeamCardProps) {
+/** A team's name, description and members, with Edit and Move to trash. */
+export function TeamCard({ team, agents, onEdit, onTrash }: TeamCardProps) {
   const { t } = useTranslation("people");
   const members = membersOf(team, agents);
 
@@ -35,7 +35,7 @@ export function TeamCard({ team, agents, onEdit, onDelete }: TeamCardProps) {
       <IconButton label={t("teams.edit", { name: team.name })} onClick={onEdit}>
         <Pencil className="size-4" aria-hidden="true" />
       </IconButton>
-      <IconButton label={t("teams.delete", { name: team.name })} onClick={onDelete}>
+      <IconButton label={t("trash:actions.moveNamed", { name: team.name })} onClick={onTrash}>
         <Trash2 className="size-4" aria-hidden="true" />
       </IconButton>
     </>

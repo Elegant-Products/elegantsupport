@@ -8,12 +8,12 @@ import { Button } from "../../../components/button";
 import { TextInput } from "../../../components/fields";
 import { EmptyCard, LoadingCard } from "../../../components/layout";
 import { SectionPage } from "../../../components/section-layout";
-import { SectionError } from "../../../components/states";
+import { InlineMessage, SectionError } from "../../../components/states";
 import { Table, TableBody, TableHeader, Th } from "../../../components/table";
 import { useOpenOnNewParam } from "../../../lib/use-open-on-new-param";
+import { useTrashActions } from "../../../trash/use-trash-actions";
 import { AgentRow } from "./agent-row";
 import { InviteAgentModal } from "./agent-invite-modal";
-import { RemoveAgentDialog } from "./agent-remove-dialog";
 
 /** People → Staff → Agents: everyone who works in this workspace, their role, teams and how they're doing. */
 export function AgentsPage() {
@@ -24,7 +24,7 @@ export function AgentsPage() {
   const currentAgent = useCurrentAgent();
   const [searchText, setSearchText] = useState("");
   const [inviteOpen, setInviteOpen] = useState(false);
-  const [agentToRemove, setAgentToRemove] = useState<Agent | null>(null);
+  const trash = useTrashActions();
   useOpenOnNewParam(() => setInviteOpen(true));
 
   const isPending = agents.isPending || teams.isPending || roles.isPending || currentAgent.isPending;
@@ -40,6 +40,10 @@ export function AgentsPage() {
 
   function openInvite() {
     setInviteOpen(true);
+  }
+
+  function moveToTrash(agent: Agent) {
+    trash.moveToTrash({ kind: "agent", id: agent.id, name: agent.name });
   }
 
   function renderList() {
@@ -58,7 +62,7 @@ export function AgentsPage() {
         search={searchText.trim()}
         onInvite={openInvite}
         onClearSearch={() => setSearchText("")}
-        onRemove={setAgentToRemove}
+        onTrash={moveToTrash}
       />
     );
   }
@@ -83,9 +87,9 @@ export function AgentsPage() {
         </form>
         {agents.data ? <Badge>{t("peopleCount", { count: agents.data.length })}</Badge> : null}
       </div>
+      {trash.error ? <InlineMessage tone="error">{trash.error}</InlineMessage> : null}
       {renderList()}
       {inviteOpen && roles.data ? <InviteAgentModal roles={roles.data} onClose={() => setInviteOpen(false)} /> : null}
-      {agentToRemove ? <RemoveAgentDialog agent={agentToRemove} onClose={() => setAgentToRemove(null)} /> : null}
     </SectionPage>
   );
 }
@@ -111,10 +115,10 @@ interface AgentListProps {
   search: string;
   onInvite: () => void;
   onClearSearch: () => void;
-  onRemove: (agent: Agent) => void;
+  onTrash: (agent: Agent) => void;
 }
 
-function AgentList({ agents, teams, roles, currentAgentId, search, onInvite, onClearSearch, onRemove }: AgentListProps) {
+function AgentList({ agents, teams, roles, currentAgentId, search, onInvite, onClearSearch, onTrash }: AgentListProps) {
   const { t } = useTranslation("people");
 
   if (agents.length === 0) {
@@ -160,7 +164,7 @@ function AgentList({ agents, teams, roles, currentAgentId, search, onInvite, onC
       </TableHeader>
       <TableBody>
         {matchingAgents.map((agent) => (
-          <AgentRow key={agent.id} agent={agent} isYou={agent.id === currentAgentId} roles={roles} teamNames={teamNames} onRemove={onRemove} />
+          <AgentRow key={agent.id} agent={agent} isYou={agent.id === currentAgentId} roles={roles} teamNames={teamNames} onTrash={onTrash} />
         ))}
       </TableBody>
     </Table>

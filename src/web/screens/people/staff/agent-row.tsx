@@ -14,11 +14,11 @@ interface AgentRowProps {
   isYou: boolean;
   roles: Role[];
   teamNames: Map<Id, string>;
-  onRemove: (agent: Agent) => void;
+  onTrash: (agent: Agent) => void;
 }
 
-/** One agent in the Agents table. Nobody can change or remove the owner, or themselves. */
-export function AgentRow({ agent, isYou, roles, teamNames, onRemove }: AgentRowProps) {
+/** One agent in the Agents table. Nobody can change the owner or themselves, or move them to Trash. */
+export function AgentRow({ agent, isYou, roles, teamNames, onTrash }: AgentRowProps) {
   const { t } = useTranslation("people");
   const canChange = agent.roleId !== OWNER_ROLE_ID && !isYou;
 
@@ -45,7 +45,7 @@ export function AgentRow({ agent, isYou, roles, teamNames, onRemove }: AgentRowP
       <Td>
         {canChange ? (
           <div className="flex justify-end">
-            <IconButton label={t("agents.remove", { name: agent.name })} onClick={() => onRemove(agent)}>
+            <IconButton label={t("trash:actions.moveNamed", { name: agent.name })} onClick={() => onTrash(agent)}>
               <Trash2 className="size-4" aria-hidden="true" />
             </IconButton>
           </div>

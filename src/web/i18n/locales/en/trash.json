@@ -1,0 +1,12 @@
+{
+  "actions": {
+    "move": "Move to trash",
+    "moveNamed": "Move {{name}} to trash"
+  },
+  "toast": {
+    "moved": "{{name}} moved to Trash",
+    "undo": "Undo",
+    "restored": "{{name}} restored",
+    "open": "Open"
+  }
+}

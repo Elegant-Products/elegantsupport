@@ -1,5 +1,5 @@
 import { createElement, Fragment, type ComponentType, type ReactNode } from "react";
-import type { Agent, NotificationKind, Role } from "../shared/types";
+import type { Agent, NotificationKind, Role, TrashKind, TrashRecords } from "../shared/types";
 
 /**
  * Extension points. The open-source app registers its own screens here, and
@@ -83,6 +83,37 @@ export interface NotificationKindDisplay {
   icon: ComponentType<{ className?: string }>;
 }
 
+/** One column of a Trash tab's table. The page adds "Trashed on" and "Deleted in" after a kind's own columns. */
+export interface TrashColumn<Kind extends TrashKind> {
+  labelKey: string;
+  render(record: TrashRecords[Kind]): ReactNode;
+}
+
+/**
+ * How the Trash page shows one kind of record: its tab, its table, and where
+ * a restored record opens. The open app registers its kinds in core.tsx; a
+ * kind that doesn't exist in an edition (custom roles on self-hosted) is never
+ * registered, so it gets no tab.
+ */
+export interface TrashKindDisplay<Kind extends TrashKind = TrashKind> {
+  kind: Kind;
+  labelKey: string;
+  /** The tab's address: /trash/<path>. */
+  path: string;
+  icon: ComponentType<{ className?: string }>;
+  /** The tab's empty state, e.g. "No conversations in Trash". */
+  emptyTitleKey: string;
+  columns: Array<TrashColumn<Kind>>;
+  /** Names the record in the Delete forever confirmation and the toasts. */
+  nameOf(record: TrashRecords[Kind]): string;
+  /** Where the record lives once it is restored, for the toast's Open action. */
+  openPath(record: TrashRecords[Kind]): string;
+  /** Added to the restore toast when restoring doesn't bring everything back, like an agent's conversations. */
+  restoredNoteKey?: string;
+  /** Lower comes first. Core kinds use 10, 20, 30…; extensions fit between. */
+  order: number;
+}
+
 /**
  * The top of the sidebar. The open app shows its one workspace's name; the
  * cloud edition replaces it with a workspace switcher.
@@ -103,6 +134,7 @@ const extraRoutes: ExtraRoute[] = [];
 const shortcutActions: ShortcutAction[] = [];
 const commands: Command[] = [];
 const notificationKinds: NotificationKindDisplay[] = [];
+const trashKinds: TrashKindDisplay[] = [];
 
 export function registerNavItem(item: NavItem): void {
   navItems.push(item);
@@ -128,6 +160,10 @@ export function registerNotificationKind(display: NotificationKindDisplay): void
   notificationKinds.push(display);
 }
 
+export function registerTrashKind<Kind extends TrashKind>(display: TrashKindDisplay<Kind>): void {
+  trashKinds.push(display);
+}
+
 export function getNavItems(): NavItem[] {
   return [...navItems].sort((a, b) => a.order - b.order);
 }
@@ -151,6 +187,15 @@ export function getCommands(): Command[] {
 /** How a kind of notification shows, or undefined when nothing registered it. */
 export function getNotificationKind(kind: NotificationKind): NotificationKindDisplay | undefined {
   return notificationKinds.find((display) => display.kind === kind);
+}
+
+export function getTrashKinds(): TrashKindDisplay[] {
+  return [...trashKinds].sort((a, b) => a.order - b.order);
+}
+
+/** How a kind of Trash shows, or undefined when this edition doesn't have that kind. */
+export function getTrashKind(kind: TrashKind): TrashKindDisplay | undefined {
+  return trashKinds.find((display) => display.kind === kind);
 }
 
 // ---------- Slots ----------

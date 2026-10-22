@@ -4,7 +4,7 @@ import { useTranslation } from "react-i18next";
 import { useQueryClient } from "@tanstack/react-query";
 import { Trash2 } from "lucide-react";
 import type { ArticleStatus, KbArticle, KbCategory } from "../../../shared/types";
-import { keys, useDeleteKbArticle, useSaveKbArticle } from "../../api/queries";
+import { keys, useSaveKbArticle } from "../../api/queries";
 import { Button } from "../../components/button";
 import { TextInput } from "../../components/fields";
 import { Select, type SelectOption } from "../../components/select";
@@ -15,6 +15,7 @@ import { InlineMessage } from "../../components/states";
 import { useToast } from "../../components/toast";
 import { relativeTime } from "../../lib/format";
 import { errorMessage, focusFirstError, hasErrors } from "../../lib/validation";
+import { useTrashActions } from "../../trash/use-trash-actions";
 import { ArticleStatusBadge } from "./article-status-badge";
 import {
   TITLE_MAX_LENGTH,
@@ -45,14 +46,14 @@ interface ArticleFormProps {
   categories: KbCategory[];
 }
 
-/** Title, category and body, with Save draft / Publish / Delete. Warns before leaving with unsaved changes. */
+/** Title, category and body, with Save draft / Publish / Move to trash. Warns before leaving with unsaved changes. */
 export function ArticleForm({ article, categories }: ArticleFormProps) {
   const { t } = useTranslation("kb");
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const { showToast } = useToast();
   const saveArticle = useSaveKbArticle();
-  const deleteArticle = useDeleteKbArticle();
+  const trash = useTrashActions();
 
   // The last version stored on the server. Unsaved changes are measured against it.
   const [savedArticle, setSavedArticle] = useState(article);
@@ -61,9 +62,8 @@ export function ArticleForm({ article, categories }: ArticleFormProps) {
   // Which rules the shown errors follow. A failed Publish makes a missing body count; Save draft does not.
   const [checkedFor, setCheckedFor] = useState<SaveIntent>("draft");
   const [pendingIntent, setPendingIntent] = useState<SaveIntent | null>(null);
-  const [confirmingDelete, setConfirmingDelete] = useState(false);
 
-  // Set just before we navigate away on purpose (after the first save, after a delete) so the leave warning stays quiet.
+  // Set just before we navigate away on purpose (after the first save, after moving to Trash) so the leave warning stays quiet.
   const leavingOnPurpose = useRef(false);
   const isDirty = !sameFields(fields, fieldsFromArticle(savedArticle));
   const blocker = useBlocker(() => isDirty && !leavingOnPurpose.current);
@@ -123,23 +123,14 @@ export function ArticleForm({ article, categories }: ArticleFormProps) {
     }
   }
 
-  async function confirmDelete() {
+  function moveToTrash() {
     if (!savedArticle) {
       return;
     }
-    try {
-      await deleteArticle.mutateAsync(savedArticle.id);
-      showToast(t("editor.deleted"));
+    trash.moveToTrash({ kind: "article", id: savedArticle.id, name: savedArticle.title }, () => {
       leavingOnPurpose.current = true;
       navigate("/kb");
-    } catch {
-      // The failure shows inside the dialog, read from deleteArticle.error.
-    }
-  }
-
-  function closeDeleteDialog() {
-    deleteArticle.reset();
-    setConfirmingDelete(false);
+    });
   }
 
   function keepEditing() {
@@ -213,11 +204,12 @@ export function ArticleForm({ article, categories }: ArticleFormProps) {
 
         <div className="flex flex-wrap items-center gap-3 border-t border-line pt-5">
           {savedArticle ? (
-            <Button variant="danger" icon={<Trash2 className="size-4" aria-hidden="true" />} onClick={() => setConfirmingDelete(true)} disabled={isSaving}>
-              {t("editor.delete")}
+            <Button icon={<Trash2 className="size-4" aria-hidden="true" />} onClick={moveToTrash} loading={trash.isMoving} disabled={isSaving}>
+              {t("trash:actions.move")}
             </Button>
           ) : null}
           <div className="ml-auto flex flex-wrap items-center justify-end gap-2">
+            {trash.error ? <InlineMessage tone="error">{trash.error}</InlineMessage> : null}
             {saveArticle.isError ? <InlineMessage tone="error">{errorMessage(saveArticle.error, t("editor.saveFailed"))}</InlineMessage> : null}
             {isDirty && !saveArticle.isError ? <span className="text-[13px] text-muted">{t("editor.unsaved")}</span> : null}
             <Button onClick={() => void save("draft")} loading={pendingIntent === "draft"} disabled={isSaving}>
@@ -230,17 +222,6 @@ export function ArticleForm({ article, categories }: ArticleFormProps) {
         </div>
       </form>
 
-      <ConfirmDialog
-        open={confirmingDelete}
-        onClose={closeDeleteDialog}
-        onConfirm={() => void confirmDelete()}
-        title={t("editor.deleteTitle")}
-        body={t("editor.deleteBody", { title: savedArticle?.title ?? "" })}
-        confirmLabel={t("editor.deleteConfirm")}
-        danger
-        loading={deleteArticle.isPending}
-        error={errorMessage(deleteArticle.error, t("editor.deleteFailed"))}
-      />
       <ConfirmDialog
         open={blocker.state === "blocked"}
         onClose={keepEditing}
