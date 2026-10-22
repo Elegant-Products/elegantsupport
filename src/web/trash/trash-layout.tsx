@@ -1,7 +1,8 @@
 import { Outlet } from "react-router";
 import { useTranslation } from "react-i18next";
 import { useTrashLists } from "../api/queries";
-import { SectionLayout, type SectionLink } from "../components/section-layout";
+import { SectionLayout } from "../components/section-layout";
+import type { SectionLink } from "../components/section-context";
 import { getTrashKinds } from "../extensions";
 
 /** Trash: a tab for each kind of record, with how many are in Trash, and the chosen kind on the right. */

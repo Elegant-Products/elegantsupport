@@ -47,6 +47,8 @@ export * from "./components/rich-text-editor";
 export * from "./components/rich-text-extensions";
 export * from "./components/rich-text-toolbar";
 export * from "./components/section-layout";
+export * from "./components/section-list";
+export type { SectionGroup, SectionLink } from "./components/section-context";
 export * from "./components/select";
 export * from "./components/select-option-row";
 export * from "./components/select-value";

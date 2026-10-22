@@ -48,7 +48,8 @@
     "presenceDots": "Presence dots, alone and on an avatar",
     "typing": "Typing indicator (the dots hold still when reduced motion is on)",
     "teammatePresence": "Teammates on the same ticket, in its header: who is viewing, or who is replying with the typing dots",
-    "sectionLayout": "Section layout: the page title and grouped links to its sections on the left, the chosen section on the right. Settings and People use it.",
+    "sectionLayout": "Section layout: the page title and grouped links to its sections on the left, the chosen section on the right. Settings, People and Trash use it. When narrow, there is no side menu: the section's title is a switcher to the other sections.",
+    "sectionList": "Section list: a narrow section layout's index page, every section as a 48px row in its group's card.",
     "copyButton": "Copy button, beside a value it copies",
     "disclosureRow": "Log rows that open to show their details, like a webhook delivery's request and response",
     "codeBlock": "Code block, for raw text such as a JSON body, with its empty text",
@@ -175,6 +176,7 @@
     "sectionComponents": "Components",
     "sectionAgents": "Agents",
     "sectionTeams": "Teams",
+    "sectionDescription": "Each section draws its heading with SectionPage.",
     "sectionBody": "The chosen section shows here.",
     "cardTitle": "Overview",
     "cardFootnote": "From FluentCart"

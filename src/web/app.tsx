@@ -28,6 +28,7 @@ import { NotFoundPage } from "./screens/not-found";
 import { getExtraRoutes, getSettingsSections, getTrashKinds } from "./extensions";
 import { TrashLayout } from "./trash/trash-layout";
 import { TrashKindPage } from "./trash/trash-kind-page";
+import { SectionIndex } from "./components/section-list";
 
 function buildRoutes(): RouteObject[] {
   const extraRoutes = getExtraRoutes();
@@ -43,7 +44,7 @@ function buildRoutes(): RouteObject[] {
       path: "people",
       element: <PeopleLayout />,
       children: [
-        { index: true, element: <Navigate to="/people/customers" replace /> },
+        { index: true, element: <SectionIndex firstSection="/people/customers" /> },
         { path: "customers", element: <CustomersPage /> },
         { path: "customers/:customerId", element: <CustomerPage /> },
         { path: "staff", element: <Navigate to="/people/staff/agents" replace /> },
@@ -59,7 +60,7 @@ function buildRoutes(): RouteObject[] {
       path: "trash",
       element: <TrashLayout />,
       children: [
-        { index: true, element: <Navigate to={`/trash/${firstTrashTab}`} replace /> },
+        { index: true, element: <SectionIndex firstSection={`/trash/${firstTrashTab}`} /> },
         { path: ":kindPath", element: <TrashKindPage /> },
       ],
     },
@@ -67,7 +68,7 @@ function buildRoutes(): RouteObject[] {
       path: "settings",
       element: <SettingsLayout />,
       children: [
-        { index: true, element: <Navigate to={`/settings/${firstSettingsSection}`} replace /> },
+        { index: true, element: <SectionIndex firstSection={`/settings/${firstSettingsSection}`} /> },
         ...getSettingsSections().map((section) => ({ path: section.path, element: section.element })),
       ],
     },
