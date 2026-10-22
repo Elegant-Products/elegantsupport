@@ -5,6 +5,7 @@ import { satisfactionSettings } from "../../src/web/api/mock/rating-fixtures";
 import { hashPassword } from "../../src/worker/auth/passwords";
 import { hashToken, randomToken } from "../../src/worker/auth/tokens";
 import * as schema from "../../src/worker/db/schema";
+import { attachmentStorageKey } from "../../src/worker/lib/storage-keys";
 
 /**
  * The mock's "Lumen Plugins" example data as database rows, so the real backend shows
@@ -160,8 +161,8 @@ function conversations(): Pick<DemoRows, "tickets" | "ticketTags" | "messages" |
           contentType: file.contentType,
           width: file.width,
           height: file.height,
-          // The demo's files are in public/demo-files, not R2.
-          storageKey: `demo-files/${file.fileName}`,
+          // seed-local.ts puts the file from public/demo-files here.
+          storageKey: attachmentStorageKey(workspaceId, file.id),
           createdAt: message.createdAt,
         });
       }

@@ -1,6 +1,9 @@
 import type { ApiClient } from "./client";
 import { createHttpApi } from "./http/create-http-api";
 import { createMockApi } from "./mock/mock-api";
+import { attachmentUrl as mockAttachmentUrl } from "./mock/attachments";
+import { attachmentUrl as httpAttachmentUrl } from "./http/files";
+import type { Attachment } from "../../shared/types";
 
 /**
  * The one place that decides which backend the dashboard talks to: the in-memory
@@ -20,11 +23,15 @@ export const api: ApiClient = createApi();
 
 /**
  * Where the browser loads an attachment's file from. Every thumbnail, preview
- * and download takes its address from here. The backend will serve the file
- * from our own R2-backed endpoint, never from a URL the customer sent. Until
- * the attachments work is built, both backends use the mock's address.
+ * and download takes its address from here: the Worker's own R2-backed route,
+ * never a URL the customer sent, or the mock's demo files.
  */
-export { attachmentUrl } from "./mock/attachments";
+export function attachmentUrl(attachment: Attachment): string {
+  if (usesMockApi) {
+    return mockAttachmentUrl(attachment);
+  }
+  return httpAttachmentUrl(attachment);
+}
 
 /**
  * The address the dashboard opens for a page of the public help centre.
