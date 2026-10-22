@@ -307,6 +307,12 @@ export const customers: Customer[] = [
   },
 ];
 
+/** During the demo, Ava replies to her closed CSV export ticket, which reopens it (see live-chat.ts). */
+export const closedTicketFollowUp = {
+  ticketId: "tk_1033",
+  body: "I updated to 4.1.1, but the export still stops at 1,000 rows on our biggest form. The smaller forms export in full now.",
+};
+
 /** The customer whose chat arrives during the demo (see live-chat.ts). Not in the list until then. */
 export const arrivingChatCustomer: Customer = {
   id: "cu_elena",
@@ -661,7 +667,7 @@ const ticketSeeds: TicketSeed[] = [
     subject: "Export entries to CSV cuts off at 1,000 rows",
     status: "closed",
     priority: "normal",
-    assignee: { kind: "agent", agentId: "ag_mei" },
+    assignee: { kind: "agent", agentId: "ag_sara" },
     mailboxId: "mb_support",
     channel: "email",
     chat: null,
@@ -672,7 +678,7 @@ const ticketSeeds: TicketSeed[] = [
     createdMsAgo: 6 * DAY,
     thread: [
       ["customer", "cu_ava", "Exporting 4,300 entries gives me a CSV with exactly 1,000 rows.", 6 * DAY],
-      ["reply", "ag_mei", "Fixed in 4.1.1: exports now run in batches. Update and try again, and let me know if it's still short.", 5 * DAY],
+      ["reply", "ag_sara", "Fixed in 4.1.1: exports now run in batches. Update and try again, and let me know if it's still short.", 5 * DAY],
     ],
   },
   {

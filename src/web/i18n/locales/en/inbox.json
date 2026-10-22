@@ -144,7 +144,8 @@
     "typing": "{{name}} is typing…",
     "events": {
       "joined": "{{name}} joined the chat",
-      "ended": "Chat ended"
+      "ended": "Chat ended",
+      "reopened": "Reopened by {{name}}'s reply"
     },
     "acceptTitle": "{{name}} is waiting for someone from the team",
     "acceptBody": "Accept the chat to join it. It's assigned to you and {{name}} sees that you joined.",

@@ -7,6 +7,7 @@ import { appendMessage, currentAgent, newId, store } from "./store";
  * The live side of the mock: what the Worker will push over a WebSocket.
  * - A customer in an active chat types for a moment, then answers each reply.
  * - One new chat arrives about 20 seconds after the page loads, once the agent is online.
+ * - About 40 seconds after the page loads, a customer replies to their closed ticket, which reopens it.
  * Each new customer message also adds a notification, so the bell ticks.
  */
 
@@ -33,9 +34,34 @@ function notify(kind: NotificationKind, ticket: Ticket, title: string, body: str
 export function subscribe(listener: Listener): () => void {
   listeners.add(listener);
   scheduleArrivingChat();
+  scheduleClosedTicketReply();
   return () => {
     listeners.delete(listener);
   };
+}
+
+// ---------- Every customer message ----------
+
+function isAssignedToMe(ticket: Ticket): boolean {
+  return ticket.assignee.kind === "agent" && ticket.assignee.agentId === currentAgent().id;
+}
+
+/** The ticket opens again, the thread says whose reply did it, and the assignee hears about it. An unassigned ticket only reopens. */
+function reopenByCustomerReply(ticket: Ticket, body: string): void {
+  ticket.status = "open";
+  appendMessage(ticket, { kind: "event", authorId: ticket.customerId, authorName: ticket.customerName, body: "", event: "reopened" });
+  // The mock only holds the signed-in agent's notifications, so a ticket assigned to someone else adds none here.
+  if (isAssignedToMe(ticket)) {
+    notify("ticket_reopened", ticket, `${ticket.customerName} replied to a closed ticket`, data.firstLine(body));
+  }
+}
+
+/** Adds a message from the ticket's customer. Every customer message comes through here, so a reply to a closed ticket always reopens it. */
+function appendCustomerMessage(ticket: Ticket, body: string): void {
+  appendMessage(ticket, { kind: "customer", authorId: ticket.customerId, authorName: ticket.customerName, body, event: null });
+  if (ticket.status === "closed") {
+    reopenByCustomerReply(ticket, body);
+  }
 }
 
 // ---------- The customer answers ----------
@@ -79,7 +105,7 @@ export function simulateCustomerReply(ticket: Ticket): void {
     ticket.chat.customerTyping = false;
     if (customerCanReply(ticket)) {
       const line = nextCustomerLine();
-      appendMessage(ticket, { kind: "customer", authorId: ticket.customerId, authorName: ticket.customerName, body: line, event: null });
+      appendCustomerMessage(ticket, line);
       notify("customer_message", ticket, `${ticket.customerName} replied`, line);
     }
     publishChange(ticket);
@@ -147,13 +173,35 @@ function buildArrivingChat(): Ticket {
     trashedAt: null,
     messages: [],
   };
-  appendMessage(ticket, {
-    kind: "customer",
-    authorId: customer.id,
-    authorName: customer.name,
-    body: "Hi! Our contact form stopped sending notification emails yesterday. Entries still save, but nobody gets the email. Can a person take a look?",
-    event: null,
-  });
+  appendCustomerMessage(
+    ticket,
+    "Hi! Our contact form stopped sending notification emails yesterday. Entries still save, but nobody gets the email. Can a person take a look?",
+  );
   appendMessage(ticket, { kind: "reply", authorId: "ai", authorName: data.authorNameFor("ai"), body: store.aiSettings.handoffMessage, event: null });
   return ticket;
+}
+
+// ---------- A customer replies to a closed ticket ----------
+
+const CLOSED_TICKET_REPLY_MS = 40_000;
+
+let closedTicketReplyScheduled = false;
+
+function scheduleClosedTicketReply(): void {
+  if (closedTicketReplyScheduled) {
+    return;
+  }
+  closedTicketReplyScheduled = true;
+  setTimeout(deliverClosedTicketReply, CLOSED_TICKET_REPLY_MS);
+}
+
+/** Only while the ticket is still closed and out of Trash; if the agent already reopened or replied to it, the customer has nothing to add. */
+function deliverClosedTicketReply(): void {
+  const followUp = data.closedTicketFollowUp;
+  const ticket = store.tickets.find((candidate) => candidate.id === followUp.ticketId);
+  if (!ticket || ticket.status !== "closed" || ticket.trashedAt !== null) {
+    return;
+  }
+  appendCustomerMessage(ticket, followUp.body);
+  publishChange(ticket);
 }

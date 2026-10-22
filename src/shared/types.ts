@@ -167,11 +167,11 @@ export interface LiveChat {
   customerTyping: boolean;
 }
 
-/** "event" is a line about the chat itself, like "Sara Malik joined the chat". */
+/** "event" is a line about the conversation itself, like "Sara Malik joined the chat" or "Reopened by Marco Rossi's reply". */
 export type MessageKind = "customer" | "reply" | "note" | "event";
 
-/** What happened, for a message of kind "event". */
-export type ChatEvent = "joined" | "ended";
+/** What happened, for a message of kind "event". "reopened": a customer's reply reopened a closed ticket; authorName is the customer. */
+export type ChatEvent = "joined" | "ended" | "reopened";
 
 export interface Attachment {
   id: Id;
@@ -234,8 +234,9 @@ export type LiveEvent =
  * - "customer_message": a customer wrote on a ticket or chat assigned to you.
  * - "ticket_assigned": a ticket was assigned to you.
  * - "mention": a teammate @mentioned you in an internal note.
+ * - "ticket_reopened": a customer replied to a closed ticket assigned to you, which reopened it.
  */
-export type NotificationKind = "chat_started" | "customer_message" | "ticket_assigned" | "mention";
+export type NotificationKind = "chat_started" | "customer_message" | "ticket_assigned" | "mention" | "ticket_reopened";
 
 /** Something the signed-in agent should know about, always about one ticket. Title and body are written by the server. */
 export interface Notification {
