@@ -1,5 +1,9 @@
 import { inboundLocalPart, numberedLocalPart } from "../shared/inbound-address";
 import type { InboundEmailSetup, Workspace } from "../shared/types";
+import type { Context, Hono } from "hono";
+import type { AppEnv } from "./env";
+
+export { registerPermission, type PermissionDefinition } from "./auth/permissions";
 
 /**
  * The Worker's extension points, imported as "elegantsupport/worker/extensions".
@@ -43,4 +47,50 @@ export function setInboundAddressPlan(plan: InboundAddressPlan): void {
 
 export function getInboundAddressPlan(): InboundAddressPlan {
   return inboundAddressPlan;
+}
+
+// ---------- Routes ----------
+
+/** Who may call an extension's routes. */
+export type RouteAccess = "public" | "member";
+
+const extensionRoutes: { access: RouteAccess; routes: Hono<AppEnv> }[] = [];
+
+/**
+ * Adds a host's own API routes under /api, mounted after the open app's, so they can't
+ * replace one. "public" routes are answered before anyone signs in (a sign-up page, a
+ * payment provider's webhook); "member" routes sit behind the membership check, with
+ * context.var.member set. Register before createWorker() is called.
+ */
+export function registerRoutes(access: RouteAccess, routes: Hono<AppEnv>): void {
+  extensionRoutes.push({ access, routes });
+}
+
+export function getExtensionRoutes(access: RouteAccess): Hono<AppEnv>[] {
+  const matching: Hono<AppEnv>[] = [];
+  for (const entry of extensionRoutes) {
+    if (entry.access === access) {
+      matching.push(entry.routes);
+    }
+  }
+  return matching;
+}
+
+// ---------- Member guards ----------
+
+/**
+ * Runs on every signed-in request, right after the membership check, with
+ * context.var.member set. It refuses a request by throwing a RequestError, and lets it
+ * through by returning. A host uses it to limit a workspace, like making it read-only.
+ */
+export type MemberGuard = (context: Context<AppEnv>) => Promise<void>;
+
+const memberGuards: MemberGuard[] = [];
+
+export function registerMemberGuard(guard: MemberGuard): void {
+  memberGuards.push(guard);
+}
+
+export function getMemberGuards(): MemberGuard[] {
+  return memberGuards;
 }

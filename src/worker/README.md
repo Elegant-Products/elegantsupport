@@ -5,7 +5,9 @@ Hono on a Cloudflare Worker. It answers `/api/*`; everything else is the dashboa
 ## Layout
 
 ```
-index.ts            The Hono app, the fetch / scheduled / email handlers, error answers.
+index.ts            The open app's Worker: createWorker() and the Durable Object, nothing added.
+create-worker.ts    The Hono app, the fetch / scheduled / email handlers, error answers.
+host.ts             The import surface for a host ("elegantsupport/worker"). See "Hosting the Worker".
 env.ts              AppEnv: the bindings (Env, generated into worker-configuration.d.ts) and the context variables.
 db/schema.ts        Drizzle schema: one table per entity. migrations/*.sql creates the same tables, by hand.
 db/client.ts        openDb(), the Db type, runTogether() for writes that must land together.
@@ -15,7 +17,7 @@ routes/<area>.ts    HTTP only: validate the request, call the domain, return JSO
 lib/                errors.ts (RequestError), validation.ts (zod), ids.ts, time.ts.
 jobs/               Background jobs: run-jobs.ts (the cron's loop), handlers.ts (one handler per kind).
 email/              Email in (Email Routing → receive-email.ts) and out (send.ts: Postmark, or the dev outbox).
-extensions.ts       The Worker's extension points, for a host like the cloud edition.
+extensions.ts       The Worker's extension points, for a host like the cloud edition ("elegantsupport/worker/extensions").
 realtime/           The per-workspace Durable Object (REALTIME) and the SSE relay. See "Realtime" below.
 help-centre/        The public help centre at /help: server-rendered Hono JSX pages, their stylesheet
                     (help-centre.css, built by Vite and linked with ?url) and strings (locales/helpCentreSite).
@@ -184,6 +186,17 @@ curl -X POST "http://localhost:<port>/cdn-cgi/handler/email?from=ava@example.com
 - **Replay:** the object numbers events in its own SQLite storage and keeps the newest 500. The browser's `Last-Event-ID` (or `?after=`) gets what it missed; older than that, a `resync` event makes the dashboard refetch everything. A `notification_created` event is stored for its agent only.
 - **Presence** lives in the object's storage, never D1. It is kept only for agents with a dashboard connected, and cleared when their last stream closes; the dashboard reports again each time it connects.
 - **Widget chat (public):** `POST /api/widget/chats` starts a chat with the embed key and returns a session token (only its SHA-256 is stored, `widget_chat_sessions`, 24 hours); every later call sends `Authorization: Bearer`. CORS is open on `/api/widget/*` only, and each call checks the page's Origin against the widget's allowed websites (or `www.` of one). Rate limits use Cloudflare's rate limiting binding: `WIDGET_CHAT_STARTS` (5 a minute per IP) and `WIDGET_CHAT_CALLS` (120 a minute per chat), best effort per location. `GET /api/widget/chat/events` streams `changed` and `agent_typing`, and shows the customer online while it is open.
+
+## Hosting the Worker
+
+A host (the cloud edition) builds its own Worker on this one instead of forking it. Its entry file imports `elegantsupport/worker` and `elegantsupport/worker/extensions`, registers at module load, then calls `createWorker()`:
+
+- `registerRoutes("public" | "member", routes)`: its own `/api` routes, mounted after the open app's so they can't replace one. Member routes sit behind `requireMember`.
+- `registerMemberGuard(guard)`: runs on every signed-in request after the membership check and may refuse it with a `RequestError` (a read-only workspace answers 402).
+- `registerPermission({ permission, grantedTo })`: a permission of its own (see "Permissions" above).
+- `setInboundAddressPlan(plan)`: its own inbound domain (see "Email").
+
+It then exports `createWorker()`'s result as its default and re-exports `WorkspaceRealtime`. Its tables come from its own migrations, applied after these. Sessions carry the workspace they act in; `moveSession` moves one to another of the person's workspaces.
 
 ## What isn't built yet
 
