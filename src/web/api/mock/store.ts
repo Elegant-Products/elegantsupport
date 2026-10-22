@@ -1,4 +1,4 @@
-import type { Agent, AgentAvailability, AgentPreferences, ChatEvent, Id, Message, MessageKind, Ticket } from "../../../shared/types";
+import type { Agent, AgentAvailability, AgentPreferences, ChatEvent, Id, Message, MessageKind, Role, Ticket } from "../../../shared/types";
 import { readStored, writeStored } from "../../lib/storage";
 import { ApiError } from "../client";
 import * as data from "./fixtures";
@@ -54,6 +54,7 @@ export function rememberAvailability(availability: AgentAvailability): void {
 export const store = {
   workspace: { ...data.workspace },
   agents: loadAgents(),
+  roles: structuredClone(data.roles),
   teams: structuredClone(data.teams),
   mailboxes: [...data.mailboxes],
   tags: [...data.tags],
@@ -81,6 +82,10 @@ export function notFound(what: string): never {
 
 export function findTicket(ticketId: string): Ticket {
   return store.tickets.find((t) => t.id === ticketId) ?? notFound("ticket");
+}
+
+export function findRole(roleId: string): Role {
+  return store.roles.find((role) => role.id === roleId) ?? notFound("role");
 }
 
 export function currentAgent(): Agent {

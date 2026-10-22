@@ -1,5 +1,5 @@
 import { createElement, Fragment, type ComponentType, type ReactNode } from "react";
-import type { Agent } from "../shared/types";
+import type { Agent, Role } from "../shared/types";
 
 /**
  * Extension points. The open-source app registers its own screens here, and
@@ -140,61 +140,43 @@ export function getCommands(): Command[] {
 // ---------- Slots ----------
 
 /**
- * A named place on a page where extensions add their own sections, below
- * what the open app shows there. Each name is one place; add a name here
- * when a page gains a slot.
- * - "people.roles": People → Staff → Roles, after Owner, Admin and Agent.
+ * A named place on a page where extensions add their own controls. Each name
+ * maps to the props its components receive; add a name here when a page
+ * gains a slot.
+ * - "people.roles.actions": beside the title of People → Staff → Roles.
+ *   The cloud edition adds its Create role button.
+ * - "people.customRole.actions": on each custom role's card on that page,
+ *   with the role and the people who have it. The cloud edition adds Edit and Delete.
  */
-export type SlotName = "people.roles";
-
-const slots = new Map<SlotName, ComponentType[]>();
-
-export function registerSlot(name: SlotName, component: ComponentType): void {
-  const components = slots.get(name) ?? [];
-  slots.set(name, [...components, component]);
+export interface SlotProps {
+  "people.roles.actions": object;
+  "people.customRole.actions": { role: Role; members: Agent[] };
 }
 
-function getSlotComponents(name: SlotName): ComponentType[] {
-  return slots.get(name) ?? [];
+export type SlotName = keyof SlotProps;
+
+type SlotComponents = { [Name in SlotName]: ComponentType<SlotProps[Name]>[] };
+
+const slots: SlotComponents = {
+  "people.roles.actions": [],
+  "people.customRole.actions": [],
+};
+
+export function registerSlot<Name extends SlotName>(name: Name, component: ComponentType<SlotProps[Name]>): void {
+  const components: ComponentType<SlotProps[Name]>[] = slots[name];
+  components.push(component);
 }
 
-/** Renders every component registered for the slot, in the order they registered. Renders nothing when there are none. */
-export function ExtensionSlot({ name }: { name: SlotName }): ReactNode {
+type ExtensionSlotProps<Name extends SlotName> = { name: Name } & SlotProps[Name];
+
+/** Renders every component registered for the slot, in the order they registered, with the slot's props. Renders nothing when there are none. */
+export function ExtensionSlot<Name extends SlotName>(props: ExtensionSlotProps<Name>): ReactNode {
+  const { name, ...componentProps } = props;
   const elements: ReactNode[] = [];
   let index = 0;
-  for (const component of getSlotComponents(name)) {
-    elements.push(createElement(component, { key: index }));
+  for (const component of slots[name]) {
+    elements.push(createElement(component, { ...(componentProps as SlotProps[Name]), key: index }));
     index += 1;
   }
   return createElement(Fragment, null, elements);
-}
-
-// ---------- Overrides ----------
-
-/**
- * Components an extension can swap for its own. Each name maps to the props
- * the component receives; the open app renders getOverride(name, Default), so
- * it never knows what replaced it. Add a name here when a page gains one.
- * - "people.agentRole": the Role dropdown in an agent's row on People → Staff → Agents.
- *   The cloud edition replaces it to offer custom roles as well.
- */
-export interface OverrideProps {
-  "people.agentRole": { agent: Agent; canChange: boolean };
-}
-
-export type OverrideName = keyof OverrideProps;
-
-const overrides: { [Name in OverrideName]?: ComponentType<OverrideProps[Name]> } = {};
-
-export function registerOverride<Name extends OverrideName>(name: Name, component: ComponentType<OverrideProps[Name]>): void {
-  overrides[name] = component;
-}
-
-/** The component an extension registered for this name, or the open app's own. */
-export function getOverride<Name extends OverrideName>(name: Name, fallback: ComponentType<OverrideProps[Name]>): ComponentType<OverrideProps[Name]> {
-  const replacement = overrides[name];
-  if (replacement) {
-    return replacement;
-  }
-  return fallback;
 }

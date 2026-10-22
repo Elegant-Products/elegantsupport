@@ -3,7 +3,7 @@ import { ApiError } from "../api/client";
 import { respond } from "../api/mock/simulate";
 import { newId } from "../api/mock/store";
 import type { CloudApiClient, ImportCredentials, WorkspaceMembership } from "./api";
-import { currentAssignments, deleteCustomRole, saveCustomRole, setAgentCustomRole, withMemberCount } from "./mock-custom-roles";
+import { addDemoCustomRole, deleteCustomRole, saveCustomRole } from "./mock-custom-roles";
 import { buildReportSummary, connectedAccountNames, importSizes, registeredEmails, sourceNames, type MockImport } from "./mock-fixtures";
 import { notFound, store } from "./mock-store";
 
@@ -97,6 +97,7 @@ function advanceDomain(): void {
 }
 
 export function createCloudMockApi(): CloudApiClient {
+  addDemoCustomRole();
   return {
     // ---------- Billing ----------
     getBilling: () => respond("getBilling", () => store.billing),
@@ -220,10 +221,7 @@ export function createCloudMockApi(): CloudApiClient {
       }),
 
     // ---------- Custom roles ----------
-    listCustomRoles: () => respond("listCustomRoles", () => store.customRoles.map(withMemberCount)),
     saveCustomRole: (input) => respond("saveCustomRole", () => saveCustomRole(input)),
     deleteCustomRole: (roleId) => respond("deleteCustomRole", () => deleteCustomRole(roleId)),
-    listCustomRoleAssignments: () => respond("listCustomRoleAssignments", currentAssignments),
-    setAgentCustomRole: (agentId, roleId) => respond("setAgentCustomRole", () => setAgentCustomRole(agentId, roleId)),
   };
 }

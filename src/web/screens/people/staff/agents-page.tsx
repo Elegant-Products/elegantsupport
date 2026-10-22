@@ -1,8 +1,8 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { SearchX, UserPlus, Users } from "lucide-react";
-import type { Agent, Id, Team } from "../../../../shared/types";
-import { useAgents, useCurrentAgent, useTeams } from "../../../api/queries";
+import type { Agent, Id, Role, Team } from "../../../../shared/types";
+import { useAgents, useCurrentAgent, useRoles, useTeams } from "../../../api/queries";
 import { Badge } from "../../../components/badges";
 import { Button } from "../../../components/button";
 import { TextInput } from "../../../components/fields";
@@ -20,19 +20,21 @@ export function AgentsPage() {
   const { t } = useTranslation("people");
   const agents = useAgents();
   const teams = useTeams();
+  const roles = useRoles();
   const currentAgent = useCurrentAgent();
   const [searchText, setSearchText] = useState("");
   const [inviteOpen, setInviteOpen] = useState(false);
   const [agentToRemove, setAgentToRemove] = useState<Agent | null>(null);
   useOpenOnNewParam(() => setInviteOpen(true));
 
-  const isPending = agents.isPending || teams.isPending || currentAgent.isPending;
-  const hasError = agents.isError || teams.isError || currentAgent.isError;
-  const isRetrying = agents.isFetching || teams.isFetching || currentAgent.isFetching;
+  const isPending = agents.isPending || teams.isPending || roles.isPending || currentAgent.isPending;
+  const hasError = agents.isError || teams.isError || roles.isError || currentAgent.isError;
+  const isRetrying = agents.isFetching || teams.isFetching || roles.isFetching || currentAgent.isFetching;
 
   function retry() {
     void agents.refetch();
     void teams.refetch();
+    void roles.refetch();
     void currentAgent.refetch();
   }
 
@@ -44,13 +46,14 @@ export function AgentsPage() {
     if (hasError) {
       return <SectionError what={t("agents.what")} onRetry={retry} retrying={isRetrying} />;
     }
-    if (isPending || !agents.data || !teams.data || !currentAgent.data) {
+    if (isPending || !agents.data || !teams.data || !roles.data || !currentAgent.data) {
       return <LoadingCard rows={4} />;
     }
     return (
       <AgentList
         agents={agents.data}
         teams={teams.data}
+        roles={roles.data}
         currentAgentId={currentAgent.data.id}
         search={searchText.trim()}
         onInvite={openInvite}
@@ -81,7 +84,7 @@ export function AgentsPage() {
         {agents.data ? <Badge>{t("peopleCount", { count: agents.data.length })}</Badge> : null}
       </div>
       {renderList()}
-      {inviteOpen ? <InviteAgentModal onClose={() => setInviteOpen(false)} /> : null}
+      {inviteOpen && roles.data ? <InviteAgentModal roles={roles.data} onClose={() => setInviteOpen(false)} /> : null}
       {agentToRemove ? <RemoveAgentDialog agent={agentToRemove} onClose={() => setAgentToRemove(null)} /> : null}
     </SectionPage>
   );
@@ -103,6 +106,7 @@ function teamNamesById(teams: Team[]): Map<Id, string> {
 interface AgentListProps {
   agents: Agent[];
   teams: Team[];
+  roles: Role[];
   currentAgentId: Id;
   search: string;
   onInvite: () => void;
@@ -110,7 +114,7 @@ interface AgentListProps {
   onRemove: (agent: Agent) => void;
 }
 
-function AgentList({ agents, teams, currentAgentId, search, onInvite, onClearSearch, onRemove }: AgentListProps) {
+function AgentList({ agents, teams, roles, currentAgentId, search, onInvite, onClearSearch, onRemove }: AgentListProps) {
   const { t } = useTranslation("people");
 
   if (agents.length === 0) {
@@ -156,7 +160,7 @@ function AgentList({ agents, teams, currentAgentId, search, onInvite, onClearSea
       </TableHeader>
       <TableBody>
         {matchingAgents.map((agent) => (
-          <AgentRow key={agent.id} agent={agent} isYou={agent.id === currentAgentId} teamNames={teamNames} onRemove={onRemove} />
+          <AgentRow key={agent.id} agent={agent} isYou={agent.id === currentAgentId} roles={roles} teamNames={teamNames} onRemove={onRemove} />
         ))}
       </TableBody>
     </Table>

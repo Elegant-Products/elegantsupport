@@ -7,18 +7,16 @@ import { BarChart3, CreditCard, Globe, Plug, Upload } from "lucide-react";
 import {
   registerCommand,
   registerNavItem,
-  registerOverride,
   registerRoute,
   registerSettingsSection,
   registerShortcutAction,
   registerSlot,
   setSidebarHeader,
 } from "../extensions";
-import { CloudAgentRoleSelect } from "./agent-role-select";
 import { CreateWorkspacePage } from "./create-workspace";
 import { WorkspaceSwitcher } from "./workspace-switcher";
 import { BillingSettings } from "./billing";
-import { CustomRolesPanel } from "./custom-roles";
+import { CreateRoleButton, CustomRoleActions } from "./custom-roles";
 import { DomainSettings } from "./domain";
 import { ImportSettings } from "./import";
 import { IntegrationsSettings } from "./integrations";
@@ -76,9 +74,9 @@ registerRoute({ path: "/sign-up", element: <SignUpPage />, insideShell: false })
 setSidebarHeader(WorkspaceSwitcher);
 registerRoute({ path: "/workspaces/new", element: <CreateWorkspacePage />, insideShell: false });
 
-// Custom roles, under Owner, Admin and Agent on People → Staff → Roles, and assignable on People → Staff → Agents.
-registerSlot("people.roles", CustomRolesPanel);
-registerOverride("people.agentRole", CloudAgentRoleSelect);
+// Custom roles: created, edited and deleted on People → Staff → Roles. The open app lists and assigns them like any role.
+registerSlot("people.roles.actions", CreateRoleButton);
+registerSlot("people.customRole.actions", CustomRoleActions);
 
 // Quick actions in the command palette.
 registerCommand({

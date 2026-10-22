@@ -1,64 +1,66 @@
 import { useTranslation } from "react-i18next";
-import type { Agent, AgentRole } from "../../../../shared/types";
-import { useAgents } from "../../../api/queries";
+import type { Agent, Role } from "../../../../shared/types";
+import { useAgents, useRoles } from "../../../api/queries";
 import { Badge } from "../../../components/badges";
 import { LoadingCard, Panel } from "../../../components/layout";
 import { SectionPage } from "../../../components/section-layout";
 import { SectionError } from "../../../components/states";
 import { ExtensionSlot } from "../../../extensions";
 import { PermissionList } from "./permission-list";
-import { fixedRoles, permissionsForRole } from "./roles";
+import { agentsWithRole } from "./roles";
 
 /**
- * People → Staff → Roles: Owner, Admin and Agent, and what each may do.
- * Extensions add their own sections below (the cloud edition's custom roles).
+ * People → Staff → Roles: every role the workspace has and what each may do.
+ * Owner, Admin and Agent come first, then any custom roles. The cloud edition
+ * adds the buttons that create, edit and delete custom roles.
  */
 export function RolesPage() {
   const { t } = useTranslation("people");
   return (
-    <SectionPage title={t("roles.title")} description={t("roles.description")}>
-      <FixedRoles />
-      <ExtensionSlot name="people.roles" />
+    <SectionPage title={t("roles.title")} description={t("roles.description")} actions={<ExtensionSlot name="people.roles.actions" />}>
+      <RoleCards />
     </SectionPage>
   );
 }
 
-function countWithRole(agents: Agent[], role: AgentRole): number {
-  let count = 0;
-  for (const agent of agents) {
-    if (agent.role === role) {
-      count += 1;
-    }
-  }
-  return count;
-}
-
-function FixedRoles() {
+function RoleCards() {
   const { t } = useTranslation("people");
+  const roles = useRoles();
   const agents = useAgents();
 
-  if (agents.isError) {
-    return <SectionError what={t("roles.what")} onRetry={() => void agents.refetch()} retrying={agents.isFetching} />;
+  function retry() {
+    void roles.refetch();
+    void agents.refetch();
   }
-  if (!agents.data) {
+
+  if (roles.isError || agents.isError) {
+    return <SectionError what={t("roles.what")} onRetry={retry} retrying={roles.isFetching || agents.isFetching} />;
+  }
+  if (!roles.data || !agents.data) {
     return <LoadingCard rows={6} />;
   }
   return (
     <div className="grid gap-4 lg:grid-cols-3">
-      {fixedRoles.map((role) => (
-        <RoleCard key={role} role={role} peopleCount={countWithRole(agents.data, role)} />
+      {roles.data.map((role) => (
+        <RoleCard key={role.id} role={role} members={agentsWithRole(agents.data, role.id)} />
       ))}
     </div>
   );
 }
 
-function RoleCard({ role, peopleCount }: { role: AgentRole; peopleCount: number }) {
+function RoleCard({ role, members }: { role: Role; members: Agent[] }) {
   const { t } = useTranslation("people");
-  const roleName = t(`roleNames.${role}`);
+
+  const actions = (
+    <>
+      <Badge>{t("peopleCount", { count: members.length })}</Badge>
+      {role.builtIn ? null : <ExtensionSlot name="people.customRole.actions" role={role} members={members} />}
+    </>
+  );
 
   return (
-    <Panel title={roleName} description={t(`roles.descriptions.${role}`)} actions={<Badge>{t("peopleCount", { count: peopleCount })}</Badge>}>
-      <PermissionList allowed={permissionsForRole(role)} label={t("roles.permissionsLabel", { role: roleName })} />
+    <Panel title={role.name} description={role.description} actions={actions}>
+      <PermissionList allowed={role.permissions} label={t("roles.permissionsLabel", { role: role.name })} />
     </Panel>
   );
 }

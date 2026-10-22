@@ -1,15 +1,8 @@
 import type { CustomDomain, DataRegion } from "../../shared/types";
 import { ApiError } from "../api/client";
-import {
-  billingFixture,
-  completedHelpScoutImport,
-  customRoleAssignmentsFixture,
-  customRolesFixture,
-  integrationsFixture,
-  membershipsFixture,
-} from "./mock-fixtures";
+import { billingFixture, completedHelpScoutImport, integrationsFixture, membershipsFixture } from "./mock-fixtures";
 
-/** The cloud mock's in-memory data. The API (mock.ts) and the custom roles (mock-custom-roles.ts) share it. */
+/** The cloud mock's in-memory data. Custom roles live with the open app's roles, in its mock store. */
 
 export const store = {
   billing: structuredClone(billingFixture),
@@ -21,8 +14,6 @@ export const store = {
   memberships: structuredClone(membershipsFixture),
   /** The demo account already used its trial on Lumen Plugins. */
   trialUsedOn: "Lumen Plugins" as string | null,
-  customRoles: structuredClone(customRolesFixture),
-  customRoleAssignments: structuredClone(customRoleAssignmentsFixture),
 };
 
 export function notFound(what: string): never {

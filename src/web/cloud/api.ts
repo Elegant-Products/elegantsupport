@@ -1,6 +1,6 @@
 import type {
-  AgentRole,
   Billing,
+  BuiltInRoleId,
   BillingAddOn,
   CustomDomain,
   DataRegion,
@@ -10,6 +10,7 @@ import type {
   Integration,
   Permission,
   ReportSummary,
+  Role,
 } from "../../shared/types";
 
 /**
@@ -52,34 +53,12 @@ export interface CloudApiClient {
   createWorkspace(input: CreateWorkspaceInput): Promise<WorkspaceMembership>;
   switchWorkspace(workspaceId: string): Promise<WorkspaceMembership>;
 
-  // Custom roles (on top of the fixed Owner, Admin and Agent)
-  listCustomRoles(): Promise<CustomRole[]>;
-  /** Creates a role, or updates it when `id` is given. */
-  saveCustomRole(input: CustomRoleInput): Promise<CustomRole>;
+  // Custom roles. They're listed with Owner, Admin and Agent by the open app's listRoles(),
+  // and given to people with its updateAgentRole(), like any other role.
+  /** Creates a role, or updates it when `id` is given. Built-in roles can't be changed. */
+  saveCustomRole(input: CustomRoleInput): Promise<Role>;
   /** Refuses with 409 while anyone has the role. */
   deleteCustomRole(roleId: Id): Promise<void>;
-  listCustomRoleAssignments(): Promise<CustomRoleAssignment[]>;
-  /**
-   * Gives an agent a custom role, or takes it away with null. Someone with a
-   * custom role has the base role Agent in the open app, so giving one also
-   * sets that.
-   */
-  setAgentCustomRole(agentId: Id, roleId: Id | null): Promise<void>;
-}
-
-/** A role the workspace defined itself, with the permissions it picked. */
-export interface CustomRole {
-  id: Id;
-  name: string;
-  permissions: Permission[];
-  /** How many agents have this role. */
-  memberCount: number;
-}
-
-/** One agent's custom role. An agent has at most one. */
-export interface CustomRoleAssignment {
-  agentId: Id;
-  roleId: Id;
 }
 
 export interface CustomRoleInput {
@@ -91,7 +70,7 @@ export interface CustomRoleInput {
 export interface WorkspaceMembership {
   workspaceId: string;
   name: string;
-  role: AgentRole;
+  role: BuiltInRoleId;
   region: DataRegion;
   billingStatus: Billing["status"];
   /** The workspace the dashboard is showing. */

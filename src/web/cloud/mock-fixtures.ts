@@ -1,5 +1,5 @@
-import type { Billing, ImportJob, ImportSource, Integration, ReportSummary } from "../../shared/types";
-import type { CustomRole, CustomRoleAssignment, ReportRange, WorkspaceMembership } from "./api";
+import type { Billing, ImportJob, ImportSource, Integration, ReportSummary, Role } from "../../shared/types";
+import type { ReportRange, WorkspaceMembership } from "./api";
 
 /**
  * Example data for the cloud mock (mock.ts): "Lumen Plugins" on the Cloud
@@ -204,15 +204,13 @@ export const membershipsFixture: WorkspaceMembership[] = [
   { workspaceId: "ws_northwind", name: "Northwind Apps", role: "admin", region: "us", billingStatus: "active", current: false },
 ];
 
-/** A custom role as stored. Its member count comes from the assignments. */
-export type StoredCustomRole = Omit<CustomRole, "memberCount">;
+/** The demo custom role. Jonas Berg has it, so deleting it shows who still has the role. */
+export const supportLeadRole: Role = {
+  id: "cr_support_lead",
+  name: "Support lead",
+  description: "",
+  permissions: ["manageSettings", "editKnowledgeBase", "viewReports", "workTickets", "deleteTickets"],
+  builtIn: false,
+};
 
-export const customRolesFixture: StoredCustomRole[] = [
-  {
-    id: "cr_support_lead",
-    name: "Support lead",
-    permissions: ["manageSettings", "editKnowledgeBase", "viewReports", "workTickets", "deleteTickets"],
-  },
-];
-
-export const customRoleAssignmentsFixture: CustomRoleAssignment[] = [{ agentId: "ag_jonas", roleId: "cr_support_lead" }];
+export const supportLeadMemberId = "ag_jonas";

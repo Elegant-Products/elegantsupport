@@ -1,27 +1,26 @@
 import { useTranslation } from "react-i18next";
 import { Trash2 } from "lucide-react";
-import type { Agent, Id } from "../../../../shared/types";
+import type { Agent, Id, Role } from "../../../../shared/types";
 import { Badge } from "../../../components/badges";
 import { IconButton } from "../../../components/button";
 import { PresenceAvatar } from "../../../components/presence";
 import { TableRow, Td } from "../../../components/table";
 import { formatDuration, formatNumber } from "../../../lib/format";
-import { getOverride } from "../../../extensions";
 import { RoleSelect } from "./role-select";
+import { OWNER_ROLE_ID } from "./roles";
 
 interface AgentRowProps {
   agent: Agent;
   isYou: boolean;
+  roles: Role[];
   teamNames: Map<Id, string>;
   onRemove: (agent: Agent) => void;
 }
 
 /** One agent in the Agents table. Nobody can change or remove the owner, or themselves. */
-export function AgentRow({ agent, isYou, teamNames, onRemove }: AgentRowProps) {
+export function AgentRow({ agent, isYou, roles, teamNames, onRemove }: AgentRowProps) {
   const { t } = useTranslation("people");
-  const canChange = agent.role !== "owner" && !isYou;
-  // The cloud edition swaps in a role picker that also offers custom roles.
-  const AgentRoleSelect = getOverride("people.agentRole", RoleSelect);
+  const canChange = agent.roleId !== OWNER_ROLE_ID && !isYou;
 
   return (
     <TableRow>
@@ -32,7 +31,7 @@ export function AgentRow({ agent, isYou, teamNames, onRemove }: AgentRowProps) {
         <AgentStatusBadge status={agent.status} />
       </Td>
       <Td>
-        <AgentRoleSelect agent={agent} canChange={canChange} />
+        <RoleSelect agent={agent} roles={roles} canChange={canChange} />
       </Td>
       <Td>
         <TeamChips agent={agent} teamNames={teamNames} />

@@ -4,7 +4,7 @@ import { ApiError, type ApiClient } from "../client";
 import * as data from "./fixtures";
 import { respond } from "./simulate";
 import { searchEverything } from "./search";
-import { appendMessage, currentAgent, findTicket, newId, notFound, rememberAvailability, rememberPreferences, store } from "./store";
+import { appendMessage, currentAgent, findRole, findTicket, newId, notFound, rememberAvailability, rememberPreferences, store } from "./store";
 import { simulateCustomerReply, subscribe } from "./live-chat";
 import { deleteTeam, removeFromAllTeams, saveTeam } from "./teams";
 import { countInView, newestFirst, ticketsMatching } from "./ticket-views";
@@ -75,8 +75,9 @@ export function createMockApi(): ApiClient {
         return store.preferences;
       }),
     listAgents: () => respond("listAgents", () => store.agents),
-    inviteAgent: ({ email, role }) =>
+    inviteAgent: ({ email, roleId }) =>
       respond("inviteAgent", () => {
+        findRole(roleId);
         if (store.agents.some((existing) => existing.email.toLowerCase() === email.toLowerCase())) {
           throw new ApiError(`${email} is already on your team.`, 409);
         }
@@ -84,7 +85,7 @@ export function createMockApi(): ApiClient {
           id: newId("ag"),
           name: email.split("@")[0],
           email,
-          role,
+          roleId,
           status: "invited",
           availability: "away",
           avatarUrl: null,
@@ -94,10 +95,10 @@ export function createMockApi(): ApiClient {
         store.agents = [...store.agents, agent];
         return agent;
       }),
-    updateAgentRole: (agentId, role) =>
+    updateAgentRole: (agentId, roleId) =>
       respond("updateAgentRole", () => {
         const agent = store.agents.find((candidate) => candidate.id === agentId) ?? notFound("teammate");
-        agent.role = role;
+        agent.roleId = findRole(roleId).id;
         return agent;
       }),
     removeAgent: (agentId) =>
@@ -105,6 +106,7 @@ export function createMockApi(): ApiClient {
         store.agents = store.agents.filter((agent) => agent.id !== agentId);
         removeFromAllTeams(agentId);
       }),
+    listRoles: () => respond("listRoles", () => store.roles),
 
     // ---------- Teams ----------
     listTeams: () => respond("listTeams", () => store.teams),

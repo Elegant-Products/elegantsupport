@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient, type QueryKey } from "@tanstack/react-query";
-import type { Agent, AgentPreferences, AgentRole, Id, LiveEvent, Message, Ticket, TicketFilter } from "../../shared/types";
+import type { Agent, AgentPreferences, Id, LiveEvent, Message, Ticket, TicketFilter } from "../../shared/types";
 import { api, type TicketPatch } from "./index";
 
 /**
@@ -14,6 +14,7 @@ export const keys = {
   preferences: ["preferences"] as QueryKey,
   agents: ["agents"] as QueryKey,
   teams: ["teams"] as QueryKey,
+  roles: ["roles"] as QueryKey,
   mailboxes: ["mailboxes"] as QueryKey,
   tags: ["tags"] as QueryKey,
   inboxCounts: ["inbox-counts"] as QueryKey,
@@ -44,6 +45,7 @@ export const useCurrentAgent = () => useQuery({ queryKey: keys.currentAgent, que
 export const usePreferences = () => useQuery({ queryKey: keys.preferences, queryFn: api.getPreferences });
 export const useAgents = () => useQuery({ queryKey: keys.agents, queryFn: api.listAgents });
 export const useTeams = () => useQuery({ queryKey: keys.teams, queryFn: api.listTeams });
+export const useRoles = () => useQuery({ queryKey: keys.roles, queryFn: api.listRoles });
 export const useMailboxes = () => useQuery({ queryKey: keys.mailboxes, queryFn: api.listMailboxes });
 export const useTags = () => useQuery({ queryKey: keys.tags, queryFn: api.listTags });
 export const useInboxCounts = () => useQuery({ queryKey: keys.inboxCounts, queryFn: api.getInboxCounts });
@@ -176,8 +178,7 @@ export function useSetAvailability() {
 }
 
 export const useInviteAgent = () => useApiMutation(api.inviteAgent, [keys.agents]);
-export const useUpdateAgentRole = () =>
-  useApiMutation((input: { agentId: Id; role: AgentRole }) => api.updateAgentRole(input.agentId, input.role), [keys.agents]);
+export const useUpdateAgentRole = () => useApiMutation((input: { agentId: Id; roleId: Id }) => api.updateAgentRole(input.agentId, input.roleId), [keys.agents]);
 export const useRemoveAgent = () => useApiMutation(api.removeAgent, [keys.agents, keys.teams]);
 
 // Saving or deleting a team changes its members' teamIds too, so both lists refresh.

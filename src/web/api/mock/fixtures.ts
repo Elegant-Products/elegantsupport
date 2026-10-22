@@ -11,6 +11,7 @@ import type {
   Mailbox,
   McpConnection,
   Message,
+  Role,
   SavedReply,
   Tag,
   Team,
@@ -50,7 +51,7 @@ export const agents: Agent[] = [
     id: "ag_sara",
     name: "Sara Malik",
     email: "sara@lumenplugins.com",
-    role: "owner",
+    roleId: "owner",
     status: "active",
     availability: "online",
     avatarUrl: null,
@@ -61,7 +62,7 @@ export const agents: Agent[] = [
     id: "ag_daniel",
     name: "Daniel Ortiz",
     email: "daniel@lumenplugins.com",
-    role: "admin",
+    roleId: "admin",
     status: "active",
     availability: "online",
     avatarUrl: null,
@@ -72,7 +73,7 @@ export const agents: Agent[] = [
     id: "ag_mei",
     name: "Mei Tanaka",
     email: "mei@lumenplugins.com",
-    role: "agent",
+    roleId: "agent",
     status: "active",
     availability: "away",
     avatarUrl: null,
@@ -83,12 +84,37 @@ export const agents: Agent[] = [
     id: "ag_jonas",
     name: "Jonas Berg",
     email: "jonas@lumenplugins.com",
-    role: "agent",
+    roleId: "agent",
     status: "invited",
     availability: "away",
     avatarUrl: null,
     teamIds: [],
     stats: { avgFirstResponseMinutes: null, chatsHandled: 0 },
+  },
+];
+
+/** Owner, Admin and Agent. The cloud edition's mock adds its custom roles to the same list. */
+export const roles: Role[] = [
+  {
+    id: "owner",
+    name: "Owner",
+    description: "Everything, including billing and the workspace itself.",
+    permissions: ["manageBilling", "manageTeam", "manageSettings", "editKnowledgeBase", "viewReports", "workTickets", "deleteTickets"],
+    builtIn: true,
+  },
+  {
+    id: "admin",
+    name: "Admin",
+    description: "Everything except billing: the team, settings and the knowledge base.",
+    permissions: ["manageTeam", "manageSettings", "editKnowledgeBase", "viewReports", "workTickets", "deleteTickets"],
+    builtIn: true,
+  },
+  {
+    id: "agent",
+    name: "Agent",
+    description: "Answers tickets and chats, and can see reports.",
+    permissions: ["viewReports", "workTickets"],
+    builtIn: true,
   },
 ];
 

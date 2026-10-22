@@ -19,13 +19,24 @@ export interface Workspace {
   brandColor: string;
 }
 
-export type AgentRole = "owner" | "admin" | "agent";
+/** The roles every workspace has. Self-hosted installs have only these; the cloud edition adds custom roles. */
+export type BuiltInRoleId = "owner" | "admin" | "agent";
+
+/** What a person may do in the workspace. Everyone has exactly one role. */
+export interface Role {
+  id: Id;
+  name: string;
+  description: string;
+  permissions: Permission[];
+  /** Owner, Admin and Agent. They can't be edited or deleted. */
+  builtIn: boolean;
+}
 
 export interface Agent {
   id: Id;
   name: string;
   email: string;
-  role: AgentRole;
+  roleId: Id;
   /** Invited agents have not accepted yet. */
   status: "active" | "invited";
   availability: AgentAvailability;

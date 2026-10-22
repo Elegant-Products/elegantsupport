@@ -1,6 +1,5 @@
 import { useMutation, useQuery, type QueryKey } from "@tanstack/react-query";
-import type { AgentRole, BillingAddOn, Id, ImportJob, ImportSource } from "../../shared/types";
-import { api } from "../api";
+import type { BillingAddOn, ImportJob, ImportSource } from "../../shared/types";
 import { keys, useApiMutation } from "../api/queries";
 import type { CloudApiClient, ImportCredentials, ReportRange } from "./api";
 import { createCloudMockApi } from "./mock";
@@ -21,8 +20,6 @@ const cloudKeys = {
   report: (rangeDays: ReportRange) => ["cloud", "report", rangeDays] as QueryKey,
   workspaces: ["cloud", "workspaces"] as QueryKey,
   trialEligibility: ["cloud", "trial-eligibility"] as QueryKey,
-  customRoles: ["cloud", "custom-roles"] as QueryKey,
-  customRoleAssignments: ["cloud", "custom-role-assignments"] as QueryKey,
 };
 
 const IMPORT_POLL_MS = 1500;
@@ -35,8 +32,6 @@ export const useIntegrations = () => useQuery({ queryKey: cloudKeys.integrations
 export const useDataRegion = () => useQuery({ queryKey: cloudKeys.dataRegion, queryFn: cloudApi.getDataRegion });
 export const useWorkspaces = () => useQuery({ queryKey: cloudKeys.workspaces, queryFn: cloudApi.listWorkspaces });
 export const useTrialEligibility = () => useQuery({ queryKey: cloudKeys.trialEligibility, queryFn: cloudApi.getTrialEligibility });
-export const useCustomRoles = () => useQuery({ queryKey: cloudKeys.customRoles, queryFn: cloudApi.listCustomRoles });
-export const useCustomRoleAssignments = () => useQuery({ queryKey: cloudKeys.customRoleAssignments, queryFn: cloudApi.listCustomRoleAssignments });
 
 export function useReportSummary(rangeDays: ReportRange) {
   return useQuery({ queryKey: cloudKeys.report(rangeDays), queryFn: () => cloudApi.getReportSummary(rangeDays) });
@@ -93,35 +88,6 @@ export const useSignUp = () => useMutation({ mutationFn: cloudApi.signUp });
 export const useCreateWorkspace = () => useApiMutation(cloudApi.createWorkspace, [cloudKeys.workspaces, cloudKeys.trialEligibility]);
 export const useSwitchWorkspace = () => useApiMutation(cloudApi.switchWorkspace, [cloudKeys.workspaces]);
 
-export const useSaveCustomRole = () => useApiMutation(cloudApi.saveCustomRole, [cloudKeys.customRoles]);
-export const useDeleteCustomRole = () => useApiMutation(cloudApi.deleteCustomRole, [cloudKeys.customRoles]);
-
-/** What the Role dropdown sends: a fixed role ("admin", "agent") or a custom role's id. */
-interface AgentRoleChoice {
-  agentId: Id;
-  value: string;
-}
-
-const ASSIGNABLE_FIXED_ROLES: AgentRole[] = ["admin", "agent"];
-
-function asFixedRole(value: string): AgentRole | null {
-  for (const role of ASSIGNABLE_FIXED_ROLES) {
-    if (role === value) {
-      return role;
-    }
-  }
-  return null;
-}
-
-/** A custom role is given on its own; a fixed role is set and any custom role taken away. */
-async function chooseAgentRole(choice: AgentRoleChoice): Promise<void> {
-  const fixedRole = asFixedRole(choice.value);
-  if (fixedRole === null) {
-    await cloudApi.setAgentCustomRole(choice.agentId, choice.value);
-    return;
-  }
-  await api.updateAgentRole(choice.agentId, fixedRole);
-  await cloudApi.setAgentCustomRole(choice.agentId, null);
-}
-
-export const useChooseAgentRole = () => useApiMutation(chooseAgentRole, [keys.agents, cloudKeys.customRoles, cloudKeys.customRoleAssignments]);
+// Custom roles are listed by the open app's useRoles(), so that list refreshes.
+export const useSaveCustomRole = () => useApiMutation(cloudApi.saveCustomRole, [keys.roles]);
+export const useDeleteCustomRole = () => useApiMutation(cloudApi.deleteCustomRole, [keys.roles]);

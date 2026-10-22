@@ -292,20 +292,9 @@
     }
   },
   "customRoles": {
-    "title": "Custom roles",
-    "description": "Roles with exactly the permissions you choose, for when Owner, Admin and Agent don't fit.",
-    "what": "Custom roles",
     "create": "Create role",
     "edit": "Edit {{name}}",
     "delete": "Delete {{name}}",
-    "summary": "{{count}} of {{total}} permissions",
-    "noPermissions": "No permissions",
-    "optionDescription": "Custom role",
-    "empty": {
-      "title": "No custom roles yet",
-      "body": "Create one when the fixed roles don't fit, like a support lead who can delete tickets but can't touch billing.",
-      "action": "Create role"
-    },
     "modal": {
       "newTitle": "Create role",
       "editTitle": "Edit role",
@@ -324,7 +313,6 @@
     "inUseTitle": "You can't delete “{{name}}” yet",
     "inUseBody_one": "{{count}} person has this role. Give them another role first.",
     "inUseBody_other": "{{count}} people have this role. Give them another role first.",
-    "membersLabel": "People with the role {{name}}",
-    "membersWhat": "The people with this role"
+    "membersLabel": "People with the role {{name}}"
   }
 }

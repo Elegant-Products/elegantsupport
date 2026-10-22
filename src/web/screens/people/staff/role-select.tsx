@@ -1,74 +1,55 @@
 import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
-import type { Agent, AgentRole } from "../../../../shared/types";
+import type { Agent, Id, Role } from "../../../../shared/types";
 import { useUpdateAgentRole } from "../../../api/queries";
 import { Select, type SelectOption } from "../../../components/select";
 import { useToast } from "../../../components/toast";
-import type { OverrideProps } from "../../../extensions";
 import { errorMessage } from "../../../lib/validation";
-import { assignableRoleOptions } from "./roles";
+import { assignableRoleOptions, OWNER_ROLE_ID, roleOption } from "./roles";
 
-/**
- * The Role dropdown in an agent's row. The open app offers Admin and Agent;
- * an extension can replace RoleSelect through the "people.agentRole"
- * override and reuse RoleField and fixedRoleOptions to add its own roles.
- */
-
-/** The owner's role can't change, so the owner only sees Owner. Everyone else gets the roles you can give. */
-export function fixedRoleOptions(agent: Agent, t: TFunction): SelectOption<AgentRole>[] {
-  if (agent.role === "owner") {
-    return [{ value: "owner", label: t("people:roleNames.owner") }];
+/** The owner's role can't change, so the owner's dropdown holds only Owner. Everyone else gets the roles you can give. */
+function optionsFor(agent: Agent, roles: Role[], t: TFunction): SelectOption[] {
+  if (agent.roleId !== OWNER_ROLE_ID) {
+    return assignableRoleOptions(roles, t);
   }
-  return assignableRoleOptions(t);
+  const options: SelectOption[] = [];
+  for (const role of roles) {
+    if (role.id === OWNER_ROLE_ID) {
+      options.push(roleOption(role, t));
+    }
+  }
+  return options;
 }
 
-interface RoleFieldProps<Value extends string> {
+interface RoleSelectProps {
   agent: Agent;
-  options: SelectOption<Value>[];
-  value: Value;
-  disabled: boolean;
-  error: string | null;
-  onChange: (value: Value) => void;
+  roles: Role[];
+  canChange: boolean;
 }
 
-/** The dropdown itself, so every version of the role picker looks the same. */
-export function RoleField<Value extends string>({ agent, options, value, disabled, error, onChange }: RoleFieldProps<Value>) {
-  const { t } = useTranslation("people");
-  return (
-    <Select
-      compact
-      aria-label={t("agents.roleFor", { name: agent.name })}
-      options={options}
-      value={value}
-      disabled={disabled}
-      error={error}
-      fieldClassName="w-36"
-      onChange={onChange}
-    />
-  );
-}
-
-/** The open app's role picker: Admin or Agent. */
-export function RoleSelect({ agent, canChange }: OverrideProps["people.agentRole"]) {
+/** The Role dropdown in an agent's row: every role the workspace has, except Owner. */
+export function RoleSelect({ agent, roles, canChange }: RoleSelectProps) {
   const { t } = useTranslation("people");
   const { showToast } = useToast();
   const updateRole = useUpdateAgentRole();
 
   // While the change is saving, show the role that was picked.
-  const roleBeingSaved = updateRole.isPending ? updateRole.variables.role : agent.role;
+  const roleBeingSaved = updateRole.isPending ? updateRole.variables.roleId : agent.roleId;
   const roleError = errorMessage(updateRole.error, t("common:states.saveFailed"));
 
-  function changeRole(role: AgentRole) {
-    updateRole.mutate({ agentId: agent.id, role }, { onSuccess: () => showToast(t("agents.roleUpdated", { name: agent.name })) });
+  function changeRole(roleId: Id) {
+    updateRole.mutate({ agentId: agent.id, roleId }, { onSuccess: () => showToast(t("agents.roleUpdated", { name: agent.name })) });
   }
 
   return (
-    <RoleField
-      agent={agent}
-      options={fixedRoleOptions(agent, t)}
+    <Select
+      compact
+      aria-label={t("agents.roleFor", { name: agent.name })}
+      options={optionsFor(agent, roles, t)}
       value={roleBeingSaved}
       disabled={!canChange || updateRole.isPending}
       error={roleError}
+      fieldClassName="w-36"
       onChange={changeRole}
     />
   );

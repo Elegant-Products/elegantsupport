@@ -1,11 +1,11 @@
 import type { TFunction } from "i18next";
-import type { AgentRole, Permission } from "../../../../shared/types";
+import type { Agent, BuiltInRoleId, Id, Permission, Role } from "../../../../shared/types";
 import type { SelectOption } from "../../../components/select";
 
 /**
- * The fixed roles and what each one may do. Labels live in people.json:
- * roleNames.<role>, roles.descriptions.<role>, permissions.<permission>
- * and permissionGroups.<group>.
+ * Permissions and role helpers. Permission labels live in people.json:
+ * permissions.<permission> and permissionGroups.<group>. Role names and
+ * descriptions come from the backend with each role.
  */
 
 type PermissionGroupId = "workspace" | "content" | "tickets";
@@ -30,25 +30,37 @@ export function allPermissions(): Permission[] {
   return permissions;
 }
 
-export const fixedRoles: AgentRole[] = ["owner", "admin", "agent"];
+/** There's one owner, and nobody can be given or lose the role. */
+export const OWNER_ROLE_ID: BuiltInRoleId = "owner";
 
-const adminPermissions: Permission[] = ["manageTeam", "manageSettings", "editKnowledgeBase", "viewReports", "workTickets", "deleteTickets"];
-const agentPermissions: Permission[] = ["viewReports", "workTickets"];
+/** The role an invitation starts with. */
+export const DEFAULT_INVITE_ROLE_ID: BuiltInRoleId = "agent";
 
-export function permissionsForRole(role: AgentRole): Permission[] {
-  if (role === "owner") {
-    return allPermissions();
+export function agentsWithRole(agents: Agent[], roleId: Id): Agent[] {
+  const members: Agent[] = [];
+  for (const agent of agents) {
+    if (agent.roleId === roleId) {
+      members.push(agent);
+    }
   }
-  if (role === "admin") {
-    return adminPermissions;
-  }
-  return agentPermissions;
+  return members;
 }
 
-/** The roles you can give someone. There's one owner, so Owner isn't offered. */
-export function assignableRoleOptions(t: TFunction): SelectOption<AgentRole>[] {
-  return [
-    { value: "admin", label: t("people:roleNames.admin") },
-    { value: "agent", label: t("people:roleNames.agent") },
-  ];
+/** A role as a dropdown option. Custom roles say so under their name. */
+export function roleOption(role: Role, t: TFunction): SelectOption {
+  if (role.builtIn) {
+    return { value: role.id, label: role.name };
+  }
+  return { value: role.id, label: role.name, description: t("people:roles.customRole") };
+}
+
+/** The roles you can give someone: every role except Owner. */
+export function assignableRoleOptions(roles: Role[], t: TFunction): SelectOption[] {
+  const options: SelectOption[] = [];
+  for (const role of roles) {
+    if (role.id !== OWNER_ROLE_ID) {
+      options.push(roleOption(role, t));
+    }
+  }
+  return options;
 }

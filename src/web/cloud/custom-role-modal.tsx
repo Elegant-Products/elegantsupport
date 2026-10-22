@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
-import type { Permission } from "../../shared/types";
+import type { Permission, Role } from "../../shared/types";
 import { TextInput } from "../components/fields";
 import { FormModalFooter, Modal } from "../components/modal";
 import { InlineMessage } from "../components/states";
@@ -8,7 +8,6 @@ import { useToast } from "../components/toast";
 import { Checkbox } from "../components/toggles";
 import { focusField, splitSaveError } from "../lib/validation";
 import { permissionGroups, type PermissionGroup } from "../screens/people/staff/roles";
-import type { CustomRole } from "./api";
 import { useSaveCustomRole } from "./queries";
 
 const NAME_FIELD_ID = "custom-role-name";
@@ -17,7 +16,7 @@ const NAME_MAX_LENGTH = 40;
 const NAME_TAKEN = 409;
 
 /** Creates a custom role, or edits one when `role` is given: a name and the permissions it grants. */
-export function CustomRoleModal({ role, onClose }: { role: CustomRole | null; onClose: () => void }) {
+export function CustomRoleModal({ role, onClose }: { role: Role | null; onClose: () => void }) {
   const { t } = useTranslation("cloud");
   const { showToast } = useToast();
   const saveCustomRole = useSaveCustomRole();

@@ -9,11 +9,6 @@
   },
   "peopleCount_one": "{{count}} person",
   "peopleCount_other": "{{count}} people",
-  "roleNames": {
-    "owner": "Owner",
-    "admin": "Admin",
-    "agent": "Agent"
-  },
   "agents": {
     "title": "Agents",
     "description": "The people who answer your tickets and chats.",
@@ -70,11 +65,7 @@
     "title": "Roles",
     "description": "What each role lets people do in this workspace.",
     "what": "Roles",
-    "descriptions": {
-      "owner": "Everything, including billing and the workspace itself.",
-      "admin": "Everything except billing: the team, settings and the knowledge base.",
-      "agent": "Answers tickets and chats, and can see reports."
-    },
+    "customRole": "Custom role",
     "permissionsLabel": "What the {{role}} role can do",
     "allowed": "Allowed",
     "notAllowed": "Not allowed"

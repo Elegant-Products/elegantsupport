@@ -2,7 +2,6 @@ import type {
   Agent,
   AgentAvailability,
   AgentPreferences,
-  AgentRole,
   AiSettings,
   ApiKey,
   Customer,
@@ -14,6 +13,7 @@ import type {
   Mailbox,
   McpConnection,
   Message,
+  Role,
   SavedReply,
   SearchResults,
   Tag,
@@ -46,9 +46,11 @@ export interface ApiClient {
   getPreferences(): Promise<AgentPreferences>;
   savePreferences(preferences: AgentPreferences): Promise<AgentPreferences>;
   listAgents(): Promise<Agent[]>;
-  inviteAgent(input: { email: string; role: AgentRole }): Promise<Agent>;
-  updateAgentRole(agentId: Id, role: AgentRole): Promise<Agent>;
+  inviteAgent(input: { email: string; roleId: Id }): Promise<Agent>;
+  updateAgentRole(agentId: Id, roleId: Id): Promise<Agent>;
   removeAgent(agentId: Id): Promise<void>;
+  /** Every role the workspace has: Owner, Admin and Agent, plus any custom roles (cloud edition). */
+  listRoles(): Promise<Role[]>;
 
   // Teams
   listTeams(): Promise<Team[]>;
