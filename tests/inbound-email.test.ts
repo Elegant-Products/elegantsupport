@@ -43,6 +43,15 @@ describe("an email to a mailbox", () => {
     expect(box.forwardingVerified).toBe(true);
   });
 
+  it("lands in the mailbox it was sent to, its first line standing in for a missing subject", async () => {
+    const workspaceId = await addWorkspace();
+    await addMailbox(workspaceId);
+    const billing = await addMailbox(workspaceId);
+    await customerWrites(billing, { from: "ana@example.com", subject: "", body: "Please resend my invoice.\nThanks" });
+    const [ticket] = await ticketsOf(workspaceId);
+    expect(ticket).toMatchObject({ mailboxId: billing.mailboxId, subject: "Please resend my invoice." });
+  });
+
   it("is refused at an address no mailbox has", async () => {
     const result = await deliver(rawEmail({ from: "a@example.com", to: "nobody@inbound.example.com" }), {
       from: "a@example.com",

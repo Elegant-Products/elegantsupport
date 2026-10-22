@@ -1,14 +1,11 @@
 import { and, eq, isNull, sql } from "drizzle-orm";
 import type { Id, WidgetChatSession, WidgetChatStart, WidgetFieldRule, WidgetSettings } from "../../shared/types";
-import { runTogether, type Db, type Statement } from "../db/client";
-import { agents, roles, tickets } from "../db/schema";
-import { emitWebhookEvent, runAutomations } from "../hooks/automations";
-import { notifyAgent, publishLiveEvent } from "../hooks/realtime";
+import { runTogether, type Db } from "../db/client";
+import { agents, roles } from "../db/schema";
+import { notifyAgent } from "../hooks/realtime";
 import { RequestError } from "../lib/errors";
 import { newId } from "../lib/ids";
-import { isoTime } from "../lib/time";
-import { receiveContactForm } from "./contact-form";
-import { emitConversationEvent } from "./ticket-effects";
+import { createCustomerConversation } from "./customer-conversations";
 import { getTicketSummary } from "./ticket-records";
 import { checkOrigin, createChatSession, findWidgetByEmbedKey } from "./widget-access";
 import { getWidgetChat, MAX_CHAT_MESSAGE_LENGTH } from "./widget-chat";
@@ -41,17 +38,20 @@ export async function startWidgetChat(
     throw new RequestError(409, "Nobody is online right now. Leave a message and we'll answer by email.");
   }
 
-  // TODO(lead): switch to createCustomerConversation
-  const contact = { name: customerName(input.name, email), email: emailOrPlaceholder(email), subject: "", message };
-  const received = await receiveContactForm(db, workspaceId, contact, now);
-  const ticketId = received.ticket.id;
+  const customer = { name: customerName(input.name, email), email: emailOrPlaceholder(email) };
+  const conversation = await createCustomerConversation(
+    env,
+    db,
+    workspaceId,
+    { channel: "chat", customer, subject: "", body: message, attachmentIds: [] },
+    now,
+  );
+  const ticketId = conversation.ticketId;
   const session = await createChatSession(db, workspaceId, ticketId, now);
-  await runTogether(db, [makeWaitingChat(db, workspaceId, ticketId, now), session.statement]);
+  await runTogether(db, [session.statement]);
 
-  await announceChat(env, db, workspaceId, ticketId, received.customer.name, received.ticket.subject);
-  if (received.newCustomer) {
-    await emitWebhookEvent(env, db, workspaceId, "customer.created", { customer: received.customer });
-  }
+  const ticket = await getTicketSummary(db, workspaceId, ticketId);
+  await tellAnsweringAgents(env, db, workspaceId, ticketId, conversation.customer.name, ticket.subject);
   return { token: session.token, chat: await getWidgetChat(db, { workspaceId, ticketId }) };
 }
 
@@ -64,14 +64,6 @@ function emailOrPlaceholder(email: string): string {
     return email;
   }
   return `${newId("visitor")}@visitors.invalid`;
-}
-
-/** The new ticket is a live chat, waiting for a teammate, with the customer online. */
-function makeWaitingChat(db: Db, workspaceId: Id, ticketId: Id, now: Date): Statement {
-  return db
-    .update(tickets)
-    .set({ channel: "chat", chatStatus: "waiting", chatCustomerOnline: true, chatWaitingSince: isoTime(now), chatCustomerTyping: false })
-    .where(and(eq(tickets.workspaceId, workspaceId), eq(tickets.id, ticketId)));
 }
 
 // ---------- Checks ----------
@@ -139,12 +131,9 @@ async function someoneIsOnline(db: Db, workspaceId: Id): Promise<boolean> {
   return false;
 }
 
-/** The new chat pops up on every dashboard, and each teammate who answers chats gets a notification. Then the "conversation created" rules run. */
-async function announceChat(env: Env, db: Db, workspaceId: Id, ticketId: Id, customerName: string, subject: string): Promise<void> {
-  await publishLiveEvent(env, workspaceId, { type: "chat_arrived", ticketId, customerName });
+/** Each teammate who answers chats gets a notification. (createCustomerConversation already popped the chat up on every dashboard and ran the hooks.) */
+async function tellAnsweringAgents(env: Env, db: Db, workspaceId: Id, ticketId: Id, customerName: string, subject: string): Promise<void> {
   for (const agent of await answeringAgents(db, workspaceId)) {
     await notifyAgent(env, db, workspaceId, { agentId: agent.id, kind: "chat_started", ticketId, title: `${customerName} started a chat`, body: subject });
   }
-  await runAutomations(env, db, workspaceId, "conversation_created", ticketId);
-  await emitConversationEvent(env, db, workspaceId, "conversation.created", await getTicketSummary(db, workspaceId, ticketId), {});
 }
