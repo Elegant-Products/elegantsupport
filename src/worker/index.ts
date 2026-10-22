@@ -10,10 +10,11 @@ import { runDueJobs } from "./jobs/run-jobs";
 import { RequestError } from "./lib/errors";
 import { authRoutes } from "./routes/auth";
 import { ticketRoutes } from "./routes/tickets";
-// ---------- Tickets area: tags, saved replies and Trash ----------
+// ---------- Tickets area: tags, saved replies, search and Trash ----------
 import { purgeExpiredTrash } from "./domain/trash";
 import { trashKinds } from "./domain/trash-kinds";
 import { savedReplyRoutes } from "./routes/saved-replies";
+import { searchRoutes } from "./routes/search";
 import { tagRoutes } from "./routes/tags";
 import { trashRoutes } from "./routes/trash";
 import { workspaceRoutes } from "./routes/workspace";
@@ -47,6 +48,7 @@ memberRoutes.route("/", workspaceRoutes);
 memberRoutes.route("/", ticketRoutes);
 memberRoutes.route("/", tagRoutes);
 memberRoutes.route("/", savedReplyRoutes);
+memberRoutes.route("/", searchRoutes);
 memberRoutes.route("/", trashRoutes);
 app.route("/", memberRoutes);
 

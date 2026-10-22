@@ -1,4 +1,4 @@
-import type { BulkTicketResult, InboxCounts, Message, SavedReply, Tag, Ticket, TicketSummary } from "../../../shared/types";
+import type { BulkTicketResult, InboxCounts, Message, SavedReply, SearchResults, Tag, Ticket, TicketSummary } from "../../../shared/types";
 import type { ApiClient } from "../client";
 import { notBuilt } from "./not-built";
 import { queryString, requestJson } from "./request";
@@ -51,5 +51,5 @@ export const inboxApi: Pick<
     }
     return requestJson<SavedReply>("POST", "/saved-replies", { name, body });
   },
-  search: () => notBuilt("search"),
+  search: (query) => requestJson<SearchResults>("GET", `/search${queryString({ q: query })}`),
 };
