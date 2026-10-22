@@ -551,10 +551,15 @@ export const jobs = sqliteTable(
     payload: text("payload", { mode: "json" }).notNull(),
     /** Not before this time. */
     runAt: text("run_at").notNull(),
-    status: text("status").$type<"pending" | "done" | "failed">().notNull(),
+    /** "dead" ran out of tries and is never run again; it stays for a look. */
+    status: text("status").$type<"pending" | "running" | "done" | "dead">().notNull(),
     attempts: integer("attempts").notNull(),
     lastError: text("last_error"),
     createdAt: text("created_at").notNull(),
+    /** The cron run that holds a running job. Only that run may finish it. */
+    claimedBy: text("claimed_by"),
+    /** A running job whose lease has ended was abandoned, and is claimed again. */
+    leaseUntil: text("lease_until"),
   },
-  (table) => [index("jobs_due").on(table.status, table.runAt)],
+  (table) => [index("jobs_due").on(table.status, table.runAt), index("jobs_lease").on(table.status, table.leaseUntil)],
 );

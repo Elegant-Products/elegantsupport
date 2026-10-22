@@ -52,6 +52,14 @@ realtime/           The per-workspace Durable Object (REALTIME). A stub for now.
 
 Why this and not a hosted auth service: self-hosting must work from a Deploy to Cloudflare button with nothing else to sign up for, and ShipBench already runs this shape.
 
+## Background jobs
+
+Rows in `jobs`, worked through by the once-a-minute cron (`jobs/run-jobs.ts`). A handler (`jobs/handlers.ts`, one per `kind`) must be safe to run twice.
+
+- **Claiming** is one `UPDATE … WHERE id IN (SELECT …) RETURNING` statement that marks up to 25 due jobs `running`, stamps them with the cron run's own id (`claimed_by`) and a 10-minute lease. D1 runs a database's writes one at a time, so a single statement is atomic: cron runs that overlap never claim the same job. D1 has no row locks or transactions for Workers; this needs neither.
+- **Finishing** checks `claimed_by`, so only the run holding the claim can mark the job done. A run that dies leaves the job `running`; when its lease ends the next run claims it again.
+- **Retries** wait 1, 5, 30, 120 and 480 minutes. After the 6th failed try the job is `dead`: never run again, kept with `last_error`. `isLastAttempt(job)` tells a handler it is on its last try.
+
 ## Seams for the next pieces
 
 **Cross-area hooks** (`hooks/`): one file per owning area. The owner fills in the bodies; every other area only calls them.
