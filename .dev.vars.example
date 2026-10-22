@@ -1,7 +1,8 @@
 # Secrets for local development. Copy this file to .dev.vars (which git ignores) and fill it in.
+# The dev server passes every key in .dev.vars to the Worker, the optional ones too.
 # In production, set each one with `npx wrangler secret put NAME`.
 
-# Encrypts secrets the database keeps, like the AI teammate's provider API key.
+# Required. Encrypts secrets the database keeps, like the AI teammate's provider API key.
 # 32 random bytes, base64. Make one with: openssl rand -base64 32
 # Keep it: changing it makes every stored key unreadable, so each workspace would paste its key again.
 SETTINGS_ENCRYPTION_KEY=
@@ -18,9 +19,6 @@ SETTINGS_ENCRYPTION_KEY=
 # Optional: Cloudflare Turnstile on the public forms (src/worker/README.md, "Cloudflare Turnstile").
 # The site key is a var, overridable here; the secret key goes with it. Cloudflare's test keys
 # always pass (a secret starting 2x… always fails). Without both, Turnstile is off.
-# Wrangler reads only the secrets listed under secrets.required in wrangler.jsonc from this
-# file, so to try Turnstile under the dev server, add TURNSTILE_SECRET_KEY to that list while
-# you do (and don't commit it).
 # TURNSTILE_SITE_KEY=1x00000000000000000000AA
 # TURNSTILE_SECRET_KEY=1x0000000000000000000000000000000AA
 

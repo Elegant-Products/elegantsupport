@@ -16,5 +16,5 @@
     "noEmit": true,
     "types": ["@cloudflare/workers-types", "@cloudflare/vitest-plugin/types"]
   },
-  "include": ["tests", "worker-configuration.d.ts", "src/worker/assets.d.ts", "src/worker/email/secrets.d.ts", "src/worker/lib/turnstile-secret.d.ts"]
+  "include": ["tests", "worker-configuration.d.ts", "src/worker/assets.d.ts", "src/worker/secrets.d.ts"]
 }

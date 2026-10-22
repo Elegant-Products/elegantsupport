@@ -152,11 +152,16 @@ A rating is a `rated` event in the ticket's thread (`domain/satisfaction.ts`), s
 | Satisfaction ratings, automation rules      | Already called: `domain/ticket-effects.ts` runs the hooks after every ticket change (rating on close, "status changed" rules, webhooks). Fill in the hook bodies.        |
 | Files (attachments, images)                 | Built: `domain/files.ts`, keys in `lib/storage-keys.ts`. The seed copies `public/demo-files` into the local bucket.                                                      |
 | Workspace settings                          | `workspace_settings`: one JSON row per kind (`helpCentre`, `widget`, `ai`, `satisfaction`, `businessHours`, `autoClose`), read and written by that area's domain module. |
-| Secrets (outbound email key, …)             | `wrangler secret put NAME`; list each under `secrets.required` in `wrangler.jsonc` and document it below and in `.dev.vars.example`.                                     |
+| Secrets (outbound email key, …)             | `wrangler secret put NAME`; declare it in `secrets.d.ts` and document it below and in `.dev.vars.example`. See "Secrets".                                                  |
 
 ## Secrets
 
-Local development reads them from `.dev.vars` (copy `.dev.vars.example`); production sets each with `npx wrangler secret put NAME`. The tests set their own in `vitest.config.ts`.
+Local development reads them from `.dev.vars` (copy `.dev.vars.example`), every key in it, the optional ones too; production sets each with `npx wrangler secret put NAME`. The tests set their own in `vitest.config.ts`, and pin the optional ones off so a developer's `.dev.vars` can't reach them.
+
+- **Declared once, by hand,** in `secrets.d.ts`: a required secret as `string`, an optional one as `string | undefined`. A new secret goes there, in the table below and in `.dev.vars.example` (commented out when it's optional).
+- **No `secrets` list in `wrangler.jsonc`.** With one, the dev server would read only the listed names from `.dev.vars`, and Wrangler has no list of optional secrets. So nothing checks at deploy that the required one is set; the code checks when it's used instead: without `SETTINGS_ENCRYPTION_KEY`, `lib/secret-box.ts` logs what's missing and the request fails, and nothing is stored unencrypted.
+- **`npm run cf:typegen`** passes `--env-file=/dev/null`, so `wrangler types` reads no `.dev.vars` and `worker-configuration.d.ts` comes out the same on every machine and in CI. Plain `wrangler types` would add whatever your `.dev.vars` holds, and clash with `secrets.d.ts`.
+- **The Deploy to Cloudflare button** asks for the secrets `.dev.vars.example` sets (`SETTINGS_ENCRYPTION_KEY`), with the description under `cloudflare.bindings` in `package.json`. The commented-out optional ones can be added later with `wrangler secret put`.
 
 | Secret                    | What it's for                                                                                                                                                                                                                                                                               |
 | ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -232,7 +237,7 @@ The public forms ask for a Turnstile token while spam protection is on: the widg
 
 **Setting it up.** In the Cloudflare dashboard, Turnstile → Add widget, with your helpdesk's hostname (the one in `APP_URL`), Managed mode. Put the site key in `wrangler.jsonc` as `TURNSTILE_SITE_KEY`, and `wrangler secret put TURNSTILE_SECRET_KEY` with the secret key. Then turn on "Spam protection" under Settings → Website widget.
 
-**Testing.** Under the dev server, put the keys in `.dev.vars`. Wrangler only reads the secrets listed under `secrets.required` from it, so add `TURNSTILE_SECRET_KEY` to that list while you try it, and don't commit that. Cloudflare's test keys work on any hostname: site key `1x00000000000000000000AA` (always passes) with secret `1x0000000000000000000000000000000AA` (always passes) or `2x0000000000000000000000000000000AA` (always fails). The tests never call Siteverify: `tests/support/turnstile-world.ts` turns the keys on and stubs `fetch`.
+**Testing.** Under the dev server, put both keys in `.dev.vars`. Cloudflare's test keys work on any hostname: site key `1x00000000000000000000AA` (always passes) with secret `1x0000000000000000000000000000000AA` (always passes) or `2x0000000000000000000000000000000AA` (always fails). The tests never call Siteverify: `tests/support/turnstile-world.ts` turns the keys on and stubs `fetch`.
 
 ## Hosting the Worker
 

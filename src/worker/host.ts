@@ -1,5 +1,5 @@
 /// <reference path="./assets.d.ts" />
-/// <reference path="./email/secrets.d.ts" />
+/// <reference path="./secrets.d.ts" />
 
 /**
  * The Worker's import surface for a host, imported as "elegantsupport/worker". A host

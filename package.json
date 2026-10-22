@@ -26,9 +26,16 @@
     "typecheck": "tsc -b",
     "test": "vitest run",
     "format": "prettier --write src tests scripts",
-    "cf:typegen": "wrangler types --include-runtime=false",
+    "cf:typegen": "wrangler types --include-runtime=false --env-file=/dev/null",
     "db:migrate:local": "wrangler d1 migrations apply DB --local",
     "db:seed:local": "tsx scripts/seed-local.ts"
+  },
+  "cloudflare": {
+    "bindings": {
+      "SETTINGS_ENCRYPTION_KEY": {
+        "description": "Encrypts the secrets ElegantSupport keeps in its database, like the AI teammate's provider key. 32 random bytes, base64: make one with `openssl rand -base64 32`. Keep it: changing it makes every stored key unreadable."
+      }
+    }
   },
   "dependencies": {
     "@cloudflare/workers-oauth-provider": "^1.2.3",

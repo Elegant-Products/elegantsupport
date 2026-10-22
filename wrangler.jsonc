@@ -92,16 +92,10 @@
     "enabled": true,
   },
 
-  // Vars and secrets: each feature that needs one adds it here (vars) or lists it under
-  // secrets.required and documents it in .dev.vars.example and src/worker/README.md
-  // (set with `wrangler secret put NAME`). Optional secrets, like the Postmark tokens,
-  // are only documented.
-  "secrets": {
-    "required": [
-      // Encrypts secrets stored in D1, like the AI teammate's provider key (lib/secret-box.ts).
-      "SETTINGS_ENCRYPTION_KEY",
-    ],
-  },
+  // Vars go here. Secrets don't: each is declared in src/worker/secrets.d.ts and documented
+  // in .dev.vars.example and src/worker/README.md, "Secrets" (set with `wrangler secret put NAME`).
+  // There is deliberately no "secrets" list: with one, the dev server reads only the listed
+  // names from .dev.vars, so the optional secrets could never be tried locally.
   "vars": {
     // Email. Change both before you deploy (src/worker/README.md, "Email").
     // The domain whose Email Routing sends mail to this Worker; every mailbox's
