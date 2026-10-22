@@ -99,6 +99,14 @@ async function people(): Promise<Pick<DemoRows, "users" | "agents">> {
   return { users, agents };
 }
 
+/** The demo has no record of when a ticket closed; a closed one closed with its last message, as migration 0010 assumes. */
+function closedAtOf(ticket: Ticket): string | null {
+  if (ticket.status === "closed") {
+    return ticket.lastMessageAt;
+  }
+  return null;
+}
+
 function ticketRow(ticket: Ticket): Insert<typeof schema.tickets> {
   let assigneeAgentId: string | null = null;
   if (ticket.assignee.kind === "agent") {
@@ -127,6 +135,7 @@ function ticketRow(ticket: Ticket): Insert<typeof schema.tickets> {
     snoozedUntil: ticket.snoozedUntil,
     mergedIntoTicketId: ticket.mergedInto ? ticket.mergedInto.id : null,
     createdAt: ticket.createdAt,
+    closedAt: closedAtOf(ticket),
     trashedAt: ticket.trashedAt,
   };
 }

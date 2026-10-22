@@ -1,7 +1,7 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import type { InboxCounts, Ticket, TicketSummary } from "../src/shared/types";
-import { tags } from "../src/worker/db/schema";
+import { tags, tickets } from "../src/worker/db/schema";
 import { addAgent, addTag, addTicket, addWorkspace, callApi, db, jsonRequest, signInAs, withCookie } from "./support/world";
 
 const HOUR_MS = 60 * 60_000;
@@ -147,6 +147,27 @@ describe("changing a ticket", () => {
     expect(response.status).toBe(400);
     const body = (await response.json()) as { message: string };
     expect(body.message).toMatch(/^That request wasn't valid: status/);
+  });
+
+  it("records when a ticket closed, and clears it when the ticket opens again", async () => {
+    const { workspaceId, cookie } = await signedInWorkspace();
+    const ticketId = await addTicket(workspaceId);
+    async function closedAtNow(): Promise<string | null> {
+      const row = await db.select({ closedAt: tickets.closedAt }).from(tickets).where(eq(tickets.id, ticketId)).get();
+      return row?.closedAt ?? null;
+    }
+
+    const before = Date.now();
+    expect((await patch(cookie, ticketId, { status: "closed" })).status).toBe(200);
+    const closedAt = await closedAtNow();
+    expect(Date.parse(closedAt ?? "")).toBeGreaterThanOrEqual(before - 1000);
+
+    // Closing a closed ticket again keeps the time it first closed.
+    expect((await patch(cookie, ticketId, { status: "closed" })).status).toBe(200);
+    expect(await closedAtNow()).toBe(closedAt);
+
+    expect((await patch(cookie, ticketId, { status: "open" })).status).toBe(200);
+    expect(await closedAtNow()).toBeNull();
   });
 });
 

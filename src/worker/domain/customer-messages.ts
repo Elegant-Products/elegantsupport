@@ -8,6 +8,7 @@ import { notifyAgent, publishLiveEvent } from "../hooks/realtime";
 import { endSnooze } from "./snooze";
 import { emitConversationEvent } from "./ticket-effects";
 import { getTicketSummary } from "./ticket-records";
+import { statusColumns } from "./ticket-status";
 import { addEvent, addThreadMessage, findUploadedFiles } from "./thread";
 
 /**
@@ -35,7 +36,7 @@ function ticketThatTakesMessages(ticket: TicketSummary): Id {
 function reopenStatements(db: Db, workspaceId: Id, ticket: TicketSummary, now: Date): Statement[] {
   const reopen = db
     .update(tickets)
-    .set({ status: "open" })
+    .set(statusColumns("open", now))
     .where(and(eq(tickets.workspaceId, workspaceId), eq(tickets.id, ticket.id)));
   const event = addEvent(db, workspaceId, { ticketId: ticket.id, event: "reopened", authorId: ticket.customerId, authorName: ticket.customerName }, now);
   return [reopen, ...event];

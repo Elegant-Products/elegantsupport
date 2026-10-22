@@ -7,6 +7,7 @@ import { publishLiveEvent } from "../hooks/realtime";
 import type { SignedInMember } from "../env";
 import { RequestError } from "../lib/errors";
 import { getFullTicket, getTicketSummary, selectThread } from "./ticket-records";
+import { statusColumns } from "./ticket-status";
 import { addEvent } from "./thread";
 
 /**
@@ -85,7 +86,7 @@ export async function mergeTicket(env: Env, db: Db, member: SignedInMember, sour
       .where(and(eq(tickets.workspaceId, workspaceId), eq(tickets.id, targetId))),
     db
       .update(tickets)
-      .set({ status: "closed", snoozedUntil: null, mergedIntoTicketId: targetId })
+      .set({ ...statusColumns("closed", now), snoozedUntil: null, mergedIntoTicketId: targetId })
       .where(and(eq(tickets.workspaceId, workspaceId), eq(tickets.id, sourceId))),
     recount(db, workspaceId, targetId),
     recount(db, workspaceId, sourceId),

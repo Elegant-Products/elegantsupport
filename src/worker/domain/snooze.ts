@@ -6,6 +6,7 @@ import { tickets } from "../db/schema";
 import { notifyAgent, publishLiveEvent } from "../hooks/realtime";
 import { enqueueJob, type JobHandler } from "../jobs/run-jobs";
 import { selectTicketSummaries } from "./ticket-records";
+import { statusColumns } from "./ticket-status";
 import { addEvent } from "./thread";
 
 /**
@@ -28,7 +29,7 @@ export async function scheduleSnoozeEnd(db: Db, workspaceId: Id, ticketId: Id, u
 export function endSnooze(db: Db, workspaceId: Id, ticketId: Id, now: Date): Statement[] {
   const reopen = db
     .update(tickets)
-    .set({ snoozedUntil: null, status: "open" })
+    .set({ snoozedUntil: null, ...statusColumns("open", now) })
     .where(and(eq(tickets.workspaceId, workspaceId), eq(tickets.id, ticketId)));
   const event = addEvent(db, workspaceId, { ticketId, event: "snoozeEnded", authorId: "", authorName: "" }, now);
   return [reopen, ...event];

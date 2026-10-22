@@ -8,6 +8,7 @@ import type { SignedInMember } from "../env";
 import { RequestError } from "../lib/errors";
 import { agentChanger, emitConversationEvent, afterTicketChange } from "./ticket-effects";
 import { getTicketSummary, selectThread } from "./ticket-records";
+import { statusColumns } from "./ticket-status";
 import { checkNotMerged, checkNotTrashed } from "./tickets";
 import { addThreadMessage, findUploadedFiles } from "./thread";
 
@@ -74,7 +75,7 @@ export async function addAgentMessage(env: Env, db: Db, member: SignedInMember, 
     statements.push(
       db
         .update(tickets)
-        .set({ status: "pending" })
+        .set(statusColumns("pending", now))
         .where(and(eq(tickets.workspaceId, workspaceId), eq(tickets.id, ticketId))),
     );
   }

@@ -171,6 +171,7 @@ Local development reads them from `.dev.vars` (copy `.dev.vars.example`); produc
 - **A new ticket's number:** `nextTicketNumber(workspaceId)` in `domain/conversations.ts`, worked out inside the INSERT so two new tickets can't share one.
 - **Files on a message:** upload first (an `attachments` row with no `message_id`), then pass the ids; `findUploadedFiles` and `addThreadMessage` in `domain/thread.ts` link them.
 - **Trash:** one entry per kind in `domain/trash-kinds.ts` (table, permission, what follows the record in and out). The daily cron (`0 3 * * *`) deletes for good what has been in Trash for 30 days.
+- **Status:** write a ticket's status with `statusColumns(status, now)` (`domain/ticket-status.ts`), which also sets `closed_at` (when it last closed; null while open or pending). Reports read resolution times from it.
 - **Snooze:** setting `snoozedUntil` queues a `snooze.end` job (`domain/snooze.ts`); the job ignores itself if the ticket was snoozed again or woken early.
 
 ## Email

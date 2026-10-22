@@ -1,4 +1,5 @@
 import { foreignKey, index, integer, primaryKey, sqliteTable, text, uniqueIndex } from "drizzle-orm/sqlite-core";
+import { sql } from "drizzle-orm";
 import type {
   AgentAvailability,
   AgentPreferences,
@@ -281,11 +282,17 @@ export const tickets = sqliteTable(
     snoozedUntil: text("snoozed_until"),
     mergedIntoTicketId: text("merged_into_ticket_id"),
     createdAt: text("created_at").notNull(),
+    /** When the ticket was last closed; null while it isn't. Written with the status by statusColumns (domain/ticket-status.ts). */
+    closedAt: text("closed_at"),
     trashedAt: text("trashed_at"),
   },
   (table) => [
     uniqueIndex("tickets_workspace_number").on(table.workspaceId, table.number),
     index("tickets_workspace_status").on(table.workspaceId, table.status),
+    index("tickets_workspace_closed")
+      .on(table.workspaceId, table.closedAt)
+      .where(sql`closed_at IS NOT NULL`),
+    index("tickets_workspace_created").on(table.workspaceId, table.createdAt),
     index("tickets_customer").on(table.customerId),
     foreignKey({ columns: [table.mergedIntoTicketId], foreignColumns: [table.id] }),
   ],

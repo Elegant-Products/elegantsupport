@@ -13,6 +13,7 @@ import { isoTime } from "../lib/time";
 import { checkHasContent, signatureFor } from "./replies";
 import { emitConversationEvent, tellNewAssignee } from "./ticket-effects";
 import { getFullTicket, getTicketSummary } from "./ticket-records";
+import { statusColumns } from "./ticket-status";
 import { checkAssignee, checkTags } from "./tickets";
 import { addThreadMessage, findUploadedFiles } from "./thread";
 
@@ -105,7 +106,7 @@ function insertTicket(db: Db, workspaceId: Id, ticketId: Id, customerId: Id, inp
     workspaceId,
     number: nextTicketNumber(workspaceId),
     subject: input.subject.trim(),
-    status: input.status,
+    ...statusColumns(input.status, now),
     priority: "normal",
     assigneeKind: input.assignee.kind,
     assigneeAgentId,

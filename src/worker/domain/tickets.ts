@@ -7,6 +7,7 @@ import type { SignedInMember } from "../env";
 import { notFound, RequestError } from "../lib/errors";
 import { getFullTicket, getTicketSummary, selectTicketSummaries } from "./ticket-records";
 import { endChat } from "./live-chat";
+import { statusColumns } from "./ticket-status";
 import { afterTicketChange, agentChanger, type TicketChanger } from "./ticket-effects";
 
 /**
@@ -147,10 +148,10 @@ export async function checkTags(db: Db, workspaceId: Id, tagIds: Id[] | undefine
 }
 
 /** The ticket's own columns that the patch changes. Closing a ticket also ends its snooze: it has nothing to come back for. */
-function changedColumns(patch: TicketPatch): Partial<typeof tickets.$inferInsert> {
-  const columns: Partial<typeof tickets.$inferInsert> = {};
-  if (patch.status) {
-    columns.status = patch.status;
+function changedColumns(patch: TicketPatch, before: TicketSummary, now: Date): Partial<typeof tickets.$inferInsert> {
+  let columns: Partial<typeof tickets.$inferInsert> = {};
+  if (patch.status && patch.status !== before.status) {
+    columns = statusColumns(patch.status, now);
   }
   if (patch.priority) {
     columns.priority = patch.priority;
@@ -200,7 +201,7 @@ export async function changeTicket(env: Env, db: Db, changer: TicketChanger, tic
   if (patch.status === "closed" && chatIsLive) {
     statements.push(...endChat(db, workspaceId, changer.actor, ticketId, now));
   }
-  const columns = changedColumns(patch);
+  const columns = changedColumns(patch, before, now);
   if (Object.keys(columns).length > 0) {
     statements.push(
       db
