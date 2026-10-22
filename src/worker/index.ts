@@ -9,6 +9,7 @@ import { jobHandlers } from "./jobs/handlers";
 import { runDueJobs } from "./jobs/run-jobs";
 import { RequestError } from "./lib/errors";
 import { authRoutes } from "./routes/auth";
+import { ticketRoutes } from "./routes/tickets";
 import { workspaceRoutes } from "./routes/workspace";
 
 /**
@@ -37,6 +38,7 @@ app.route("/", authRoutes);
 const memberRoutes = new Hono<AppEnv>();
 memberRoutes.use(requireMember);
 memberRoutes.route("/", workspaceRoutes);
+memberRoutes.route("/", ticketRoutes);
 app.route("/", memberRoutes);
 
 app.notFound((context) => {

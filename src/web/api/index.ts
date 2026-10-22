@@ -26,7 +26,6 @@ export { ApiError } from "./client";
 export type {
   ApiClient,
   AcceptInviteInput,
-  TicketPatch,
   BulkTicketChange,
   KbArticleInput,
   AiSettingsInput,

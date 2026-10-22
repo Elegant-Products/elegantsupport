@@ -11,9 +11,10 @@ import type {
   Notification,
   Ticket,
   TicketFilter,
+  TicketPatch,
   TrashKind,
 } from "../../shared/types";
-import { api, type AcceptInviteInput, type BulkTicketChange, type TicketPatch } from "./index";
+import { api, type AcceptInviteInput, type BulkTicketChange } from "./index";
 import { putBackLists, showChangeInLists, snapshotLists } from "./bulk-cache";
 
 /**

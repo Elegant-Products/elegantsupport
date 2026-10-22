@@ -261,6 +261,16 @@ export interface TicketFilter {
   search?: string;
 }
 
+/** The properties updateTicket changes; any left out stay as they are. */
+export interface TicketPatch {
+  status?: TicketStatus;
+  priority?: TicketPriority;
+  assignee?: Assignee;
+  tagIds?: Id[];
+  /** A time in the future snoozes the ticket until then; null brings it back now. */
+  snoozedUntil?: string | null;
+}
+
 export interface InboxCounts {
   unassigned: number;
   chats: number;

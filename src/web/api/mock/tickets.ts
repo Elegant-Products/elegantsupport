@@ -1,5 +1,4 @@
-import type { Id, Ticket, TicketSummary } from "../../../shared/types";
-import type { TicketPatch } from "../client";
+import type { Id, Ticket, TicketPatch, TicketSummary } from "../../../shared/types";
 import { store } from "./store";
 import { isTrashed } from "./trash";
 

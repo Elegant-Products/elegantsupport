@@ -1,5 +1,5 @@
-import type { LiveChat, Ticket } from "../../../shared/types";
-import { ApiError, type TicketPatch } from "../client";
+import type { LiveChat, Ticket, TicketPatch } from "../../../shared/types";
+import { ApiError } from "../client";
 import { appendMessage, currentAgent } from "./store";
 import { applyTicketPatch } from "./tickets";
 import { askForRating } from "./satisfaction";
