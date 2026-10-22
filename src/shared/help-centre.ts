@@ -27,9 +27,6 @@ export const HELP_CENTRE_ROUTE = "/help";
 /** Opens the help centre even while it's turned off, for signed-in agents checking it before customers can see it. */
 export const PREVIEW_PARAM = "preview";
 
-/** Searches start at this many characters. */
-export const MIN_HELP_CENTRE_SEARCH_LENGTH = 2;
-
 /** Articles with at least this many headings get a table of contents. */
 export const MIN_HEADINGS_FOR_CONTENTS = 3;
 

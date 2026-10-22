@@ -1,4 +1,5 @@
-import { helpCentrePaths, MIN_HELP_CENTRE_SEARCH_LENGTH } from "../../shared/help-centre";
+import { helpCentrePaths } from "../../shared/help-centre";
+import { SEARCH_MIN_LENGTH } from "../../shared/search";
 import type { HelpCentreArticleSummary } from "../../shared/types";
 import { Icon, SearchX } from "./icons";
 import { HelpCentrePage } from "./layout";
@@ -39,7 +40,7 @@ export function SearchPage({ page, query, results }: SearchPageProps) {
 
 function SearchResults({ page, query, results }: SearchPageProps) {
   const { t } = page;
-  if (query.length < MIN_HELP_CENTRE_SEARCH_LENGTH) {
+  if (query.length < SEARCH_MIN_LENGTH) {
     return (
       <Card>
         <EmptyState title={t("search.tooShortTitle")} body={t("search.tooShortBody")} />

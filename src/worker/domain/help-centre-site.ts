@@ -1,6 +1,5 @@
 import { and, asc, desc, eq, inArray, isNull, sql } from "drizzle-orm";
-import { MIN_HELP_CENTRE_SEARCH_LENGTH } from "../../shared/help-centre";
-import { stripMarkdown } from "../../shared/markdown";
+import { excerptAround, plainText, SEARCH_MIN_LENGTH } from "../../shared/search";
 import type {
   HelpCentreArticle,
   HelpCentreArticleSummary,
@@ -26,10 +25,7 @@ import { toWorkspace } from "./workspace";
 type ArticleRow = typeof kbArticles.$inferSelect;
 type CategoryRow = typeof kbCategories.$inferSelect;
 
-const EXCERPT_LENGTH = 160;
 const RELATED_COUNT = 3;
-/** How much text to show before a search match, so the match reads in context. */
-const CONTEXT_BEFORE_MATCH = 60;
 
 /**
  * The workspace whose help centre this install serves. The open app runs one
@@ -125,34 +121,8 @@ export function presentSite(help: PublicHelpCentre, address: string): HelpCentre
 }
 
 // ---------- Excerpts ----------
-
-/** The article as one line of plain text. */
-function plainText(markdown: string): string {
-  return stripMarkdown(markdown).replace(/\s+/g, " ").trim();
-}
-
-/** Up to EXCERPT_LENGTH characters from `start`, cut at a word, with … where text was left out. */
-function excerptFrom(text: string, start: number): string {
-  let from = start;
-  if (from > 0) {
-    from = text.lastIndexOf(" ", from) + 1;
-  }
-  let excerpt = text.slice(from, from + EXCERPT_LENGTH);
-  if (from + EXCERPT_LENGTH < text.length) {
-    excerpt = `${excerpt.slice(0, excerpt.lastIndexOf(" "))}…`;
-  }
-  if (from > 0) {
-    excerpt = `…${excerpt}`;
-  }
-  return excerpt;
-}
-
-/** An excerpt with the match near its start, or, when the match is near the end, the article's last words. */
-function excerptAround(text: string, matchIndex: number): string {
-  const latestStart = Math.max(text.length - EXCERPT_LENGTH, 0);
-  const start = Math.min(Math.max(matchIndex - CONTEXT_BEFORE_MATCH, 0), latestStart);
-  return excerptFrom(text, start);
-}
+// The dashboard's search rules (shared/search.ts): Markdown as plain text, and
+// about 120 characters around the first match, or from the start.
 
 function findCategory(help: PublicHelpCentre, categoryId: Id): CategoryRow {
   const category = help.categories.find((candidate) => candidate.id === categoryId);
@@ -176,7 +146,7 @@ function summarise(help: PublicHelpCentre, article: ArticleRow, excerpt: string)
 }
 
 function summariseFromStart(help: PublicHelpCentre, article: ArticleRow): HelpCentreArticleSummary {
-  return summarise(help, article, excerptFrom(plainText(article.body), 0));
+  return summarise(help, article, excerptAround(plainText(article.body), ""));
 }
 
 // ---------- Pages ----------
@@ -222,7 +192,7 @@ export async function countArticleView(db: Db, workspaceId: Id, articleId: Id): 
 export function searchWords(query: string): string[] {
   const words: string[] = [];
   for (const word of query.toLowerCase().split(/\s+/)) {
-    if (word.length >= MIN_HELP_CENTRE_SEARCH_LENGTH) {
+    if (word.length >= SEARCH_MIN_LENGTH) {
       words.push(word);
     }
   }
@@ -232,7 +202,8 @@ export function searchWords(query: string): string[] {
 interface SearchMatch {
   article: ArticleRow;
   score: number;
-  excerptStart: number;
+  /** The first word found in the text, which the excerpt centres on. */
+  excerptWord: string;
 }
 
 /** How well an article matches: 3 for each word in the title, 1 for each only in the text. Null when a word is missing. */
@@ -240,11 +211,11 @@ function matchArticle(article: ArticleRow, words: string[]): SearchMatch | null 
   const title = article.title.toLowerCase();
   const text = plainText(article.body).toLowerCase();
   let score = 0;
-  let excerptStart = -1;
+  let excerptWord = "";
   for (const word of words) {
     const inTitle = title.includes(word);
-    const textIndex = text.indexOf(word);
-    if (!inTitle && textIndex === -1) {
+    const inText = text.includes(word);
+    if (!inTitle && !inText) {
       return null;
     }
     if (inTitle) {
@@ -252,11 +223,11 @@ function matchArticle(article: ArticleRow, words: string[]): SearchMatch | null 
     } else {
       score += 1;
     }
-    if (excerptStart === -1 && textIndex !== -1) {
-      excerptStart = textIndex;
+    if (excerptWord === "" && inText) {
+      excerptWord = word;
     }
   }
-  return { article, score, excerptStart: Math.max(excerptStart, 0) };
+  return { article, score, excerptWord };
 }
 
 /** Higher score first; between equal scores, the most read article first. */
@@ -287,7 +258,7 @@ export function searchArticles(help: PublicHelpCentre, query: string): HelpCentr
   matches.sort(bestMatchFirst);
   const results: HelpCentreArticleSummary[] = [];
   for (const match of matches) {
-    results.push(summarise(help, match.article, excerptAround(plainText(match.article.body), match.excerptStart)));
+    results.push(summarise(help, match.article, excerptAround(plainText(match.article.body), match.excerptWord)));
   }
   return results;
 }
