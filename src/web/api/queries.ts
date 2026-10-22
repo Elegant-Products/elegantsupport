@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useMutation, useQueries, useQuery, useQueryClient, type QueryClient, type QueryKey } from "@tanstack/react-query";
 import type { Agent, AgentPreferences, Attachment, Id, LiveEvent, Message, Notification, Ticket, TicketFilter, TrashKind } from "../../shared/types";
-import { api, type TicketPatch } from "./index";
+import { api, type AcceptInviteInput, type TicketPatch } from "./index";
 
 /**
  * Every screen reads and writes data through these hooks. Each section of a
@@ -43,6 +43,11 @@ export const keys = {
   satisfactionSettings: ["satisfaction-settings"] as QueryKey,
   // Ratings come from tickets, so they sit under "tickets" and refresh whenever a ticket changes.
   customerRatings: (customerId: Id) => ["tickets", "customer-ratings", customerId] as QueryKey,
+  passwordResetLink: (token: string) => ["password-reset-link", token] as QueryKey,
+  invite: (token: string) => ["invite", token] as QueryKey,
+  webhooks: ["webhooks"] as QueryKey,
+  webhookEndpoints: ["webhooks", "endpoints"] as QueryKey,
+  webhookDeliveries: (endpointId: Id) => ["webhooks", "deliveries", endpointId] as QueryKey,
 };
 
 // ---------- Reads ----------
@@ -471,3 +476,25 @@ function useTrashMutation<TInput>(mutationFn: (input: TInput) => Promise<void>) 
 export const useRestoreFromTrash = () => useTrashMutation((item: TrashItemRef) => api.restoreFromTrash(item.kind, item.id));
 export const useDeleteForever = () => useTrashMutation((item: TrashItemRef) => api.deleteForever(item.kind, item.id));
 export const useRestoreAllFromTrash = () => useTrashMutation((kind: TrashKind) => api.restoreAllFromTrash(kind));
+
+// ---------- Account: password reset and invites ----------
+
+export const useRequestPasswordReset = () => useMutation({ mutationFn: api.requestPasswordReset });
+export const usePasswordResetLink = (token: string) => useQuery({ queryKey: keys.passwordResetLink(token), queryFn: () => api.getPasswordResetLink(token) });
+export const useResetPassword = () => useMutation({ mutationFn: api.resetPassword });
+export const useInvite = (token: string) => useQuery({ queryKey: keys.invite(token), queryFn: () => api.getInvite(token) });
+export const useAcceptInvite = () =>
+  useApiMutation((input: { token: string; details: AcceptInviteInput }) => api.acceptInvite(input.token, input.details), [keys.agents]);
+
+// ---------- Webhooks ----------
+
+export const useWebhookEndpoints = () => useQuery({ queryKey: keys.webhookEndpoints, queryFn: api.listWebhookEndpoints });
+export const useWebhookDeliveries = (endpointId: Id) =>
+  useQuery({ queryKey: keys.webhookDeliveries(endpointId), queryFn: () => api.listWebhookDeliveries(endpointId) });
+export const useCreateWebhookEndpoint = () => useApiMutation(api.createWebhookEndpoint, [keys.webhookEndpoints]);
+export const useSetWebhookEndpointEnabled = () =>
+  useApiMutation((input: { endpointId: Id; enabled: boolean }) => api.setWebhookEndpointEnabled(input.endpointId, input.enabled), [keys.webhookEndpoints]);
+export const useRollWebhookSecret = () => useApiMutation(api.rollWebhookSecret, [keys.webhookEndpoints]);
+/** Sending or resending adds a delivery and changes the endpoint's last delivery, so both refresh. */
+export const useSendWebhookTestEvent = () => useApiMutation(api.sendWebhookTestEvent, [keys.webhooks]);
+export const useResendWebhookDelivery = () => useApiMutation(api.resendWebhookDelivery, [keys.webhooks]);

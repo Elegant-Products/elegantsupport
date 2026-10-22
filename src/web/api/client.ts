@@ -9,6 +9,7 @@ import type {
   CustomerRating,
   Id,
   InboxCounts,
+  Invite,
   KbArticle,
   LiveEvent,
   KbCategory,
@@ -16,6 +17,7 @@ import type {
   McpConnection,
   Message,
   Notification,
+  PasswordResetLink,
   PresenceActivity,
   Role,
   SatisfactionSettings,
@@ -34,6 +36,9 @@ import type {
   TrashKind,
   TrashRecords,
   Assignee,
+  WebhookDelivery,
+  WebhookEndpoint,
+  WebhookEvent,
   WidgetSettings,
   Workspace,
 } from "../../shared/types";
@@ -172,7 +177,36 @@ export interface ApiClient {
   getMcpServerUrl(): Promise<string>;
   listMcpConnections(): Promise<McpConnection[]>;
   revokeMcpConnection(connectionId: Id): Promise<void>;
+
+  // Account: password reset and invites. Their pages sit outside the app frame, before anyone is signed in.
+  /** Emails a reset link when the address has an account. It answers the same either way, so nobody can find out who has one. */
+  requestPasswordReset(email: string): Promise<void>;
+  /** Whether a reset link still works, and whose it is. An unknown link is a 404. */
+  getPasswordResetLink(token: string): Promise<PasswordResetLink>;
+  /** Sets a new password from a reset link. The link stops working after that. */
+  resetPassword(input: { token: string; password: string }): Promise<void>;
+  /** An invite as its link shows it. An unknown link is a 404. */
+  getInvite(token: string): Promise<Invite>;
+  /** Joins the workspace the invite is for, by creating the account or signing in to the one the email already has. */
+  acceptInvite(token: string, input: AcceptInviteInput): Promise<Agent>;
+
+  // Webhooks. An endpoint goes to Trash through the Trash calls, as the kind "webhookEndpoint".
+  listWebhookEndpoints(): Promise<WebhookEndpoint[]>;
+  /** Returns the signing secret once; afterwards only its last four characters come back. */
+  createWebhookEndpoint(input: { url: string; events: WebhookEvent[] }): Promise<{ endpoint: WebhookEndpoint; secret: string }>;
+  setWebhookEndpointEnabled(endpointId: Id, enabled: boolean): Promise<WebhookEndpoint>;
+  /** Replaces the signing secret straight away and returns the new one, once. */
+  rollWebhookSecret(endpointId: Id): Promise<{ endpoint: WebhookEndpoint; secret: string }>;
+  /** Sends a sample event to the endpoint now and returns how it went. */
+  sendWebhookTestEvent(endpointId: Id): Promise<WebhookDelivery>;
+  /** The endpoint's recent deliveries, newest first. */
+  listWebhookDeliveries(endpointId: Id): Promise<WebhookDelivery[]>;
+  /** Sends a delivery's request again and returns the new delivery. */
+  resendWebhookDelivery(deliveryId: Id): Promise<WebhookDelivery>;
 }
+
+/** A new account sets its name and password; an existing one signs in with its password. */
+export type AcceptInviteInput = { kind: "newAccount"; name: string; password: string } | { kind: "existingAccount"; password: string };
 
 export interface TicketPatch {
   status?: TicketStatus;

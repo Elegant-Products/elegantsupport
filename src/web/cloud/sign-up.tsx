@@ -2,13 +2,14 @@ import { useState, type FormEvent } from "react";
 import { Link, useNavigate } from "react-router";
 import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
-import { Check, Circle } from "lucide-react";
 import type { DataRegion } from "../../shared/types";
+import { isStrongPassword, MIN_PASSWORD_LENGTH } from "../../shared/passwords";
 import { Button } from "../components/button";
 import { TextInput } from "../components/fields";
 import { InlineMessage } from "../components/states";
 import { errorMessage, focusFirstError, hasErrors, isValidEmail } from "../lib/validation";
 import { AuthCard } from "../screens/auth/auth-card";
+import { PasswordRules } from "../screens/auth/password-rules";
 import { RegionChoice } from "./region-choice";
 import { useSignUp } from "./queries";
 
@@ -33,25 +34,6 @@ interface SignUpValues {
   region: DataRegion | null;
 }
 
-const MIN_PASSWORD_LENGTH = 10;
-
-interface PasswordRule {
-  id: "length" | "number" | "letter";
-  met: boolean;
-}
-
-function checkPasswordRules(password: string): PasswordRule[] {
-  return [
-    { id: "length", met: password.length >= MIN_PASSWORD_LENGTH },
-    { id: "number", met: /\d/.test(password) },
-    { id: "letter", met: /[a-z]/i.test(password) },
-  ];
-}
-
-function allRulesMet(password: string): boolean {
-  return checkPasswordRules(password).every((rule) => rule.met);
-}
-
 function findErrors(values: SignUpValues, t: TFunction): FieldErrors {
   const errors: FieldErrors = {};
   if (values.name.trim() === "") {
@@ -60,8 +42,8 @@ function findErrors(values: SignUpValues, t: TFunction): FieldErrors {
   if (!isValidEmail(values.email)) {
     errors.email = t("cloud:signUp.errors.email");
   }
-  if (!allRulesMet(values.password)) {
-    errors.password = t("cloud:signUp.errors.password", { min: MIN_PASSWORD_LENGTH });
+  if (!isStrongPassword(values.password)) {
+    errors.password = t("account:passwordRules.error", { min: MIN_PASSWORD_LENGTH });
   }
   if (values.workspaceName.trim() === "") {
     errors.workspaceName = t("cloud:signUp.errors.workspaceName");
@@ -166,25 +148,5 @@ export function SignUpPage() {
         </Link>
       </p>
     </AuthCard>
-  );
-}
-
-function PasswordRules({ password }: { password: string }) {
-  const { t } = useTranslation("cloud");
-  const rules = checkPasswordRules(password);
-
-  return (
-    <ul aria-label={t("signUp.passwordRules.label")} className="flex flex-col gap-1">
-      {rules.map((rule) => {
-        const textColour = rule.met ? "text-success" : "text-muted";
-        return (
-          <li key={rule.id} className={`flex items-center gap-2 text-[13px] ${textColour}`}>
-            {rule.met ? <Check className="size-4" aria-hidden="true" /> : <Circle className="size-4" aria-hidden="true" />}
-            {t(`signUp.passwordRules.${rule.id}`, { min: MIN_PASSWORD_LENGTH })}
-            <span className="sr-only">{rule.met ? t("signUp.passwordRules.met") : t("signUp.passwordRules.notMet")}</span>
-          </li>
-        );
-      })}
-    </ul>
   );
 }

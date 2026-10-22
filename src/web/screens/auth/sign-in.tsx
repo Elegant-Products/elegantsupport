@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from "react";
-import { Link, useNavigate } from "react-router";
+import { Link, useLocation, useNavigate } from "react-router";
 import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
 import { useSignIn } from "../../api/queries";
@@ -10,6 +10,7 @@ import { phoneTapHeight } from "../../components/tap-area";
 import { cx } from "../../lib/cx";
 import { errorMessage, focusFirstError, hasErrors, isValidEmail } from "../../lib/validation";
 import { AuthCard } from "./auth-card";
+import { handedOverEmail, handOverEmail } from "./email-handoff";
 
 /** In the order the fields appear on screen. */
 const FIELD_IDS = { email: "sign-in-email", password: "sign-in-password" };
@@ -34,7 +35,9 @@ function findErrors(email: string, password: string, t: TFunction): SignInErrors
 export function SignInPage() {
   const { t } = useTranslation("auth");
   const navigate = useNavigate();
-  const [email, setEmail] = useState("");
+  const location = useLocation();
+  // Prefilled when the person comes back from resetting their password or an invite.
+  const [email, setEmail] = useState(() => handedOverEmail(location.state));
   const [password, setPassword] = useState("");
   const [triedToSubmit, setTriedToSubmit] = useState(false);
   const signIn = useSignIn();
@@ -77,9 +80,13 @@ export function SignInPage() {
             autoComplete="current-password"
             onChange={(event) => setPassword(event.target.value)}
           />
-          <a href="#reset" className={cx("relative self-start text-[13px] font-medium text-brand-ink hover:underline", phoneTapHeight)}>
+          <Link
+            to="/forgot-password"
+            state={handOverEmail(email)}
+            className={cx("relative self-start text-[13px] font-medium text-brand-ink hover:underline", phoneTapHeight)}
+          >
             {t("signIn.forgotPassword")}
-          </a>
+          </Link>
         </div>
         {signIn.isError ? <InlineMessage tone="error">{errorMessage(signIn.error, t("signIn.failed"))}</InlineMessage> : null}
         <Button type="submit" variant="primary" loading={signIn.isPending} className="w-full">

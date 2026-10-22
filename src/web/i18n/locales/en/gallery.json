@@ -48,10 +48,17 @@
     "teammatePresence": "Teammates on the same ticket, in its header: who is viewing, or who is replying with the typing dots",
     "sectionLayout": "Section layout: the page title and grouped links to its sections on the left, the chosen section on the right. Settings and People use it.",
     "copyButton": "Copy button, beside a value it copies",
+    "disclosureRow": "Log rows that open to show their details, like a webhook delivery's request and response",
+    "codeBlock": "Code block, for raw text such as a JSON body, with its empty text",
     "attachments": "A message's attachments: images as thumbnails, then a chip per file. Images, PDFs, video, audio and text open the viewer (← and → move between them); anything else downloads. SVG and HTML always download.",
     "attachmentUploads": "A file on a message that hasn't been sent: uploading with its progress, failed with Try again, and uploaded. × takes it off the message."
   },
   "sample": {
+    "logRowOne": "Conversation created · 200 · 240 ms",
+    "logRowTwo": "Rating received · No response · 10 s",
+    "requestBody": "Request body",
+    "responseBody": "Response body",
+    "emptyResponse": "The endpoint sent nothing back.",
     "typing": "Priya is typing…",
     "updates": "3 updates",
     "primary": "Send reply",

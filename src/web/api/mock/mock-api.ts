@@ -18,6 +18,8 @@ import { mergeTickets } from "./merge";
 import { reportTicketPresence, subscribeTicketPresence } from "./presence";
 import { readAttachment, uploadAttachment, uploadedAttachments } from "./attachments";
 import { askForRating, getSatisfactionSettings, listCustomerRatings, saveSatisfactionSettings } from "./satisfaction";
+import * as webhooks from "./webhooks";
+import { acceptInvite, addDemoInvitees, getInvite, getPasswordResetLink, requestPasswordReset, resetPassword } from "./account";
 
 /**
  * In-memory ApiClient for the dummy frontend. Each call waits a little like
@@ -77,6 +79,8 @@ function endLiveChat(ticket: Ticket, chat: LiveChat): void {
 
 export function createMockApi(): ApiClient {
   registerCoreTrashKinds();
+  addDemoInvitees();
+  webhooks.registerWebhookTrashKind();
   return {
     // ---------- Workspace and team ----------
     getWorkspace: () => respond("getWorkspace", () => store.workspace),
@@ -428,5 +432,21 @@ export function createMockApi(): ApiClient {
       respond("revokeMcpConnection", () => {
         store.mcpConnections = store.mcpConnections.filter((connection) => connection.id !== connectionId);
       }),
+
+    // ---------- Account: password reset and invites ----------
+    requestPasswordReset: (email) => respond("requestPasswordReset", () => requestPasswordReset(email)),
+    getPasswordResetLink: (token) => respond("getPasswordResetLink", () => getPasswordResetLink(token)),
+    resetPassword: ({ token, password }) => respond("resetPassword", () => resetPassword(token, password)),
+    getInvite: (token) => respond("getInvite", () => getInvite(token)),
+    acceptInvite: (token, input) => respond("acceptInvite", () => acceptInvite(token, input)),
+
+    // ---------- Webhooks ----------
+    listWebhookEndpoints: () => respond("listWebhookEndpoints", webhooks.listWebhookEndpoints),
+    createWebhookEndpoint: ({ url, events }) => respond("createWebhookEndpoint", () => webhooks.createWebhookEndpoint(url, events)),
+    setWebhookEndpointEnabled: (endpointId, enabled) => respond("setWebhookEndpointEnabled", () => webhooks.setWebhookEndpointEnabled(endpointId, enabled)),
+    rollWebhookSecret: (endpointId) => respond("rollWebhookSecret", () => webhooks.rollWebhookSecret(endpointId)),
+    sendWebhookTestEvent: (endpointId) => respond("sendWebhookTestEvent", () => webhooks.sendWebhookTestEvent(endpointId)),
+    listWebhookDeliveries: (endpointId) => respond("listWebhookDeliveries", () => webhooks.listWebhookDeliveries(endpointId)),
+    resendWebhookDelivery: (deliveryId) => respond("resendWebhookDelivery", () => webhooks.resendWebhookDelivery(deliveryId)),
   };
 }

@@ -439,12 +439,31 @@ export interface TrashRecords {
   team: Team;
   agent: Agent;
   customRole: Role;
+  webhookEndpoint: WebhookEndpoint;
 }
 
 export type TrashKind = keyof TrashRecords;
 
 /** A record as listTrash returns it: in Trash, so its trashedAt is always set. */
 export type InTrash<Item> = Item & { trashedAt: string };
+
+// ---------- Account: password reset and invites ----------
+
+/** A password reset link from the email. It works once, for an hour. */
+export type PasswordResetLink = { status: "valid"; email: string } | { status: "expired" };
+
+/** "pending" can still be accepted; "accepted" has been used. */
+export type InviteStatus = "pending" | "expired" | "accepted";
+
+/** An invite to join a workspace, as its link shows it before anyone signs in. */
+export interface Invite {
+  workspaceName: string;
+  inviterName: string;
+  email: string;
+  status: InviteStatus;
+  /** The email already has an account, so the person signs in to join instead of creating one. */
+  hasAccount: boolean;
+}
 
 // ---------- AI teammate ----------
 
@@ -478,6 +497,58 @@ export interface McpConnection {
   agentName: string;
   connectedAt: string;
   lastUsedAt: string | null;
+}
+
+// ---------- Webhooks ----------
+
+/** Something that happened in the helpdesk, sent to every endpoint that subscribes to it. The list in order is WEBHOOK_EVENTS (shared/webhooks.ts). */
+export type WebhookEvent =
+  | "conversation.created"
+  | "conversation.customer_replied"
+  | "conversation.agent_replied"
+  | "conversation.status_changed"
+  | "conversation.assigned"
+  | "conversation.tag_added"
+  | "conversation.rated"
+  | "customer.created";
+
+/** How one delivery went. `responseCode` is null when the endpoint didn't answer in time. */
+export interface WebhookDeliveryResult {
+  at: string;
+  succeeded: boolean;
+  responseCode: number | null;
+}
+
+/** A URL that receives the workspace's events, signed with its own secret. */
+export interface WebhookEndpoint {
+  id: Id;
+  /** Always https. */
+  url: string;
+  events: WebhookEvent[];
+  /** A disabled endpoint keeps its settings but is sent nothing. */
+  enabled: boolean;
+  /** The secret's last four characters; the secret itself is shown once, when it is created or rolled. */
+  secretHint: string;
+  createdAt: string;
+  lastDelivery: WebhookDeliveryResult | null;
+  /** When it was moved to Trash; null while it isn't in Trash. */
+  trashedAt: string | null;
+}
+
+/** "event" is a real event; "test" came from Send test event; "resend" repeats an earlier delivery. */
+export type WebhookDeliveryTrigger = "event" | "test" | "resend";
+
+/** One request sent to an endpoint, and what came back. */
+export interface WebhookDelivery extends WebhookDeliveryResult {
+  id: Id;
+  endpointId: Id;
+  event: WebhookEvent;
+  trigger: WebhookDeliveryTrigger;
+  durationMs: number;
+  /** The JSON that was sent. */
+  requestBody: string;
+  /** What the endpoint answered, as text; empty when it didn't answer. */
+  responseBody: string;
 }
 
 // ---------- Cloud only (moves to the private repo with src/web/cloud) ----------

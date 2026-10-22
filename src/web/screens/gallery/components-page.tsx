@@ -18,6 +18,8 @@ import { AttachmentList, AttachmentUpload } from "../../components/attachment";
 import { Menu, MenuDivider, MenuItem, MenuLabel } from "../../components/menu";
 import { CopyField, DetailList, PageFrame, PageHeader, Panel } from "../../components/layout";
 import { CopyButton } from "../../components/copy";
+import { CodeBlock } from "../../components/code-block";
+import { DisclosureRow } from "../../components/disclosure-row";
 import { EmptyState, InlineMessage, SectionError, Skeleton, SkeletonRows, Spinner } from "../../components/states";
 import { useToast } from "../../components/toast";
 import { RichTextEditor } from "../../components/rich-text-editor";
@@ -518,6 +520,8 @@ function StatesSection() {
   );
 }
 
+const sampleRequestBody = JSON.stringify({ type: "conversation.created", data: { conversation: { number: 1044, status: "open" } } }, null, 2);
+
 function LayoutSection() {
   const { t } = useTranslation("gallery");
   const sampleSectionGroups = [
@@ -552,6 +556,25 @@ function LayoutSection() {
           { label: t("sample.company"), value: "Bright Pixel Studio" },
         ]}
       />
+      <Row label={t("labels.disclosureRow")}>
+        <ul className="w-full divide-y divide-line rounded-panel border border-line">
+          <li>
+            <DisclosureRow summary={t("sample.logRowOne")}>
+              <CodeBlock label={t("sample.requestBody")} code={sampleRequestBody} />
+            </DisclosureRow>
+          </li>
+          <li>
+            <DisclosureRow summary={t("sample.logRowTwo")}>
+              <CodeBlock label={t("sample.responseBody")} code="" emptyText={t("sample.emptyResponse")} />
+            </DisclosureRow>
+          </li>
+        </ul>
+      </Row>
+      <Row label={t("labels.codeBlock")}>
+        <div className="w-full">
+          <CodeBlock label={t("sample.requestBody")} code={sampleRequestBody} />
+        </div>
+      </Row>
     </Specimen>
   );
 }
