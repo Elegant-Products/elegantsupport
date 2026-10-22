@@ -38,6 +38,8 @@ interface WidgetPreviewProps {
   teammateName?: string;
   /** When the team opens again, while it is outside business hours; null while it is open. */
   awayUntil: Date | null;
+  /** Use the Worker's real chat API with this embed key instead of simulated replies (the demo page against the Worker). */
+  liveChat?: { embedKey: string };
 }
 
 export function WidgetPreview({
@@ -52,6 +54,7 @@ export function WidgetPreview({
   teamOnline = true,
   teammateName = "Sara Malik",
   awayUntil,
+  liveChat,
 }: WidgetPreviewProps) {
   const { t } = useTranslation("widget");
   const [open, setOpen] = useState(startOpen);
@@ -139,6 +142,7 @@ export function WidgetPreview({
               emailRule={settings.chatEmail}
               satisfaction={satisfaction}
               teammateName={teammateName}
+              live={liveChat}
               onBack={restart}
               onLeaveMessage={() => setStep("form")}
             />

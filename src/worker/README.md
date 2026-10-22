@@ -16,7 +16,7 @@ lib/                errors.ts (RequestError), validation.ts (zod), ids.ts, time.
 jobs/               Background jobs: run-jobs.ts (the cron's loop), handlers.ts (one handler per kind).
 email/              Email in (Email Routing → receive-email.ts) and out (send.ts: Postmark, or the dev outbox).
 extensions.ts       The Worker's extension points, for a host like the cloud edition.
-realtime/           The per-workspace Durable Object (REALTIME). A stub for now.
+realtime/           The per-workspace Durable Object (REALTIME) and the SSE relay. See "Realtime" below.
 help-centre/        The public help centre at /help: server-rendered Hono JSX pages, their stylesheet
                     (help-centre.css, built by Vite and linked with ?url) and strings (locales/helpCentreSite).
                     public/help-centre/viewer.js is its only script, the article image viewer.
@@ -54,7 +54,7 @@ help-centre/        The public help centre at /help: server-rendered Hono JSX pa
 
 - **Passwords:** PBKDF2-SHA-256 with WebCrypto, 100,000 iterations (the Workers maximum), random salt, stored as one string with the iteration count so it can be raised. Rules for new passwords: `src/shared/passwords.ts`.
 - **Sessions:** a 256-bit random token in an httpOnly, Secure, SameSite=Lax `__Host-es_session` cookie, 30 days. D1 keeps only the token's SHA-256. No pepper secret: the tokens can't be guessed, and a self-hosted install then needs no secret to deploy.
-- **CSRF:** Hono's `csrf()` refuses form-style posts from other sites; JSON from another site needs a CORS preflight this API never grants; the cookie is SameSite=Lax.
+- **CSRF:** Hono's `csrf()` refuses form-style posts from other sites; JSON from another site needs a CORS preflight, which this API grants only to the widget's chat endpoints (token, never the cookie); the cookie is SameSite=Lax.
 - **Sign-in limit:** 5 wrong passwords per email or 20 per IP address in 15 minutes (`auth/sign-in-limit.ts`).
 - **Membership:** `requireMember` puts `{ agent, workspace, role }` on the context. An agent in Trash, or still invited, is signed out.
 
@@ -72,7 +72,7 @@ Why this and not a hosted auth service: self-hosting must work from a Deploy to 
 
 | Piece                                       | Where it plugs in                                                                                                                                                        |
 | ------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Realtime (live events, presence, live chat) | `realtime/workspace-realtime.ts` (binding `REALTIME`). Browser SSE → Worker → the Durable Object's hibernating WebSockets.                                               |
+| Realtime (live events, presence, live chat) | Built: see "Realtime" below.                                                                                                                                             |
 | Email                                       | Built: see "Email" below.                                                                                                                                                |
 | Background jobs                             | Add a handler to `jobs/handlers.ts`; queue work with `enqueueJob(db, workspaceId, kind, payload, runAt)`. The cron (`* * * * *`) runs `runDueJobs`.                      |
 | Satisfaction ratings, automation rules      | Already called: `domain/ticket-effects.ts` runs the hooks after every ticket change (rating on close, "status changed" rules, webhooks). Fill in the hook bodies.        |
@@ -123,6 +123,15 @@ curl -X POST "http://localhost:<port>/cdn-cgi/handler/email?from=ava@example.com
 4. Optional: `wrangler secret put POSTMARK_ACCOUNT_TOKEN` with an account API token. The Mailboxes page then adds each support domain at Postmark and shows its DKIM and Return-Path records, with a button to check them.
 
 **Files.** Uploads are multipart with one `file` field. `POST /api/attachments` (the composer's rules from `shared/attachments.ts`, again on the server) and `GET /api/attachments/:id` for signed-in members of the workspace, always as a download (`Content-Disposition: attachment`, `nosniff`, a sandboxing CSP). `POST /api/images` takes only a real PNG, JPEG, GIF or WebP (checked by its bytes, so no SVG) and returns a public, unguessable `/api/images/<workspace>/<name>` address for articles, logos and email.
+
+## Realtime: what other areas call, and how it works
+
+- **Something changed:** `publishLiveEvent(env, workspaceId, event)` after the change lands. `ticket_changed` refreshes the inbox; `records_changed` (`tags`, `savedReplies`, `trash`) refreshes that list.
+- **Tell an agent:** `notifyAgent(env, db, workspaceId, { agentId, kind, ticketId, title, body })`. It applies the agent's preferences (`shared/notification-preferences.ts`): the bell (a `notifications` row), email through `sendSystemEmail`, and the live event that carries the desktop and sound flags. "Only when I'm Online" holds back desktop and sound while Away. An agent who isn't active gets nothing.
+- **How it runs:** one `WorkspaceRealtime` Durable Object per workspace (`getByName(workspaceId)`). The browser never holds a WebSocket: `GET /api/live/events` opens one from the Worker to the object and relays it as Server-Sent Events (`realtime/event-stream.ts`). The object accepts it with the hibernation API (`ctx.acceptWebSocket`, tags per agent and per chat), so it leaves memory between events; the Worker's 25-second keep-alive (an SSE comment to the browser, a `ping` to the object) is answered by `setWebSocketAutoResponse` without waking it.
+- **Replay:** the object numbers events in its own SQLite storage and keeps the newest 500. The browser's `Last-Event-ID` (or `?after=`) gets what it missed; older than that, a `resync` event makes the dashboard refetch everything. A `notification_created` event is stored for its agent only.
+- **Presence** lives in the object's storage, never D1. It is kept only for agents with a dashboard connected, and cleared when their last stream closes; the dashboard reports again each time it connects.
+- **Widget chat (public):** `POST /api/widget/chats` starts a chat with the embed key and returns a session token (only its SHA-256 is stored, `widget_chat_sessions`, 24 hours); every later call sends `Authorization: Bearer`. CORS is open on `/api/widget/*` only, and each call checks the page's Origin against the widget's allowed websites (or `www.` of one). Rate limits use Cloudflare's rate limiting binding: `WIDGET_CHAT_STARTS` (5 a minute per IP) and `WIDGET_CHAT_CALLS` (120 a minute per chat), best effort per location. `GET /api/widget/chat/events` streams `changed` and `agent_typing`, and shows the customer online while it is open.
 
 ## What isn't built yet
 

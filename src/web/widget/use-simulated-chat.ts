@@ -1,17 +1,13 @@
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { firstName } from "../lib/format";
+import type { ChatConversation, ChatEntry } from "./chat-conversation";
 
 /**
  * The replies in the widget's chat preview, simulated: the AI teammate answers
  * first (when it's on), and a teammate joins when the customer asks for a
  * person or sends a second message.
  */
-
-export type ChatEntry =
-  | { kind: "customer"; id: number; text: string }
-  | { kind: "agent"; id: number; text: string; author: string; ai: boolean }
-  | { kind: "event"; id: number; text: string };
 
 const AI_REPLY_DELAY_MS = 1200;
 const TEAMMATE_JOINS_DELAY_MS = 600;
@@ -26,7 +22,7 @@ interface SimulatedChatOptions {
   teammateName: string;
 }
 
-export function useSimulatedChat({ aiFirstResponder, teammateName }: SimulatedChatOptions) {
+export function useSimulatedChat({ aiFirstResponder, teammateName }: SimulatedChatOptions): ChatConversation {
   const { t } = useTranslation("widget");
   const [entries, setEntries] = useState<ChatEntry[]>(() => openingEntries());
   const [typingAuthor, setTypingAuthor] = useState<string | null>(null);
@@ -36,9 +32,9 @@ export function useSimulatedChat({ aiFirstResponder, teammateName }: SimulatedCh
 
   function openingEntries(): ChatEntry[] {
     if (aiFirstResponder) {
-      return [{ kind: "agent", id: 1, text: t("chat.aiGreeting"), author: t("chat.aiName"), ai: true }];
+      return [{ kind: "agent", id: "1", text: t("chat.aiGreeting"), author: t("chat.aiName"), ai: true }];
     }
-    return [{ kind: "event", id: 1, text: t("chat.waiting") }];
+    return [{ kind: "event", id: "1", text: t("chat.waiting") }];
   }
 
   // Stop pending simulated replies when the chat closes.
@@ -51,9 +47,9 @@ export function useSimulatedChat({ aiFirstResponder, teammateName }: SimulatedCh
     };
   }, []);
 
-  function newId(): number {
+  function newId(): string {
     nextId.current += 1;
-    return nextId.current;
+    return String(nextId.current);
   }
 
   function later(run: () => void, delay: number) {
@@ -91,5 +87,15 @@ export function useSimulatedChat({ aiFirstResponder, teammateName }: SimulatedCh
     replyAs(t("chat.aiName"), true, t("chat.aiReply"), AI_REPLY_DELAY_MS);
   }
 
-  return { entries, typingAuthor, send };
+  // Nothing to send anywhere: the preview's customer can end and rate as they like.
+  return {
+    entries,
+    typingAuthor,
+    error: null,
+    endedByTeam: false,
+    send,
+    setTyping: () => {},
+    end: () => {},
+    rate: () => Promise.resolve(),
+  };
 }

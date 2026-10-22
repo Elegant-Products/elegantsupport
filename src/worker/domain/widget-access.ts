@@ -1,0 +1,120 @@
+import { and, eq, gt, sql } from "drizzle-orm";
+import type { Id, SatisfactionSettings, WidgetSettings } from "../../shared/types";
+import { hashToken, randomToken } from "../auth/tokens";
+import type { Db, Statement } from "../db/client";
+import { widgetChatSessions, workspaceSettings } from "../db/schema";
+import { RequestError } from "../lib/errors";
+import { readWidgetSettings } from "./widget-settings";
+import { readSettingsDocument } from "./workspace-settings";
+import { isoTime } from "../lib/time";
+
+/**
+ * Who may use the widget's public endpoints: the embed key finds the workspace,
+ * the page's Origin must be one of its allowed websites, and a started chat is
+ * reached only with its session token.
+ */
+
+// ---------- The widget's settings ----------
+
+export interface WidgetOwner {
+  workspaceId: Id;
+  settings: WidgetSettings;
+}
+
+/** The workspace whose widget has this embed key, and its widget settings (read through widget-settings.ts, which owns them). */
+export async function findWidgetByEmbedKey(db: Db, embedKey: string, now: Date): Promise<WidgetOwner> {
+  const rows = await db
+    .select({ workspaceId: workspaceSettings.workspaceId })
+    .from(workspaceSettings)
+    .where(and(eq(workspaceSettings.kind, "widget"), sql`json_extract(${workspaceSettings.value}, '$.embedKey') = ${embedKey}`))
+    .limit(1);
+  const row = rows[0];
+  if (!row) {
+    throw new RequestError(404, "This chat isn't available. Check the widget's install snippet.");
+  }
+  return { workspaceId: row.workspaceId, settings: await readWidgetSettings(db, row.workspaceId, now) };
+}
+
+/** Ratings are off until the workspace has saved its satisfaction settings. Owned by the automations area; this only reads them. */
+export async function findSatisfactionSettings(db: Db, workspaceId: Id): Promise<SatisfactionSettings | null> {
+  return readSettingsDocument<SatisfactionSettings>(db, workspaceId, "satisfaction");
+}
+
+// ---------- Allowed websites ----------
+
+function hostnameOf(origin: string): string | null {
+  try {
+    return new URL(origin).hostname.toLowerCase();
+  } catch {
+    return null;
+  }
+}
+
+/** The site itself or its www. address: "lumenplugins.com" allows https://www.lumenplugins.com too. Other subdomains are listed on their own. */
+function isAllowedHost(hostname: string, allowedDomains: string[]): boolean {
+  for (const domain of allowedDomains) {
+    const allowed = domain.toLowerCase();
+    if (hostname === allowed || hostname === `www.${allowed}`) {
+      return true;
+    }
+  }
+  return false;
+}
+
+/**
+ * The page the widget runs on must be one of the workspace's allowed websites, so
+ * nobody can put the widget on their own site. The helpdesk's own pages (the help
+ * centre, the dashboard's widget demo) are always allowed. A browser always sends
+ * Origin from another site; without one the call is from the helpdesk's own page (a
+ * same-origin GET) or not from a browser at all, where the header would prove nothing.
+ */
+export function checkOrigin(origin: string | undefined, appOrigin: string, settings: WidgetSettings): void {
+  if (origin === undefined || origin === appOrigin) {
+    return;
+  }
+  const hostname = hostnameOf(origin);
+  if (!hostname || !isAllowedHost(hostname, settings.allowedDomains)) {
+    throw new RequestError(403, "This website isn't allowed to show the chat. Add it under Settings → Widget → Allowed websites.");
+  }
+}
+
+// ---------- Chat sessions ----------
+
+/** A chat's token works for a day; after that the widget starts a new chat. */
+const SESSION_HOURS = 24;
+const HOUR_MS = 60 * 60_000;
+
+export interface ChatSession {
+  workspaceId: Id;
+  ticketId: Id;
+}
+
+export interface NewChatSession {
+  token: string;
+  statement: Statement;
+}
+
+/** A new token for the chat, and the statement that stores its hash, so it lands with the ticket. */
+export async function createChatSession(db: Db, workspaceId: Id, ticketId: Id, now: Date): Promise<NewChatSession> {
+  const token = randomToken();
+  const statement = db.insert(widgetChatSessions).values({
+    tokenHash: await hashToken(token),
+    workspaceId,
+    ticketId,
+    createdAt: isoTime(now),
+    expiresAt: isoTime(new Date(now.getTime() + SESSION_HOURS * HOUR_MS)),
+  });
+  return { token, statement };
+}
+
+/** The chat a token belongs to, or a 401 the widget answers by offering a new chat. */
+export async function findChatSession(db: Db, token: string, now: Date): Promise<ChatSession> {
+  const row = await db.query.widgetChatSessions.findFirst({
+    columns: { workspaceId: true, ticketId: true },
+    where: and(eq(widgetChatSessions.tokenHash, await hashToken(token)), gt(widgetChatSessions.expiresAt, isoTime(now))),
+  });
+  if (!row) {
+    throw new RequestError(401, "This chat has expired. Start a new one.");
+  }
+  return row;
+}

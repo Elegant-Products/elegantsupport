@@ -1,7 +1,7 @@
 import { and, eq, inArray, isNull, sql } from "drizzle-orm";
 import type { SQLiteUpdateSetSource } from "drizzle-orm/sqlite-core";
 import { messagePreview } from "../../shared/message-preview";
-import type { ConversationEvent, Id } from "../../shared/types";
+import type { ConversationEvent, Id, SatisfactionScore } from "../../shared/types";
 import type { Db, Statement } from "../db/client";
 import { attachments, messages, tickets } from "../db/schema";
 import { RequestError } from "../lib/errors";
@@ -152,4 +152,40 @@ export function addThreadMessage(db: Db, workspaceId: Id, input: NewThreadMessag
     );
   }
   return { messageId, statements };
+}
+
+// ---------- Ratings ----------
+
+export interface NewRating {
+  ticketId: Id;
+  customerId: Id;
+  customerName: string;
+  score: SatisfactionScore;
+  /** Empty when there is none. */
+  comment: string;
+}
+
+/** The customer's rating, as a "rated" event in the thread (shared/satisfaction.ts reads it from there). */
+export function addRatingEvent(db: Db, workspaceId: Id, input: NewRating, now: Date): Statement[] {
+  const insertEvent = db.insert(messages).values({
+    id: newId("msg"),
+    workspaceId,
+    ticketId: input.ticketId,
+    kind: "event",
+    authorId: input.customerId,
+    authorName: input.customerName,
+    body: "",
+    event: "rated",
+    eventTicketId: null,
+    eventDetail: null,
+    ratingScore: input.score,
+    ratingComment: input.comment,
+    signature: null,
+    createdAt: isoTime(now),
+  });
+  const countIt = db
+    .update(tickets)
+    .set({ messageCount: sql`${tickets.messageCount} + 1` })
+    .where(and(eq(tickets.workspaceId, workspaceId), eq(tickets.id, input.ticketId)));
+  return [insertEvent, countIt];
 }

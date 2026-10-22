@@ -14,6 +14,10 @@ import { accountRoutes } from "./routes/account";
 import { accountLinkRoutes } from "./routes/account-links";
 import { aiSettingsRoutes } from "./routes/ai-settings";
 import { authRoutes } from "./routes/auth";
+import { liveRoutes } from "./routes/live";
+import { liveChatRoutes } from "./routes/live-chat";
+import { notificationRoutes } from "./routes/notifications";
+import { widgetChatRoutes } from "./routes/widget-chat";
 import { knowledgeBaseRoutes } from "./routes/knowledge-base";
 import { peopleRoutes } from "./routes/people";
 import { devOutboxRoutes } from "./routes/dev-outbox";
@@ -42,7 +46,8 @@ const app = new Hono<AppEnv>().basePath("/api");
 
 // Refuses form-style requests from other sites (Hono's built-in CSRF check). JSON
 // requests from another site can't be sent without a CORS preflight, which this API
-// never grants, so together with the SameSite cookie the session can't be ridden.
+// grants only to the widget's chat endpoints (they use a token, never the cookie), so
+// together with the SameSite cookie the session can't be ridden.
 app.use(csrf());
 
 app.use(async (context, next) => {
@@ -56,11 +61,18 @@ app.route("/", accountLinkRoutes);
 // Public images: articles, logos and images in replies, shown in the help centre and in email.
 app.route("/", imageRoutes);
 
+// Realtime: the website widget's live chat, public and called from customers' sites.
+app.route("/", widgetChatRoutes);
+
 // Everything below needs a signed-in member of the workspace.
 const memberRoutes = new Hono<AppEnv>();
 memberRoutes.use(requireMember);
 memberRoutes.route("/", workspaceRoutes);
 memberRoutes.route("/", ticketRoutes);
+// Realtime: live events, presence, notifications and live chat.
+memberRoutes.route("/", liveRoutes);
+memberRoutes.route("/", notificationRoutes);
+memberRoutes.route("/", liveChatRoutes);
 memberRoutes.route("/", tagRoutes);
 memberRoutes.route("/", savedReplyRoutes);
 memberRoutes.route("/", searchRoutes);

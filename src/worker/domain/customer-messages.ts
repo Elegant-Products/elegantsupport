@@ -14,7 +14,8 @@ import { addEvent, addThreadMessage, findUploadedFiles } from "./thread";
  * A message from a ticket's customer, by email or from the website widget. Every
  * customer message comes through addCustomerMessage, so a reply to a closed ticket
  * always reopens it, a reply to a snoozed one always brings it back early, and every
- * reply after the first message runs the "customer replied" rules.
+ * reply after the first message runs the "customer replied" rules. A message also
+ * ends the customer's "is typing" in a chat.
  */
 
 export interface CustomerMessageInput {
@@ -72,7 +73,7 @@ export async function addCustomerMessage(env: Env, db: Db, workspaceId: Id, tick
   statements.push(
     db
       .update(tickets)
-      .set({ unread: true })
+      .set({ unread: true, chatCustomerTyping: false })
       .where(and(eq(tickets.workspaceId, workspaceId), eq(tickets.id, ticket.id))),
   );
   if (reopens) {

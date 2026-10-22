@@ -1,0 +1,149 @@
+import { useEffect, useRef, useState } from "react";
+import type { TFunction } from "i18next";
+import { useTranslation } from "react-i18next";
+import type { SatisfactionScore, WidgetChat, WidgetChatEvent, WidgetChatLine } from "../../shared/types";
+import type { ChatConversation, ChatEntry } from "./chat-conversation";
+import { listenToChat, WidgetChatError, widgetChatApi } from "./widget-chat-client";
+
+/**
+ * A real chat through the Worker's public widget API. The first message starts the
+ * chat (with the email from the details step); after that the widget listens to the
+ * chat's event stream and fetches the chat again whenever it changes.
+ */
+
+/** "Marco is typing" in the dashboard is sent at most this often while the customer writes. */
+const TYPING_REPEAT_MS = 3_000;
+
+interface LiveChatOptions {
+  embedKey: string;
+  /** From the details step; empty when the widget doesn't ask. */
+  email: string;
+}
+
+export function useLiveChat({ embedKey, email }: LiveChatOptions): ChatConversation {
+  const { t } = useTranslation("widget");
+  const [chat, setChat] = useState<WidgetChat | null>(null);
+  const [pending, setPending] = useState<string[]>([]);
+  const [typingAuthor, setTypingAuthor] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [endedByMe, setEndedByMe] = useState(false);
+  const [token, setToken] = useState<string | null>(null);
+  const typingSentAt = useRef(0);
+
+  function describe(failure: unknown): string {
+    if (failure instanceof WidgetChatError && failure.serverMessage) {
+      return failure.serverMessage;
+    }
+    return t("chat.failed");
+  }
+
+  // Listen while the chat is open; leaving the widget closes the stream, which shows the customer offline.
+  useEffect(() => {
+    if (!token) {
+      return;
+    }
+    const chatToken = token;
+    const stop = new AbortController();
+    // A failed fetch is left alone: the next change fetches again.
+    function fetchChat() {
+      widgetChatApi.get(chatToken).then(setChat, () => undefined);
+    }
+    function onEvent(event: WidgetChatEvent) {
+      if (event.type === "agent_typing") {
+        setTypingAuthor(event.agentName);
+        return;
+      }
+      fetchChat();
+    }
+    void listenToChat(chatToken, onEvent, fetchChat, stop.signal);
+    return () => stop.abort();
+  }, [token]);
+
+  function showResult(next: WidgetChat) {
+    setChat(next);
+    setPending([]);
+    setError(null);
+  }
+
+  function send(text: string) {
+    setPending((current) => [...current, text]);
+    typingSentAt.current = 0;
+    if (!token) {
+      widgetChatApi.start({ embedKey, name: "", email, message: text }).then(
+        (session) => {
+          setToken(session.token);
+          showResult(session.chat);
+        },
+        (failure: unknown) => {
+          setPending([]);
+          setError(describe(failure));
+        },
+      );
+      return;
+    }
+    widgetChatApi.send(token, text).then(showResult, (failure: unknown) => {
+      setPending([]);
+      setError(describe(failure));
+    });
+  }
+
+  /** Best effort: a lost typing signal only means the dashboard shows it a moment late. */
+  function setTyping(typing: boolean) {
+    if (!token) {
+      return;
+    }
+    const now = Date.now();
+    if (typing && now - typingSentAt.current < TYPING_REPEAT_MS) {
+      return;
+    }
+    typingSentAt.current = typing ? now : 0;
+    widgetChatApi.typing(token, typing).catch(() => undefined);
+  }
+
+  function end() {
+    setEndedByMe(true);
+    if (token) {
+      widgetChatApi.end(token).catch(() => undefined);
+    }
+  }
+
+  async function rate(score: SatisfactionScore, comment: string): Promise<void> {
+    if (!token) {
+      return;
+    }
+    try {
+      await widgetChatApi.rate(token, { score, comment });
+    } catch (failure) {
+      throw new Error(describe(failure));
+    }
+  }
+
+  const entries = entriesFor(chat, pending, t("chat.waiting"), (line) => eventText(line, t));
+  const endedByTeam = chat !== null && chat.status === "ended" && !endedByMe;
+  return { entries, typingAuthor, error, endedByTeam, send, setTyping, end, rate };
+}
+
+function eventText(line: WidgetChatLine, t: TFunction<"widget">): string {
+  if (line.event === "joined") {
+    return t("chat.joined", { name: line.authorName });
+  }
+  return t("chat.endedTitle");
+}
+
+/** The chat as the transcript shows it: "someone will be with you" first, then the chat, then messages still on their way. */
+function entriesFor(chat: WidgetChat | null, pending: string[], waitingText: string, describeEvent: (line: WidgetChatLine) => string): ChatEntry[] {
+  const entries: ChatEntry[] = [{ kind: "event", id: "waiting", text: waitingText }];
+  for (const line of chat?.lines ?? []) {
+    if (line.kind === "customer") {
+      entries.push({ kind: "customer", id: line.id, text: line.body });
+    } else if (line.kind === "reply") {
+      entries.push({ kind: "agent", id: line.id, text: line.body, author: line.authorName, ai: line.ai });
+    } else {
+      entries.push({ kind: "event", id: line.id, text: describeEvent(line) });
+    }
+  }
+  for (let index = 0; index < pending.length; index += 1) {
+    entries.push({ kind: "customer", id: `pending-${index}`, text: pending[index] });
+  }
+  return entries;
+}

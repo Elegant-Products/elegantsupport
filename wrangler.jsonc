@@ -49,6 +49,22 @@
     },
   ],
 
+  // The website widget's public chat endpoints are rate limited with Cloudflare's own
+  // rate limiter (per location, best effort): starting chats per IP address, and every
+  // other call per chat. namespace_id is any number unique within the account.
+  "ratelimits": [
+    {
+      "name": "WIDGET_CHAT_STARTS",
+      "namespace_id": "4101",
+      "simple": { "limit": 5, "period": 60 },
+    },
+    {
+      "name": "WIDGET_CHAT_CALLS",
+      "namespace_id": "4102",
+      "simple": { "limit": 120, "period": 60 },
+    },
+  ],
+
   // Background jobs: the jobs table is worked through once a minute. Once a day at
   // 03:00 UTC, whatever has been in Trash for 30 days is deleted for good.
   "triggers": {

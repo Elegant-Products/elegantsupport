@@ -7,12 +7,15 @@ import { initials } from "../lib/format";
 import { AwayState, DetailsStep } from "./chat-steps";
 import { DoneStep } from "./done-step";
 import { RatingRequest } from "./rating-request";
-import { useSimulatedChat, type ChatEntry } from "./use-simulated-chat";
+import type { ChatConversation, ChatEntry } from "./chat-conversation";
+import { useLiveChat } from "./use-live-chat";
+import { useSimulatedChat } from "./use-simulated-chat";
 import { WidgetBackButton } from "./widget-ui";
 
 /**
- * Live chat inside the widget, customer side. In the preview the replies are
- * simulated (see useSimulatedChat).
+ * Live chat inside the widget, customer side. In the settings preview, and in the
+ * demo on mock data, the replies are simulated (useSimulatedChat); the demo against
+ * the Worker passes `live` and talks to the real chat API (useLiveChat).
  */
 
 type ChatStage = "details" | "chatting" | "ended";
@@ -26,40 +29,84 @@ interface WidgetChatProps {
   satisfaction: SatisfactionSettings;
   /** The teammate who joins in the preview. */
   teammateName: string;
+  /** Talk to the Worker's widget chat API with this embed key, instead of simulating the replies. */
+  live?: { embedKey: string };
   onBack: () => void;
   /** When the team is away, the chat becomes a message we answer by email. */
   onLeaveMessage: () => void;
 }
 
-export function WidgetChat({ brandColor, teamOnline, aiFirstResponder, emailRule, satisfaction, teammateName, onBack, onLeaveMessage }: WidgetChatProps) {
-  const { t } = useTranslation("widget");
-  const [stage, setStage] = useState<ChatStage>(emailRule === "required" ? "details" : "chatting");
-  const { entries, typingAuthor, send } = useSimulatedChat({ aiFirstResponder, teammateName });
+export function WidgetChat(props: WidgetChatProps) {
+  const [stage, setStage] = useState<ChatStage>(props.emailRule === "required" ? "details" : "chatting");
+  const [email, setEmail] = useState("");
+  const { brandColor, onBack } = props;
 
-  if (!teamOnline) {
-    return <AwayState brandColor={brandColor} onBack={onBack} onLeaveMessage={onLeaveMessage} />;
+  function start(givenEmail: string) {
+    setEmail(givenEmail);
+    setStage("chatting");
+  }
+
+  if (!props.teamOnline) {
+    return <AwayState brandColor={brandColor} onBack={onBack} onLeaveMessage={props.onLeaveMessage} />;
   }
   if (stage === "details") {
-    return <DetailsStep brandColor={brandColor} onBack={onBack} onStart={() => setStage("chatting")} />;
+    return <DetailsStep brandColor={brandColor} onBack={onBack} onStart={start} />;
   }
-  if (stage === "ended") {
+  const ended = stage === "ended";
+  const markEnded = () => setStage("ended");
+  if (props.live) {
+    return <LiveConversation {...props} embedKey={props.live.embedKey} email={email} ended={ended} onEnd={markEnded} />;
+  }
+  return <SimulatedConversation {...props} ended={ended} onEnd={markEnded} />;
+}
+
+interface ConversationProps extends WidgetChatProps {
+  ended: boolean;
+  onEnd: () => void;
+}
+
+function SimulatedConversation(props: ConversationProps) {
+  const conversation = useSimulatedChat({ aiFirstResponder: props.aiFirstResponder, teammateName: props.teammateName });
+  return <ConversationView {...props} conversation={conversation} />;
+}
+
+function LiveConversation(props: ConversationProps & { embedKey: string; email: string }) {
+  const conversation = useLiveChat({ embedKey: props.embedKey, email: props.email });
+  return <ConversationView {...props} conversation={conversation} />;
+}
+
+/** The transcript and composer, then "Chat ended" with the rating question once either side ends it. */
+function ConversationView({ brandColor, satisfaction, ended, onEnd, onBack, conversation }: ConversationProps & { conversation: ChatConversation }) {
+  const { t } = useTranslation("widget");
+
+  if (ended || conversation.endedByTeam) {
     return (
       <DoneStep brandColor={brandColor} title={t("chat.endedTitle")} body={t("chat.endedBody")} onBack={onBack} showTick={false}>
-        {satisfaction.enabled ? <RatingRequest brandColor={brandColor} settings={satisfaction} /> : null}
+        {satisfaction.enabled ? <RatingRequest brandColor={brandColor} settings={satisfaction} onRate={conversation.rate} /> : null}
       </DoneStep>
     );
+  }
+
+  function end() {
+    conversation.end();
+    onEnd();
   }
 
   return (
     <div className="flex h-full flex-col">
       <div className="flex items-center justify-between gap-2 border-b border-widget-line px-3 py-2">
         <WidgetBackButton onBack={onBack} />
-        <button type="button" onClick={() => setStage("ended")} className="text-xs font-medium text-widget-muted hover:text-widget-text">
+        <button type="button" onClick={end} className="text-xs font-medium text-widget-muted hover:text-widget-text">
           {t("chat.end")}
         </button>
       </div>
-      <Transcript entries={entries} brandColor={brandColor} typingAuthor={typingAuthor} />
-      <Composer brandColor={brandColor} onSend={send} />
+      <Transcript entries={conversation.entries} brandColor={brandColor} typingAuthor={conversation.typingAuthor} />
+      {conversation.error ? (
+        <p role="alert" className="px-3 pb-1 text-xs text-[var(--es-red)]">
+          {conversation.error}
+        </p>
+      ) : null}
+      <Composer brandColor={brandColor} onSend={conversation.send} onTypingChange={conversation.setTyping} />
     </div>
   );
 }
@@ -121,9 +168,21 @@ function AuthorMark({ name, ai, brandColor }: { name: string; ai: boolean; brand
   );
 }
 
-function Composer({ brandColor, onSend }: { brandColor: string; onSend: (text: string) => void }) {
+interface ComposerProps {
+  brandColor: string;
+  onSend: (text: string) => void;
+  /** The draft has text in it, or is empty again. */
+  onTypingChange: (typing: boolean) => void;
+}
+
+function Composer({ brandColor, onSend, onTypingChange }: ComposerProps) {
   const { t } = useTranslation("widget");
   const [text, setText] = useState("");
+
+  function change(next: string) {
+    setText(next);
+    onTypingChange(next.trim() !== "");
+  }
 
   function submit(event?: FormEvent) {
     event?.preventDefault();
@@ -159,7 +218,7 @@ function Composer({ brandColor, onSend }: { brandColor: string; onSend: (text: s
         id="widget-chat-input"
         rows={1}
         value={text}
-        onChange={(event) => setText(event.target.value)}
+        onChange={(event) => change(event.target.value)}
         onKeyDown={onKeyDown}
         placeholder={t("chat.inputPlaceholder")}
         className="max-h-24 min-h-8 flex-1 resize-none bg-transparent py-1.5 text-[13px] text-widget-text placeholder:text-widget-muted focus:outline-none focus-visible:shadow-none"

@@ -537,6 +537,26 @@ export const webhookDeliveries = sqliteTable(
   (table) => [index("webhook_deliveries_endpoint").on(table.endpointId, table.at)],
 );
 
+// ---------- Website widget: live chat ----------
+
+/**
+ * A chat started from the website widget. The widget keeps the random token and
+ * sends it with each call; only its SHA-256 is stored. One per chat ticket.
+ */
+export const widgetChatSessions = sqliteTable(
+  "widget_chat_sessions",
+  {
+    tokenHash: text("token_hash").primaryKey(),
+    workspaceId: workspaceId(),
+    ticketId: text("ticket_id")
+      .notNull()
+      .references(() => tickets.id, { onDelete: "cascade" }),
+    createdAt: text("created_at").notNull(),
+    expiresAt: text("expires_at").notNull(),
+  },
+  (table) => [index("widget_chat_sessions_ticket").on(table.ticketId)],
+);
+
 // ---------- Background jobs ----------
 
 /**

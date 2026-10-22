@@ -394,8 +394,8 @@ export type PresenceActivity = "viewing" | "replying";
 
 /**
  * A teammate on a ticket right now, from the presence feed. The feed never
- * includes the signed-in agent. The Worker will keep it in a Durable Object
- * and push it over the same WebSocket as the live events.
+ * includes the signed-in agent. The Worker keeps it in the workspace's Durable
+ * Object and pushes it over the same event stream as the live events.
  */
 export interface TicketPresence {
   ticketId: Id;
@@ -404,11 +404,18 @@ export interface TicketPresence {
   activity: PresenceActivity;
 }
 
-/** Pushed to the dashboard as things happen. The Worker will send these over a WebSocket. */
+/** Pushed to the dashboard as things happen, over the Worker's event stream (Server-Sent Events). */
 export type LiveEvent =
   | { type: "ticket_changed"; ticketId: Id }
   | { type: "chat_arrived"; ticketId: Id; customerName: string }
-  | { type: "notification_created"; notification: Notification; delivery: NotificationDelivery };
+  | { type: "notification_created"; notification: Notification; delivery: NotificationDelivery }
+  /** A list other than the tickets changed: tags, saved replies, or what is in Trash. */
+  | { type: "records_changed"; records: LiveRecords }
+  /** The connection was down longer than the server keeps events, so some were missed: fetch everything again. */
+  | { type: "resync" };
+
+/** Lists a "records_changed" live event can refresh. */
+export type LiveRecords = "tags" | "savedReplies" | "trash";
 
 // ---------- Notifications ----------
 
@@ -889,6 +896,54 @@ export interface WidgetSettings {
 
 /** What Settings → Website widget saves: everything but the embed key, which never changes. */
 export type WidgetSettingsInput = Omit<WidgetSettings, "embedKey">;
+
+// ---------- Website widget: live chat (public API) ----------
+// The widget runs on the customer's website, so it calls the Worker without a
+// cookie: starting a chat returns a session token it sends with every later call.
+
+/** What the widget sends to start a chat. Name and email may be empty; the email is required when the widget's chatEmail says so. */
+export interface WidgetChatStart {
+  embedKey: string;
+  name: string;
+  email: string;
+  message: string;
+}
+
+/** One line of the chat as the customer sees it. Internal notes and most events never reach the widget. */
+export interface WidgetChatLine {
+  id: Id;
+  kind: "customer" | "reply" | "event";
+  /** For kind "event": a teammate joined, or the chat ended. Null for every other kind. */
+  event: "joined" | "ended" | null;
+  authorName: string;
+  body: string;
+  createdAt: string;
+  /** Written by the AI teammate. */
+  ai: boolean;
+}
+
+/** The customer's open chat. */
+export interface WidgetChat {
+  status: LiveChat["status"];
+  lines: WidgetChatLine[];
+  /** The customer already rated this conversation. */
+  rated: boolean;
+}
+
+/** A chat that just started: the token for the widget's later calls, and the chat. */
+export interface WidgetChatSession {
+  token: string;
+  chat: WidgetChat;
+}
+
+export interface WidgetChatRating {
+  score: SatisfactionScore;
+  /** Empty when the customer added none, or comments are off. */
+  comment: string;
+}
+
+/** Pushed to the widget's open chat over its event stream. On "changed" the widget fetches the chat again. */
+export type WidgetChatEvent = { type: "changed" } | { type: "agent_typing"; agentName: string | null };
 
 // ---------- Setup checklist ----------
 
