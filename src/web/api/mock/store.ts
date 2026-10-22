@@ -69,6 +69,7 @@ export const store = {
   apiKeys: [...data.apiKeys],
   mcpConnections: [...data.mcpConnections],
   notifications: structuredClone(data.notifications),
+  profile: { ...data.profile },
 };
 
 let idCounter = 1;

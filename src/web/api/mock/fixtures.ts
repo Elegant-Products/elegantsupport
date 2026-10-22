@@ -176,6 +176,20 @@ export const preferences: AgentPreferences = { accent: "claret", scheme: "system
 /** The signed-in agent. */
 export const currentAgentId = "ag_sara";
 
+/** What the mock keeps about the signed-in agent's profile beyond their Agent. */
+export interface ProfileRecord {
+  jobTitle: string;
+  pendingEmail: string | null;
+  /** Null until the agent changes it: until then any current password of 8 or more characters works, the same demo rule as sign-in. */
+  password: string | null;
+}
+
+export const profile: ProfileRecord = {
+  jobTitle: "Head of support",
+  pendingEmail: null,
+  password: null,
+};
+
 export const mailboxes: Mailbox[] = [
   {
     id: "mb_support",

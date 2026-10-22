@@ -16,6 +16,7 @@ import { checkNameIsFree } from "./names";
 import { startConversation } from "./conversations";
 import { reportTicketPresence, subscribeTicketPresence } from "./presence";
 import { readAttachment, uploadAttachment, uploadedAttachments } from "./attachments";
+import { cancelEmailChange, changePassword, presentProfile, requestEmailChange, resendEmailChange, updateProfile } from "./profile";
 
 /**
  * In-memory ApiClient for the dummy frontend. Each call waits a little like
@@ -135,6 +136,14 @@ export function createMockApi(): ApiClient {
         return agent;
       }),
     listRoles: () => respond("listRoles", () => notTrashed(store.roles)),
+
+    // ---------- Profile ----------
+    getProfile: () => respond("getProfile", presentProfile),
+    updateProfile: (patch) => respond("updateProfile", () => updateProfile(patch)),
+    requestEmailChange: (newEmail) => respond("requestEmailChange", () => requestEmailChange(newEmail)),
+    resendEmailChange: () => respond("resendEmailChange", resendEmailChange),
+    cancelEmailChange: () => respond("cancelEmailChange", cancelEmailChange),
+    changePassword: ({ currentPassword, newPassword }) => respond("changePassword", () => changePassword(currentPassword, newPassword)),
 
     // ---------- Teams ----------
     listTeams: () => respond("listTeams", () => notTrashed(store.teams).map(presentTeam)),

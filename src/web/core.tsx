@@ -41,6 +41,7 @@ import { AppearanceSettings } from "./screens/settings/appearance";
 import { BrandingSettings } from "./screens/settings/branding";
 import { WidgetSettingsPage } from "./screens/settings/widget";
 import { KeyboardShortcutSettings } from "./screens/settings/keyboard-shortcuts";
+import { ProfileSettings } from "./screens/settings/profile";
 import { inboxViews } from "./screens/inbox/links";
 import { agentTrash, articleTrash, conversationTrash, customerTrash, savedReplyTrash, tagTrash, teamTrash } from "./trash/core-kinds";
 
@@ -87,6 +88,8 @@ registerSettingsSection({
 });
 registerSettingsSection({ id: "ai", labelKey: "settings:nav.aiTeammate", path: "ai", group: "workspace", element: <AiTeammateSettings />, order: 60 });
 registerSettingsSection({ id: "api", labelKey: "settings:nav.apiAndMcp", path: "api", group: "workspace", element: <ApiAndMcpSettings />, order: 70 });
+// Profile comes first in the personal group.
+registerSettingsSection({ id: "profile", labelKey: "profile:nav", path: "profile", group: "personal", element: <ProfileSettings />, order: 5 });
 registerSettingsSection({ id: "appearance", labelKey: "appearance:nav", path: "appearance", group: "personal", element: <AppearanceSettings />, order: 10 });
 registerSettingsSection({ id: "branding", labelKey: "settings:nav.branding", path: "branding", group: "workspace", element: <BrandingSettings />, order: 15 });
 registerSettingsSection({

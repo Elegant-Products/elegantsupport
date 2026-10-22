@@ -16,6 +16,7 @@ import type {
   Message,
   Notification,
   PresenceActivity,
+  Profile,
   Role,
   SavedReply,
   SearchResults,
@@ -57,6 +58,18 @@ export interface ApiClient {
   updateAgentRole(agentId: Id, roleId: Id): Promise<Agent>;
   /** Every role the workspace has: Owner, Admin and Agent, plus any custom roles (cloud edition). */
   listRoles(): Promise<Role[]>;
+
+  // Profile: the signed-in agent's own details
+  getProfile(): Promise<Profile>;
+  /** Saves the name, job title or photo. The email and the password have their own calls. */
+  updateProfile(patch: ProfilePatch): Promise<Profile>;
+  /** Emails a confirmation link to the new address. The email changes once the agent opens it; until then it is the profile's pendingEmail. */
+  requestEmailChange(newEmail: string): Promise<Profile>;
+  /** Sends the confirmation link for the waiting change again. */
+  resendEmailChange(): Promise<Profile>;
+  cancelEmailChange(): Promise<Profile>;
+  /** Fails with 403 when the current password is wrong. The new one has to meet the rules in shared/password.ts. */
+  changePassword(input: { currentPassword: string; newPassword: string }): Promise<void>;
 
   // Teams
   listTeams(): Promise<Team[]>;
@@ -163,6 +176,9 @@ export interface ApiClient {
   listMcpConnections(): Promise<McpConnection[]>;
   revokeMcpConnection(connectionId: Id): Promise<void>;
 }
+
+/** The profile fields updateProfile saves; any left out stay as they are. */
+export type ProfilePatch = Partial<Pick<Profile, "name" | "jobTitle" | "avatarUrl">>;
 
 export interface TicketPatch {
   status?: TicketStatus;

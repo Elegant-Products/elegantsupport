@@ -28,7 +28,7 @@
     "tones": "Tones",
     "ticket": "Ticket status and priority",
     "tags": "Tags",
-    "avatars": "Avatars",
+    "avatars": "Avatars: initials, the AI teammate, a photo, a photo that failed to load (initials again), and the square preview the profile page uses",
     "overlays": "Open each one",
     "loading": "Spinner and skeleton",
     "inline": "Inline messages",

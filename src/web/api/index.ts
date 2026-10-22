@@ -16,4 +16,4 @@ export const api: ApiClient = createMockApi();
 export { attachmentUrl } from "./mock/attachments";
 
 export { ApiError } from "./client";
-export type { ApiClient, TicketPatch, KbArticleInput, AiSettingsInput, TeamInput, NewConversationInput, ConversationRecipient } from "./client";
+export type { ApiClient, TicketPatch, KbArticleInput, AiSettingsInput, TeamInput, NewConversationInput, ConversationRecipient, ProfilePatch } from "./client";

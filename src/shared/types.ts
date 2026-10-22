@@ -101,6 +101,24 @@ export interface AgentPreferences {
 /** Who a ticket is assigned to: a person, the AI teammate, or nobody. */
 export type Assignee = { kind: "agent"; agentId: Id } | { kind: "ai" } | { kind: "none" };
 
+// ---------- Profile ----------
+
+/**
+ * The signed-in agent's own details, from Settings → You → Profile. The
+ * name, email and photo are the same ones the team sees on their Agent.
+ */
+export interface Profile {
+  name: string;
+  /** Changing it waits for a confirmation from the new address; see pendingEmail. */
+  email: string;
+  /** A new address the agent asked to change to, until they open the confirmation link sent to it. Null when no change is waiting. */
+  pendingEmail: string | null;
+  /** Like "Support lead". Empty when not set. */
+  jobTitle: string;
+  /** Null shows the agent's initials instead. */
+  avatarUrl: string | null;
+}
+
 // ---------- Mailboxes ----------
 
 export interface Mailbox {

@@ -1,0 +1,102 @@
+import { meetsPasswordRules } from "../../../shared/password";
+import type { Profile } from "../../../shared/types";
+import { isValidEmail } from "../../lib/validation";
+import { ApiError, type ProfilePatch } from "../client";
+import { currentAgent, store } from "./store";
+
+/**
+ * The signed-in agent's profile. The name, email and photo live on their
+ * Agent, so the team list and the top bar show the same ones; the rest lives
+ * in store.profile. A real backend would email a confirmation link for a new
+ * address; the mock only remembers that one is waiting.
+ */
+
+/** The same rule as sign-in's demo: any password of this many characters. */
+const DEMO_PASSWORD_LENGTH = 8;
+
+export function presentProfile(): Profile {
+  const me = currentAgent();
+  return {
+    name: me.name,
+    email: me.email,
+    pendingEmail: store.profile.pendingEmail,
+    jobTitle: store.profile.jobTitle,
+    avatarUrl: me.avatarUrl,
+  };
+}
+
+export function updateProfile(patch: ProfilePatch): Profile {
+  const me = currentAgent();
+  if (patch.name !== undefined) {
+    const name = patch.name.trim();
+    if (name === "") {
+      throw new ApiError("Enter your name.", 400);
+    }
+    me.name = name;
+  }
+  if (patch.jobTitle !== undefined) {
+    store.profile.jobTitle = patch.jobTitle.trim();
+  }
+  if (patch.avatarUrl !== undefined) {
+    me.avatarUrl = patch.avatarUrl;
+  }
+  return presentProfile();
+}
+
+function isUsedByTeammate(email: string): boolean {
+  const me = currentAgent();
+  for (const agent of store.agents) {
+    if (agent.id !== me.id && agent.email.toLowerCase() === email) {
+      return true;
+    }
+  }
+  return false;
+}
+
+export function requestEmailChange(newEmail: string): Profile {
+  const email = newEmail.trim().toLowerCase();
+  if (!isValidEmail(email)) {
+    throw new ApiError("Enter an email address, like name@company.com.", 400);
+  }
+  if (email === currentAgent().email.toLowerCase()) {
+    throw new ApiError("That's already your email.", 409);
+  }
+  if (isUsedByTeammate(email)) {
+    throw new ApiError("A teammate already uses that address. Choose another one.", 409);
+  }
+  store.profile.pendingEmail = email;
+  return presentProfile();
+}
+
+export function resendEmailChange(): Profile {
+  if (store.profile.pendingEmail === null) {
+    throw new ApiError("There's no email change waiting. Start it again from your profile.", 409);
+  }
+  return presentProfile();
+}
+
+export function cancelEmailChange(): Profile {
+  store.profile.pendingEmail = null;
+  return presentProfile();
+}
+
+function isCurrentPassword(password: string): boolean {
+  const saved = store.profile.password;
+  if (saved === null) {
+    return password.length >= DEMO_PASSWORD_LENGTH;
+  }
+  return password === saved;
+}
+
+export function changePassword(currentPassword: string, newPassword: string): void {
+  if (!isCurrentPassword(currentPassword)) {
+    throw new ApiError("That isn't your current password. Check it and try again.", 403);
+  }
+  if (!meetsPasswordRules(newPassword)) {
+    throw new ApiError("Your new password doesn't meet the rules listed under it.", 400);
+  }
+  if (newPassword === currentPassword) {
+    throw new ApiError("Your new password is the same as your current one. Choose a different one.", 400);
+  }
+  store.profile.password = newPassword;
+}

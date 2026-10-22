@@ -40,6 +40,7 @@ export const keys = {
   search: (query: string) => ["search", query] as QueryKey,
   notifications: ["notifications"] as QueryKey,
   trashList: (kind: TrashKind) => ["trash", kind] as QueryKey,
+  profile: ["profile"] as QueryKey,
 };
 
 // ---------- Reads ----------
@@ -181,6 +182,16 @@ export function useSetAvailability() {
     },
   });
 }
+
+// ---------- Profile ----------
+
+export const useProfile = () => useQuery({ queryKey: keys.profile, queryFn: api.getProfile });
+// The name and photo also show in the top bar and on the team pages, so those refresh too.
+export const useUpdateProfile = () => useApiMutation(api.updateProfile, [keys.profile, keys.currentAgent, keys.agents]);
+export const useRequestEmailChange = () => useApiMutation(api.requestEmailChange, [keys.profile]);
+export const useResendEmailChange = () => useApiMutation(api.resendEmailChange, [keys.profile]);
+export const useCancelEmailChange = () => useApiMutation(api.cancelEmailChange, [keys.profile]);
+export const useChangePassword = () => useMutation({ mutationFn: api.changePassword });
 
 export const useInviteAgent = () => useApiMutation(api.inviteAgent, [keys.agents]);
 export const useUpdateAgentRole = () => useApiMutation((input: { agentId: Id; roleId: Id }) => api.updateAgentRole(input.agentId, input.roleId), [keys.agents]);

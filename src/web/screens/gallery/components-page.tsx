@@ -337,6 +337,10 @@ function BadgesSection() {
         <Avatar name="Daniel Ortiz" size={32} standalone />
         <Avatar name="Mei Tanaka" size={40} standalone />
         <Avatar name="AI" ai size={32} standalone />
+        <Avatar name="Mei Tanaka" photoUrl="/demo-files/checkout-greyed-out.jpg" size={40} standalone />
+        <Avatar name="Daniel Ortiz" photoUrl="/demo-files/missing-photo.jpg" size={40} standalone />
+        <Avatar name="Sara Malik" square size={56} standalone />
+        <Avatar name="Mei Tanaka" photoUrl="/demo-files/checkout-greyed-out.jpg" square size={56} standalone />
       </Row>
     </Specimen>
   );

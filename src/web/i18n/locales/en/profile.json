@@ -1,0 +1,58 @@
+{
+  "nav": "Profile",
+  "title": "Profile",
+  "description": "How customers and teammates see you, and how you sign in.",
+  "what": "Your profile",
+  "details": {
+    "title": "Your details",
+    "description": "Customers see your name and photo on your replies. Teammates see them across the dashboard.",
+    "name": "Name",
+    "nameRequired": "Enter your name.",
+    "jobTitle": "Job title",
+    "jobTitlePlaceholder": "Support lead",
+    "jobTitleHint": "Optional. Your email signature can include it.",
+    "saved": "Profile saved"
+  },
+  "photo": {
+    "upload": "Upload photo",
+    "replace": "Change photo",
+    "remove": "Remove photo",
+    "hint": "A PNG, JPG, GIF or WebP up to {{limit}}. It's shown as a square from the middle of the picture, so centre your face.",
+    "wrongType": "{{name}} isn't a PNG, JPG, GIF or WebP image. Choose another file.",
+    "tooLarge": "{{name}} is over the {{limit}} limit. Choose a smaller picture.",
+    "uploadFailed": "The photo didn't upload. Check your connection and try again.",
+    "updated": "Photo updated",
+    "removed": "Photo removed"
+  },
+  "email": {
+    "title": "Email",
+    "description": "You sign in with this address, and notifications go to it.",
+    "label": "Email address",
+    "change": "Change email",
+    "pendingTitle": "Waiting for you to confirm",
+    "pendingBody": "We sent a confirmation link to {{pending}}. Open it to finish the change. Until then you keep signing in with {{current}}.",
+    "resend": "Send the link again",
+    "resent": "Sent the link to {{email}} again",
+    "cancel": "Cancel the change",
+    "cancelled": "Email change cancelled",
+    "modalTitle": "Change your email",
+    "modalDescription": "We'll send a link to the new address. Your email changes once you open it.",
+    "newLabel": "New email address",
+    "newPlaceholder": "name@company.com",
+    "invalid": "Enter an email address, like name@company.com.",
+    "send": "Send link",
+    "sent": "Check {{email}} for the confirmation link"
+  },
+  "password": {
+    "title": "Password",
+    "description": "Change the password you sign in with.",
+    "current": "Current password",
+    "currentRequired": "Enter your current password.",
+    "new": "New password",
+    "rulesNotMet": "Your new password doesn't meet the rules below it yet.",
+    "confirm": "Confirm new password",
+    "mismatch": "This doesn't match the new password. Type it again.",
+    "submit": "Change password",
+    "changed": "Password changed"
+  }
+}
