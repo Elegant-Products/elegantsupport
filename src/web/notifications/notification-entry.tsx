@@ -42,7 +42,9 @@ export function NotificationEntry({ group, opening, onOpen }: NotificationEntryP
         </span>
         <span className="flex min-w-0 flex-1 flex-col gap-0.5">
           <span className="flex items-baseline gap-2">
-            <span className={cx("min-w-0 flex-1 truncate text-[13px]", unread ? "font-semibold text-ink" : "font-medium text-text")}>{newest.title}</span>
+            <span className={cx("line-clamp-2 min-w-0 flex-1 text-[13px] break-words", unread ? "font-semibold text-ink" : "font-medium text-text")}>
+              {newest.title}
+            </span>
             <span className="shrink-0 text-xs text-muted">{relativeTime(newest.createdAt, t)}</span>
           </span>
           <span className="line-clamp-2 text-[13px] text-muted">{newest.body}</span>
@@ -84,7 +86,9 @@ function OlderNotification({ notification }: { notification: Notification }) {
       <KindIcon kind={notification.kind} className="mt-0.5 size-3.5 shrink-0 text-muted" />
       <span className="flex min-w-0 flex-1 flex-col">
         <span className="flex items-baseline gap-2">
-          <span className={cx("min-w-0 flex-1 truncate text-xs", notification.read ? "text-text" : "font-semibold text-ink")}>{notification.title}</span>
+          <span className={cx("line-clamp-2 min-w-0 flex-1 text-xs break-words", notification.read ? "text-text" : "font-semibold text-ink")}>
+            {notification.title}
+          </span>
           <span className="shrink-0 text-xs text-muted">{relativeTime(notification.createdAt, t)}</span>
         </span>
         <span className="truncate text-xs text-muted">{notification.body}</span>
