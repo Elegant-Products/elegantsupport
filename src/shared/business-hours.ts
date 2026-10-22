@@ -80,8 +80,8 @@ function wallClockAsUtc(clock: WallClock): number {
   return Date.UTC(clock.year, clock.month - 1, clock.day) + clock.minutes * MINUTE_MS;
 }
 
-/** How far the timezone is ahead of UTC at a moment, in milliseconds. */
-function offsetAt(instant: number, timezone: string): number {
+/** How far the timezone is ahead of UTC at a moment (milliseconds since 1970), in milliseconds. The cloud's reports count days with it. */
+export function offsetAt(instant: number, timezone: string): number {
   const wholeMinute = Math.floor(instant / MINUTE_MS) * MINUTE_MS;
   return wallClockAsUtc(wallClockAt(new Date(wholeMinute), timezone)) - wholeMinute;
 }
