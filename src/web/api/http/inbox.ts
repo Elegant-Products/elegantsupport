@@ -1,4 +1,4 @@
-import type { InboxCounts, Ticket, TicketSummary } from "../../../shared/types";
+import type { InboxCounts, Message, Ticket, TicketSummary } from "../../../shared/types";
 import type { ApiClient } from "../client";
 import { notBuilt } from "./not-built";
 import { queryString, requestJson } from "./request";
@@ -33,11 +33,11 @@ export const inboxApi: Pick<
     ),
   getTicket: (ticketId) => requestJson<Ticket>("GET", `/tickets/${encodeURIComponent(ticketId)}`),
   updateTicket: (ticketId, patch) => requestJson<Ticket>("PATCH", `/tickets/${encodeURIComponent(ticketId)}`, patch),
-  mergeTicket: () => notBuilt("mergeTicket"),
+  mergeTicket: (sourceId, targetId) => requestJson<Ticket>("POST", `/tickets/${encodeURIComponent(sourceId)}/merge`, { targetId }),
   bulkUpdateTickets: () => notBuilt("bulkUpdateTickets"),
-  addMessage: () => notBuilt("addMessage"),
+  addMessage: (ticketId, input) => requestJson<Message>("POST", `/tickets/${encodeURIComponent(ticketId)}/messages`, input),
   draftAiReply: () => notBuilt("draftAiReply"),
-  startConversation: () => notBuilt("startConversation"),
+  startConversation: (input) => requestJson<Ticket>("POST", "/tickets", input),
   acceptChat: () => notBuilt("acceptChat"),
   endChat: () => notBuilt("endChat"),
   listMailboxes: () => notBuilt("listMailboxes"),
