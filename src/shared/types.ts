@@ -791,6 +791,9 @@ export interface WidgetSettings {
   chatEmail: Exclude<WidgetFieldRule, "hidden">;
 }
 
+/** What Settings → Website widget saves: everything but the embed key, which never changes. */
+export type WidgetSettingsInput = Omit<WidgetSettings, "embedKey">;
+
 // ---------- Setup checklist ----------
 
 /** The open app's first-run steps. Extensions add their own steps on the dashboard, through registerSetupStep. */

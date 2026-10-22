@@ -58,7 +58,13 @@
     "enabled": true,
   },
 
-  // Vars and secrets: none yet. Each feature that needs one adds it here (vars) or
-  // documents it in .dev.vars.example and src/worker/README.md (secrets, set with
-  // `wrangler secret put NAME`), for example the outbound email provider's API key.
+  // Vars and secrets: each feature that needs one adds it here (vars) or lists it under
+  // secrets.required and documents it in .dev.vars.example and src/worker/README.md
+  // (set with `wrangler secret put NAME`).
+  "secrets": {
+    "required": [
+      // Encrypts secrets stored in D1, like the AI teammate's provider key (lib/secret-box.ts).
+      "SETTINGS_ENCRYPTION_KEY",
+    ],
+  },
 }

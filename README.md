@@ -19,6 +19,7 @@ npm run format
 `npm run dev` always runs the Worker beside the dashboard (the Cloudflare Vite plugin); `VITE_API` decides which one the dashboard talks to. Mock stays the default until the Worker covers every screen.
 
 ```bash
+cp .dev.vars.example .dev.vars   # then fill in each secret it describes
 npm run db:seed:local   # applies the migrations and loads the Lumen Plugins demo into the local D1
 npm run dev:http        # VITE_API=http: the dashboard uses the Worker's /api
 ```

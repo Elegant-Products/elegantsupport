@@ -70,7 +70,15 @@ Why this and not a hosted auth service: self-hosting must work from a Deploy to 
 | Satisfaction ratings, automation rules      | `updateTicket` in `domain/tickets.ts`, after the batch, when the status changed.                                                                                         |
 | Files (attachments, images)                 | Binding `FILES` (R2). The demo's seeded attachments point at `public/demo-files`.                                                                                        |
 | Workspace settings                          | `workspace_settings`: one JSON row per kind (`helpCentre`, `widget`, `ai`, `satisfaction`, `businessHours`, `autoClose`), read and written by that area's domain module. |
-| Secrets (outbound email key, …)             | `wrangler secret put NAME`; document each in this file and in a `.dev.vars.example`. None exist yet.                                                                     |
+| Secrets (outbound email key, …)             | `wrangler secret put NAME`; list each under `secrets.required` in `wrangler.jsonc` and document it below and in `.dev.vars.example`.                                     |
+
+## Secrets
+
+Local development reads them from `.dev.vars` (copy `.dev.vars.example`); production sets each with `npx wrangler secret put NAME`. The tests set their own in `vitest.config.ts`.
+
+| Secret                    | What it's for                                                                                                                                                                                                                                                                               |
+| ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `SETTINGS_ENCRYPTION_KEY` | 32 random bytes, base64 (`openssl rand -base64 32`). `lib/secret-box.ts` encrypts the secrets D1 keeps with it, like the AI teammate's provider key: AES-256-GCM, a fresh IV per value, bound to its workspace and field as additional data. Changing it makes every stored key unreadable. |
 
 ## What isn't built yet
 

@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
+import { HELP_CENTRE_INTRO_MAX_LENGTH, HELP_CENTRE_TITLE_MAX_LENGTH } from "../../shared/help-centre";
 import type { HelpCentreSettings, Id } from "../../shared/types";
 import type { HelpCentreSettingsInput } from "../api";
 import { useKbCategories } from "../api/queries";
@@ -18,8 +19,6 @@ import { helpCentrePaths, PREVIEW_PARAM } from "./paths";
 import { useHelpCentreSettings, useSaveHelpCentreSettings } from "./queries";
 
 const TITLE_FIELD_ID = "help-centre-title";
-const TITLE_MAX_LENGTH = 60;
-const INTRO_MAX_LENGTH = 200;
 
 /**
  * Settings → Help centre: turn the public help centre on or off, its title
@@ -108,7 +107,7 @@ function HelpCentreForm({ saved }: { saved: HelpCentreSettings }) {
           label={t("settings.home.titleLabel")}
           hint={t("settings.home.titleHint")}
           required
-          maxLength={TITLE_MAX_LENGTH}
+          maxLength={HELP_CENTRE_TITLE_MAX_LENGTH}
           value={values.title}
           error={titleError}
           onChange={(event) => {
@@ -120,7 +119,7 @@ function HelpCentreForm({ saved }: { saved: HelpCentreSettings }) {
         <Textarea
           label={t("settings.home.intro")}
           hint={t("settings.home.introHint")}
-          maxLength={INTRO_MAX_LENGTH}
+          maxLength={HELP_CENTRE_INTRO_MAX_LENGTH}
           rows={2}
           value={values.intro}
           onChange={(event) => change("intro", event.target.value)}

@@ -1,4 +1,4 @@
-import type { KbArticle, KbCategory } from "../../../shared/types";
+import type { HelpCentreSettings, KbArticle, KbCategory } from "../../../shared/types";
 import type { ApiClient } from "../client";
 import { notBuilt } from "./not-built";
 import { queryString, requestJson } from "./request";
@@ -22,8 +22,8 @@ export const knowledgeBaseApi: Pick<
   listKbArticles: (categoryId) => requestJson<KbArticle[]>("GET", `/kb/articles${queryString({ categoryId: categoryId ?? undefined })}`),
   getKbArticle: (articleId) => requestJson<KbArticle>("GET", `/kb/articles/${encodeURIComponent(articleId)}`),
   saveKbArticle: (input) => requestJson<KbArticle>("POST", "/kb/articles", input),
-  getHelpCentreSettings: () => notBuilt("getHelpCentreSettings"),
-  saveHelpCentreSettings: () => notBuilt("saveHelpCentreSettings"),
+  getHelpCentreSettings: () => requestJson<HelpCentreSettings>("GET", "/settings/help-centre"),
+  saveHelpCentreSettings: (input) => requestJson<HelpCentreSettings>("PUT", "/settings/help-centre", input),
   getHelpCentreSite: () => notBuilt("getHelpCentreSite"),
   getHelpCentreCollection: () => notBuilt("getHelpCentreCollection"),
   getHelpCentreArticle: () => notBuilt("getHelpCentreArticle"),

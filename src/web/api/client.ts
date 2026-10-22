@@ -55,6 +55,7 @@ import type {
   BusinessHours,
   BulkTicketResult,
   WidgetSettings,
+  WidgetSettingsInput,
   Workspace,
 } from "../../shared/types";
 
@@ -189,7 +190,7 @@ export interface ApiClient {
 
   // Website widget
   getWidgetSettings(): Promise<WidgetSettings>;
-  saveWidgetSettings(settings: Omit<WidgetSettings, "embedKey">): Promise<WidgetSettings>;
+  saveWidgetSettings(settings: WidgetSettingsInput): Promise<WidgetSettings>;
 
   // Satisfaction ratings
   getSatisfactionSettings(): Promise<SatisfactionSettings>;

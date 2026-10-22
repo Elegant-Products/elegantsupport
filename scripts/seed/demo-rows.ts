@@ -208,7 +208,8 @@ function settings(): DemoRows["workspaceSettings"] {
   const documents: Record<string, unknown> = {
     helpCentre: data.helpCentreSettings,
     widget: data.widgetSettings,
-    ai: data.aiSettings,
+    // The demo shows a saved key's last four characters but holds no real key.
+    ai: { ...data.aiSettings, encryptedApiKey: null },
     satisfaction: satisfactionSettings,
     businessHours,
     autoClose,

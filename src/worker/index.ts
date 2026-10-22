@@ -8,9 +8,11 @@ import type { AppEnv } from "./env";
 import { jobHandlers } from "./jobs/handlers";
 import { runDueJobs } from "./jobs/run-jobs";
 import { RequestError } from "./lib/errors";
+import { aiSettingsRoutes } from "./routes/ai-settings";
 import { authRoutes } from "./routes/auth";
 import { knowledgeBaseRoutes } from "./routes/knowledge-base";
 import { ticketRoutes } from "./routes/tickets";
+import { widgetSettingsRoutes } from "./routes/widget-settings";
 import { workspaceRoutes } from "./routes/workspace";
 
 /**
@@ -42,6 +44,8 @@ memberRoutes.route("/", workspaceRoutes);
 memberRoutes.route("/", ticketRoutes);
 // Knowledge base, help centre, widget and AI settings.
 memberRoutes.route("/", knowledgeBaseRoutes);
+memberRoutes.route("/", widgetSettingsRoutes);
+memberRoutes.route("/", aiSettingsRoutes);
 app.route("/", memberRoutes);
 
 app.notFound((context) => {
