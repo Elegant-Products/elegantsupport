@@ -21,6 +21,8 @@ import {
   UserCheck,
   UserPlus,
   Users,
+  Webhook,
+  Workflow,
   type LucideIcon,
 } from "lucide-react";
 import {
@@ -225,6 +227,8 @@ goTo("newTag", Tag, "/settings/tags?new=1", 130);
 goTo("inviteTeammate", UserPlus, "/people/staff/agents?new=1", 140);
 goTo("addMailbox", Mail, "/settings/mailboxes?new=1", 150);
 goTo("createApiKey", KeyRound, "/settings/api?new=1", 160);
+goTo("newRule", Workflow, "/settings/automations?new=1", 170);
+goTo("addWebhookEndpoint", Webhook, "/settings/webhooks?new=1", 180);
 
 registerCommand({
   id: "toggleTheme",

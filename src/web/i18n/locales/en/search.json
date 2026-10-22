@@ -60,6 +60,8 @@
     "inviteTeammate": "Invite teammate",
     "addMailbox": "Add mailbox",
     "createApiKey": "Create API key",
+    "newRule": "New rule",
+    "addWebhookEndpoint": "Add webhook endpoint",
     "toggleTheme": "Toggle dark mode",
     "shortcuts": "Keyboard shortcuts"
   },
@@ -87,6 +89,8 @@
     "inviteTeammate": "create add agent user member team",
     "addMailbox": "create add email inbox address",
     "createApiKey": "create add token mcp developer",
+    "newRule": "create add automation workflow trigger action",
+    "addWebhookEndpoint": "create add webhook endpoint url events integration developer",
     "toggleTheme": "theme light dark night appearance colours",
     "toggleSidebar": "sidebar collapse expand rail menu navigation",
     "shortcuts": "keys hotkeys keyboard help"
