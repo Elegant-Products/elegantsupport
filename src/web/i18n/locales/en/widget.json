@@ -98,5 +98,10 @@
   "away": {
     "today": "We're away. We reply from {{time}}.",
     "later": "We're away. We reply from {{day}} at {{time}}."
+  },
+  "check": {
+    "frameTitle": "Spam check by Cloudflare Turnstile",
+    "waiting": "Wait for the spam check to finish, then try again.",
+    "failed": "We couldn't confirm you're human. Try again."
   }
 }

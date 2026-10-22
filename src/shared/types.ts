@@ -914,7 +914,11 @@ export interface WidgetSettings {
   nameField: WidgetFieldRule;
   subjectField: WidgetFieldRule;
   attachments: boolean;
-  /** Cloudflare Turnstile on the contact form. */
+  /**
+   * Cloudflare Turnstile on the contact form and on starting a chat, in the widget and on the
+   * help centre's Contact us. It works only on an install with Turnstile's keys: without them
+   * the widget's config says false and nothing is checked.
+   */
   spamProtection: boolean;
   /** Live chat in the widget. When nobody is online, chats become messages answered by email. */
   liveChat: boolean;
@@ -983,6 +987,8 @@ export interface WidgetContactMessage {
   message: string;
   /** A field people never see. Bots fill it in; a message with it filled in is quietly dropped. */
   website: string;
+  /** Cloudflare Turnstile's token while the widget's spam protection is on; null when the form showed no check. */
+  turnstileToken: string | null;
 }
 
 // ---------- Website widget: live chat (public API) ----------
@@ -995,6 +1001,8 @@ export interface WidgetChatStart {
   name: string;
   email: string;
   message: string;
+  /** Cloudflare Turnstile's token while the widget's spam protection is on; null when the chat showed no check. */
+  turnstileToken: string | null;
 }
 
 /** One line of the chat as the customer sees it. Internal notes and most events never reach the widget. */

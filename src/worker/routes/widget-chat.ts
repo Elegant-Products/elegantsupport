@@ -8,6 +8,7 @@ import { endWidgetChat, getWidgetChat, rateWidgetChat, sendWidgetMessage, setCus
 import { startWidgetChat } from "../domain/widget-chat-start";
 import type { AppEnv } from "../env";
 import { RequestError } from "../lib/errors";
+import { turnstileTokenSchema } from "../lib/schemas";
 import { jsonBody } from "../lib/validation";
 import { relayAsEventStream } from "../realtime/event-stream";
 
@@ -61,6 +62,7 @@ const startSchema = z.object({
   name: z.string().max(200),
   email: z.string().max(320),
   message: z.string().max(20_000),
+  turnstileToken: turnstileTokenSchema,
 }) satisfies z.ZodType<WidgetChatStart>;
 
 widgetChatRoutes.post("/widget/chats", jsonBody(startSchema), async (context) => {
@@ -70,7 +72,8 @@ widgetChatRoutes.post("/widget/chats", jsonBody(startSchema), async (context) =>
     throw tooMany();
   }
   const input = context.req.valid("json");
-  const session = await startWidgetChat(context.env, context.var.db, input, context.req.header("Origin"), appOrigin(context), new Date());
+  const caller = { origin: context.req.header("Origin"), appOrigin: appOrigin(context), ip: context.req.header("CF-Connecting-IP") };
+  const session = await startWidgetChat(context.env, context.var.db, input, caller, new Date());
   return context.json(session, 201);
 });
 

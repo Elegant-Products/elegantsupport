@@ -29,6 +29,8 @@ export type WidgetContactForm = Omit<WidgetContactMessage, "embedKey">;
 export interface LiveWidget {
   api: WidgetApi;
   embedKey: string;
+  /** The spam check's frame (Cloudflare Turnstile) a chat needs before it starts; null while the widget's spam protection is off. */
+  turnstileFrameUrl: string | null;
 }
 
 /** Simulated replies (the settings preview, the demo on mock data), or the Worker's real chat API. */
@@ -41,6 +43,8 @@ export interface WidgetSource {
   /** The AI teammate's answer, when the settings' aiAnswers is on; otherwise asking opens the contact form. */
   answer: (question: string) => Promise<WidgetAnswer>;
   sendMessage: (form: WidgetContactForm) => Promise<void>;
+  /** The spam check's frame (Cloudflare Turnstile) the contact form needs; null while spam protection is off, and in the preview, which sends nothing. */
+  turnstileFrameUrl: string | null;
   /** Show the "Attach a file" buttons when the settings allow files. Only the preview does: uploads from the widget aren't built yet. */
   canAttachFiles: boolean;
   chat: WidgetChatMode;

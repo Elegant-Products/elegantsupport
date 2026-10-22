@@ -114,5 +114,9 @@
     // take the address from (the rating email), and the MCP server's address and sign-in
     // (https://<it>/mcp). Set it to your own address when you deploy.
     "APP_URL": "http://localhost:5182",
+    // Cloudflare Turnstile on the public forms (src/worker/README.md, "Cloudflare Turnstile").
+    // Your Turnstile widget's site key, with the secret key set as the secret
+    // TURNSTILE_SECRET_KEY. Empty, or without the secret, Turnstile is off.
+    "TURNSTILE_SITE_KEY": "",
   },
 }

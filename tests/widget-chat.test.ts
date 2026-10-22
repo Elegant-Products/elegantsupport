@@ -17,7 +17,7 @@ async function widgetWorkspace() {
 }
 
 function startInput(embedKey: string) {
-  return { embedKey, name: "Marco Rossi", email: "Marco@Example.com", message: "Hi! The contact form stopped sending emails." };
+  return { embedKey, name: "Marco Rossi", email: "Marco@Example.com", message: "Hi! The contact form stopped sending emails.", turnstileToken: null };
 }
 
 async function startChat(embedKey: string): Promise<WidgetChatSession> {

@@ -18,6 +18,8 @@ export default defineConfig(async () => {
             INBOUND_EMAIL_DOMAIN: "inbound.example.com",
             // The address tests call (tests/support/world.ts), which the MCP sign-in issues tokens for.
             APP_URL: "https://helpdesk.example.com",
+            // Turnstile is off unless a test turns it on (tests/support/turnstile-world.ts).
+            TURNSTILE_SITE_KEY: "",
           },
         },
       }),

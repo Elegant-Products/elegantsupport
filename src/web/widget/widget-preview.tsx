@@ -38,16 +38,25 @@ interface WidgetPreviewProps {
   teammateName?: string;
   /** When the team opens again, while it is outside business hours; null while it is open. */
   awayUntil: Date | null;
-  /** Use the Worker's real widget API with this embed key, for the chat and the AI answer, instead of simulating them (the demo page against the Worker). */
-  liveChat?: { embedKey: string };
+  /**
+   * Use the Worker's real widget API with this embed key, for the chat and the AI answer,
+   * instead of simulating them (the demo page against the Worker). With spam protection on,
+   * as the widget's public config says, a chat passes the spam check first.
+   */
+  liveChat?: { embedKey: string; spamProtection: boolean };
 }
 
 /** The demo runs inside the helpdesk, so the widget's API is at its own /api. */
-function liveWidgetFor(liveEmbedKey: string | undefined): LiveWidget | null {
+function liveWidgetFor(liveEmbedKey: string | undefined, spamProtection: boolean): LiveWidget | null {
   if (!liveEmbedKey) {
     return null;
   }
-  return { api: createWidgetApi("/api"), embedKey: liveEmbedKey };
+  const api = createWidgetApi("/api");
+  let turnstileFrameUrl: string | null = null;
+  if (spamProtection) {
+    turnstileFrameUrl = api.turnstileFrameUrl(liveEmbedKey);
+  }
+  return { api, embedKey: liveEmbedKey, turnstileFrameUrl };
 }
 
 export function WidgetPreview({
@@ -66,10 +75,11 @@ export function WidgetPreview({
 }: WidgetPreviewProps) {
   const [open, setOpen] = useState(startOpen);
   const liveEmbedKey = liveChat?.embedKey;
+  const liveSpamProtection = liveChat?.spamProtection === true;
   const knownArticles = articles ?? NO_ARTICLES;
   const source = useMemo(
-    () => createPreviewSource(knownArticles, { live: liveWidgetFor(liveEmbedKey), teammateName }),
-    [knownArticles, liveEmbedKey, teammateName],
+    () => createPreviewSource(knownArticles, { live: liveWidgetFor(liveEmbedKey, liveSpamProtection), teammateName }),
+    [knownArticles, liveEmbedKey, liveSpamProtection, teammateName],
   );
   const placeOnLeft = settings.position === "left";
 

@@ -21,7 +21,16 @@ function config(embedKey: string, origin?: string): Promise<Response> {
 }
 
 function contactMessage(embedKey: string, changes: Partial<WidgetContactMessage> = {}): WidgetContactMessage {
-  return { embedKey, name: "Marco Rossi", email: "marco@example.com", subject: "", message: "My licence won't activate on staging.", website: "", ...changes };
+  return {
+    embedKey,
+    name: "Marco Rossi",
+    email: "marco@example.com",
+    subject: "",
+    message: "My licence won't activate on staging.",
+    website: "",
+    turnstileToken: null,
+    ...changes,
+  };
 }
 
 async function ticketsIn(workspaceId: string) {

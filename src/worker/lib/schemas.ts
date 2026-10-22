@@ -20,6 +20,9 @@ export const emailSchema = z.email().max(254);
 /** A real IANA timezone, like "Europe/London". */
 export const timezoneSchema = z.string().min(1).max(64).refine(isTimezone, "must be a timezone like Europe/London");
 
+/** Cloudflare Turnstile's token from a public form (lib/turnstile.ts), at most Siteverify's 2048 characters; null when the form showed no check. */
+export const turnstileTokenSchema = z.string().max(2048).nullable();
+
 function isTimezone(name: string): boolean {
   try {
     new Intl.DateTimeFormat("en", { timeZone: name });

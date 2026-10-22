@@ -46,8 +46,8 @@ export function EmbeddedWidget({ api, embedKey, initialConfig }: EmbeddedWidgetP
   const [open, setOpen] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
   const launcherRef = useRef<HTMLButtonElement>(null);
-  const source = useMemo(() => createRemoteSource(api, embedKey), [api, embedKey]);
   const { settings } = config;
+  const source = useMemo(() => createRemoteSource(api, embedKey, settings.spamProtection), [api, embedKey, settings.spamProtection]);
   const placeOnLeft = settings.position === "left";
 
   /** Who is online and the business hours may have changed since the page loaded. A failure keeps what the widget has. */

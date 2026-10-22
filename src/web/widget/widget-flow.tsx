@@ -113,6 +113,7 @@ export function WidgetFlow({ settings, rating, brandColor, source, teamOnline }:
           brandColor={brandColor}
           initialMessage={question}
           canAttachFiles={source.canAttachFiles}
+          turnstileFrameUrl={source.turnstileFrameUrl}
           onSend={source.sendMessage}
           onBack={restart}
           onSent={showSent}

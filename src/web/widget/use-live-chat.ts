@@ -3,6 +3,7 @@ import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
 import type { SatisfactionScore, WidgetChat, WidgetChatEvent, WidgetChatLine } from "../../shared/types";
 import type { ChatConversation, ChatEntry } from "./chat-conversation";
+import type { TurnstileToken } from "./turnstile-check";
 import { failureText, type WidgetApi } from "./widget-api";
 
 /**
@@ -19,9 +20,16 @@ interface LiveChatOptions {
   embedKey: string;
   /** From the details step; empty when the widget doesn't ask. */
   email: string;
+  /** The spam check's token, while spam protection is on: starting the chat needs one. Null when there's no check. */
+  turnstile: TurnstileToken | null;
 }
 
-export function useLiveChat({ api, embedKey, email }: LiveChatOptions): ChatConversation {
+/** A live chat, and whether it has started (the spam check then goes away). */
+export interface LiveChat extends ChatConversation {
+  started: boolean;
+}
+
+export function useLiveChat({ api, embedKey, email, turnstile }: LiveChatOptions): LiveChat {
   const { t } = useTranslation("widget");
   const [chat, setChat] = useState<WidgetChat | null>(null);
   const [pending, setPending] = useState<string[]>([]);
@@ -68,13 +76,23 @@ export function useLiveChat({ api, embedKey, email }: LiveChatOptions): ChatConv
     if (token) {
       return api.sendChatMessage(token, text);
     }
-    return api.startChat({ embedKey, name: "", email, message: text }).then((session) => {
+    const turnstileToken = turnstile?.token ?? null;
+    return api.startChat({ embedKey, name: "", email, message: text, turnstileToken }).then((session) => {
       setToken(session.token);
       return session.chat;
     });
   }
 
+  /** Before the chat starts, the spam check must have passed. */
+  function waitingForCheck(): boolean {
+    return token === null && turnstile !== null && turnstile.token === null;
+  }
+
   async function send(text: string): Promise<boolean> {
+    if (waitingForCheck()) {
+      setError(t("check.waiting"));
+      return false;
+    }
     setPending((current) => [...current, text]);
     typingSentAt.current = 0;
     try {
@@ -83,6 +101,10 @@ export function useLiveChat({ api, embedKey, email }: LiveChatOptions): ChatConv
     } catch (failure) {
       setPending([]);
       setError(describe(failure));
+      // A failed start spent its token, or had it refused: the next try needs a fresh one.
+      if (token === null) {
+        turnstile?.renew();
+      }
       return false;
     }
   }
@@ -120,7 +142,7 @@ export function useLiveChat({ api, embedKey, email }: LiveChatOptions): ChatConv
 
   const entries = entriesFor(chat, pending, t("chat.waiting"), (line) => eventText(line, t));
   const endedByTeam = chat !== null && chat.status === "ended" && !endedByMe;
-  return { entries, typingAuthor, error, endedByTeam, send, setTyping, end, rate };
+  return { entries, typingAuthor, error, endedByTeam, send, setTyping, end, rate, started: token !== null };
 }
 
 function eventText(line: WidgetChatLine, t: TFunction<"widget">): string {

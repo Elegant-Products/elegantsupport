@@ -90,3 +90,20 @@ export function contactFormProblems(values: ContactFormValues, rules: ContactFor
   }
   return problems;
 }
+
+// ---------- Spam protection ----------
+// widget.js runs on customers' own sites, and a Turnstile site key only works on the
+// hostnames it lists. So the challenge runs in a small frame on the helpdesk's own
+// address (routes/turnstile-frame.ts), which posts its token to the widget's page.
+
+/** The frame's address under the API, with ?key=<embed key>&origin=<the page's origin>. */
+export const TURNSTILE_FRAME_PATH = "/widget/turnstile-frame";
+
+/** Marks the frame's messages, so the widget can tell them from anything else the page posts. */
+export const TURNSTILE_MESSAGE_KIND = "elegantsupport:turnstile";
+
+/** What the frame posts to the page: a fresh token, or null when the last one expired or the check failed. */
+export interface TurnstileFrameMessage {
+  kind: typeof TURNSTILE_MESSAGE_KIND;
+  token: string | null;
+}
