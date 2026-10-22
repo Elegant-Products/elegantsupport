@@ -206,6 +206,7 @@ export function createMockApi(): ApiClient {
         all: countInView(visibleTickets(), "all"),
         pending: countInView(visibleTickets(), "pending"),
         snoozed: countInView(visibleTickets(), "snoozed"),
+        hasConversations: store.tickets.length > 0,
       })),
     listTickets: (filter) => respond("listTickets", () => ticketsMatching(visibleTickets(), filter).map(summarise)),
     getTicket: (ticketId) =>

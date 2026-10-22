@@ -67,6 +67,13 @@
     "noTicket": {
       "title": "Pick a ticket",
       "body": "Choose a ticket from the list to read the conversation and reply."
+    },
+    "firstRun": {
+      "title": "No conversations yet",
+      "body": "Conversations show up here once customers can reach you. Connect your support email, add the chat widget to your website, or start one yourself.",
+      "connectEmail": "Connect email",
+      "installWidget": "Install the widget",
+      "startConversation": "Start a conversation"
     }
   },
   "ticket": {

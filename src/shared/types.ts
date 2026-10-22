@@ -274,6 +274,8 @@ export interface InboxCounts {
   all: number;
   pending: number;
   snoozed: number;
+  /** False until the workspace's first conversation, even one now closed or in Trash. A brand-new inbox then says how to get one. */
+  hasConversations: boolean;
 }
 
 // Bulk changes from the ticket list

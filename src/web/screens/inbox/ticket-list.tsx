@@ -3,7 +3,7 @@ import { Link, useNavigate } from "react-router";
 import { useTranslation } from "react-i18next";
 import { AlarmClock, PartyPopper, SearchX, SquarePen, X } from "lucide-react";
 import type { Tag, TicketFilter, TicketSummary } from "../../../shared/types";
-import { useTags, useTickets } from "../../api/queries";
+import { useInboxCounts, useTags, useTickets } from "../../api/queries";
 import { Badge, PriorityBadge, TagChip } from "../../components/badges";
 import { TextInput } from "../../components/fields";
 import { IconButton } from "../../components/button";
@@ -11,6 +11,7 @@ import { EmptyState, SectionError, SkeletonRows } from "../../components/states"
 import { formatDateTime, relativeTime } from "../../lib/format";
 import { cx } from "../../lib/cx";
 import { ChannelIcon } from "./channel-badge";
+import { FirstRunEmptyState } from "./first-run-empty";
 import { ReplyingIndicator } from "./ticket-presence";
 import { waitingSince } from "../../lib/live-chat";
 import { WaitingChip } from "./chat-status";
@@ -179,6 +180,9 @@ interface ListBodyProps {
 
 function ListBody({ filter, selectedTicketId, tickets, tags, selection, isPending, error, retry, retrying }: ListBodyProps) {
   const { t } = useTranslation("inbox");
+  // While the counts load or if they fail, an empty view keeps its usual text.
+  const counts = useInboxCounts();
+  const neverHadConversations = counts.data?.hasConversations === false;
 
   if (isPending) {
     return <SkeletonRows rows={7} />;
@@ -188,6 +192,9 @@ function ListBody({ filter, selectedTicketId, tickets, tags, selection, isPendin
   }
   if (tickets.length === 0 && filter.search) {
     return <EmptyState icon={<SearchX className="size-5" />} title={t("empty.search.title", { search: filter.search })} body={t("empty.search.body")} />;
+  }
+  if (tickets.length === 0 && neverHadConversations) {
+    return <FirstRunEmptyState />;
   }
   if (tickets.length === 0) {
     const icon = filter.view === "unassigned" ? <PartyPopper className="size-5" /> : undefined;
