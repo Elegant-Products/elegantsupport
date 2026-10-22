@@ -77,6 +77,7 @@ Why this and not a hosted auth service: self-hosting must work from a Deploy to 
 - **A customer's message** (inbound email, the widget): `addCustomerMessage` in `domain/customer-messages.ts`. It reopens a closed ticket, ends a snooze early, runs the "customer replied" rules and notifies the assignee. Don't append customer messages any other way.
 - **A new ticket's number:** `nextTicketNumber(workspaceId)` in `domain/conversations.ts`, worked out inside the INSERT so two new tickets can't share one.
 - **Files on a message:** upload first (an `attachments` row with no `message_id`), then pass the ids; `findUploadedFiles` and `addThreadMessage` in `domain/thread.ts` link them.
+- **Trash:** one entry per kind in `domain/trash-kinds.ts` (table, permission, what follows the record in and out). The daily cron (`0 3 * * *`) deletes for good what has been in Trash for 30 days.
 - **Snooze:** setting `snoozedUntil` queues a `snooze.end` job (`domain/snooze.ts`); the job ignores itself if the ticket was snoozed again or woken early.
 
 ## What isn't built yet
