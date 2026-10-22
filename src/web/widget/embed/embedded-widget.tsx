@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState, type CSSProperties } from "react";
+import { useEffect, useMemo, useRef, useState, type RefObject } from "react";
 import type { WidgetConfig } from "../../../shared/types";
 import { cx } from "../../lib/cx";
 import { Launcher } from "../launcher";
@@ -22,9 +22,18 @@ function awayUntilOf(config: WidgetConfig): Date | null {
   return new Date(config.awayUntil);
 }
 
-/** The focus ring is mixed from the accent: on the customer's site it takes their brand colour, not ElegantSupport's own. */
-function brandAccent(brandColor: string): CSSProperties {
-  return { "--es-accent": brandColor } as CSSProperties;
+/**
+ * The focus ring is mixed from the accent, so on the customer's site it takes their
+ * brand colour, not ElegantSupport's own. The tokens are worked out on the shadow
+ * root's host, so the accent is set there.
+ */
+function useBrandAccent(containerRef: RefObject<HTMLElement | null>, brandColor: string) {
+  useEffect(() => {
+    const root = containerRef.current?.getRootNode();
+    if (root instanceof ShadowRoot && root.host instanceof HTMLElement) {
+      root.host.style.setProperty("--es-accent", brandColor);
+    }
+  }, [brandColor]);
 }
 
 /**
@@ -61,11 +70,11 @@ export function EmbeddedWidget({ api, embedKey, initialConfig }: EmbeddedWidgetP
   }
 
   useFocusTrap({ containerRef, open, onEscape: close });
+  useBrandAccent(containerRef, config.brandColor);
 
   return (
     <div
       ref={containerRef}
-      style={brandAccent(config.brandColor)}
       className={cx(
         "fixed bottom-4 z-[2147483000] flex max-h-[calc(100dvh-32px)] max-w-[calc(100vw-32px)] flex-col gap-3 font-sans text-[14px] leading-normal text-widget-text antialiased",
         placeOnLeft ? "left-4 items-start" : "right-4 items-end",
