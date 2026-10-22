@@ -17,6 +17,7 @@ export { addLocaleFiles, type LocaleFiles } from "./i18n";
 // ---------- API ----------
 export * from "./api";
 export * from "./api/queries";
+export { requestJson } from "./api/http/request";
 export { helpCentreKeys } from "./help-centre/queries";
 
 // ---------- Shared components ----------
