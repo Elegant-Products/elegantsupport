@@ -34,4 +34,5 @@ export type {
   NewConversationInput,
   ConversationRecipient,
   HelpCentreSettingsInput,
+  ProfilePatch,
 } from "./client";

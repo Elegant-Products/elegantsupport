@@ -2,6 +2,7 @@ import type { Customer, Ticket } from "../../../shared/types";
 import { isValidEmail } from "../../lib/validation";
 import { ApiError, type ConversationRecipient, type NewConversationInput } from "../client";
 import { uploadedAttachments } from "./attachments";
+import { signatureForMessage } from "./profile";
 import { appendMessage, currentAgent, newId, nextTicketNumber, notFound, store } from "./store";
 
 /** An agent starting an email conversation, as the Worker will: find or create the customer, then the ticket and its first message. */
@@ -91,6 +92,7 @@ export function startConversation(input: NewConversationInput): Ticket {
   };
   const message = appendMessage(ticket, { kind: "reply", authorId: me.id, authorName: me.name, body: input.body.trim(), event: null });
   message.attachments = attachments;
+  message.signature = signatureForMessage(ticket, "reply");
   customer.ticketCount += 1;
   store.tickets = [ticket, ...store.tickets];
   return ticket;

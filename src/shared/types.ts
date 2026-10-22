@@ -94,10 +94,35 @@ export interface AgentPreferences {
   shortcuts: Record<string, string>;
   /** The main sidebar shows as an icon rail instead of icons with labels. Phones always show the rail. */
   sidebarCollapsed: boolean;
+  /** Which notifications reach the agent, and how. */
+  notifications: NotificationPreferences;
 }
 
 /** Who a ticket is assigned to: a person, the AI teammate, or nobody. */
 export type Assignee = { kind: "agent"; agentId: Id } | { kind: "ai" } | { kind: "none" };
+
+// ---------- Profile ----------
+
+/**
+ * The signed-in agent's own details, from Settings → You → Profile. The
+ * name, email and photo are the same ones the team sees on their Agent.
+ */
+export interface Profile {
+  name: string;
+  /** Changing it waits for a confirmation from the new address; see pendingEmail. */
+  email: string;
+  /** A new address the agent asked to change to, until they open the confirmation link sent to it. Null when no change is waiting. */
+  pendingEmail: string | null;
+  /** Like "Support lead". Empty when not set. */
+  jobTitle: string;
+  /** Null shows the agent's initials instead. */
+  avatarUrl: string | null;
+  /**
+   * Markdown, with variables like {agent.name} (see shared/signature.ts).
+   * Added under the agent's email replies, never to live chat or notes. Empty means none.
+   */
+  signature: string;
+}
 
 // ---------- Mailboxes ----------
 
@@ -217,6 +242,8 @@ export interface Message {
   attachments: Attachment[];
   /** Set for an event "rated"; null for every other message. */
   rating: SatisfactionRating | null;
+  /** The agent's email signature as it went out under this reply, as Markdown with its variables filled in. Null for everything else. */
+  signature: string | null;
 }
 
 export interface Ticket extends TicketSummary {
@@ -277,7 +304,7 @@ export interface TicketPresence {
 export type LiveEvent =
   | { type: "ticket_changed"; ticketId: Id }
   | { type: "chat_arrived"; ticketId: Id; customerName: string }
-  | { type: "notification_created"; notificationId: Id };
+  | { type: "notification_created"; notification: Notification; delivery: NotificationDelivery };
 
 // ---------- Notifications ----------
 
@@ -289,8 +316,39 @@ export type LiveEvent =
  * - "mention": a teammate @mentioned you in an internal note.
  * - "ticket_reopened": a customer replied to a closed ticket assigned to you, which reopened it.
  * - "snooze_ended": a ticket assigned to you came back from Snoozed.
+ * - "rating_bad": a customer rated a conversation assigned to you as Bad.
  */
 export type NotificationKind = "chat_started" | "customer_message" | "ticket_assigned" | "mention" | "ticket_reopened" | "snooze_ended" | "rating_bad";
+
+/** Where a notification can reach the agent: the bell, their inbox, or the operating system's notifications. */
+export type NotificationChannel = "inApp" | "email" | "desktop";
+
+/** Which channels one kind of notification uses. */
+export type NotificationChannels = Record<NotificationChannel, boolean>;
+
+/** Settings → You → Notifications. */
+export interface NotificationPreferences {
+  /**
+   * The channels for each kind the agent has changed. A kind missing here
+   * uses DEFAULT_NOTIFICATION_CHANNELS (shared/notification-preferences.ts),
+   * so a kind added later starts with the defaults.
+   */
+  kinds: Partial<Record<NotificationKind, NotificationChannels>>;
+  /** Play a sound when a notification arrives in the app or on the desktop. */
+  sound: boolean;
+  /** Sounds and desktop notifications only while the agent is Online. */
+  onlyWhenOnline: boolean;
+}
+
+/** How a new notification reaches the signed-in agent right now, worked out by the server from their preferences and availability. */
+export interface NotificationDelivery {
+  /** It was added to the bell's list. */
+  inApp: boolean;
+  /** Show it as a desktop notification, when the browser allows them. */
+  desktop: boolean;
+  /** Play the notification sound. */
+  sound: boolean;
+}
 
 /** Something the signed-in agent should know about, always about one ticket. Title and body are written by the server. */
 export interface Notification {

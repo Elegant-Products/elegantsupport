@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { X } from "lucide-react";
 import type { TagColor, TicketPriority, TicketStatus } from "../../shared/types";
@@ -107,6 +107,10 @@ interface AvatarProps {
   name: string;
   size?: number;
   ai?: boolean;
+  /** The person's photo. Without one, or while it can't load, their initials show. */
+  photoUrl?: string | null;
+  /** A rounded square instead of a circle, for a large preview of the photo, like the one on the profile page. */
+  square?: boolean;
   /**
    * True when no visible name sits beside the avatar. Screen readers then hear
    * the name. Otherwise the initials are hidden from them, so "SM Sara Malik"
@@ -115,10 +119,24 @@ interface AvatarProps {
   standalone?: boolean;
 }
 
-/** Initials in a coloured circle. The AI teammate gets its own mark. */
-export function Avatar({ name, size = 28, ai = false, standalone = false }: AvatarProps) {
+/** The person's photo, or their initials in a coloured circle. The AI teammate gets its own mark. */
+export function Avatar({ name, size = 28, ai = false, photoUrl = null, square = false, standalone = false }: AvatarProps) {
+  // The address that failed to load, so a new photo gets its own try.
+  const [failedPhotoUrl, setFailedPhotoUrl] = useState<string | null>(null);
   const style = { width: size, height: size, fontSize: Math.round(size * 0.4) };
   const accessibility = avatarAccessibility(name, standalone);
+  const shape = square ? "rounded-xl" : "rounded-full";
+  if (photoUrl && photoUrl !== failedPhotoUrl) {
+    return (
+      <img
+        src={photoUrl}
+        alt={standalone ? name : ""}
+        onError={() => setFailedPhotoUrl(photoUrl)}
+        className={cx("shrink-0 bg-sunken object-cover", shape)}
+        style={{ width: size, height: size }}
+      />
+    );
+  }
   if (ai) {
     return (
       <span className="inline-flex shrink-0 items-center justify-center rounded-full bg-deep font-semibold text-white" style={style} {...accessibility}>
@@ -127,11 +145,7 @@ export function Avatar({ name, size = 28, ai = false, standalone = false }: Avat
     );
   }
   return (
-    <span
-      className={cx("inline-flex shrink-0 items-center justify-center rounded-full font-semibold text-white", colorFor(name))}
-      style={style}
-      {...accessibility}
-    >
+    <span className={cx("inline-flex shrink-0 items-center justify-center font-semibold text-white", shape, colorFor(name))} style={style} {...accessibility}>
       {initials(name)}
     </span>
   );

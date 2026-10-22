@@ -70,8 +70,8 @@ export const store = {
   apiKeys: [...data.apiKeys],
   mcpConnections: [...data.mcpConnections],
   notifications: structuredClone(data.notifications),
+  profile: { ...data.profile },
   // ---------- Setup checklist ----------
-  profilesSetUp: [...data.profilesSetUp],
   setupChecklistHiddenBy: [...data.setupChecklistHiddenBy],
 };
 
@@ -136,6 +136,7 @@ export function appendMessage(ticket: Ticket, input: NewMessage): Message {
     createdAt: new Date().toISOString(),
     attachments: [],
     rating: null,
+    signature: null,
   };
   ticket.messages = [...ticket.messages, message];
   ticket.messageCount = ticket.messages.length;

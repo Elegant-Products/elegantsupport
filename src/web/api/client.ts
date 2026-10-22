@@ -24,6 +24,7 @@ import type {
   Notification,
   PasswordResetLink,
   PresenceActivity,
+  Profile,
   Role,
   SatisfactionSettings,
   SavedReply,
@@ -75,6 +76,18 @@ export interface ApiClient {
   /** Every role the workspace has: Owner, Admin and Agent, plus any custom roles (cloud edition). */
   listRoles(): Promise<Role[]>;
 
+  // Profile: the signed-in agent's own details
+  getProfile(): Promise<Profile>;
+  /** Saves the name, job title, photo or email signature. The email and the password have their own calls. */
+  updateProfile(patch: ProfilePatch): Promise<Profile>;
+  /** Emails a confirmation link to the new address. The email changes once the agent opens it; until then it is the profile's pendingEmail. */
+  requestEmailChange(newEmail: string): Promise<Profile>;
+  /** Sends the confirmation link for the waiting change again. */
+  resendEmailChange(): Promise<Profile>;
+  cancelEmailChange(): Promise<Profile>;
+  /** Fails with 403 when the current password is wrong. The new one has to meet the rules in shared/password.ts. */
+  changePassword(input: { currentPassword: string; newPassword: string }): Promise<void>;
+
   // Teams
   listTeams(): Promise<Team[]>;
   /** Creates a team, or updates it when `id` is given. Each member's teamIds follow. */
@@ -95,7 +108,7 @@ export interface ApiClient {
   mergeTicket(sourceId: Id, targetId: Id): Promise<Ticket>;
   /** Makes one change to many tickets at once. Tickets that can't take it are listed in `failed`; the rest still change. */
   bulkUpdateTickets(ticketIds: Id[], change: BulkTicketChange): Promise<BulkTicketResult>;
-  /** Adds a reply or note. `attachmentIds` are files uploaded with uploadAttachment first. */
+  /** Adds a reply or note. `attachmentIds` are files uploaded with uploadAttachment first. A reply that goes by email gets the agent's signature. */
   addMessage(ticketId: Id, input: NewMessageInput): Promise<Message>;
   draftAiReply(ticketId: Id): Promise<string>;
   /** An agent starts an email conversation: creates the ticket with the agent's first message and emails it to the customer. */
@@ -251,6 +264,8 @@ export interface ApiClient {
   setSetupChecklistDismissed(dismissed: boolean): Promise<SetupChecklist>;
 }
 
+/** The profile fields updateProfile saves; any left out stay as they are. */
+export type ProfilePatch = Partial<Pick<Profile, "name" | "jobTitle" | "avatarUrl" | "signature">>;
 /** A new account sets its name and password; an existing one signs in with its password. */
 export type AcceptInviteInput = { kind: "newAccount"; name: string; password: string } | { kind: "existingAccount"; password: string };
 

@@ -22,6 +22,7 @@ import { RecipientField, type PickedRecipient } from "./recipient-field";
 import { useReplyInserter } from "./reply-insert";
 import { agentOptions, assigneeFromValue, assigneeValue, statusOptions, tagOptions } from "./ticket-options";
 import { useMessageAttachments } from "./use-message-attachments";
+import { SignaturePreview } from "./signature-preview";
 
 type Fields = Omit<NewConversationDraft, "attachments">;
 
@@ -270,6 +271,9 @@ export function NewConversationForm({ mailboxes }: { mailboxes: Mailbox[] }) {
             <AttachButton onFiles={addFiles} />
             <SavedRepliesMenu onPick={insert} />
           </div>
+          <p className="flex min-w-0 text-xs text-muted">
+            <SignaturePreview />
+          </p>
           <AttachmentTray attachments={attachments} />
           {filesError ? <InlineMessage tone="error">{filesError}</InlineMessage> : null}
         </div>

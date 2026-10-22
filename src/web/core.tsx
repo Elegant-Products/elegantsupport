@@ -47,11 +47,14 @@ import { AppearanceSettings } from "./screens/settings/appearance";
 import { BrandingSettings } from "./screens/settings/branding";
 import { WidgetSettingsPage } from "./screens/settings/widget";
 import { KeyboardShortcutSettings } from "./screens/settings/keyboard-shortcuts";
+import { ProfileSettings } from "./screens/settings/profile";
+import { NotificationSettings } from "./screens/settings/notification-settings";
 import { SatisfactionSettingsPage } from "./screens/settings/satisfaction";
 import { HelpCentreSettingsPage } from "./help-centre/settings-page";
 import { inboxViews } from "./screens/inbox/links";
 import { AutomationSettings } from "./screens/settings/automations/automations-page";
 import { automationRuleTrash } from "./screens/settings/automations/rule-trash";
+import type { NotificationKind } from "../shared/types";
 import { agentTrash, articleTrash, conversationTrash, customerTrash, savedReplyTrash, tagTrash, teamTrash } from "./trash/core-kinds";
 import { coreSetupSteps } from "./setup/core-steps";
 import { SetupPage } from "./setup/setup-page";
@@ -126,6 +129,16 @@ registerSettingsSection({
 });
 registerSettingsSection({ id: "ai", labelKey: "settings:nav.aiTeammate", path: "ai", group: "workspace", element: <AiTeammateSettings />, order: 60 });
 registerSettingsSection({ id: "api", labelKey: "settings:nav.apiAndMcp", path: "api", group: "workspace", element: <ApiAndMcpSettings />, order: 70 });
+// Profile comes first in the personal group.
+registerSettingsSection({ id: "profile", labelKey: "profile:nav", path: "profile", group: "personal", element: <ProfileSettings />, order: 5 });
+registerSettingsSection({
+  id: "notifications",
+  labelKey: "notification-settings:nav",
+  path: "notifications",
+  group: "personal",
+  element: <NotificationSettings />,
+  order: 15,
+});
 // Webhooks: their own section beside API and MCP, since each endpoint carries a delivery log.
 registerSettingsSection({ id: "webhooks", labelKey: "webhooks:nav", path: "webhooks", group: "workspace", element: <WebhookSettings />, order: 75 });
 registerSettingsSection({ id: "appearance", labelKey: "appearance:nav", path: "appearance", group: "personal", element: <AppearanceSettings />, order: 10 });
@@ -253,13 +266,24 @@ registerCommand({
 
 // ---------- Notification kinds ----------
 
-registerNotificationKind({ kind: "chat_started", icon: MessagesSquare });
-registerNotificationKind({ kind: "customer_message", icon: MessageCircle });
-registerNotificationKind({ kind: "ticket_assigned", icon: UserCheck });
-registerNotificationKind({ kind: "mention", icon: AtSign });
-registerNotificationKind({ kind: "ticket_reopened", icon: RotateCcw });
-registerNotificationKind({ kind: "snooze_ended", icon: AlarmClock });
-registerNotificationKind({ kind: "rating_bad", icon: Frown });
+/** Registers one notification kind; its strings live in notification-settings.json under kinds.<kind>. */
+function coreNotificationKind(kind: NotificationKind, icon: LucideIcon, order: number) {
+  registerNotificationKind({
+    kind,
+    icon,
+    labelKey: `notification-settings:kinds.${kind}.label`,
+    descriptionKey: `notification-settings:kinds.${kind}.description`,
+    order,
+  });
+}
+
+coreNotificationKind("chat_started", MessagesSquare, 10);
+coreNotificationKind("customer_message", MessageCircle, 20);
+coreNotificationKind("ticket_assigned", UserCheck, 30);
+coreNotificationKind("mention", AtSign, 40);
+coreNotificationKind("ticket_reopened", RotateCcw, 50);
+coreNotificationKind("snooze_ended", AlarmClock, 60);
+coreNotificationKind("rating_bad", Frown, 70);
 
 // ---------- Trash ----------
 // The cloud edition registers its own kinds, like custom roles.

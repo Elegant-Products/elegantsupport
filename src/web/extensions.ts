@@ -84,10 +84,20 @@ export interface Command {
   order: number;
 }
 
-/** How the notifications panel shows one kind of notification. A new kind registers its icon here. */
+/**
+ * How one kind of notification shows: its icon in the notifications panel,
+ * and its row in Settings → You → Notifications, where agents pick how it
+ * reaches them. A new kind registers here and gets its row by itself.
+ */
 export interface NotificationKindDisplay {
   kind: NotificationKind;
   icon: ComponentType<{ className?: string }>;
+  /** The row's name, like "New chats". */
+  labelKey: string;
+  /** One line under the name saying when it's sent. */
+  descriptionKey: string;
+  /** Lower comes first in Settings. Core kinds use 10, 20, 30…; extensions fit between. */
+  order: number;
 }
 
 /** One column of a Trash tab's table. The page adds "Trashed on" and "Deleted in" after a kind's own columns. */
@@ -195,6 +205,11 @@ export function getCommands(): Command[] {
 /** How a kind of notification shows, or undefined when nothing registered it. */
 export function getNotificationKind(kind: NotificationKind): NotificationKindDisplay | undefined {
   return notificationKinds.find((display) => display.kind === kind);
+}
+
+/** Every registered kind, in Settings order. */
+export function getNotificationKinds(): NotificationKindDisplay[] {
+  return [...notificationKinds].sort((a, b) => a.order - b.order);
 }
 
 export function getTrashKinds(): TrashKindDisplay[] {

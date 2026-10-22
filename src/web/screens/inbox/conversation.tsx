@@ -20,6 +20,7 @@ import { Composer } from "./composer";
 import { ConversationEventLine } from "./chat-status";
 import { RatingEventLine } from "./rating-event";
 import { hiddenInOnePane } from "./inbox-layout";
+import { FormattedText } from "../../components/formatted-text";
 import { InboxSetupChecklist } from "../../setup/setup-page";
 
 export function Conversation({ ticketId }: { ticketId: string | undefined }) {
@@ -201,6 +202,7 @@ function MessageBlock({ message }: { message: Message }) {
         </time>
       </header>
       {message.body !== "" ? <MessageBody body={message.body} /> : null}
+      {message.signature ? <FormattedText markdown={message.signature} className="border-t border-line pt-3 text-[13px] text-muted" /> : null}
       {message.attachments.length > 0 ? <AttachmentList attachments={message.attachments} /> : null}
     </article>
   );

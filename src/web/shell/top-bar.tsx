@@ -81,13 +81,13 @@ function AccountMenu() {
           aria-label={t("topbar.account")}
           className="flex h-control-sm items-center gap-2 rounded-control px-1.5 hover:bg-sunken"
         >
-          {agent.data ? <Avatar name={agent.data.name} size={26} /> : <Skeleton className="size-[26px] rounded-full" />}
+          {agent.data ? <Avatar name={agent.data.name} photoUrl={agent.data.avatarUrl} size={26} /> : <Skeleton className="size-[26px] rounded-full" />}
           <span className="text-[13px] font-medium text-ink @max-2xl:hidden">{agent.data?.name}</span>
           <ChevronDown className="size-4 text-muted" aria-hidden="true" />
         </button>
       )}
     >
-      <MenuItem icon={<User className="size-4" />} onSelect={() => navigate("/people/staff/agents")}>
+      <MenuItem icon={<User className="size-4" />} onSelect={() => navigate("/settings/profile")}>
         {t("topbar.profile")}
       </MenuItem>
       <MenuItem icon={<Palette className="size-4" />} onSelect={() => navigate("/settings/appearance")}>

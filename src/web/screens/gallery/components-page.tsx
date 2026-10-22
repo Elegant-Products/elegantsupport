@@ -23,6 +23,7 @@ import { DisclosureRow } from "../../components/disclosure-row";
 import { EmptyState, InlineMessage, SectionError, Skeleton, SkeletonRows, Spinner } from "../../components/states";
 import { useToast } from "../../components/toast";
 import { RichTextEditor } from "../../components/rich-text-editor";
+import { FormattedText } from "../../components/formatted-text";
 import { SwatchGroup } from "../../components/swatch-group";
 import { Keys } from "../../components/keys";
 import { ProgressRing } from "../../components/progress-ring";
@@ -236,6 +237,9 @@ function TogglesSection() {
     <Specimen title={t("sections.toggles")}>
       <Checkbox checked={checked} onChange={setChecked} label={t("sample.checkbox")} description={t("sample.checkboxHint")} />
       <Checkbox checked={false} onChange={() => undefined} label={t("sample.disabled")} disabled />
+      <Row label={t("labels.hiddenLabel")}>
+        <Checkbox checked={checked} onChange={setChecked} label={t("sample.checkbox")} hideLabel />
+      </Row>
       <SelectionSample />
       <Switch checked={enabled} onChange={setEnabled} label={t("sample.switch")} description={t("sample.switchHint")} />
       <Segmented
@@ -387,6 +391,10 @@ function BadgesSection() {
         <Avatar name="Daniel Ortiz" size={32} standalone />
         <Avatar name="Mei Tanaka" size={40} standalone />
         <Avatar name="AI" ai size={32} standalone />
+        <Avatar name="Mei Tanaka" photoUrl="/demo-files/checkout-greyed-out.jpg" size={40} standalone />
+        <Avatar name="Daniel Ortiz" photoUrl="/demo-files/missing-photo.jpg" size={40} standalone />
+        <Avatar name="Sara Malik" square size={56} standalone />
+        <Avatar name="Mei Tanaka" photoUrl="/demo-files/checkout-greyed-out.jpg" square size={56} standalone />
       </Row>
     </Specimen>
   );
@@ -643,6 +651,7 @@ function EditorSection() {
     "## Activate your licence\n\nGo to **Lumen → Licence** and paste your key.\n\n- Staging sites don't count\n- Multisite needs one activation",
   );
   const [swatch, setSwatch] = useState<"claret" | "ocean" | "green">("ocean");
+  const [signature, setSignature] = useState("**{agent.name}**  \nSupport, [Lumen Plugins](https://lumenplugins.com)");
   return (
     <Specimen title={t("sections.editor")}>
       <RichTextEditor label={t("sample.articleBody")} value={markdown} onChange={setMarkdown} hint={t("sample.editorHint")} />
@@ -654,6 +663,17 @@ function EditorSection() {
         error={t("sample.editorError")}
         required
       />
+      <RichTextEditor
+        compact
+        label={t("sample.compactEditor")}
+        hint={t("sample.compactEditorHint")}
+        value={signature}
+        onChange={setSignature}
+        variables={[{ token: "{agent.name}", label: t("sample.variableName") }]}
+      />
+      <Row label={t("labels.formattedText")}>
+        <FormattedText markdown={signature} className="text-sm text-text" />
+      </Row>
       <SwatchGroup
         label={t("sample.swatches")}
         value={swatch}

@@ -46,6 +46,7 @@ export function emptyForNewWorkspace(store: MockStore): void {
   store.apiKeys = [];
   store.mcpConnections = [];
   store.notifications = [];
-  store.profilesSetUp = [];
+  // The new owner hasn't added a job title or signature yet.
+  store.profile = { jobTitle: "", signature: "", pendingEmail: null, password: null };
   store.setupChecklistHiddenBy = [];
 }

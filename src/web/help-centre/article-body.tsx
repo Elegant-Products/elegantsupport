@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { MarkdownManager } from "@tiptap/markdown";
 import type { JSONContent } from "@tiptap/react";
-import { articleExtensions } from "../components/article-extensions";
+import { articleExtensions } from "../components/rich-text-extensions";
 
 /**
  * An article's Markdown on the help centre. It is read with the editor's own

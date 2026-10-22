@@ -19,6 +19,7 @@ import { startConversation } from "./conversations";
 import { mergeTickets } from "./merge";
 import { reportTicketPresence, subscribeTicketPresence } from "./presence";
 import { readAttachment, uploadAttachment, uploadedAttachments } from "./attachments";
+import { cancelEmailChange, changePassword, presentProfile, requestEmailChange, resendEmailChange, signatureForMessage, updateProfile } from "./profile";
 import { getSatisfactionSettings, listCustomerRatings, saveSatisfactionSettings } from "./satisfaction";
 import * as webhooks from "./webhooks";
 import { acceptInvite, addDemoInvitees, getInvite, getPasswordResetLink, requestPasswordReset, resetPassword } from "./account";
@@ -151,6 +152,14 @@ export function createMockApi(): ApiClient {
       }),
     listRoles: () => respond("listRoles", () => notTrashed(store.roles)),
 
+    // ---------- Profile ----------
+    getProfile: () => respond("getProfile", presentProfile),
+    updateProfile: (patch) => respond("updateProfile", () => updateProfile(patch)),
+    requestEmailChange: (newEmail) => respond("requestEmailChange", () => requestEmailChange(newEmail)),
+    resendEmailChange: () => respond("resendEmailChange", resendEmailChange),
+    cancelEmailChange: () => respond("cancelEmailChange", cancelEmailChange),
+    changePassword: ({ currentPassword, newPassword }) => respond("changePassword", () => changePassword(currentPassword, newPassword)),
+
     // ---------- Teams ----------
     listTeams: () => respond("listTeams", () => notTrashed(store.teams).map(presentTeam)),
     saveTeam: (input) => respond("saveTeam", () => saveTeam(input)),
@@ -218,6 +227,7 @@ export function createMockApi(): ApiClient {
         const attachments = uploadedAttachments(attachmentIds);
         const message = appendMessage(ticket, { kind, authorId: me.id, authorName: me.name, body, event: null });
         message.attachments = attachments;
+        message.signature = signatureForMessage(ticket, kind);
         // A message that is only files previews as their names.
         if (body.trim() === "" && attachments.length > 0) {
           ticket.preview = fileNames(attachments);

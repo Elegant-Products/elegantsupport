@@ -1,0 +1,65 @@
+{
+  "nav": "Notifications",
+  "title": "Notifications",
+  "description": "Choose what you hear about, and where. Your teammates keep their own choices.",
+  "what": "Your notification settings",
+  "saveFailed": "That change didn't save, so it was undone. Check your connection and try again.",
+  "grid": {
+    "title": "Notify me about",
+    "description": "In the app means the bell in the top bar. Changes save straight away.",
+    "kind": "Event",
+    "cellLabel": "{{kind}}: {{channel}}"
+  },
+  "channels": {
+    "inApp": "In-app",
+    "email": "Email",
+    "desktop": "Desktop"
+  },
+  "kinds": {
+    "chat_started": {
+      "label": "New chats",
+      "description": "A customer starts a chat from the website widget."
+    },
+    "customer_message": {
+      "label": "Customer replies",
+      "description": "A customer writes on a ticket or chat assigned to you."
+    },
+    "ticket_assigned": {
+      "label": "Assigned to me",
+      "description": "A ticket is assigned to you."
+    },
+    "mention": {
+      "label": "Mentions",
+      "description": "A teammate @mentions you in an internal note."
+    },
+    "ticket_reopened": {
+      "label": "Reopened tickets",
+      "description": "A customer replies to a closed ticket assigned to you."
+    },
+    "snooze_ended": {
+      "label": "Snoozes ending",
+      "description": "A ticket assigned to you comes back from Snoozed."
+    },
+    "rating_bad": {
+      "label": "Bad ratings",
+      "description": "A customer rates a conversation assigned to you as Bad."
+    }
+  },
+  "desktop": {
+    "unsupported": "This browser can't show desktop notifications. The bell and email still work.",
+    "deniedTitle": "Your browser blocks desktop notifications",
+    "deniedBody": "Allow notifications for this site in your browser's site settings (the icon left of the address bar), then turn Desktop on again.",
+    "notAllowedTitle": "Desktop notifications aren't allowed in this browser yet",
+    "notAllowedBody": "You turned some on, but this browser hasn't been allowed to show them.",
+    "allow": "Allow desktop notifications"
+  },
+  "sound": {
+    "title": "Sound and timing",
+    "label": "Play a sound",
+    "description": "A short chime when a notification arrives in the app or on your desktop."
+  },
+  "onlyWhenOnline": {
+    "label": "Only when I'm Online",
+    "description": "While you're Away, there are no sounds or desktop notifications. The bell and email aren't affected."
+  }
+}

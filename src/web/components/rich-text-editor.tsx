@@ -7,14 +7,17 @@ import { useUploadImage } from "../api/queries";
 import { errorMessage } from "../lib/validation";
 import { cx } from "../lib/cx";
 import { RequiredMark } from "./fields";
-import { Toolbar } from "./rich-text-toolbar";
-import { articleExtensions } from "./article-extensions";
+import { compactExtensions, articleExtensions } from "./rich-text-extensions";
+import { Toolbar, type EditorVariable } from "./rich-text-toolbar";
 
 /**
  * A rich-text editor that reads and writes Markdown, so stored articles stay
  * plain Markdown for the API, MCP and AI agents while people edit visually.
  * Markdown shortcuts work too: "## " for a heading, "- " for a list, **bold**.
  * Images can be added from the toolbar, pasted or dropped; they upload first.
+ * `compact` is for short text like an email signature: a smaller box with
+ * bold, italic, strikethrough and links only. `variables` adds an Insert
+ * variable menu that puts a placeholder like {agent.name} at the cursor.
  */
 
 interface RichTextEditorProps {
@@ -29,9 +32,23 @@ interface RichTextEditorProps {
   error?: string | null;
   hint?: ReactNode;
   placeholder?: string;
+  compact?: boolean;
+  variables?: EditorVariable[];
 }
 
-export function RichTextEditor({ label, value, onChange, onBlur, id, required = false, error, hint, placeholder }: RichTextEditorProps) {
+export function RichTextEditor({
+  label,
+  value,
+  onChange,
+  onBlur,
+  id,
+  required = false,
+  error,
+  hint,
+  placeholder,
+  compact = false,
+  variables = [],
+}: RichTextEditorProps) {
   const { t } = useTranslation();
   const generatedId = useId();
   const editorId = id ?? generatedId;
@@ -59,7 +76,7 @@ export function RichTextEditor({ label, value, onChange, onBlur, id, required = 
   }
 
   const editor = useEditor({
-    extensions: [...articleExtensions(), Markdown, Placeholder.configure({ placeholder: placeholder ?? "" })],
+    extensions: [...formattingFor(compact), Markdown, Placeholder.configure({ placeholder: placeholder ?? "" })],
     content: value,
     contentType: "markdown",
     editorProps: {
@@ -70,7 +87,7 @@ export function RichTextEditor({ label, value, onChange, onBlur, id, required = 
         "aria-labelledby": labelId,
         ...(error || hint ? { "aria-describedby": messageId } : {}),
         ...(error ? { "aria-invalid": "true" } : {}),
-        class: "es-prose min-h-72 px-4 py-3 focus:outline-none",
+        class: cx("es-prose px-4 py-3 focus:outline-none", compact ? "min-h-24" : "min-h-72"),
       },
       handlePaste: (view, event) => insertImageFiles(event.clipboardData?.files, view.state.selection.from),
       handleDrop: (view, event) =>
@@ -83,7 +100,8 @@ export function RichTextEditor({ label, value, onChange, onBlur, id, required = 
   /** Handles pasted or dropped image files; returns true when it took them. */
   function insertImageFiles(files: FileList | undefined, position: number | undefined): boolean {
     const images = Array.from(files ?? []).filter((file) => file.type.startsWith("image/"));
-    if (!editor || images.length === 0) {
+    // Compact text has no images, so pasted or dropped ones are left to the browser, which ignores them.
+    if (!editor || compact || images.length === 0) {
       return false;
     }
     if (position !== undefined) {
@@ -116,7 +134,15 @@ export function RichTextEditor({ label, value, onChange, onBlur, id, required = 
           error ? "border-danger" : "border-line-strong",
         )}
       >
-        {editor ? <Toolbar editor={editor} uploading={uploadImage.isPending} onPickImage={(file) => uploadAndInsert(editor, file)} /> : null}
+        {editor ? (
+          <Toolbar
+            editor={editor}
+            compact={compact}
+            variables={variables}
+            uploading={uploadImage.isPending}
+            onPickImage={(file) => uploadAndInsert(editor, file)}
+          />
+        ) : null}
         <EditorContent editor={editor} />
       </div>
       {message ? (
@@ -131,6 +157,13 @@ export function RichTextEditor({ label, value, onChange, onBlur, id, required = 
       ) : null}
     </div>
   );
+}
+
+function formattingFor(compact: boolean) {
+  if (compact) {
+    return compactExtensions();
+  }
+  return articleExtensions();
 }
 
 function altFromFileName(fileName: string): string {

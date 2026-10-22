@@ -53,6 +53,7 @@ export const keys = {
   search: (query: string) => ["search", query] as QueryKey,
   notifications: ["notifications"] as QueryKey,
   trashList: (kind: TrashKind) => ["trash", kind] as QueryKey,
+  profile: ["profile"] as QueryKey,
   satisfactionSettings: ["satisfaction-settings"] as QueryKey,
   // Ratings come from tickets, so they sit under "tickets" and refresh whenever a ticket changes.
   customerRatings: (customerId: Id) => ["tickets", "customer-ratings", customerId] as QueryKey,
@@ -204,6 +205,16 @@ export function useSetAvailability() {
   });
 }
 
+// ---------- Profile ----------
+
+export const useProfile = () => useQuery({ queryKey: keys.profile, queryFn: api.getProfile });
+// The name and photo also show in the top bar and on the team pages, so those refresh too.
+export const useUpdateProfile = () => useApiMutation(api.updateProfile, [keys.profile, keys.currentAgent, keys.agents]);
+export const useRequestEmailChange = () => useApiMutation(api.requestEmailChange, [keys.profile]);
+export const useResendEmailChange = () => useApiMutation(api.resendEmailChange, [keys.profile]);
+export const useCancelEmailChange = () => useApiMutation(api.cancelEmailChange, [keys.profile]);
+export const useChangePassword = () => useMutation({ mutationFn: api.changePassword });
+
 export const useInviteAgent = () => useApiMutation(api.inviteAgent, [keys.agents]);
 export const useUpdateAgentRole = () => useApiMutation((input: { agentId: Id; roleId: Id }) => api.updateAgentRole(input.agentId, input.roleId), [keys.agents]);
 
@@ -256,6 +267,8 @@ function pendingMessage(input: NewMessageInput, author: Agent | undefined): Mess
     createdAt: new Date().toISOString(),
     attachments: input.attachments,
     rating: null,
+    // The server adds the signature; the thread shows it once the ticket refreshes.
+    signature: null,
   };
 }
 
@@ -396,7 +409,10 @@ export function useLiveEvents(onEvent: (event: LiveEvent) => void) {
   useEffect(() => {
     return api.subscribeToLiveEvents((event) => {
       if (event.type === "notification_created") {
-        void queryClient.invalidateQueries({ queryKey: keys.notifications });
+        // A notification the agent turned off in the app never joins the bell's list.
+        if (event.delivery.inApp) {
+          void queryClient.invalidateQueries({ queryKey: keys.notifications });
+        }
       } else {
         void queryClient.invalidateQueries({ queryKey: keys.tickets });
         void queryClient.invalidateQueries({ queryKey: keys.inboxCounts });

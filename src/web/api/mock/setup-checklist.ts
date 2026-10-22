@@ -30,8 +30,11 @@ function hasPublishedArticle(): boolean {
   return false;
 }
 
+/** The step asks for a photo and a signature, so it's done once the signed-in agent's profile has both. */
 function hasSetUpProfile(): boolean {
-  return store.profilesSetUp.includes(currentAgent().id);
+  const hasPhoto = currentAgent().avatarUrl !== null;
+  const hasSignature = store.profile.signature !== "";
+  return hasPhoto && hasSignature;
 }
 
 /** A reply the signed-in agent sent, on any conversation, including one they started. */
