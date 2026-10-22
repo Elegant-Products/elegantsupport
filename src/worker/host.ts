@@ -19,6 +19,7 @@ export type { AppEnv, SignedInMember } from "./env";
 export { openDb, runTogether, type Db, type Statement } from "./db/client";
 export { agents, roles, sessions, users, workspaces } from "./db/schema";
 export { newWorkspaceStatements } from "./domain/new-workspace";
+export { toRole, toWorkspace } from "./domain/workspace";
 
 // ---------- Auth ----------
 export { requireMember, requirePermission, requireSession } from "./auth/middleware";
