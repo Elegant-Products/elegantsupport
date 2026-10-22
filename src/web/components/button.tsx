@@ -120,18 +120,33 @@ interface IconButtonProps extends ComponentProps<"button"> {
   active?: boolean;
   /** Turns red on hover, for a destructive action like Delete forever. */
   danger?: boolean;
+  /** For the dark sidebar: light icon, light hover. */
+  onSidebar?: boolean;
   children: ReactNode;
 }
 
-function iconButtonHoverClasses(danger: boolean): string {
-  if (danger) {
-    return "hover:bg-danger-bg hover:text-danger";
+function iconButtonColorClasses(danger: boolean, onSidebar: boolean): string {
+  if (onSidebar) {
+    return "text-side-muted hover:bg-side-hover hover:text-white";
   }
-  return "hover:bg-sunken hover:text-ink";
+  if (danger) {
+    return "text-muted hover:bg-danger-bg hover:text-danger";
+  }
+  return "text-muted hover:bg-sunken hover:text-ink";
 }
 
 /** A square button that holds only an icon. */
-export function IconButton({ label, size = "default", active = false, danger = false, className, children, type = "button", ...rest }: IconButtonProps) {
+export function IconButton({
+  label,
+  size = "default",
+  active = false,
+  danger = false,
+  onSidebar = false,
+  className,
+  children,
+  type = "button",
+  ...rest
+}: IconButtonProps) {
   return (
     <button
       type={type}
@@ -139,9 +154,9 @@ export function IconButton({ label, size = "default", active = false, danger = f
       title={label}
       aria-pressed={active || undefined}
       className={cx(
-        "relative inline-flex shrink-0 items-center justify-center rounded-control text-muted transition-colors duration-150",
+        "relative inline-flex shrink-0 items-center justify-center rounded-control transition-colors duration-150",
         "active:bg-line disabled:cursor-not-allowed disabled:opacity-50",
-        iconButtonHoverClasses(danger),
+        iconButtonColorClasses(danger, onSidebar),
         active && "bg-brand-50 text-brand-ink",
         size === "small" ? "size-control-sm" : "size-control",
         className,

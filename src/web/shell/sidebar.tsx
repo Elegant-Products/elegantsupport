@@ -1,4 +1,4 @@
-import { Fragment } from "react";
+import { Fragment, type ReactNode } from "react";
 import { NavLink, useLocation } from "react-router";
 import { useTranslation } from "react-i18next";
 import { LayoutGrid, PanelLeftClose, PanelLeftOpen } from "lucide-react";
@@ -30,15 +30,21 @@ export function Sidebar() {
   );
 }
 
-/** The workspace header, the nav items and the footer rows. Both the sidebar and the drawer show exactly this. */
-export function SidebarContent() {
+/**
+ * The workspace header, the nav items and the footer rows. Both the sidebar and the drawer show exactly this.
+ * `headerAction` sits at the end of the header row: the drawer's close button.
+ */
+export function SidebarContent({ headerAction }: { headerAction?: ReactNode }) {
   const { t } = useTranslation();
   const navItems = getNavItems();
 
   return (
     <>
-      <div className="flex h-14 shrink-0 items-center px-2 rail:justify-center">
-        <SidebarHeader />
+      <div className="flex h-14 shrink-0 items-center gap-1 px-2 rail:justify-center">
+        <div className="min-w-0 flex-1">
+          <SidebarHeader />
+        </div>
+        {headerAction}
       </div>
 
       <nav aria-label={t("nav.mainNavigation")} className="flex min-h-0 flex-1 flex-col gap-0.5 overflow-y-auto px-2 pt-2 rail:gap-1 rail:px-0.5">

@@ -10,7 +10,8 @@
     "settings": "Settings",
     "components": "Components",
     "mainNavigation": "Main navigation",
-    "openMenu": "Open menu"
+    "openMenu": "Open menu",
+    "closeMenu": "Close menu"
   },
   "sidebar": {
     "collapse": "Collapse sidebar",

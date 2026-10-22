@@ -1,7 +1,7 @@
 import { useEffect } from "react";
 import { useLocation } from "react-router";
 import { useTranslation } from "react-i18next";
-import { MenuIcon } from "lucide-react";
+import { MenuIcon, X } from "lucide-react";
 import { IconButton } from "../components/button";
 import { useModalDialog } from "../components/modal";
 import { createOpenState } from "../lib/open-state";
@@ -33,8 +33,17 @@ export function NavDrawer() {
       aria-label={t("nav.mainNavigation")}
       className="m-0 h-dvh max-h-none w-72 max-w-[calc(100vw-3rem)] flex-col bg-deep p-0 text-side-text backdrop:bg-backdrop open:flex md:hidden"
     >
-      {isOpen ? <SidebarContent /> : null}
+      {isOpen ? <SidebarContent headerAction={<CloseDrawerButton />} /> : null}
     </dialog>
+  );
+}
+
+function CloseDrawerButton() {
+  const { t } = useTranslation();
+  return (
+    <IconButton label={t("nav.closeMenu")} onSidebar onClick={navDrawer.close}>
+      <X className="size-4" aria-hidden="true" />
+    </IconButton>
   );
 }
 
