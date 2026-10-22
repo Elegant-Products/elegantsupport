@@ -4,6 +4,7 @@ import { X } from "lucide-react";
 import type { TagColor, TicketPriority, TicketStatus } from "../../shared/types";
 import { cx } from "../lib/cx";
 import { initials } from "../lib/format";
+import { phoneTapSquare } from "./tap-area";
 
 export type BadgeTone = "neutral" | "brand" | "success" | "warn" | "danger" | "info";
 
@@ -63,7 +64,7 @@ export function TagChip({ name, color, onRemove, removeLabel }: { name: string; 
           type="button"
           onClick={onRemove}
           aria-label={removeLabel}
-          className="flex size-4 items-center justify-center rounded-full text-muted hover:bg-sunken hover:text-ink"
+          className={cx("relative flex size-4 items-center justify-center rounded-full text-muted hover:bg-sunken hover:text-ink", phoneTapSquare)}
         >
           <X className="size-3" aria-hidden="true" />
         </button>

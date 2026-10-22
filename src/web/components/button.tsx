@@ -2,6 +2,7 @@ import type { ButtonHTMLAttributes, ComponentProps, ReactNode } from "react";
 import { Link } from "react-router";
 import { cx } from "../lib/cx";
 import { Spinner } from "./states";
+import { phoneTapHeight } from "./tap-area";
 
 /** `pill` is a small rounded pill with a muted fill, like "⌄ 3 updates". It has one size of its own, so `size` doesn't change it. */
 type ButtonVariant = "primary" | "secondary" | "ghost" | "danger" | "pill";
@@ -28,8 +29,8 @@ const sizeClasses: Record<ButtonSize, string> = {
   small: "h-control-sm px-3 text-[13px] gap-1.5",
 };
 
-/** The pill's own shape and size. */
-const pillShapeClasses = "h-6 gap-1 rounded-full px-2.5 text-xs font-semibold";
+/** The pill's own shape and size, with a full-height tap target on phones. */
+const pillShapeClasses = cx("h-6 gap-1 rounded-full px-2.5 text-xs font-semibold", phoneTapHeight);
 
 /** Height, padding, text size and corners: the pill has its own, every other variant follows `size`. */
 function shapeClasses(variant: ButtonVariant, size: ButtonSize): string {

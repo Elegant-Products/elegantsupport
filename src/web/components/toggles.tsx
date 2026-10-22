@@ -64,7 +64,8 @@ export function Switch({ checked, onChange, label, description, disabled = false
         disabled={disabled}
         onClick={() => onChange(!checked)}
         className={cx(
-          "relative mt-0.5 inline-flex h-5 w-9 shrink-0 items-center rounded-full transition-colors duration-150 disabled:cursor-not-allowed",
+          // The invisible ::before widens the tap target to 40px around the small track.
+          "relative mt-0.5 inline-flex h-5 w-9 shrink-0 items-center rounded-full transition-colors duration-150 before:absolute before:-inset-2.5 disabled:cursor-not-allowed",
           checked ? "bg-brand-500" : "bg-line-strong",
         )}
       >
@@ -86,13 +87,13 @@ interface SegmentedProps<T extends string> {
   label: string;
 }
 
-/** Two to four mutually exclusive options shown side by side. */
+/** Two to four mutually exclusive options shown side by side. On phones the track is taller, so each option is a 40px tap target. */
 export function Segmented<T extends string>({ value, onChange, options, label }: SegmentedProps<T>) {
   return (
     <div
       role="radiogroup"
       aria-label={label}
-      className="inline-flex h-control-sm items-center gap-0.5 self-start rounded-control border border-line bg-sunken p-0.5"
+      className="inline-flex h-control-sm items-center gap-0.5 self-start rounded-control border border-line bg-sunken p-0.5 max-sm:h-11.5"
     >
       {options.map((option) => {
         const selected = option.value === value;

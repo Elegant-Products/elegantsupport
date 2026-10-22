@@ -51,7 +51,7 @@ export function SwatchGroup<Value extends string>({ label, value, swatches, onCh
       <span id={labelId} className="text-[13px] font-medium text-ink">
         {label}
       </span>
-      <div role="radiogroup" aria-labelledby={labelId} className="grid w-fit grid-cols-6 gap-2.5">
+      <div role="radiogroup" aria-labelledby={labelId} className="grid w-fit grid-cols-6 gap-2.5 max-sm:grid-cols-5">
         {swatches.map((swatch, index) => {
           const selected = swatch.value === value;
           // With nothing chosen yet, Tab still needs a way into the group.
@@ -71,7 +71,7 @@ export function SwatchGroup<Value extends string>({ label, value, swatches, onCh
               onKeyDown={onKeyDown}
               style={showPlus ? undefined : { backgroundColor: swatch.color }}
               className={cx(
-                "flex size-9 items-center justify-center rounded-full transition-transform",
+                "flex size-9 items-center justify-center rounded-full transition-transform max-sm:size-10",
                 "focus-visible:shadow-focus focus-visible:outline-none",
                 showPlus && "border-2 border-dashed border-line-strong bg-surface text-muted hover:border-muted hover:text-ink",
                 selected ? "ring-2 ring-ink ring-offset-2 ring-offset-surface" : "hover:scale-110",

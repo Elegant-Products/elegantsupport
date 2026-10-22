@@ -6,6 +6,8 @@ import { useSignIn } from "../../api/queries";
 import { Button } from "../../components/button";
 import { TextInput } from "../../components/fields";
 import { InlineMessage } from "../../components/states";
+import { phoneTapHeight } from "../../components/tap-area";
+import { cx } from "../../lib/cx";
 import { errorMessage, focusFirstError, hasErrors, isValidEmail } from "../../lib/validation";
 import { AuthCard } from "./auth-card";
 
@@ -75,7 +77,7 @@ export function SignInPage() {
             autoComplete="current-password"
             onChange={(event) => setPassword(event.target.value)}
           />
-          <a href="#reset" className="self-start text-[13px] font-medium text-brand-ink hover:underline">
+          <a href="#reset" className={cx("relative self-start text-[13px] font-medium text-brand-ink hover:underline", phoneTapHeight)}>
             {t("signIn.forgotPassword")}
           </a>
         </div>
