@@ -16,7 +16,15 @@ import { checkNameIsFree } from "./names";
 import { startConversation } from "./conversations";
 import { reportTicketPresence, subscribeTicketPresence } from "./presence";
 import { readAttachment, uploadAttachment, uploadedAttachments } from "./attachments";
-import { helpCentreSettings, saveHelpCentreSettings } from "./help-centre";
+import {
+  helpCentreArticle,
+  helpCentreCollection,
+  helpCentreSettings,
+  helpCentreSite,
+  rateHelpCentreArticle,
+  saveHelpCentreSettings,
+  searchHelpCentre,
+} from "./help-centre";
 
 /**
  * In-memory ApiClient for the dummy frontend. Each call waits a little like
@@ -345,6 +353,13 @@ export function createMockApi(): ApiClient {
     // ---------- Help centre settings ----------
     getHelpCentreSettings: () => respond("getHelpCentreSettings", helpCentreSettings),
     saveHelpCentreSettings: (input) => respond("saveHelpCentreSettings", () => saveHelpCentreSettings(input)),
+
+    // ---------- The public help centre ----------
+    getHelpCentreSite: () => respond("getHelpCentreSite", helpCentreSite),
+    getHelpCentreCollection: (slug) => respond("getHelpCentreCollection", () => helpCentreCollection(slug)),
+    getHelpCentreArticle: (slug) => respond("getHelpCentreArticle", () => helpCentreArticle(slug)),
+    searchHelpCentre: (query) => respond("searchHelpCentre", () => searchHelpCentre(query)),
+    rateHelpCentreArticle: (articleId, helpful) => respond("rateHelpCentreArticle", () => rateHelpCentreArticle(articleId, helpful)),
 
     // ---------- Website widget ----------
     getWidgetSettings: () => respond("getWidgetSettings", () => store.widgetSettings),

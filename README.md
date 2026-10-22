@@ -22,6 +22,7 @@ src/
   shared/types.ts        The data shapes the API returns. Web and Worker both import these.
   shared/trash.ts        How long Trash keeps things (30 days) and the days-left sum. Web and Worker share it.
   shared/attachments.ts  What can be attached: the 20 MB limit and the blocked program types. Web and Worker share it.
+  shared/markdown.ts     Article Markdown as plain text, for the widget's previews and the help centre's excerpts. Web and Worker share it.
   web/
     api/client.ts        ApiClient: everything the dashboard can ask the backend.
     api/index.ts         Picks the implementation (the mock today, the Worker client later).
@@ -37,6 +38,7 @@ src/
     shortcuts/           Keyboard shortcuts: bindings, the Shift overlay, per-agent rebinding.
     theme/               Accent colour and light/dark mode for each agent.
     widget/              The website widget's design and preview (the production widget will be its own small bundle).
+    help-centre/         The public help centre at /help (production serves it at the workspace's help-centre host), and Settings → Help centre.
     extensions.ts        Extension points: nav items, settings sections, routes, commands, shortcuts, notification kinds, Trash kinds, slots.
     core.tsx             Registers the open-source app's own nav, settings, commands and shortcuts.
     cloud/               Cloud-edition screens. Moves to the private repo before launch.

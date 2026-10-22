@@ -339,9 +339,16 @@ export interface CustomerLicence {
 export interface KbCategory {
   id: Id;
   name: string;
+  /** Its address on the help centre: /collections/<slug>. */
+  slug: string;
   description: string;
+  /** The picture on its card on the help centre. */
+  icon: KbCategoryIcon;
   articleCount: number;
 }
+
+/** The icons a category can show on the help centre. */
+export type KbCategoryIcon = "rocket" | "key" | "form" | "cart" | "plug" | "flask" | "book";
 
 export type ArticleStatus = "draft" | "published";
 
@@ -380,6 +387,60 @@ export interface HelpCentreSettings {
    * Help centre domain screen sets it.
    */
   url: string;
+}
+
+/**
+ * What the public help centre shows. It comes from a public endpoint, so it
+ * only ever holds published articles in public collections: drafts, articles
+ * in Trash and private categories never reach it.
+ */
+export interface HelpCentreSite {
+  enabled: boolean;
+  title: string;
+  intro: string;
+  contactUs: boolean;
+  /** The help centre's own address, for canonical links. */
+  url: string;
+  workspaceName: string;
+  /** The workspace's brand colour, as #rrggbb. */
+  brandColor: string;
+  /** Public collections with at least one published article, in the knowledge base's order. */
+  collections: HelpCentreCollection[];
+}
+
+/** A public knowledge base category, as customers see it. */
+export interface HelpCentreCollection {
+  id: Id;
+  slug: string;
+  name: string;
+  description: string;
+  icon: KbCategoryIcon;
+  /** Published articles only. */
+  articleCount: number;
+}
+
+export interface HelpCentreArticleSummary {
+  id: Id;
+  slug: string;
+  title: string;
+  /** A sentence or two of the article as plain text. In search results, the part around the first match. */
+  excerpt: string;
+  updatedAt: string;
+  collectionSlug: string;
+  collectionName: string;
+}
+
+export interface HelpCentreArticle extends HelpCentreArticleSummary {
+  /** Markdown. */
+  body: string;
+  /** Up to three other articles from the same collection, most read first. */
+  related: HelpCentreArticleSummary[];
+}
+
+export interface HelpCentreCollectionPage {
+  collection: HelpCentreCollection;
+  /** Most read first. */
+  articles: HelpCentreArticleSummary[];
 }
 
 // ---------- Trash ----------

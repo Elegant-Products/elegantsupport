@@ -1,6 +1,6 @@
 import { useTranslation } from "react-i18next";
 import type { KbArticle } from "../../shared/types";
-import { stripMarkdown } from "./article-matching";
+import { stripMarkdown } from "../../shared/markdown";
 import { WidgetBackButton, WidgetButton } from "./widget-ui";
 
 export function ArticleStep({
