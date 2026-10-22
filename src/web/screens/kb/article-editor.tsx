@@ -10,7 +10,7 @@ import { EmptyState, SectionError, Skeleton } from "../../components/states";
 import { isNotFound } from "../../lib/validation";
 import { ArticleForm } from "./article-form";
 
-const pageClass = "mx-auto flex max-w-3xl flex-col gap-6 p-6";
+const pageClass = "mx-auto flex max-w-3xl flex-col gap-6 p-6 max-md:px-4";
 
 /** Write a new article (/kb/articles/new) or edit one (/kb/articles/:articleId). */
 export function ArticleEditorPage() {

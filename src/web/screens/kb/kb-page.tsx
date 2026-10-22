@@ -56,7 +56,7 @@ export function KnowledgeBasePage() {
   const status = readStatusFilter(searchParams.get("status"));
 
   return (
-    <div className="mx-auto flex max-w-5xl flex-col gap-6 p-6">
+    <div className="mx-auto flex max-w-5xl flex-col gap-6 p-6 max-md:px-4">
       <PageHeader
         title={t("common:nav.knowledgeBase")}
         description={t("page.description")}

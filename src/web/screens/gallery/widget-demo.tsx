@@ -22,7 +22,7 @@ export function WidgetDemoPage() {
   const failed = widget.isError || workspace.isError;
 
   return (
-    <div className="mx-auto flex max-w-6xl flex-col gap-6 px-6 py-6">
+    <div className="mx-auto flex max-w-6xl flex-col gap-6 px-6 py-6 max-md:px-4">
       <PageHeader
         title={t("widgetDemo.title")}
         description={t("widgetDemo.description")}
