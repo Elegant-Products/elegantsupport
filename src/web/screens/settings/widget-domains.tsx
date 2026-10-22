@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 import { Globe, Plus, X } from "lucide-react";
 import { Button, IconButton } from "../../components/button";
 import { TextInput } from "../../components/fields";
-import { isValidHostname } from "../../lib/validation";
+import { isWebsiteHostname } from "../../../shared/widget";
 
 interface WidgetDomainsProps {
   domains: string[];
@@ -27,7 +27,8 @@ export function WidgetDomains({ domains, onChange }: WidgetDomainsProps) {
 
   function add() {
     const hostname = hostnameFrom(draft);
-    if (!isValidHostname(hostname)) {
+    // The same rule the server checks the allowed sites with.
+    if (!isWebsiteHostname(hostname)) {
       setError(t("widget.domains.invalid"));
       return;
     }
