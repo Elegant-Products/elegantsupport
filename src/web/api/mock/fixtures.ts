@@ -2,6 +2,7 @@ import type {
   Agent,
   AgentPreferences,
   AiSettings,
+  Attachment,
   ChatEvent,
   ApiKey,
   Customer,
@@ -723,6 +724,23 @@ function chatEventFrom(kind: Message["kind"], text: string): ChatEvent | null {
   throw new Error(`Unknown chat event in the fixtures: ${text}`);
 }
 
+/**
+ * Files attached to some messages, by message id. Each file name matches a
+ * small demo file in public/demo-files, which the mock serves.
+ */
+const attachmentsByMessage: Record<string, Attachment[]> = {
+  tk_1042_m1: [{ id: "at_1", fileName: "checkout-console.png", sizeBytes: 73_877, contentType: "image/png", width: 1200, height: 300 }],
+  tk_1042_m3: [
+    { id: "at_2", fileName: "checkout-greyed-out.jpg", sizeBytes: 76_891, contentType: "image/jpeg", width: 1200, height: 650 },
+    { id: "at_3", fileName: "cache-settings.png", sizeBytes: 67_860, contentType: "image/png", width: 1200, height: 600 },
+  ],
+  tk_1035_m2: [{ id: "at_4", fileName: "invoice-LP-2026-0412.pdf", sizeBytes: 44_678, contentType: "application/pdf", width: null, height: null }],
+  tk_1039_m1: [
+    { id: "at_5", fileName: "debug.log", sizeBytes: 2_857, contentType: "text/plain", width: null, height: null },
+    { id: "at_6", fileName: "site-health-info.zip", sizeBytes: 509, contentType: "application/zip", width: null, height: null },
+  ],
+};
+
 function buildMessage(ticketId: string, entry: ThreadEntry, index: number): Message {
   const [kind, authorId, text, msAgo] = entry;
   const event = chatEventFrom(kind, text);
@@ -730,8 +748,9 @@ function buildMessage(ticketId: string, entry: ThreadEntry, index: number): Mess
   if (event) {
     body = "";
   }
+  const id = `${ticketId}_m${index + 1}`;
   return {
-    id: `${ticketId}_m${index + 1}`,
+    id,
     ticketId,
     kind,
     authorId,
@@ -739,7 +758,7 @@ function buildMessage(ticketId: string, entry: ThreadEntry, index: number): Mess
     body,
     event,
     createdAt: ago(msAgo),
-    attachments: [],
+    attachments: attachmentsByMessage[id] ?? [],
   };
 }
 
@@ -814,10 +833,6 @@ export function firstLine(body: string): string {
 }
 
 export const tickets: Ticket[] = ticketSeeds.map(buildTicket);
-const checkoutTicket = tickets.find((ticket) => ticket.id === "tk_1042");
-if (checkoutTicket) {
-  checkoutTicket.messages[0].attachments = [{ id: "at_1", fileName: "checkout-console.png", sizeBytes: 184_320, contentType: "image/png" }];
-}
 
 /**
  * Sara's notifications. Several are about the same ticket, so the bell

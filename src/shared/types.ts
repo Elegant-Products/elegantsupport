@@ -178,6 +178,9 @@ export interface Attachment {
   fileName: string;
   sizeBytes: number;
   contentType: string;
+  /** An image's size in pixels, so its thumbnail holds its space before it loads. Null for other files. */
+  width: number | null;
+  height: number | null;
 }
 
 export interface Message {
