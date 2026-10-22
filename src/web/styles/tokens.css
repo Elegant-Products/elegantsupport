@@ -129,6 +129,7 @@
   --es-side-muted: rgb(255 255 255 / 0.72); /* at least 4.5:1 on every palette colour's sidebar */
   --es-side-hover: rgb(255 255 255 / 0.08);
   --es-side-active: rgb(255 255 255 / 0.14);
+  --es-side-track: rgb(255 255 255 / 0.5); /* a ring's empty track: at least 3:1 on every palette colour's sidebar, light and dark */
 
   /* ---- Status tones ---- */
   --es-success: #2e6b4e;

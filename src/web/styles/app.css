@@ -28,6 +28,7 @@
   --color-side-muted: var(--es-side-muted);
   --color-side-hover: var(--es-side-hover);
   --color-side-active: var(--es-side-active);
+  --color-side-track: var(--es-side-track);
 
   --color-success: var(--es-success);
   --color-success-bg: var(--es-success-bg);

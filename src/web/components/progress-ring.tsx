@@ -15,7 +15,7 @@ const STROKE_WIDTH = 3;
 
 function trackClass(onSidebar: boolean): string {
   if (onSidebar) {
-    return "stroke-side-active";
+    return "stroke-side-track";
   }
   return "stroke-line";
 }
