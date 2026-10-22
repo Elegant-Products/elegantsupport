@@ -1,4 +1,5 @@
 import { ApiError } from "../client";
+import { readUrlSwitch } from "./url-switch";
 
 /**
  * Makes the mocks behave like a server: every call waits a little, like a
@@ -10,33 +11,8 @@ import { ApiError } from "../client";
 
 const STORAGE_KEY = "es-mock-fail";
 
-function readFromUrl(): string | null {
-  const params = new URLSearchParams(window.location.search);
-  return params.has("fail") ? (params.get("fail") ?? "") : null;
-}
-
-function readFromSession(): string {
-  try {
-    return sessionStorage.getItem(STORAGE_KEY) ?? "";
-  } catch {
-    return "";
-  }
-}
-
-function saveToSession(value: string): void {
-  try {
-    sessionStorage.setItem(STORAGE_KEY, value);
-  } catch {
-    // Private windows can block storage; the URL still works for this page load.
-  }
-}
-
 function failingMethods(): Set<string> {
-  const fromUrl = readFromUrl();
-  if (fromUrl !== null) {
-    saveToSession(fromUrl);
-  }
-  const raw = fromUrl ?? readFromSession();
+  const raw = readUrlSwitch("fail", STORAGE_KEY);
   const names = raw
     .split(",")
     .map((name) => name.trim())

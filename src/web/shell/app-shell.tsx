@@ -1,4 +1,5 @@
 import { Outlet } from "react-router";
+import { useRefreshSetupChecklistOnWrites } from "../api/queries";
 import { CommandPalette } from "../search/command-palette";
 import { GlobalShortcuts } from "../shortcuts/global-shortcuts";
 import { ShortcutsModal } from "../shortcuts/shortcuts-modal";
@@ -11,6 +12,7 @@ import { TopBar } from "./top-bar";
 /** The frame around every signed-in page: sidebar (a drawer on phones), top bar, and the page itself. */
 export function AppShell() {
   useRecordAppHistory();
+  useRefreshSetupChecklistOnWrites();
 
   return (
     <div className="flex h-full min-h-0">

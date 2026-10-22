@@ -20,6 +20,7 @@ import { readAttachment, uploadAttachment, uploadedAttachments } from "./attachm
 import { askForRating, getSatisfactionSettings, listCustomerRatings, saveSatisfactionSettings } from "./satisfaction";
 import * as webhooks from "./webhooks";
 import { acceptInvite, addDemoInvitees, getInvite, getPasswordResetLink, requestPasswordReset, resetPassword } from "./account";
+import { setSetupChecklistDismissed, setupChecklist } from "./setup-checklist";
 
 /**
  * In-memory ApiClient for the dummy frontend. Each call waits a little like
@@ -448,5 +449,8 @@ export function createMockApi(): ApiClient {
     sendWebhookTestEvent: (endpointId) => respond("sendWebhookTestEvent", () => webhooks.sendWebhookTestEvent(endpointId)),
     listWebhookDeliveries: (endpointId) => respond("listWebhookDeliveries", () => webhooks.listWebhookDeliveries(endpointId)),
     resendWebhookDelivery: (deliveryId) => respond("resendWebhookDelivery", () => webhooks.resendWebhookDelivery(deliveryId)),
+    // ---------- Setup checklist ----------
+    getSetupChecklist: () => respond("getSetupChecklist", setupChecklist),
+    setSetupChecklistDismissed: (dismissed) => respond("setSetupChecklistDismissed", () => setSetupChecklistDismissed(dismissed)),
   };
 }

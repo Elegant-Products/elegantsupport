@@ -22,6 +22,7 @@ import type {
   Role,
   SatisfactionSettings,
   SavedReply,
+  SetupChecklist,
   SearchResults,
   Tag,
   TagColor,
@@ -203,6 +204,11 @@ export interface ApiClient {
   listWebhookDeliveries(endpointId: Id): Promise<WebhookDelivery[]>;
   /** Sends a delivery's request again and returns the new delivery. */
   resendWebhookDelivery(deliveryId: Id): Promise<WebhookDelivery>;
+  // Setup checklist
+  /** Which first-run steps the workspace has done, and whether the signed-in agent hid the checklist. */
+  getSetupChecklist(): Promise<SetupChecklist>;
+  /** Hides the checklist for the signed-in agent, or shows it again. */
+  setSetupChecklistDismissed(dismissed: boolean): Promise<SetupChecklist>;
 }
 
 /** A new account sets its name and password; an existing one signs in with its password. */

@@ -2,6 +2,7 @@ import type { LiveEvent, NotificationKind, Ticket } from "../../../shared/types"
 import * as data from "./fixtures";
 import { addNotification } from "./notifications";
 import { endSnooze, snoozesDue } from "./snooze";
+import { startsAsNewWorkspace } from "./new-workspace";
 import { appendMessage, currentAgent, newId, nextTicketNumber, store } from "./store";
 
 /**
@@ -133,6 +134,10 @@ let arrivalScheduled = false;
 
 function scheduleArrivingChat(): void {
   if (arrivalScheduled) {
+    return;
+  }
+  // A brand-new workspace (?seed=new) has no widget on a site yet, so no chat can arrive.
+  if (startsAsNewWorkspace()) {
     return;
   }
   arrivalScheduled = true;

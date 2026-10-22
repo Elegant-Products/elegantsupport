@@ -1,4 +1,5 @@
 import { createElement, Fragment, type ComponentType, type ReactNode } from "react";
+import type { UseQueryResult } from "@tanstack/react-query";
 import type { Agent, NotificationKind, Role, TrashKind, TrashRecords } from "../shared/types";
 
 /**
@@ -203,6 +204,42 @@ export function getTrashKinds(): TrashKindDisplay[] {
 /** How a kind of Trash shows, or undefined when this edition doesn't have that kind. */
 export function getTrashKind(kind: TrashKind): TrashKindDisplay | undefined {
   return trashKinds.find((display) => display.kind === kind);
+}
+
+// ---------- Setup checklist ----------
+
+/**
+ * One step of the first-run setup checklist (the card on a new workspace
+ * and the ring at the top of the sidebar). The open app registers its six
+ * steps in core.tsx; the cloud edition adds "Choose your plan".
+ */
+export interface SetupStep {
+  /** Stable, e.g. "connectEmail". */
+  id: string;
+  titleKey: string;
+  /** One line under the title: what to do and why it helps. */
+  descriptionKey: string;
+  /** The screen where the agent does the step. */
+  path: string;
+  icon: ComponentType<{ className?: string }>;
+  /** Lower comes first. Core steps use 10, 20, 30…; extensions fit between. */
+  order: number;
+  /**
+   * A hook that says whether the workspace has done the step, from the data
+   * that shows it, so the step ticks itself. The checklist calls every
+   * registered step's hook on each render, in order.
+   */
+  useDone: () => UseQueryResult<boolean>;
+}
+
+const setupSteps: SetupStep[] = [];
+
+export function registerSetupStep(step: SetupStep): void {
+  setupSteps.push(step);
+}
+
+export function getSetupSteps(): SetupStep[] {
+  return [...setupSteps].sort((a, b) => a.order - b.order);
 }
 
 // ---------- Slots ----------

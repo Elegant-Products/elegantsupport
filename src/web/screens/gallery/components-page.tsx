@@ -25,6 +25,7 @@ import { useToast } from "../../components/toast";
 import { RichTextEditor } from "../../components/rich-text-editor";
 import { SwatchGroup } from "../../components/swatch-group";
 import { Keys } from "../../components/keys";
+import { ProgressRing } from "../../components/progress-ring";
 import { AvailabilityPill, PresenceAvatar, PresenceDot, TeammatePresence, TypingIndicator } from "../../components/presence";
 import { SectionLayout } from "../../components/section-layout";
 import { ShortcutHint } from "../../shortcuts/shortcut-hint";
@@ -492,6 +493,14 @@ function StatesSection() {
       <div className="rounded-panel border border-line">
         <SkeletonRows rows={2} />
       </div>
+      <Row label={t("labels.progressRing")}>
+        <ProgressRing done={0} total={6} size={36} label={t("sample.ringLabel", { done: 0, total: 6 })} />
+        <ProgressRing done={2} total={6} size={36} label={t("sample.ringLabel", { done: 2, total: 6 })} />
+        <ProgressRing done={6} total={6} size={36} label={t("sample.ringLabel", { done: 6, total: 6 })} />
+        <span className="flex items-center gap-2 rounded-md bg-deep p-2">
+          <ProgressRing done={3} total={6} size={18} onSidebar label={t("sample.ringLabel", { done: 3, total: 6 })} />
+        </span>
+      </Row>
       <SectionError what={t("sample.tickets")} onRetry={() => undefined} />
       <div className="rounded-panel border border-line">
         <EmptyState

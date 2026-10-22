@@ -304,5 +304,11 @@
       "role": "Role",
       "description": "Description"
     }
+  },
+  "setup": {
+    "choosePlan": {
+      "title": "Choose your plan",
+      "description": "Add a payment method before your free trial ends, so your inbox keeps working."
+    }
   }
 }

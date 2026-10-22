@@ -658,3 +658,16 @@ export interface WidgetSettings {
   /** Ask for the customer's email before a chat starts. */
   chatEmail: Exclude<WidgetFieldRule, "hidden">;
 }
+
+// ---------- Setup checklist ----------
+
+/** The open app's first-run steps. The cloud edition adds its own steps on the dashboard, through registerSetupStep. */
+export type CoreSetupStepId = "connectEmail" | "installWidget" | "inviteTeam" | "publishArticle" | "setUpProfile" | "sendFirstReply";
+
+/** The signed-in agent's first-run checklist. */
+export interface SetupChecklist {
+  /** The steps that are done, worked out from the workspace's own data, so a step ticks itself however it got done. */
+  completedSteps: CoreSetupStepId[];
+  /** This agent hid the checklist. Each agent hides it for themselves; it comes back from the account menu. */
+  dismissed: boolean;
+}

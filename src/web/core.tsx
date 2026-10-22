@@ -27,7 +27,9 @@ import {
   registerNavItem,
   type CommandContext,
   registerNotificationKind,
+  registerRoute,
   registerSettingsSection,
+  registerSetupStep,
   registerShortcutAction,
   registerTrashKind,
 } from "./extensions";
@@ -47,6 +49,8 @@ import { KeyboardShortcutSettings } from "./screens/settings/keyboard-shortcuts"
 import { SatisfactionSettingsPage } from "./screens/settings/satisfaction";
 import { inboxViews } from "./screens/inbox/links";
 import { agentTrash, articleTrash, conversationTrash, customerTrash, savedReplyTrash, tagTrash, teamTrash } from "./trash/core-kinds";
+import { coreSetupSteps } from "./setup/core-steps";
+import { SetupPage } from "./setup/setup-page";
 
 /** The open-source app's own navigation and settings sections. */
 
@@ -241,3 +245,11 @@ registerTrashKind(tagTrash);
 registerTrashKind(teamTrash);
 registerTrashKind(agentTrash);
 registerTrashKind(webhookEndpointTrash);
+
+// ---------- Setup checklist ----------
+// The cloud edition adds its own step ("Choose your plan") the same way.
+
+for (const step of coreSetupSteps) {
+  registerSetupStep(step);
+}
+registerRoute({ path: "/setup", element: <SetupPage />, insideShell: true });

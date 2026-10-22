@@ -15,6 +15,8 @@ npm run format
 
 To see a screen's error state, add `?fail=` with the API method names to the URL, for example `http://localhost:5182/inbox/all?fail=listTickets,getCustomer`. Those mock calls fail until the tab is closed; `?fail=` on its own clears the list. `?fail=attachmentUrl` breaks every attachment's file, to see the thumbnails' and the file viewer's error states. `?fail=uploadAttachment` stops every upload in the composer halfway.
 
+To see the app as a brand-new workspace (no mailbox, teammates, articles or conversations, and the setup checklist showing), add `?seed=new`, for example `http://localhost:5182/inbox?seed=new`. The tab remembers it until it is closed; `?seed=` goes back to the Lumen Plugins example.
+
 ## How the code is laid out
 
 ```
@@ -36,9 +38,10 @@ src/
     notifications/       The top bar's bell and notifications panel, how notifications about one ticket group, and marking them read when the ticket opens.
     trash/               Trash: moving to Trash with Undo, the Trash page and its tabs, and the notice on a trashed record.
     shortcuts/           Keyboard shortcuts: bindings, the Shift overlay, per-agent rebinding.
+    setup/               The first-run setup checklist: its card, the sidebar's progress ring, the /setup page and the open app's steps.
     theme/               Accent colour and light/dark mode for each agent.
     widget/              The website widget's design and preview (the production widget will be its own small bundle).
-    extensions.ts        Extension points: nav items, settings sections, routes, commands, shortcuts, notification kinds, Trash kinds, slots.
+    extensions.ts        Extension points: nav items, settings sections, routes, commands, shortcuts, notification kinds, Trash kinds, setup checklist steps, slots.
     core.tsx             Registers the open-source app's own nav, settings, commands and shortcuts.
     cloud/               Cloud-edition screens. Moves to the private repo before launch.
     i18n/locales/en/     Every user-facing string, one JSON file per area.

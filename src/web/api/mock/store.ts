@@ -2,6 +2,7 @@ import type { Agent, AgentAvailability, AgentPreferences, ConversationEvent, Id,
 import { readStored, writeStored } from "../../lib/storage";
 import { ApiError } from "../client";
 import * as data from "./fixtures";
+import { emptyForNewWorkspace, startsAsNewWorkspace } from "./new-workspace";
 
 /**
  * The mock's in-memory data and the helpers that change it. The API methods
@@ -69,7 +70,17 @@ export const store = {
   apiKeys: [...data.apiKeys],
   mcpConnections: [...data.mcpConnections],
   notifications: structuredClone(data.notifications),
+  // ---------- Setup checklist ----------
+  profilesSetUp: [...data.profilesSetUp],
+  setupChecklistHiddenBy: [...data.setupChecklistHiddenBy],
 };
+
+export type MockStore = typeof store;
+
+// ?seed=new: the mock starts as a brand-new workspace (new-workspace.ts).
+if (startsAsNewWorkspace()) {
+  emptyForNewWorkspace(store);
+}
 
 let idCounter = 1;
 export function newId(prefix: string): string {

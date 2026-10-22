@@ -5,6 +5,7 @@ import { registerMockTrashKind } from "../api/mock/trash";
 import type { CustomRoleInput } from "./api";
 import { contractorRole, supportLeadMemberId, supportLeadRole } from "./mock-fixtures";
 import { checkNameIsFree } from "../api/mock/names";
+import { startsAsNewWorkspace } from "../api/mock/new-workspace";
 
 /**
  * Custom roles in the cloud mock. They live in the open app's mock data
@@ -17,6 +18,10 @@ export function addDemoCustomRoles(): void {
   // A hot reload in development runs this again; the roles are already there.
   const alreadyAdded = appStore.roles.some((role) => role.id === supportLeadRole.id);
   if (alreadyAdded) {
+    return;
+  }
+  // A brand-new workspace (?seed=new) has only the built-in roles.
+  if (startsAsNewWorkspace()) {
     return;
   }
   appStore.roles = [...appStore.roles, structuredClone(supportLeadRole), structuredClone(contractorRole)];
