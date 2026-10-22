@@ -25,12 +25,12 @@
   "answer": {
     "from": "Answer from the help centre",
     "noMatch": "I couldn't find an article about this. Send the team a message and they'll help.",
+    "finding": "Finding an answer…",
+    "failed": "The answer couldn't load. Send the team a message and they'll help.",
     "sources": "Based on",
     "helpful": "Did that answer your question?",
     "yes": "Yes, thanks",
-    "no": "I still need help",
-    "loading": "Finding an answer…",
-    "failed": "We couldn't get an answer right now. Send the team a message and they'll help."
+    "no": "I still need help"
   },
   "form": {
     "title": "Send us a message",

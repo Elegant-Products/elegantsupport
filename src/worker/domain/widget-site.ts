@@ -17,6 +17,7 @@ import { workspaces } from "../db/schema";
 import { helpCentreTranslator, widgetStrings } from "../help-centre/i18n";
 import { notFound, RequestError } from "../lib/errors";
 import { isoTime } from "../lib/time";
+import { readAiSettings } from "./ai-settings";
 import { getBusinessHours } from "./business-hours";
 import { receiveContactForm } from "./contact-form";
 import { countArticleView, loadPublicHelpCentre } from "./help-centre-site";
@@ -65,14 +66,18 @@ async function findOpenWidget(db: Db, caller: WidgetCaller, now: Date): Promise<
 
 // ---------- Config ----------
 
-/** What customers see and how the forms behave. The allowed sites and the embed key stay private. */
-function customerSettings(settings: StoredWidgetSettings): WidgetCustomerSettings {
+/**
+ * What customers see and how the forms behave. The allowed sites and the embed key stay
+ * private. AI answers are offered only while the AI teammate is on too, since the answer
+ * endpoint refuses them otherwise.
+ */
+function customerSettings(settings: StoredWidgetSettings, aiTeammateOn: boolean): WidgetCustomerSettings {
   return {
     position: settings.position,
     launcherLabel: settings.launcherLabel,
     welcomeMessage: settings.welcomeMessage,
     articleSuggestions: settings.articleSuggestions,
-    aiAnswers: settings.aiAnswers,
+    aiAnswers: settings.aiAnswers && aiTeammateOn,
     nameField: settings.nameField,
     subjectField: settings.subjectField,
     attachments: settings.attachments,
@@ -113,8 +118,9 @@ export async function getWidgetConfig(db: Db, caller: WidgetCaller, now: Date): 
   const { workspace, settings } = await findOpenWidget(db, caller, now);
   const helpCentre = await readHelpCentreSettings(db, workspace);
   const { language, strings } = widgetStrings(workspace.defaultLanguage);
+  const ai = await readAiSettings(db, workspace.id);
   return {
-    settings: customerSettings(settings),
+    settings: customerSettings(settings, ai.enabled),
     workspaceName: workspace.name,
     brandColor: workspace.brandColor,
     logoUrl: workspace.logoUrl,

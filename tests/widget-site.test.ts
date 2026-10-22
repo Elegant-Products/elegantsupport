@@ -2,6 +2,7 @@ import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import type { Ticket, WidgetArticle, WidgetArticleSummary, WidgetConfig, WidgetContactMessage } from "../src/shared/types";
 import { agents, customers, kbArticles, tickets } from "../src/worker/db/schema";
+import { turnOnAi } from "./support/ai-world";
 import { addKbArticle, addKbCategory } from "./support/knowledge-base-world";
 import { addSatisfaction, addWidget, callWidget } from "./support/widget-world";
 import { addAgent, addWorkspace, callApi, db, signInAs, withCookie } from "./support/world";
@@ -53,6 +54,13 @@ describe("the widget's config", () => {
     const body = (await (await config(embedKey)).json()) as WidgetConfig;
     expect(body.teamOnline).toBe(false);
     expect(body.rating).toBeNull();
+  });
+
+  it("offers AI answers only while the AI teammate is on too", async () => {
+    const { workspaceId, embedKey } = await widgetWorkspace({ aiAnswers: true });
+    expect(((await (await config(embedKey)).json()) as WidgetConfig).settings.aiAnswers).toBe(false);
+    await turnOnAi(workspaceId);
+    expect(((await (await config(embedKey)).json()) as WidgetConfig).settings.aiAnswers).toBe(true);
   });
 
   it("refuses a website that isn't allowed, and allows www. and the helpdesk's own pages", async () => {

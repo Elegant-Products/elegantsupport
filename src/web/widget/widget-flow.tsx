@@ -37,8 +37,7 @@ export function WidgetFlow({ settings, rating, brandColor, source, teamOnline }:
   const [chosenArticle, setChosenArticle] = useState<WidgetArticleSummary | null>(null);
   const [sentTo, setSentTo] = useState("");
   const suggestions = useArticleSuggestions(source, question, settings.articleSuggestions);
-  const answer = source.answer;
-  const canAnswer = settings.aiAnswers && answer !== null;
+  const canAnswer = settings.aiAnswers;
   const stepsRef = useRef<HTMLDivElement>(null);
   const firstStep = useRef(true);
 
@@ -98,10 +97,10 @@ export function WidgetFlow({ settings, rating, brandColor, source, teamOnline }:
       {step === "article" && chosenArticle ? (
         <ArticleStep article={chosenArticle} source={source} brandColor={brandColor} onBack={restart} onStillNeedHelp={() => setStep("form")} />
       ) : null}
-      {step === "answer" && answer ? (
+      {step === "answer" ? (
         <AnswerStep
           question={question}
-          answer={answer}
+          answer={source.answer}
           brandColor={brandColor}
           onSolved={() => setStep("solved")}
           onStillNeedHelp={() => setStep("form")}

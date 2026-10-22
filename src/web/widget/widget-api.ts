@@ -2,6 +2,8 @@ import type {
   Id,
   WidgetArticle,
   WidgetArticleSummary,
+  WidgetAiAnswer,
+  WidgetAiQuestion,
   WidgetChat,
   WidgetChatEvent,
   WidgetChatRating,
@@ -77,6 +79,7 @@ export function createWidgetApi(apiBase: string) {
     suggestArticles: (embedKey: string, question: string) => call<WidgetArticleSummary[]>("GET", withKey("/widget/articles", embedKey, { q: question }), null),
     getArticle: (embedKey: string, articleId: Id) => call<WidgetArticle>("GET", withKey(`/widget/articles/${encodeURIComponent(articleId)}`, embedKey), null),
     sendMessage: (message: WidgetContactMessage) => call<void>("POST", "/widget/conversations", null, message),
+    askAi: (input: WidgetAiQuestion) => call<WidgetAiAnswer>("POST", "/widget/answers", null, input),
 
     startChat: (input: WidgetChatStart) => call<WidgetChatSession>("POST", "/widget/chats", null, input),
     getChat: (token: string) => call<WidgetChat>("GET", "/widget/chat", token),

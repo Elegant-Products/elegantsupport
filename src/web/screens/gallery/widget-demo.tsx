@@ -14,7 +14,8 @@ import { useAwayUntil } from "../../widget/use-away-until";
  * /dev/widget: the widget on a pretend customer website, to try the whole
  * flow (articles, AI answer, live chat, contact form). Uses the workspace's
  * real widget settings and brand colour. Against the Worker (VITE_API=http)
- * the live chat is real: it reaches the inbox, and replies come back.
+ * the live chat is real (it reaches the inbox, and replies come back), and so
+ * is the AI answer.
  */
 export function WidgetDemoPage() {
   const { t } = useTranslation("gallery");
@@ -85,7 +86,7 @@ export function WidgetDemoPage() {
   );
 }
 
-/** On mock data the chat's replies are simulated; against the Worker the chat is real. */
+/** On mock data the chat's replies and the AI answer are simulated; against the Worker both are real. */
 function liveChatFor(embedKey: string): { embedKey: string } | undefined {
   if (usesMockApi) {
     return undefined;

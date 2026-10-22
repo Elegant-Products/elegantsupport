@@ -1,3 +1,4 @@
+import { DEFAULT_AI_MODELS } from "../../shared/ai";
 import type { AiSettings, AiSettingsInput, Id } from "../../shared/types";
 import type { Db } from "../db/client";
 import { RequestError } from "../lib/errors";
@@ -17,13 +18,13 @@ export interface StoredAiSettings extends AiSettings {
 
 const KEY_HINT_LENGTH = 4;
 
-/** A workspace that never saved these settings: off, with no key, drafting only. */
+/** A workspace that never saved these settings: off, with no key, drafting only, on Anthropic's default model. */
 function defaultSettings(): StoredAiSettings {
   return {
     enabled: false,
     provider: "anthropic",
     keyHint: null,
-    model: "",
+    model: DEFAULT_AI_MODELS.anthropic,
     mode: "draft_only",
     useKnowledgeBase: true,
     handoffMessage: "",

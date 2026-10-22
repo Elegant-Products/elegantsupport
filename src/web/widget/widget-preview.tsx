@@ -6,7 +6,7 @@ import { createPreviewSource } from "./preview-source";
 import { createWidgetApi } from "./widget-api";
 import { WidgetFlow } from "./widget-flow";
 import { WidgetPanel } from "./widget-panel";
-import type { WidgetChatMode } from "./widget-source";
+import type { LiveWidget } from "./widget-source";
 
 /** One empty list while the knowledge base loads, so the preview's source doesn't change on every render. */
 const NO_ARTICLES: KbArticle[] = [];
@@ -14,8 +14,9 @@ const NO_ARTICLES: KbArticle[] = [];
 /**
  * A working preview of the website widget in the dashboard, with the same steps
  * as widget.js (WidgetFlow). It works on the knowledge base the dashboard has
- * loaded and sends nothing, except the live chat on the demo page against the
- * Worker. Used on Settings → Website widget and at /dev/widget.
+ * loaded and sends nothing, except on the demo page against the Worker, which
+ * passes `liveChat` and uses the real chat and AI answer. Used on Settings →
+ * Website widget and at /dev/widget.
  */
 
 interface WidgetPreviewProps {
@@ -37,16 +38,16 @@ interface WidgetPreviewProps {
   teammateName?: string;
   /** When the team opens again, while it is outside business hours; null while it is open. */
   awayUntil: Date | null;
-  /** Use the Worker's real chat API with this embed key instead of simulated replies (the demo page against the Worker). */
+  /** Use the Worker's real widget API with this embed key, for the chat and the AI answer, instead of simulating them (the demo page against the Worker). */
   liveChat?: { embedKey: string };
 }
 
 /** The demo runs inside the helpdesk, so the widget's API is at its own /api. */
-function chatModeFor(liveEmbedKey: string | undefined, teammateName: string): WidgetChatMode {
-  if (liveEmbedKey) {
-    return { kind: "live", api: createWidgetApi("/api"), embedKey: liveEmbedKey };
+function liveWidgetFor(liveEmbedKey: string | undefined): LiveWidget | null {
+  if (!liveEmbedKey) {
+    return null;
   }
-  return { kind: "simulated", teammateName };
+  return { api: createWidgetApi("/api"), embedKey: liveEmbedKey };
 }
 
 export function WidgetPreview({
@@ -66,7 +67,10 @@ export function WidgetPreview({
   const [open, setOpen] = useState(startOpen);
   const liveEmbedKey = liveChat?.embedKey;
   const knownArticles = articles ?? NO_ARTICLES;
-  const source = useMemo(() => createPreviewSource(knownArticles, chatModeFor(liveEmbedKey, teammateName)), [knownArticles, liveEmbedKey, teammateName]);
+  const source = useMemo(
+    () => createPreviewSource(knownArticles, { live: liveWidgetFor(liveEmbedKey), teammateName }),
+    [knownArticles, liveEmbedKey, teammateName],
+  );
   const placeOnLeft = settings.position === "left";
 
   let rating: SatisfactionSettings | null = null;
