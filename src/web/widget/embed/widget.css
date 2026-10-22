@@ -1,0 +1,16 @@
+/* widget.js's stylesheet: Tailwind over the dashboard's own tokens, with only the
+   classes the widget's components use. main.tsx puts it in the widget's shadow
+   root, after shadow-styles.ts adapts it. */
+@import "tailwindcss" source(none);
+@import "../../styles/tokens.css";
+@import "../../styles/design-base.css";
+
+@source "../";
+@source "../../components/workspace-logo.tsx";
+
+/* Nothing the customer's site sets reaches inside: a rule like `* { letter-spacing: … }`
+   matches the host element itself, and the host's styles would be inherited. Inside a
+   shadow root's own context, !important beats the page's rules, even its !important ones. */
+:host {
+  all: initial !important;
+}
