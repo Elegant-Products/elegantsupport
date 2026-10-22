@@ -4,6 +4,7 @@ import type { TagColor } from "../../shared/types";
 import { requirePermission } from "../auth/middleware";
 import { createTag, listTags } from "../domain/tags";
 import type { AppEnv } from "../env";
+import { publishLiveEvent } from "../hooks/realtime";
 import { jsonBody } from "../lib/validation";
 
 /** Tags. Anyone who works tickets can see and create them; they go to Trash through /trash. */
@@ -25,5 +26,8 @@ tagRoutes.get("/tags", canWorkTickets, async (context) => {
 });
 
 tagRoutes.post("/tags", canWorkTickets, jsonBody(newTagSchema), async (context) => {
-  return context.json(await createTag(context.var.db, context.var.member, context.req.valid("json")), 201);
+  const tag = await createTag(context.var.db, context.var.member, context.req.valid("json"));
+  // Other open dashboards refresh their tag list.
+  await publishLiveEvent(context.env, context.var.member.workspace.id, { type: "records_changed", records: "tags" });
+  return context.json(tag, 201);
 });

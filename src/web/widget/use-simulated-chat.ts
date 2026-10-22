@@ -70,21 +70,22 @@ export function useSimulatedChat({ aiFirstResponder, teammateName }: SimulatedCh
     replyAs(teammateName, false, t("chat.teammateReply", { name: firstName(teammateName) }), TEAMMATE_REPLY_DELAY_MS);
   }
 
-  /** Adds the customer's message, then the simulated answer. */
-  function send(text: string) {
+  /** Adds the customer's message, then the simulated answer. Nothing to send, so it never fails. */
+  async function send(text: string): Promise<boolean> {
     const hasWrittenBefore = entries.some((entry) => entry.kind === "customer");
     setEntries((current) => [...current, { kind: "customer", id: newId(), text }]);
 
     if (teammateJoined) {
       replyAs(teammateName, false, t("chat.teammateFollowUp"), TEAMMATE_REPLY_DELAY_MS);
-      return;
+      return true;
     }
     const wantsPerson = ASKS_FOR_A_PERSON.test(text) || hasWrittenBefore;
     if (wantsPerson || !aiFirstResponder) {
       later(bringInTeammate, TEAMMATE_JOINS_DELAY_MS);
-      return;
+      return true;
     }
     replyAs(t("chat.aiName"), true, t("chat.aiReply"), AI_REPLY_DELAY_MS);
+    return true;
   }
 
   // Nothing to send anywhere: the preview's customer can end and rate as they like.

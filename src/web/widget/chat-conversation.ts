@@ -19,7 +19,8 @@ export interface ChatConversation {
   error: string | null;
   /** The team ended the chat from their side. */
   endedByTeam: boolean;
-  send: (text: string) => void;
+  /** Resolves true once the message is sent, or false when it failed (the error says why), so the composer can give the text back. */
+  send: (text: string) => Promise<boolean>;
   /** The customer's draft has text in it, or is empty again. */
   setTyping: (typing: boolean) => void;
   end: () => void;

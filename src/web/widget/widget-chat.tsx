@@ -170,7 +170,8 @@ function AuthorMark({ name, ai, brandColor }: { name: string; ai: boolean; brand
 
 interface ComposerProps {
   brandColor: string;
-  onSend: (text: string) => void;
+  /** Resolves false when the message couldn't be sent. */
+  onSend: (text: string) => Promise<boolean>;
   /** The draft has text in it, or is empty again. */
   onTypingChange: (typing: boolean) => void;
 }
@@ -184,26 +185,40 @@ function Composer({ brandColor, onSend, onTypingChange }: ComposerProps) {
     onTypingChange(next.trim() !== "");
   }
 
-  function submit(event?: FormEvent) {
+  /** A message that couldn't be sent goes back in the composer, ahead of anything typed since. */
+  function giveBack(unsent: string) {
+    setText((current) => {
+      if (current.trim() === "") {
+        return unsent;
+      }
+      return `${unsent}\n${current}`;
+    });
+  }
+
+  async function submit(event?: FormEvent) {
     event?.preventDefault();
     const trimmed = text.trim();
     if (trimmed === "") {
       return;
     }
-    onSend(trimmed);
+    // The message shows in the transcript while it's on its way.
     setText("");
+    const sent = await onSend(trimmed);
+    if (!sent) {
+      giveBack(trimmed);
+    }
   }
 
   function onKeyDown(event: KeyboardEvent<HTMLTextAreaElement>) {
     // Enter sends, Shift+Enter adds a new line: the convention in chat windows.
     if (event.key === "Enter" && !event.shiftKey) {
       event.preventDefault();
-      submit();
+      void submit();
     }
   }
 
   return (
-    <form onSubmit={submit} className="flex items-end gap-1.5 border-t border-widget-line px-2.5 py-2">
+    <form onSubmit={(event) => void submit(event)} className="flex items-end gap-1.5 border-t border-widget-line px-2.5 py-2">
       <button
         type="button"
         aria-label={t("form.attach")}
