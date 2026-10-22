@@ -161,6 +161,9 @@
   --es-control-height: 2.5rem; /* 40px, forms */
   --es-control-height-compact: 2rem; /* 32px, toolbars, filter bars, table rows */
 
+  /* ---- Gutters ---- */
+  --es-column-gutter: 1.5rem; /* 24px, the sides of the inbox conversation column's header, thread and composer */
+
   /* ---- Radii ---- */
   --es-radius-control: 0.5rem; /* 8px */
   --es-radius-panel: 0.75rem; /* 12px */
@@ -185,6 +188,15 @@
 @media (width < 40rem) {
   :root {
     --es-control-height-compact: 2.5rem;
+  }
+}
+
+/* A narrow conversation column (a phone) takes the 16px phone gutter. The
+   column is a size container named "conversation", so this follows its
+   width, not the window's. */
+@container conversation (width < 32rem) {
+  * {
+    --es-column-gutter: 1rem;
   }
 }
 

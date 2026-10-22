@@ -67,12 +67,26 @@ export function Conversation({ ticketId }: { ticketId: string | undefined }) {
     return <MergedConversation ticket={ticket.data} target={ticket.data.mergedInto} />;
   }
 
-  // A size container: the header, thread and composer follow the column's width, not the window's.
   return (
-    <section aria-label={t("thread.label")} className="@container flex min-w-0 flex-1 flex-col bg-paper">
+    <ConversationColumn>
       <TicketHeader ticket={ticket.data} />
       <Thread ticket={ticket.data} />
       <Composer key={ticket.data.id} ticket={ticket.data} />
+    </ConversationColumn>
+  );
+}
+
+/**
+ * The column a conversation shows in. A size container named "conversation":
+ * its header, thread and composer follow the column's width, not the
+ * window's, and pad their sides with --es-column-gutter, which narrows to the
+ * phone gutter when the column does (tokens.css).
+ */
+function ConversationColumn({ children }: { children: ReactNode }) {
+  const { t } = useTranslation("inbox");
+  return (
+    <section aria-label={t("thread.label")} className="@container/conversation flex min-w-0 flex-1 flex-col bg-paper">
+      {children}
     </section>
   );
 }
@@ -81,13 +95,13 @@ export function Conversation({ ticketId }: { ticketId: string | undefined }) {
 function TrashedConversation({ ticket, trashedAt }: { ticket: Ticket; trashedAt: string }) {
   const { t } = useTranslation("inbox");
   return (
-    <section aria-label={t("thread.label")} className="@container flex min-w-0 flex-1 flex-col bg-paper">
-      <div className="flex flex-col gap-3 border-b border-line bg-surface px-6 py-4 @max-lg:px-4">
+    <ConversationColumn>
+      <div className="flex flex-col gap-3 border-b border-line bg-surface px-(--es-column-gutter) py-4">
         <TicketTitle ticket={ticket} />
         <TrashedNotice target={{ kind: "conversation", id: ticket.id, name: ticket.subject }} trashedAt={trashedAt} title={t("trash:notice.conversation")} />
       </div>
       <Thread ticket={ticket} />
-    </section>
+    </ConversationColumn>
   );
 }
 
@@ -95,8 +109,8 @@ function TrashedConversation({ ticket, trashedAt }: { ticket: Ticket; trashedAt:
 function MergedConversation({ ticket, target }: { ticket: Ticket; target: TicketRef }) {
   const { t } = useTranslation("inbox");
   return (
-    <section aria-label={t("thread.label")} className="@container flex min-w-0 flex-1 flex-col bg-paper">
-      <div className="flex flex-col gap-3 border-b border-line bg-surface px-6 py-4 @max-lg:px-4">
+    <ConversationColumn>
+      <div className="flex flex-col gap-3 border-b border-line bg-surface px-(--es-column-gutter) py-4">
         <TicketTitle ticket={ticket} />
         <Callout tone="info" title={t("merge.noticeTitle", { number: target.number })}>
           <div className="flex flex-col items-start gap-2">
@@ -108,7 +122,7 @@ function MergedConversation({ ticket, target }: { ticket: Ticket; target: Ticket
         </Callout>
       </div>
       <Thread ticket={ticket} />
-    </section>
+    </ConversationColumn>
   );
 }
 
@@ -148,7 +162,7 @@ function Thread({ ticket }: { ticket: Ticket }) {
 
   return (
     <div ref={scrollRef} className="min-h-0 flex-1 overflow-y-auto">
-      <div className="mx-auto flex max-w-3xl flex-col gap-4 px-6 py-5 @max-lg:px-4">
+      <div className="mx-auto flex max-w-3xl flex-col gap-4 px-(--es-column-gutter) py-5">
         <p className="text-center text-xs text-muted">
           {t("ticket.opened", { time: relativeTime(ticket.createdAt, t) })}
           {mailbox ? ` · ${t("ticket.via", { mailbox: mailbox.supportAddress })}` : ""}
@@ -246,12 +260,12 @@ function withInlineCode(text: string): ReactNode[] {
 
 function ConversationSkeleton() {
   return (
-    <div className="flex min-w-0 flex-1 flex-col bg-paper" aria-busy="true">
-      <div className="flex items-center gap-3 border-b border-line bg-surface px-6 py-3">
+    <div className="@container/conversation flex min-w-0 flex-1 flex-col bg-paper" aria-busy="true">
+      <div className="flex items-center gap-3 border-b border-line bg-surface px-(--es-column-gutter) py-3">
         <Skeleton className="h-5 flex-1" />
         <Skeleton className="h-8 w-32" />
       </div>
-      <div className="mx-auto flex w-full max-w-3xl flex-col gap-4 px-6 py-5">
+      <div className="mx-auto flex w-full max-w-3xl flex-col gap-4 px-(--es-column-gutter) py-5">
         {[0, 1].map((index) => (
           <div key={index} className="flex flex-col gap-3 rounded-panel border border-line bg-surface p-4">
             <Skeleton className="h-4 w-40" />

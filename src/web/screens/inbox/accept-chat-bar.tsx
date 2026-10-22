@@ -33,7 +33,7 @@ export function AcceptChatBar({ ticket }: { ticket: Ticket }) {
   useShortcut("chat.accept", accept);
 
   return (
-    <div className="border-t border-line bg-surface px-6 py-4 @max-lg:px-4">
+    <div className="border-t border-line bg-surface px-(--es-column-gutter) py-4">
       <div className="mx-auto flex max-w-3xl flex-col gap-3">
         {/* The text keeps at least 16rem. When the line is tighter, the badge and the button wrap together onto their own line. */}
         <div className="flex flex-wrap items-center gap-3">

@@ -72,7 +72,7 @@ export function TicketHeader({ ticket }: { ticket: Ticket }) {
   useShortcut("ticket.assignToMe", assignToMe);
 
   return (
-    <div className="flex flex-col gap-3 border-b border-line bg-surface px-6 py-3 @max-lg:px-4">
+    <div className="flex flex-col gap-3 border-b border-line bg-surface px-(--es-column-gutter) py-3">
       {/* The title and its badges keep at least 11rem beside the buttons; when the line is tighter, the buttons wrap under them.
           Inside, the title keeps at least 12rem where it can, and the badges wrap under it when the line is tight. */}
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2">

@@ -264,7 +264,7 @@ function ReplyComposer({ ticket }: { ticket: Ticket }) {
   return (
     <div
       {...fileDrop.dropProps}
-      className={cx("relative border-t px-6 py-4 @max-lg:px-4", mode === "note" ? "border-note-line bg-note-bg" : "border-line bg-surface")}
+      className={cx("relative border-t px-(--es-column-gutter) py-4", mode === "note" ? "border-note-line bg-note-bg" : "border-line bg-surface")}
     >
       <DropOverlay visible={fileDrop.dragging} />
       <div className="mx-auto flex max-w-3xl flex-col gap-3">
