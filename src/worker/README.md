@@ -185,6 +185,16 @@ curl -X POST "http://localhost:<port>/cdn-cgi/handler/email?from=ava@example.com
 - **Presence** lives in the object's storage, never D1. It is kept only for agents with a dashboard connected, and cleared when their last stream closes; the dashboard reports again each time it connects.
 - **Widget chat (public):** `POST /api/widget/chats` starts a chat with the embed key and returns a session token (only its SHA-256 is stored, `widget_chat_sessions`, 24 hours); every later call sends `Authorization: Bearer`. CORS is open on `/api/widget/*` only, and each call checks the page's Origin against the widget's allowed websites (or `www.` of one). Rate limits use Cloudflare's rate limiting binding: `WIDGET_CHAT_STARTS` (5 a minute per IP) and `WIDGET_CHAT_CALLS` (120 a minute per chat), best effort per location. `GET /api/widget/chat/events` streams `changed` and `agent_typing`, and shows the customer online while it is open.
 
+## The website widget's public API (widget.js)
+
+`widget.js` (built from `src/web/widget/embed`, served as a static asset) calls these with its embed key, from the customer's site. CORS is open on `/api/widget/*` only (`index.ts`), and every call checks the page's Origin against the widget's allowed websites (or `www.` of one); the helpdesk's own pages are always allowed. A widget that's turned off answers 409, an unknown key 404.
+
+- `GET /api/widget/config?key=` (`domain/widget-site.ts`): the brand, the settings customers see (never the allowed sites), the widget's strings in the workspace's language, the rating question (null while ratings are off), whether anyone who answers chats is online, and when the team opens again while it's outside business hours.
+- `GET /api/widget/articles?key=&q=` and `GET /api/widget/articles/:id?key=`: suggestions and articles from the help centre's public articles only (`loadPublicHelpCentre`), matched with the preview's rules (`matchArticles` in `shared/widget.ts`). Opening one counts a view.
+- `POST /api/widget/conversations`: the contact form, checked with `contactFormProblems` (`shared/widget.ts`, as the widget and the help centre's Contact us page check it), then `receiveContactForm`, so it's a conversation on the widget channel like the help centre's. A filled-in honeypot field (`website`) gets a 204 and is dropped. Rate limited per IP address with `WIDGET_CONTACT_SENDS` (5 a minute).
+- The live chat: see "Widget chat" below.
+- `GET /api/settings/widget` adds `scriptUrl`, APP_URL's `/widget.js`, for the install snippet.
+
 ## What isn't built yet
 
 The HTTP client (`src/web/api/http/`) answers every `ApiClient` method the Worker doesn't serve with a 501, one file per area; replace a method's `notBuilt(…)` line when you build it.

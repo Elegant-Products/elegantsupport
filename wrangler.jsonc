@@ -49,9 +49,10 @@
     },
   ],
 
-  // The website widget's public chat endpoints are rate limited with Cloudflare's own
-  // rate limiter (per location, best effort): starting chats per IP address, and every
-  // other call per chat. namespace_id is any number unique within the account.
+  // The website widget's public endpoints are rate limited with Cloudflare's own
+  // rate limiter (per location, best effort): starting chats and sending the contact
+  // form per IP address, and every other chat call per chat. namespace_id is any
+  // number unique within the account.
   "ratelimits": [
     {
       "name": "WIDGET_CHAT_STARTS",
@@ -62,6 +63,11 @@
       "name": "WIDGET_CHAT_CALLS",
       "namespace_id": "4102",
       "simple": { "limit": 120, "period": 60 },
+    },
+    {
+      "name": "WIDGET_CONTACT_SENDS",
+      "namespace_id": "4103",
+      "simple": { "limit": 5, "period": 60 },
     },
   ],
 

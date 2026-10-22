@@ -1,4 +1,7 @@
-/** Website widget limits and rules the settings screen and the Worker share. */
+import { isValidEmail } from "./email";
+import type { WidgetFieldRule } from "./types";
+
+/** Website widget limits and rules the settings screen, the widget and the Worker share. */
 
 export const WIDGET_LAUNCHER_LABEL_MAX_LENGTH = 24;
 export const WIDGET_WELCOME_MAX_LENGTH = 120;
@@ -9,4 +12,81 @@ const WEBSITE_HOSTNAME_PATTERN = /^(?=.{1,253}$)([a-z0-9]([a-z0-9-]{0,61}[a-z0-9
 /** Whether a site can go on the widget's allowed list. Expects it lower-case, without https:// or a path. */
 export function isWebsiteHostname(value: string): boolean {
   return WEBSITE_HOSTNAME_PATTERN.test(value);
+}
+
+// ---------- Article suggestions ----------
+// The widget's home screen suggests articles as the customer types. The dashboard's
+// preview matches the knowledge base it already has; the Worker matches the help
+// centre's public articles for the real widget. Both use these rules.
+
+/** Words this short ("a", "is", "my") are left out when matching. */
+const MIN_WORD_LENGTH = 3;
+const MAX_MATCHES = 4;
+const MAX_POPULAR = 3;
+
+interface MatchableArticle {
+  title: string;
+  body: string;
+  views: number;
+}
+
+function mostViewedFirst(a: MatchableArticle, b: MatchableArticle): number {
+  return b.views - a.views;
+}
+
+/** Up to 4 articles whose title or body share a word with the question; the 3 most viewed when there's no question yet. */
+export function matchArticles<Article extends MatchableArticle>(articles: Article[], question: string): Article[] {
+  const words = question
+    .toLowerCase()
+    .split(/\W+/)
+    .filter((word) => word.length >= MIN_WORD_LENGTH);
+  if (words.length === 0) {
+    return [...articles].sort(mostViewedFirst).slice(0, MAX_POPULAR);
+  }
+  const matches: Article[] = [];
+  for (const article of articles) {
+    const text = `${article.title} ${article.body}`.toLowerCase();
+    if (words.some((word) => text.includes(word))) {
+      matches.push(article);
+    }
+  }
+  return matches.slice(0, MAX_MATCHES);
+}
+
+// ---------- The contact form ----------
+// The widget's form, the help centre's Contact us page and the widget's public
+// endpoint all check a message with these rules.
+
+export type ContactFormField = "name" | "email" | "subject" | "message";
+
+/** A contact form as the customer filled it in. Name and subject are empty when the form doesn't ask. */
+export interface ContactFormValues {
+  name: string;
+  email: string;
+  subject: string;
+  message: string;
+}
+
+/** Whether the form asks for the name and the subject. */
+export interface ContactFormRules {
+  nameField: WidgetFieldRule;
+  subjectField: WidgetFieldRule;
+}
+
+/** The fields the message can't be sent without, in the form's order. Empty when it's ready to send. */
+export function contactFormProblems(values: ContactFormValues, rules: ContactFormRules): ContactFormField[] {
+  const problems: ContactFormField[] = [];
+  if (rules.nameField === "required" && values.name.trim() === "") {
+    problems.push("name");
+  }
+  if (!isValidEmail(values.email)) {
+    problems.push("email");
+  }
+  if (rules.subjectField === "required" && values.subject.trim() === "") {
+    problems.push("subject");
+  }
+  if (values.message.trim() === "") {
+    problems.push("message");
+  }
+  return problems;
 }

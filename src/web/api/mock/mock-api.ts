@@ -39,6 +39,7 @@ import * as mailboxes from "./mailboxes";
 import { acceptInvite, addDemoInvitees, getInvite, getPasswordResetLink, requestPasswordReset, resetPassword } from "./account";
 import { setSetupChecklistDismissed, setupChecklist } from "./setup-checklist";
 import { helpCentreSettings, saveHelpCentreSettings } from "./help-centre";
+import { withScriptUrl } from "./widget";
 import { automationStore } from "./automations-store";
 import { saveBusinessHours } from "./business-hours";
 import { listRules, registerAutomationRuleTrashKind, reorderRules, saveRule } from "./automation-rules";
@@ -367,11 +368,11 @@ export function createMockApi(): ApiClient {
     saveHelpCentreSettings: (input) => respond("saveHelpCentreSettings", () => saveHelpCentreSettings(input)),
 
     // ---------- Website widget ----------
-    getWidgetSettings: () => respond("getWidgetSettings", () => store.widgetSettings),
+    getWidgetSettings: () => respond("getWidgetSettings", () => withScriptUrl(store.widgetSettings)),
     saveWidgetSettings: (settings) =>
       respond("saveWidgetSettings", () => {
         store.widgetSettings = { ...settings, embedKey: store.widgetSettings.embedKey };
-        return store.widgetSettings;
+        return withScriptUrl(store.widgetSettings);
       }),
 
     // ---------- Satisfaction ratings ----------

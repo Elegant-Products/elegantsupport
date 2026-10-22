@@ -1,4 +1,5 @@
 import { Hono, type Context } from "hono";
+import { cors } from "hono/cors";
 import { csrf } from "hono/csrf";
 import { HTTPException } from "hono/http-exception";
 import { HELP_CENTRE_ROUTE } from "../shared/help-centre";
@@ -32,6 +33,7 @@ import { satisfactionRoutes } from "./routes/satisfaction";
 import { webhookRoutes } from "./routes/webhooks";
 import { ticketRoutes } from "./routes/tickets";
 import { widgetSettingsRoutes } from "./routes/widget-settings";
+import { widgetSiteRoutes } from "./routes/widget-site";
 // ---------- Tickets area: tags, saved replies, search and Trash ----------
 import { purgeExpiredTrash } from "./domain/trash";
 import { trashKinds } from "./domain/trash-kinds";
@@ -53,7 +55,7 @@ const app = new Hono<AppEnv>().basePath("/api");
 
 // Refuses form-style requests from other sites (Hono's built-in CSRF check). JSON
 // requests from another site can't be sent without a CORS preflight, which this API
-// grants only to the widget's chat endpoints (they use a token, never the cookie), so
+// grants only to the widget's public endpoints (an embed key or a chat token, never the cookie), so
 // together with the SameSite cookie the session can't be ridden.
 // An API key request is left alone: it carries an Authorization header, which another
 // site can't send without that same preflight, and it uses no cookie to ride.
@@ -79,8 +81,12 @@ app.route("/", imageRoutes);
 // The rating email's links: the customer has no account; the link's token is the key.
 app.route("/", ratingPageRoutes);
 
-// Realtime: the website widget's live chat, public and called from customers' sites.
+// The website widget, public and called from customers' sites: its live chat, and
+// widget.js's config, articles and contact form. CORS is open to any origin here (and
+// only here); each request then checks its Origin against the allowed websites.
+app.use("/widget/*", cors({ origin: (origin) => origin, allowMethods: ["GET", "POST"], allowHeaders: ["Authorization", "Content-Type"], maxAge: 600 }));
 app.route("/", widgetChatRoutes);
+app.route("/", widgetSiteRoutes);
 
 // Everything below needs a signed-in member of the workspace.
 const memberRoutes = new Hono<AppEnv>();

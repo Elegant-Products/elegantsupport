@@ -1,46 +1,35 @@
 import type { Child } from "hono/jsx";
-import { isValidEmail } from "../../shared/email";
 import { helpCentrePaths } from "../../shared/help-centre";
-import type { WidgetFieldRule, WidgetSettings } from "../../shared/types";
-import type { ContactFormInput } from "../domain/contact-form";
+import type { StoredWidgetSettings, WidgetFieldRule } from "../../shared/types";
+import { contactFormProblems, type ContactFormField, type ContactFormValues } from "../../shared/widget";
 import { HelpCentrePage } from "./layout";
 import { pageLink, type PageContext } from "./page-context";
 import { Breadcrumbs } from "./parts";
 import { ButtonLink, Card, fieldClasses, PageFrame, SubmitButton } from "./ui";
 
 /**
- * Contact us, until the website widget's own bundle exists: the widget's
- * contact form as a page, following the widget's settings for the name and
- * subject fields. Sending it creates a ticket (domain/contact-form.ts).
+ * Contact us: the widget's contact form as a page, following the widget's
+ * settings for the name and subject fields, checked with the widget's own rules
+ * (shared/widget.ts). Sending it creates a ticket (domain/contact-form.ts).
  */
 
-export type ContactField = keyof ContactFormInput;
-export type ContactErrors = Partial<Record<ContactField, string>>;
+export type ContactErrors = Partial<Record<ContactFormField, string>>;
 
 /** A field bots fill in and people never see. A message with it filled in is quietly dropped. */
 export const HONEYPOT_FIELD = "website";
 
-/** The widget's form rules (widget/form-step.tsx), checked on the server. */
-export function checkContactForm(input: ContactFormInput, settings: WidgetSettings, t: PageContext["t"]): ContactErrors {
+/** What's wrong with each field, in the reader's language. */
+export function checkContactForm(input: ContactFormValues, settings: StoredWidgetSettings, t: PageContext["t"]): ContactErrors {
   const errors: ContactErrors = {};
-  if (settings.nameField === "required" && input.name === "") {
-    errors.name = t("widget:form.errors.name");
-  }
-  if (!isValidEmail(input.email)) {
-    errors.email = t("widget:form.errors.email");
-  }
-  if (settings.subjectField === "required" && input.subject === "") {
-    errors.subject = t("widget:form.errors.subject");
-  }
-  if (input.message === "") {
-    errors.message = t("widget:form.errors.message");
+  for (const field of contactFormProblems(input, settings)) {
+    errors[field] = t(`widget:form.errors.${field}`);
   }
   return errors;
 }
 
 interface FieldProps {
   page: PageContext;
-  field: ContactField;
+  field: ContactFormField;
   label: string;
   required: boolean;
   value: string;
@@ -113,8 +102,8 @@ function OptionalField({ rule, ...props }: Omit<FieldProps, "required"> & { rule
 
 interface ContactPageProps {
   page: PageContext;
-  settings: WidgetSettings;
-  values: ContactFormInput;
+  settings: StoredWidgetSettings;
+  values: ContactFormValues;
   errors: ContactErrors;
   /** A problem with the whole form, like a workspace that can't take messages yet. */
   formError: string | null;

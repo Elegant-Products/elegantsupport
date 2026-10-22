@@ -1,4 +1,4 @@
-import type { Id, SatisfactionSettings, WidgetSettings } from "../../src/shared/types";
+import type { Id, SatisfactionSettings, StoredWidgetSettings } from "../../src/shared/types";
 import { mailboxes, workspaceSettings } from "../../src/worker/db/schema";
 import { newId } from "../../src/worker/lib/ids";
 import { callApi, db } from "./world";
@@ -10,9 +10,9 @@ const NOW = new Date().toISOString();
 export const SITE = "https://lumenplugins.com";
 
 /** A workspace's widget with live chat on, allowed on lumenplugins.com, with a fresh embed key; and a mailbox for its chats. */
-export async function addWidget(workspaceId: Id, changes: Partial<WidgetSettings> = {}): Promise<string> {
+export async function addWidget(workspaceId: Id, changes: Partial<StoredWidgetSettings> = {}): Promise<string> {
   const embedKey = newId("wk");
-  const settings: WidgetSettings = {
+  const settings: StoredWidgetSettings = {
     enabled: true,
     embedKey,
     allowedDomains: ["lumenplugins.com"],

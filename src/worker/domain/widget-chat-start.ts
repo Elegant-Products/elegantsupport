@@ -1,5 +1,5 @@
 import { and, eq, isNull, sql } from "drizzle-orm";
-import type { Id, WidgetChatSession, WidgetChatStart, WidgetFieldRule, WidgetSettings } from "../../shared/types";
+import type { Id, WidgetChatSession, WidgetChatStart, WidgetFieldRule, StoredWidgetSettings } from "../../shared/types";
 import { runTogether, type Db } from "../db/client";
 import { agents, roles } from "../db/schema";
 import { notifyAgent } from "../hooks/realtime";
@@ -68,7 +68,7 @@ function emailOrPlaceholder(email: string): string {
 
 // ---------- Checks ----------
 
-function checkLiveChatIsOn(settings: WidgetSettings): void {
+function checkLiveChatIsOn(settings: StoredWidgetSettings): void {
   if (!settings.enabled || !settings.liveChat) {
     throw new RequestError(409, "Live chat is turned off. Leave a message and we'll answer by email.");
   }
@@ -122,7 +122,8 @@ function answeringAgents(db: Db, workspaceId: Id) {
     .where(and(eq(agents.workspaceId, workspaceId), eq(agents.status, "active"), isNull(agents.trashedAt), canWorkTickets));
 }
 
-async function someoneIsOnline(db: Db, workspaceId: Id): Promise<boolean> {
+/** Someone who answers chats is online now: a chat can start. The widget's config says so too. */
+export async function someoneIsOnline(db: Db, workspaceId: Id): Promise<boolean> {
   for (const agent of await answeringAgents(db, workspaceId)) {
     if (agent.availability === "online") {
       return true;

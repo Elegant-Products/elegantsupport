@@ -1,4 +1,4 @@
-import type { Id, WidgetSettings, WidgetSettingsInput } from "../../shared/types";
+import type { Id, StoredWidgetSettings, WidgetSettings, WidgetSettingsInput } from "../../shared/types";
 import type { Db } from "../db/client";
 import { newId } from "../lib/ids";
 import { readSettingsDocument, writeSettingsDocument } from "./workspace-settings";
@@ -7,11 +7,22 @@ import { readSettingsDocument, writeSettingsDocument } from "./workspace-setting
  * Settings → Website widget. The embed key ties the install snippet to the
  * workspace, so it is made once, the first time the settings are read, and
  * never changes when the settings are saved. The widget's public endpoints
- * read the allowed sites from readWidgetSettings.
+ * read the allowed sites from readWidgetSettings. The script's address isn't
+ * stored: it is APP_URL's /widget.js, where this install serves the bundle.
  */
 
+/** Where the install serves widget.js (built from src/web/widget/embed). */
+export function widgetScriptUrl(appUrl: string): string {
+  return new URL("/widget.js", appUrl).toString();
+}
+
+/** The settings as the dashboard shows them, with the script's address for the install snippet. */
+export function withScriptUrl(settings: StoredWidgetSettings, appUrl: string): WidgetSettings {
+  return { ...settings, scriptUrl: widgetScriptUrl(appUrl) };
+}
+
 /** A workspace that never saved these settings: on, no allowed sites yet, the contact form with an optional name. */
-function defaultSettings(): WidgetSettings {
+function defaultSettings(): StoredWidgetSettings {
   return {
     enabled: true,
     embedKey: newId("wk"),
@@ -32,8 +43,8 @@ function defaultSettings(): WidgetSettings {
 }
 
 /** The saved settings; the first read stores the defaults, so the embed key stays the same from then on. */
-export async function readWidgetSettings(db: Db, workspaceId: Id, now: Date): Promise<WidgetSettings> {
-  const saved = await readSettingsDocument<WidgetSettings>(db, workspaceId, "widget");
+export async function readWidgetSettings(db: Db, workspaceId: Id, now: Date): Promise<StoredWidgetSettings> {
+  const saved = await readSettingsDocument<StoredWidgetSettings>(db, workspaceId, "widget");
   if (saved) {
     return saved;
   }
@@ -43,9 +54,9 @@ export async function readWidgetSettings(db: Db, workspaceId: Id, now: Date): Pr
 }
 
 /** Everything but the embed key. Allowed sites are kept once each, in the order they were added. */
-export async function saveWidgetSettings(db: Db, workspaceId: Id, input: WidgetSettingsInput, now: Date): Promise<WidgetSettings> {
+export async function saveWidgetSettings(db: Db, workspaceId: Id, input: WidgetSettingsInput, now: Date): Promise<StoredWidgetSettings> {
   const current = await readWidgetSettings(db, workspaceId, now);
-  const settings: WidgetSettings = {
+  const settings: StoredWidgetSettings = {
     enabled: input.enabled,
     embedKey: current.embedKey,
     allowedDomains: [...new Set(input.allowedDomains)],
