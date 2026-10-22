@@ -70,7 +70,7 @@ export function KnowledgeBasePage() {
           </>
         }
       />
-      <div className="grid items-start gap-6 md:grid-cols-[220px_1fr]">
+      <div className="grid grid-cols-1 items-start gap-6 @xl:grid-cols-[220px_1fr]">
         <CategoryList selectedCategoryId={categoryId} status={status} />
         <ArticleSection categoryId={categoryId} status={status} />
       </div>
@@ -152,7 +152,7 @@ function CategoryLink({ to, name, count, selected }: { to: string; name: string;
       to={to}
       aria-current={selected ? "true" : undefined}
       className={cx(
-        "flex items-center justify-between gap-2 rounded-control px-3 py-2 text-sm transition-colors",
+        "flex items-center justify-between gap-2 rounded-control px-3 py-2 text-sm transition-colors max-sm:min-h-10",
         selected ? "bg-brand-50 font-medium text-brand-ink" : "text-text hover:bg-sunken",
       )}
     >
