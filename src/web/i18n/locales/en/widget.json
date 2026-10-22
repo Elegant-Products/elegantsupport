@@ -85,7 +85,8 @@
     "awayBody": "Leave a message and we'll reply by email as soon as we're back.",
     "leaveMessage": "Leave a message",
     "endedTitle": "Chat ended",
-    "endedBody": "We've emailed you a copy of the conversation."
+    "endedBody": "We've emailed you a copy of the conversation.",
+    "failed": "That didn't go through. Check your connection and try again."
   },
   "away": {
     "today": "We're away. We reply from {{time}}.",

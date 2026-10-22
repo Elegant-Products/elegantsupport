@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
+import { usesMockApi } from "../../api";
 import { useKbArticles, useSatisfactionSettings, useWidgetSettings, useWorkspace } from "../../api/queries";
 import { ButtonLink } from "../../components/button";
 import { PageFrame, PageHeader } from "../../components/layout";
@@ -11,8 +12,9 @@ import { useAwayUntil } from "../../widget/use-away-until";
 
 /**
  * /dev/widget: the widget on a pretend customer website, to try the whole
- * flow (articles, AI answer, live chat, contact form) before the backend
- * exists. Uses the workspace's real widget settings and brand colour.
+ * flow (articles, AI answer, live chat, contact form). Uses the workspace's
+ * real widget settings and brand colour. Against the Worker (VITE_API=http)
+ * the live chat is real: it reaches the inbox, and replies come back.
  */
 export function WidgetDemoPage() {
   const { t } = useTranslation("gallery");
@@ -74,12 +76,21 @@ export function WidgetDemoPage() {
               teamOnline={teamOnline}
               startOpen={false}
               awayUntil={awayUntil}
+              liveChat={liveChatFor(widget.data.embedKey)}
             />
           </div>
         </div>
       ) : null}
     </PageFrame>
   );
+}
+
+/** On mock data the chat's replies are simulated; against the Worker the chat is real. */
+function liveChatFor(embedKey: string): { embedKey: string } | undefined {
+  if (usesMockApi) {
+    return undefined;
+  }
+  return { embedKey };
 }
 
 /** Grey blocks standing in for the customer's own website behind the widget. */
