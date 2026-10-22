@@ -38,7 +38,8 @@ export const keys = {
   customers: ["customers"] as QueryKey,
   customerList: (search: string) => ["customers", "list", search] as QueryKey,
   customer: (customerId: Id) => ["customers", "detail", customerId] as QueryKey,
-  customerTickets: (customerId: Id) => ["customers", "tickets", customerId] as QueryKey,
+  // A customer's tickets sit under "tickets", so they refresh whenever a ticket changes.
+  customerTickets: (customerId: Id) => ["tickets", "customer", customerId] as QueryKey,
   kb: ["kb"] as QueryKey,
   kbCategories: ["kb", "categories"] as QueryKey,
   kbArticles: (categoryId: Id | null) => ["kb", "articles", categoryId] as QueryKey,
@@ -50,7 +51,8 @@ export const keys = {
   apiKeys: ["api-keys"] as QueryKey,
   mcpServerUrl: ["mcp-server-url"] as QueryKey,
   mcpConnections: ["mcp-connections"] as QueryKey,
-  search: (query: string) => ["search", query] as QueryKey,
+  // Search results carry each ticket's status, so they sit under "tickets" and refresh whenever a ticket changes.
+  search: (query: string) => ["tickets", "search", query] as QueryKey,
   notifications: ["notifications"] as QueryKey,
   trashList: (kind: TrashKind) => ["trash", kind] as QueryKey,
   profile: ["profile"] as QueryKey,
