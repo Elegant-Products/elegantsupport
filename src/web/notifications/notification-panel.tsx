@@ -2,7 +2,7 @@ import { useId } from "react";
 import { useNavigate } from "react-router";
 import { useTranslation } from "react-i18next";
 import { BellOff } from "lucide-react";
-import { useLookUpTicket, useMarkAllNotificationsRead, useMarkNotificationsRead, useNotifications } from "../api/queries";
+import { useLookUpTicket, useMarkAllNotificationsRead, useNotifications } from "../api/queries";
 import { Button } from "../components/button";
 import { EmptyState, InlineMessage, SectionError, SkeletonRows } from "../components/states";
 import { ticketPath } from "../screens/inbox/links";
@@ -15,7 +15,6 @@ export function NotificationPanel({ onClose }: { onClose: () => void }) {
   const titleId = useId();
   const navigate = useNavigate();
   const notifications = useNotifications();
-  const markRead = useMarkNotificationsRead();
   const markAllRead = useMarkAllNotificationsRead();
   const lookUpTicket = useLookUpTicket();
 
@@ -26,11 +25,8 @@ export function NotificationPanel({ onClose }: { onClose: () => void }) {
     return lookUpTicket.isPending && lookUpTicket.variables === group.ticketId;
   }
 
-  /** Marks the group read and opens its ticket in the view it belongs to. */
+  /** Opens the group's ticket in the view it belongs to. Opening the ticket marks its notifications read (useReadTicketNotifications). */
   function open(group: NotificationGroup) {
-    if (group.unreadIds.length > 0) {
-      markRead.mutate(group.unreadIds);
-    }
     lookUpTicket.mutate(group.ticketId, {
       onSuccess: (ticket) => {
         onClose();

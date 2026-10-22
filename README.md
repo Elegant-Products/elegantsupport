@@ -31,7 +31,7 @@ src/
     screens/             One folder per area: inbox, people (customers and staff), kb, settings, auth, gallery.
     shell/               The frame around every page: sidebar, top bar, the Back button and its history, availability, live updates.
     search/              The command palette (⌘K): grouped search, quick actions, recent searches.
-    notifications/       The top bar's bell and notifications panel, and how notifications about one ticket group.
+    notifications/       The top bar's bell and notifications panel, how notifications about one ticket group, and marking them read when the ticket opens.
     trash/               Trash: moving to Trash with Undo, the Trash page and its tabs, and the notice on a trashed record.
     shortcuts/           Keyboard shortcuts: bindings, the Shift overlay, per-agent rebinding.
     theme/               Accent colour and light/dark mode for each agent.

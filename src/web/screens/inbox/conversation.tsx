@@ -9,6 +9,7 @@ import { EmptyState, SectionError, Skeleton } from "../../components/states";
 import { firstName, formatBytes, formatDateTime, relativeTime } from "../../lib/format";
 import { cx } from "../../lib/cx";
 import { isNotFound } from "../../lib/validation";
+import { useReadTicketNotifications } from "../../notifications/use-read-ticket-notifications";
 import { TrashedNotice } from "../../trash/trashed-notice";
 import { TicketHeader, TicketTitle } from "./ticket-header";
 import { Composer } from "./composer";
@@ -17,6 +18,7 @@ import { ChatEventLine } from "./chat-status";
 export function Conversation({ ticketId }: { ticketId: string | undefined }) {
   const { t } = useTranslation("inbox");
   const ticket = useTicket(ticketId);
+  useReadTicketNotifications(ticket.data?.id);
 
   if (!ticketId) {
     return (
