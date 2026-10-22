@@ -23,7 +23,7 @@
     "loadingDisabled": "Loading and disabled",
     "iconButtons": "Icon buttons",
     "compact": "Compact, for filter bars",
-    "propertyRows": "Property rows, like a ticket's status and tags",
+    "propertyRows": "Sidebar card with property rows, like a ticket's Overview: an icon, a heading with an action at its end, rows and a footnote",
     "tones": "Tones",
     "ticket": "Ticket status and priority",
     "tags": "Tags",
@@ -43,7 +43,8 @@
     "availabilityPill": "Availability pill, the menu trigger in the top bar",
     "presenceDots": "Presence dots, alone and on an avatar",
     "typing": "Typing indicator (the dots hold still when reduced motion is on)",
-    "sectionLayout": "Section layout: the page title and grouped links to its sections on the left, the chosen section on the right. Settings and People use it."
+    "sectionLayout": "Section layout: the page title and grouped links to its sections on the left, the chosen section on the right. Settings and People use it.",
+    "copyButton": "Copy button, beside a value it copies"
   },
   "sample": {
     "typing": "Priya is typing…",
@@ -147,7 +148,9 @@
     "sectionComponents": "Components",
     "sectionAgents": "Agents",
     "sectionTeams": "Teams",
-    "sectionBody": "The chosen section shows here."
+    "sectionBody": "The chosen section shows here.",
+    "cardTitle": "Overview",
+    "cardFootnote": "From FluentCart"
   },
   "widgetDemo": {
     "title": "Widget demo",

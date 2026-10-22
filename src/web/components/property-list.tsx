@@ -1,21 +1,17 @@
 import type { ReactNode } from "react";
 
 /**
- * A bordered card of property rows with dividers between them, like a
- * ticket's Status, Priority, Agent and Tags. Each row is a Select or
- * MultiSelect with variant="row", or a PropertyRow for anything else.
+ * Property rows with dividers between them, inside a SidebarCard: a ticket's
+ * Status, Priority, Agent and Tags, or a customer's details. Each row is a
+ * Select or MultiSelect with variant="row", a PropertyRow, or a PropertyTextRow.
  */
-export function PropertyList({ label, children }: { label: string; children: ReactNode }) {
-  return (
-    <div role="group" aria-label={label} className="flex flex-col divide-y divide-line rounded-panel border border-line bg-surface p-1">
-      {children}
-    </div>
-  );
+export function PropertyList({ children }: { children: ReactNode }) {
+  return <div className="flex flex-col divide-y divide-line">{children}</div>;
 }
 
 /** The muted name on the left of a property row. Select's row variant uses it too. */
 export function PropertyLabel({ children }: { children: ReactNode }) {
-  return <span className="w-16 shrink-0 text-[13px] text-muted">{children}</span>;
+  return <span className="min-w-16 shrink-0 text-[13px] text-muted">{children}</span>;
 }
 
 /** A property row that isn't one dropdown, like tags with their remove buttons. Its value sits on the right and wraps. */
@@ -25,5 +21,14 @@ export function PropertyRow({ label, children }: { label: string; children: Reac
       <PropertyLabel>{label}</PropertyLabel>
       <div className="flex min-w-0 flex-1 flex-wrap items-center justify-end gap-1.5">{children}</div>
     </div>
+  );
+}
+
+/** A read-only property row whose value is text, like a customer's company. */
+export function PropertyTextRow({ label, value }: { label: string; value: ReactNode }) {
+  return (
+    <PropertyRow label={label}>
+      <span className="min-w-0 text-right text-[13px] break-words text-ink">{value}</span>
+    </PropertyRow>
   );
 }

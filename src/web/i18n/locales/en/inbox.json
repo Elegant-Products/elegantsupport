@@ -69,7 +69,6 @@
     "priority": "Priority",
     "agent": "Agent",
     "tags": "Tags",
-    "properties": "Ticket properties",
     "details": "Details",
     "addTag": "Add tag",
     "removeTag": "Remove tag {{name}}",
@@ -112,9 +111,13 @@
     "noteAdded": "Note added",
     "shortcut": "{{keys}} to send"
   },
-  "customer": {
-    "label": "Customer details",
-    "email": "Email",
+  "details": {
+    "label": "Conversation details",
+    "overview": "Overview",
+    "customer": "Customer",
+    "customerActions": "More actions for {{name}}",
+    "viewCustomer": "View customer",
+    "copyEmail": "Copy email",
     "company": "Company",
     "customerSince": "Customer since",
     "lastSeen": "Last seen",
@@ -125,9 +128,8 @@
     "sites": "Sites",
     "renews": "Renews",
     "noLicence": "No licence found for this email.",
-    "otherTickets": "Other tickets",
-    "noOtherTickets": "This is their first ticket.",
-    "viewProfile": "View customer"
+    "otherConversations": "Other conversations",
+    "firstConversation": "This is the first conversation with {{name}}."
   },
   "chat": {
     "presence": {

@@ -1,11 +1,10 @@
-import { useId, useState, type ReactNode } from "react";
+import { useId, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Check, Copy } from "lucide-react";
-import { copyText } from "../lib/clipboard";
 import { cx } from "../lib/cx";
 import { Button } from "./button";
+import { useCopy } from "./copy";
 import { EmptyState, SkeletonRows } from "./states";
-import { useToast } from "./toast";
 
 /** How wide a page's content may grow. Forms are narrow; wide pages hold a side menu or a large preview. */
 type PageWidth = "narrow" | "standard" | "wide";
@@ -88,29 +87,11 @@ export function Panel({ title, description, actions, children }: { title?: strin
   );
 }
 
-/** How long the button says "Copied" before it goes back to "Copy". */
-const COPIED_LABEL_MS = 1600;
-
 /** A read-only value with a Copy button: forwarding addresses, API keys, the MCP URL. */
 export function CopyField({ value, label }: { value: string; label: string }) {
   const { t } = useTranslation();
-  const { showToast } = useToast();
-  const [copied, setCopied] = useState(false);
   const valueId = useId();
-
-  async function copy() {
-    if (await copyText(value)) {
-      setCopied(true);
-      showToast(t("actions.copied"));
-      setTimeout(() => setCopied(false), COPIED_LABEL_MS);
-      return;
-    }
-    // Some browsers block clipboard access; selecting the text lets the user copy it themselves.
-    const element = document.getElementById(valueId);
-    if (element) {
-      window.getSelection()?.selectAllChildren(element);
-    }
-  }
+  const { copied, copy } = useCopy(value, valueId);
 
   return (
     <div className="flex min-w-0 flex-col gap-1.5">

@@ -1,10 +1,11 @@
 import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
-import { UserMinus } from "lucide-react";
+import { Info, UserMinus } from "lucide-react";
 import type { Agent, Assignee, Ticket, TicketPriority, TicketStatus } from "../../../shared/types";
 import { useAgents, useCurrentAgent } from "../../api/queries";
 import { Avatar } from "../../components/badges";
 import { PropertyList } from "../../components/property-list";
+import { SidebarCard } from "../../components/sidebar-card";
 import { Select, type SelectOption } from "../../components/select";
 import { InlineMessage } from "../../components/states";
 import { cx } from "../../lib/cx";
@@ -23,23 +24,28 @@ const AI_VALUE = "ai";
 const NONE_VALUE = "none";
 
 /**
- * The ticket's Status, Priority, Agent and Tags, one row each. The right
- * sidebar shows it; narrower screens open it from the header's Details button.
+ * The Overview card: the ticket's Status, Priority, Agent and Tags, one row
+ * each. It tops the conversation sidebar; narrower screens open it from the
+ * header's Details button.
  */
 export function TicketProperties({ ticket }: { ticket: Ticket }) {
   const { t } = useTranslation("inbox");
   const changes = useTicketChanges(ticket.id);
 
   return (
-    <div className="flex flex-col gap-2">
-      <PropertyList label={t("ticket.properties")}>
+    <SidebarCard title={t("details.overview")} icon={<Info className="size-4" />}>
+      <PropertyList>
         <Select variant="row" label={t("ticket.status")} value={ticket.status} options={statusOptions(t)} onChange={changes.setStatus} />
         <Select variant="row" label={t("ticket.priority")} value={ticket.priority} options={priorityOptions(t)} onChange={changes.setPriority} />
         <AgentRow ticket={ticket} changes={changes} />
         <TicketTagsRow ticket={ticket} onChange={changes.setTags} />
       </PropertyList>
-      {changes.failed ? <InlineMessage tone="error">{t("ticket.updateFailed")}</InlineMessage> : null}
-    </div>
+      {changes.failed ? (
+        <div className="px-2.5 pb-2">
+          <InlineMessage tone="error">{t("ticket.updateFailed")}</InlineMessage>
+        </div>
+      ) : null}
+    </SidebarCard>
   );
 }
 

@@ -1,11 +1,12 @@
 import { useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import { Bot, ChevronDown, Globe, Inbox, Plus, Settings, ShieldCheck, Sparkles, Trash2, User, Users } from "lucide-react";
+import { Bot, ChevronDown, Globe, Inbox, Info, Plus, Settings, ShieldCheck, Sparkles, Trash2, User, Users } from "lucide-react";
 import { Button, ButtonLink, IconButton } from "../../components/button";
 import { Callout } from "../../components/callout";
 import { ChoiceGroup } from "../../components/choice-group";
 import { Textarea, TextInput } from "../../components/fields";
-import { PropertyList, PropertyRow } from "../../components/property-list";
+import { PropertyList, PropertyRow, PropertyTextRow } from "../../components/property-list";
+import { SidebarCard, SidebarCardFootnote } from "../../components/sidebar-card";
 import { MultiSelect, Select } from "../../components/select";
 import { RowLink, Table, TableBody, TableHeader, TableRow, Td, Th } from "../../components/table";
 import { Checkbox, Segmented, Switch } from "../../components/toggles";
@@ -13,6 +14,7 @@ import { Avatar, Badge, PriorityBadge, StatusBadge, TagChip } from "../../compon
 import { ConfirmDialog, Modal } from "../../components/modal";
 import { Menu, MenuDivider, MenuItem, MenuLabel } from "../../components/menu";
 import { CopyField, DetailList, PageFrame, PageHeader, Panel } from "../../components/layout";
+import { CopyButton } from "../../components/copy";
 import { EmptyState, InlineMessage, SectionError, Skeleton, SkeletonRows, Spinner } from "../../components/states";
 import { useToast } from "../../components/toast";
 import { RichTextEditor } from "../../components/rich-text-editor";
@@ -498,6 +500,12 @@ function LayoutSection() {
         </div>
       </Row>
       <CopyField label={t("sample.forwarding")} value="lumen-support@inbound.elegantsupport.ai" />
+      <Row label={t("labels.copyButton")}>
+        <span id="gallery-copy-email" className="text-[13px] text-muted">
+          ava@brightpixel.studio
+        </span>
+        <CopyButton value="ava@brightpixel.studio" valueElementId="gallery-copy-email" label={t("inbox:details.copyEmail")} />
+      </Row>
       <DetailList
         items={[
           { label: t("sample.email"), value: "ava@brightpixel.studio" },
@@ -591,21 +599,25 @@ function DropdownsSection() {
       </div>
       <Row label={t("labels.propertyRows")}>
         <div className="w-72">
-          <PropertyList label={t("labels.propertyRows")}>
-            <Select
-              variant="row"
-              label={t("sample.assignTo")}
-              value={assignee}
-              onChange={setAssignee}
-              options={[
-                { value: "sara", label: "Sara Malik", icon: <User className="size-4" /> },
-                { value: "mei", label: "Mei Tanaka", icon: <ShieldCheck className="size-4" /> },
-              ]}
-            />
-            <PropertyRow label={t("labels.tags")}>
-              <TagChip name="Bug" color="claret" onRemove={() => undefined} removeLabel={t("inbox:ticket.removeTag", { name: "Bug" })} />
-            </PropertyRow>
-          </PropertyList>
+          <SidebarCard title={t("sample.cardTitle")} icon={<Info className="size-4" />} action={<Badge tone="success">{t("sample.success")}</Badge>}>
+            <PropertyList>
+              <Select
+                variant="row"
+                label={t("sample.assignTo")}
+                value={assignee}
+                onChange={setAssignee}
+                options={[
+                  { value: "sara", label: "Sara Malik", icon: <User className="size-4" /> },
+                  { value: "mei", label: "Mei Tanaka", icon: <ShieldCheck className="size-4" /> },
+                ]}
+              />
+              <PropertyRow label={t("labels.tags")}>
+                <TagChip name="Bug" color="claret" onRemove={() => undefined} removeLabel={t("inbox:ticket.removeTag", { name: "Bug" })} />
+              </PropertyRow>
+              <PropertyTextRow label={t("sample.company")} value="Bright Pixel Studio" />
+            </PropertyList>
+            <SidebarCardFootnote>{t("sample.cardFootnote")}</SidebarCardFootnote>
+          </SidebarCard>
         </div>
       </Row>
     </Specimen>
