@@ -10,6 +10,7 @@ export * from "./ai";
 export * from "./attachments";
 export * from "./business-hours";
 export * from "./helpful-votes";
+export * from "./help-centre";
 export * from "./images";
 export * from "./inbound-address";
 export * from "./inbox-views";
