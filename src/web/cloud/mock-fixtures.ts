@@ -1,4 +1,6 @@
 import type { Billing, ImportJob, ImportSource, Integration, ReportSummary, Role } from "../../shared/types";
+import { satisfactionPercent } from "../../shared/satisfaction";
+import { scoresSince } from "../api/mock/satisfaction";
 import type { ReportRange, WorkspaceMembership } from "./api";
 
 /**
@@ -169,16 +171,21 @@ function sum(values: number[]): number {
 
 interface RangeFigures {
   medianFirstResponseMinutes: number;
-  csatPercent: number;
   slaBreaches: number;
   aiResolutionRate: number;
 }
 
 const rangeFigures: Record<ReportRange, RangeFigures> = {
-  7: { medianFirstResponseMinutes: 38, csatPercent: 94, slaBreaches: 3, aiResolutionRate: 31 },
-  30: { medianFirstResponseMinutes: 44, csatPercent: 93, slaBreaches: 11, aiResolutionRate: 28 },
-  90: { medianFirstResponseMinutes: 52, csatPercent: 91, slaBreaches: 29, aiResolutionRate: 22 },
+  7: { medianFirstResponseMinutes: 38, slaBreaches: 3, aiResolutionRate: 31 },
+  30: { medianFirstResponseMinutes: 44, slaBreaches: 11, aiResolutionRate: 28 },
+  90: { medianFirstResponseMinutes: 52, slaBreaches: 29, aiResolutionRate: 22 },
 };
+
+/** CSAT comes from the ratings customers gave in the open app's mock, so the report and the tickets agree. */
+function csatPercentFor(rangeDays: ReportRange): number | null {
+  const since = new Date(Date.now() - rangeDays * DAY);
+  return satisfactionPercent(scoresSince(since));
+}
 
 export function buildReportSummary(rangeDays: ReportRange): ReportSummary {
   const dailyCreated = buildDailySeries(rangeDays, 14, 2);
@@ -189,7 +196,7 @@ export function buildReportSummary(rangeDays: ReportRange): ReportSummary {
     ticketsCreated: sum(dailyCreated),
     ticketsResolved: sum(dailyResolved),
     medianFirstResponseMinutes: figures.medianFirstResponseMinutes,
-    csatPercent: figures.csatPercent,
+    csatPercent: csatPercentFor(rangeDays),
     slaBreaches: figures.slaBreaches,
     aiResolutionRate: figures.aiResolutionRate,
     dailyCreated,

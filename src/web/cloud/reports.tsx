@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Link } from "react-router";
+import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
 import { BarChart3 } from "lucide-react";
 import type { ReportSummary } from "../../shared/types";
@@ -132,6 +133,14 @@ function formatPercent(value: number): string {
 
 // ---------- Advanced reports (paid add-on) ----------
 
+/** "93%", or "No ratings yet" when nobody rated a conversation in the range. */
+function csatValue(csatPercent: number | null, t: TFunction): string {
+  if (csatPercent === null) {
+    return t("reports.tiles.csatNone");
+  }
+  return formatPercent(csatPercent);
+}
+
 /** CSAT, SLA breaches and AI resolution rate. They show only when the add-on is active. */
 function AdvancedTiles({ summary }: { summary: ReportSummary }) {
   const { t } = useTranslation("cloud");
@@ -151,7 +160,7 @@ function AdvancedTiles({ summary }: { summary: ReportSummary }) {
 
   return (
     <div className="grid grid-cols-1 gap-4 @2xl:grid-cols-3">
-      <StatTile label={t("reports.tiles.csat")} value={formatPercent(summary.csatPercent)} />
+      <StatTile label={t("reports.tiles.csat")} value={csatValue(summary.csatPercent, t)} />
       <StatTile label={t("reports.tiles.slaBreaches")} value={formatNumber(summary.slaBreaches)} />
       <StatTile label={t("reports.tiles.aiResolution")} value={formatPercent(summary.aiResolutionRate)} />
     </div>
