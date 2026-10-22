@@ -21,6 +21,8 @@
   "answer": {
     "from": "Answer from the help centre",
     "noMatch": "I couldn't find an article about this. Send the team a message and they'll help.",
+    "finding": "Finding an answer…",
+    "failed": "The answer couldn't load. Send the team a message and they'll help.",
     "sources": "Based on",
     "helpful": "Did that answer your question?",
     "yes": "Yes, thanks",

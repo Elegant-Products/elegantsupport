@@ -1,6 +1,5 @@
-import type { BulkTicketResult, InboxCounts, Mailbox, Message, SavedReply, SearchResults, Tag, Ticket, TicketSummary } from "../../../shared/types";
+import type { AiDraft, BulkTicketResult, InboxCounts, Mailbox, Message, SavedReply, SearchResults, Tag, Ticket, TicketSummary } from "../../../shared/types";
 import type { ApiClient } from "../client";
-import { notBuilt } from "./not-built";
 import { queryString, requestJson } from "./request";
 
 /** The inbox: tickets, their threads, live chat, mailboxes, tags, saved replies and search. */
@@ -36,7 +35,10 @@ export const inboxApi: Pick<
   mergeTicket: (sourceId, targetId) => requestJson<Ticket>("POST", `/tickets/${encodeURIComponent(sourceId)}/merge`, { targetId }),
   bulkUpdateTickets: (ticketIds, change) => requestJson<BulkTicketResult>("POST", "/tickets/bulk", { ticketIds, change }),
   addMessage: (ticketId, input) => requestJson<Message>("POST", `/tickets/${encodeURIComponent(ticketId)}/messages`, input),
-  draftAiReply: () => notBuilt("draftAiReply"),
+  draftAiReply: async (ticketId) => {
+    const result = await requestJson<AiDraft>("POST", `/tickets/${encodeURIComponent(ticketId)}/ai-draft`, {});
+    return result.draft;
+  },
   startConversation: (input) => requestJson<Ticket>("POST", "/tickets", input),
   acceptChat: (ticketId) => requestJson<Ticket>("POST", `/tickets/${encodeURIComponent(ticketId)}/chat/accept`, {}),
   endChat: (ticketId) => requestJson<Ticket>("POST", `/tickets/${encodeURIComponent(ticketId)}/chat/end`, {}),

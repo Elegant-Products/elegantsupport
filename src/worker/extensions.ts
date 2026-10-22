@@ -1,6 +1,9 @@
 import { inboundLocalPart, numberedLocalPart } from "../shared/inbound-address";
-import type { InboundEmailSetup, Workspace } from "../shared/types";
+import type { Id, InboundEmailSetup, Workspace } from "../shared/types";
 import type { Context, Hono } from "hono";
+import type { AiModel } from "./ai/model";
+import { ownKeyModel } from "./ai/own-key";
+import type { StoredAiSettings } from "./domain/ai-settings";
 import type { AppEnv } from "./env";
 
 export { registerPermission, type PermissionDefinition } from "./auth/permissions";
@@ -47,6 +50,31 @@ export function setInboundAddressPlan(plan: InboundAddressPlan): void {
 
 export function getInboundAddressPlan(): InboundAddressPlan {
   return inboundAddressPlan;
+}
+
+// ---------- The AI teammate's model ----------
+
+/**
+ * Where the AI teammate's model comes from. `modelFor` runs before every call and
+ * throws AiError("noKey") (ai/errors.ts) when the workspace has no way to call one.
+ * The features, prompts, usage log and safety rules stay the same whoever provides it.
+ */
+export interface AiModelSource {
+  modelFor(env: Env, workspaceId: Id, settings: StoredAiSettings): Promise<AiModel>;
+}
+
+/** The open app: the workspace's own OpenAI or Anthropic key from Settings → AI teammate. */
+const ownKeySource: AiModelSource = { modelFor: ownKeyModel };
+
+let aiModelSource: AiModelSource = ownKeySource;
+
+/** For a host that supplies a managed model instead of the customer's key, like the cloud's managed AI. */
+export function setAiModelSource(source: AiModelSource): void {
+  aiModelSource = source;
+}
+
+export function getAiModelSource(): AiModelSource {
+  return aiModelSource;
 }
 
 // ---------- Routes ----------

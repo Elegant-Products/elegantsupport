@@ -1,3 +1,4 @@
+import { FIRST_ANSWER_JOB, firstAnswerJob } from "../ai/first-answer";
 import { RATING_JOB_KIND, sendRatingEmail } from "../domain/rating-requests";
 import { endSnoozeJob, SNOOZE_END_JOB } from "../domain/snooze";
 import { deliverWebhookEvent, WEBHOOK_JOB_KIND } from "../domain/webhook-delivery";
@@ -18,4 +19,6 @@ export const jobHandlers: Record<string, JobHandler> = {
   [RATING_JOB_KIND]: sendRatingEmail,
   // Webhooks: one signed delivery of one event to one endpoint, retried with backoff.
   [WEBHOOK_JOB_KIND]: deliverWebhookEvent,
+  // The AI teammate: answers a new conversation on its own, or hands it to the team.
+  [FIRST_ANSWER_JOB]: firstAnswerJob,
 };

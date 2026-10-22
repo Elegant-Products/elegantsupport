@@ -15,6 +15,7 @@ import { RequestError } from "./lib/errors";
 import { closeStalePendingTicketsEverywhere } from "./domain/auto-close";
 import { accountRoutes } from "./routes/account";
 import { accountLinkRoutes } from "./routes/account-links";
+import { aiRoutes } from "./routes/ai";
 import { aiSettingsRoutes } from "./routes/ai-settings";
 import { apiKeyRoutes } from "./routes/api-keys";
 import { authRoutes } from "./routes/auth";
@@ -32,6 +33,7 @@ import { ratingPageRoutes } from "./routes/rating-pages";
 import { satisfactionRoutes } from "./routes/satisfaction";
 import { webhookRoutes } from "./routes/webhooks";
 import { ticketRoutes } from "./routes/tickets";
+import { widgetAnswerRoutes } from "./routes/widget-answers";
 import { widgetSettingsRoutes } from "./routes/widget-settings";
 // ---------- Tickets area: tags, saved replies, search and Trash ----------
 import { purgeExpiredTrash } from "./domain/trash";
@@ -93,6 +95,8 @@ function createApp(): Hono<AppEnv> {
 
   // Realtime: the website widget's live chat, public and called from customers' sites.
   app.route("/", widgetChatRoutes);
+  // The AI teammate: the widget's AI answer, public like the chat (its CORS rule covers /widget/*).
+  app.route("/", widgetAnswerRoutes);
   // A host's own public routes (its sign-up, a payment provider's webhook), after the open app's.
   for (const routes of getExtensionRoutes("public")) {
     app.route("/", routes);
@@ -117,6 +121,8 @@ function createApp(): Hono<AppEnv> {
   memberRoutes.route("/", knowledgeBaseRoutes);
   memberRoutes.route("/", widgetSettingsRoutes);
   memberRoutes.route("/", aiSettingsRoutes);
+  // The AI teammate: drafting replies.
+  memberRoutes.route("/", aiRoutes);
   // Email: mailboxes, uploads and attachments, and the dev outbox.
   memberRoutes.route("/", mailboxRoutes);
   memberRoutes.route("/", fileRoutes);

@@ -1,5 +1,6 @@
 import { and, asc, eq, inArray, lte, ne } from "drizzle-orm";
 import { replyGoesByEmail } from "../../shared/signature";
+import { AI_AUTHOR_ID } from "../ai/author";
 import type { Id, TicketSummary } from "../../shared/types";
 import type { Db } from "../db/client";
 import { attachments, automationRules, customers, emailMessages, mailboxes, messages, workspaces } from "../db/schema";
@@ -13,7 +14,7 @@ import { sendEmail, type EmailFile } from "./send";
 /**
  * An agent's reply on an email ticket, as the email the customer gets:
  * - From: the author's name at the mailbox's support address. A reply an automation
- *   wrote comes from the workspace's name and says it was automatic.
+ *   or the AI teammate wrote comes from the workspace's name and says it was automatic.
  * - The reply, then the signature filled in when the reply was added (message.signature).
  * - Message-ID, In-Reply-To and References, so the customer's mail program keeps
  *   the conversation together and their answer finds its way back to the ticket.
@@ -44,9 +45,9 @@ async function alreadySent(db: Db, workspaceId: Id, messageId: Id): Promise<bool
   return sent !== undefined;
 }
 
-/** "automation", or the id of one of the workspace's automation rules. */
+/** "automation", the AI teammate, or the id of one of the workspace's automation rules. */
 async function isAutomationAuthor(db: Db, workspaceId: Id, authorId: string): Promise<boolean> {
-  if (authorId === "automation") {
+  if (authorId === "automation" || authorId === AI_AUTHOR_ID) {
     return true;
   }
   const rule = await db.query.automationRules.findFirst({ where: and(eq(automationRules.workspaceId, workspaceId), eq(automationRules.id, authorId)) });

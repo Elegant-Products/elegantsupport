@@ -1,0 +1,11 @@
+import type { AiProvider } from "./types";
+
+/**
+ * The model each provider starts with: the one its own docs recommend starting
+ * with (Anthropic's models overview, OpenAI's models page, both read 2026-10-22).
+ * The settings screen offers it until the workspace picks another.
+ */
+export const DEFAULT_AI_MODELS: Record<AiProvider, string> = {
+  anthropic: "claude-opus-5-5",
+  openai: "gpt-6-astra",
+};
