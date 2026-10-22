@@ -44,7 +44,6 @@
     "published": "Published"
   },
   "editor": {
-    "back": "Knowledge base",
     "newTitle": "New article",
     "editTitle": "Edit article",
     "meta": "Updated {{time}} by {{author}}",

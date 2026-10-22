@@ -1,7 +1,6 @@
 import { useId, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import { ArrowLeft, Check, Copy } from "lucide-react";
-import { Link } from "react-router";
+import { Check, Copy } from "lucide-react";
 import { copyText } from "../lib/clipboard";
 import { Button } from "./button";
 import { EmptyState, SkeletonRows } from "./states";
@@ -124,15 +123,5 @@ export function DetailList({ items }: { items: Array<{ label: string; value: Rea
         </div>
       ))}
     </dl>
-  );
-}
-
-/** "← Customers": the link back to the list a detail page came from. */
-export function BackLink({ to, children }: { to: string; children: ReactNode }) {
-  return (
-    <Link to={to} className="inline-flex w-fit items-center gap-1.5 text-[13px] font-medium text-brand-ink hover:underline">
-      <ArrowLeft className="size-4" aria-hidden="true" />
-      {children}
-    </Link>
   );
 }

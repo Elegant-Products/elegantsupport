@@ -4,7 +4,7 @@ import { KeyRound, MessageSquare, UserX } from "lucide-react";
 import { useCustomer, useCustomerTickets } from "../../../api/queries";
 import { Avatar, StatusBadge } from "../../../components/badges";
 import { ButtonLink } from "../../../components/button";
-import { BackLink, Card, DetailList, PageHeader, Panel } from "../../../components/layout";
+import { Card, DetailList, PageHeader, Panel } from "../../../components/layout";
 import { EmptyState, SectionError, Skeleton, SkeletonRows } from "../../../components/states";
 import { formatDate, relativeTime } from "../../../lib/format";
 import { isNotFound } from "../../../lib/validation";
@@ -13,7 +13,6 @@ import { LicenceBadge, licenceSourceName } from "./licence-badge";
 
 /** One customer: who they are, their licence, and every ticket they have opened. Each panel loads on its own. */
 export function CustomerPage() {
-  const { t } = useTranslation("customers");
   const params = useParams();
   const customerId = params.customerId ?? "";
   const customer = useCustomer(customerId);
@@ -24,7 +23,6 @@ export function CustomerPage() {
 
   return (
     <div className="flex flex-col gap-6">
-      <BackLink to="/people/customers">{t("detail.back")}</BackLink>
       <CustomerHeader customerId={customerId} />
       <div className="grid items-start gap-6 xl:grid-cols-2">
         <DetailsPanel customerId={customerId} />
@@ -39,7 +37,6 @@ function CustomerNotFound() {
   const { t } = useTranslation("customers");
   return (
     <div className="flex flex-col gap-6">
-      <BackLink to="/people/customers">{t("detail.back")}</BackLink>
       <Card>
         <EmptyState
           icon={<UserX className="size-5" />}

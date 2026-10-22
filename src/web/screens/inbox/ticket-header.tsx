@@ -1,13 +1,12 @@
-import { useNavigate, useParams } from "react-router";
 import { useTranslation } from "react-i18next";
-import { ArrowLeft, Bot, Check, ChevronDown, Plus, UserMinus } from "lucide-react";
+import { Bot, Check, ChevronDown, Plus, UserMinus } from "lucide-react";
 import { ChannelBadge } from "./channel-badge";
 import { ChatPresence } from "./chat-status";
 import type { Agent, Assignee, Ticket, TicketPriority, TicketStatus } from "../../../shared/types";
 import { useAgents, useCurrentAgent, useTags, useUpdateTicket } from "../../api/queries";
 import type { TicketPatch } from "../../api";
 import { Avatar, StatusBadge, TagChip, TagDot } from "../../components/badges";
-import { Button, IconButton } from "../../components/button";
+import { Button } from "../../components/button";
 import { Menu, MenuDivider, MenuItem, MenuLabel } from "../../components/menu";
 import { useToast } from "../../components/toast";
 import { InlineMessage } from "../../components/states";
@@ -21,8 +20,6 @@ const priorities: TicketPriority[] = ["low", "normal", "high", "urgent"];
 /** Subject, and the controls that change the ticket: status, owner, priority, tags. */
 export function TicketHeader({ ticket }: { ticket: Ticket }) {
   const { t } = useTranslation("inbox");
-  const navigate = useNavigate();
-  const params = useParams();
   const updateTicket = useUpdateTicket();
   const { showToast } = useToast();
   const me = useCurrentAgent();
@@ -59,9 +56,6 @@ export function TicketHeader({ ticket }: { ticket: Ticket }) {
   return (
     <div className="flex flex-col gap-3 border-b border-line bg-surface px-6 py-4 max-sm:px-4">
       <div className="flex items-start gap-2">
-        <IconButton label={t("common:actions.back")} size="small" className="md:hidden" onClick={() => navigate(`/inbox/${params.view ?? "unassigned"}`)}>
-          <ArrowLeft className="size-4" />
-        </IconButton>
         <h2 className="min-w-0 flex-1 text-base leading-snug font-semibold">
           {ticket.subject} <span className="font-normal text-muted">{t("ticket.number", { number: ticket.number })}</span>
         </h2>

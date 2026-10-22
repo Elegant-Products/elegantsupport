@@ -5,7 +5,7 @@ import { FileX } from "lucide-react";
 import type { KbCategory } from "../../../shared/types";
 import { useKbArticle, useKbCategories } from "../../api/queries";
 import { ButtonLink } from "../../components/button";
-import { BackLink, Card } from "../../components/layout";
+import { Card } from "../../components/layout";
 import { EmptyState, SectionError, Skeleton } from "../../components/states";
 import { isNotFound } from "../../lib/validation";
 import { ArticleForm } from "./article-form";
@@ -14,16 +14,10 @@ const pageClass = "mx-auto flex max-w-3xl flex-col gap-6 p-6 max-md:px-4";
 
 /** Write a new article (/kb/articles/new) or edit one (/kb/articles/:articleId). */
 export function ArticleEditorPage() {
-  const { t } = useTranslation("kb");
   const params = useParams();
   const articleId = params.articleId;
 
-  return (
-    <div className={pageClass}>
-      <BackLink to="/kb">{t("editor.back")}</BackLink>
-      {articleId ? <ExistingArticle articleId={articleId} /> : <NewArticle />}
-    </div>
-  );
+  return <div className={pageClass}>{articleId ? <ExistingArticle articleId={articleId} /> : <NewArticle />}</div>;
 }
 
 function NewArticle() {

@@ -39,7 +39,6 @@
     }
   },
   "detail": {
-    "back": "Customers",
     "contact": "{{email}} · {{company}}",
     "none": "–",
     "customer": {

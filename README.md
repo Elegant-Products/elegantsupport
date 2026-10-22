@@ -28,7 +28,7 @@ src/
     components/          The shared component library. Gallery at /dev/components.
     lib/                 Small helpers with no UI: formatting, validation, colour, storage, debounce.
     screens/             One folder per area: inbox, people (customers and staff), kb, settings, auth, gallery.
-    shell/               The frame around every page: sidebar, top bar, availability, live updates.
+    shell/               The frame around every page: sidebar, top bar, the Back button and its history, availability, live updates.
     search/              The command palette (⌘K): grouped search, quick actions, recent searches.
     shortcuts/           Keyboard shortcuts: bindings, the Shift overlay, per-agent rebinding.
     theme/               Accent colour and light/dark mode for each agent.

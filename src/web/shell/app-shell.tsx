@@ -16,10 +16,14 @@ import { shortcutsReference, ShortcutsModal } from "../shortcuts/shortcuts-modal
 import { useShortcutBindings } from "../shortcuts/use-shortcut-bindings";
 import { AvailabilityChoices, AvailabilityMenu, useAvailability } from "./availability";
 import { LiveUpdates } from "./live-updates";
+import { useRecordAppHistory } from "./app-history";
+import { BackButton } from "./back-button";
 import { Sidebar } from "./sidebar";
 
 /** The frame around every signed-in page: sidebar, top bar, and the page itself. */
 export function AppShell() {
+  useRecordAppHistory();
+
   return (
     <div className="flex h-full min-h-0">
       <Sidebar />
@@ -53,6 +57,7 @@ function TopBar() {
 
   return (
     <header className="flex h-14 shrink-0 items-center gap-3 border-b border-line bg-surface px-4">
+      <BackButton />
       <SearchTrigger />
       <Badge tone="warn" className="max-xl:hidden">
         {t("mock.banner")}
