@@ -11,6 +11,7 @@ import { useToast } from "../../components/toast";
 import { errorMessage, focusFirstError, hasErrors, isValidUrl } from "../../lib/validation";
 import { FormFooter } from "./settings-parts";
 import { SectionPage } from "../../components/section-layout";
+import { timezoneOptions } from "./timezone-options";
 
 type WorkspaceValues = Pick<Workspace, "name" | "helpCentreName" | "helpCentreUrl" | "defaultLanguage" | "timezone">;
 type WorkspaceField = keyof WorkspaceValues;
@@ -27,25 +28,6 @@ const FIELD_IDS: Record<WorkspaceField, string> = {
 const FIELDS = Object.keys(FIELD_IDS) as WorkspaceField[];
 
 const LANGUAGES = ["en"];
-
-const TIMEZONES = [
-  "UTC",
-  "America/Los_Angeles",
-  "America/Denver",
-  "America/Chicago",
-  "America/New_York",
-  "America/Sao_Paulo",
-  "Europe/London",
-  "Europe/Berlin",
-  "Africa/Cairo",
-  "Asia/Dubai",
-  "Asia/Karachi",
-  "Asia/Kolkata",
-  "Asia/Singapore",
-  "Asia/Tokyo",
-  "Australia/Sydney",
-  "Pacific/Auckland",
-];
 
 export function WorkspaceSettings() {
   const { t } = useTranslation("settings");
@@ -114,16 +96,7 @@ function WorkspaceForm({ workspace }: { workspace: Workspace }) {
   }
 
   const languageOptions: SelectOption[] = LANGUAGES.map((language) => ({ value: language, label: t(`workspace.languages.${language}`) }));
-  const timezoneOptions = buildTimezoneOptions();
-
-  function buildTimezoneOptions(): SelectOption[] {
-    const options: SelectOption[] = TIMEZONES.map((zone) => ({ value: zone, label: t(`workspace.timezones.${zone}`) }));
-    const isListed = TIMEZONES.includes(workspace.timezone);
-    if (!isListed) {
-      options.push({ value: workspace.timezone, label: workspace.timezone });
-    }
-    return options;
-  }
+  const timezoneChoices = timezoneOptions(t, workspace.timezone);
 
   const saveError = errorMessage(updateWorkspace.error, t("common:states.saveFailed"));
 
@@ -169,7 +142,7 @@ function WorkspaceForm({ workspace }: { workspace: Workspace }) {
           <Select
             id={FIELD_IDS.timezone}
             label={t("workspace.timezone")}
-            options={timezoneOptions}
+            options={timezoneChoices}
             value={values.timezone}
             onChange={(value) => changeValue("timezone", value)}
           />
