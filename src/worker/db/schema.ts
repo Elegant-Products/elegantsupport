@@ -686,3 +686,22 @@ export const aiUsage = sqliteTable(
   },
   (table) => [index("ai_usage_workspace_created").on(table.workspaceId, table.createdAt)],
 );
+
+/**
+ * What the AI teammate did with a new conversation it may reply to on its own: answered
+ * it, or handed it to the team, and why. One per ticket, written in the same batch as the
+ * reply, so a conversation is never answered twice.
+ */
+export const aiFirstAnswers = sqliteTable(
+  "ai_first_answers",
+  {
+    ticketId: text("ticket_id")
+      .primaryKey()
+      .references(() => tickets.id, { onDelete: "cascade" }),
+    workspaceId: workspaceId(),
+    outcome: text("outcome").$type<"answered" | "handed_off">().notNull(),
+    reason: text("reason").notNull(),
+    createdAt: text("created_at").notNull(),
+  },
+  (table) => [index("ai_first_answers_workspace_created").on(table.workspaceId, table.createdAt)],
+);

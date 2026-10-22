@@ -17,6 +17,7 @@ jobs/               Background jobs: run-jobs.ts (the cron's loop), handlers.ts 
 email/              Email in (Email Routing → receive-email.ts) and out (send.ts: Postmark, or the dev outbox).
 extensions.ts       The Worker's extension points, for a host like the cloud edition.
 realtime/           The per-workspace Durable Object (REALTIME) and the SSE relay. See "Realtime" below.
+ai/                 The AI teammate: providers, prompts, its three features and the usage log. See "The AI teammate" below.
 help-centre/        The public help centre at /help: server-rendered Hono JSX pages, their stylesheet
                     (help-centre.css, built by Vite and linked with ?url) and strings (locales/helpCentreSite).
                     public/help-centre/viewer.js is its only script, the article image viewer.
@@ -120,6 +121,7 @@ A rating is a `rated` event in the ticket's thread (`domain/satisfaction.ts`), s
 | `hooks/realtime.ts`    | `publishLiveEvent`, `notifyAgent`                    | realtime    |
 | `hooks/automations.ts` | `runAutomations`, `emitWebhookEvent`, `askForRating` | automations |
 | `hooks/email.ts`       | `sendReplyEmail`, `sendSystemEmail`                  | email       |
+| `hooks/ai.ts`          | `answerNewConversation`                              | AI teammate |
 
 | Piece                                       | Where it plugs in                                                                                                                                                        |
 | ------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
@@ -184,6 +186,22 @@ curl -X POST "http://localhost:<port>/cdn-cgi/handler/email?from=ava@example.com
 - **Replay:** the object numbers events in its own SQLite storage and keeps the newest 500. The browser's `Last-Event-ID` (or `?after=`) gets what it missed; older than that, a `resync` event makes the dashboard refetch everything. A `notification_created` event is stored for its agent only.
 - **Presence** lives in the object's storage, never D1. It is kept only for agents with a dashboard connected, and cleared when their last stream closes; the dashboard reports again each time it connects.
 - **Widget chat (public):** `POST /api/widget/chats` starts a chat with the embed key and returns a session token (only its SHA-256 is stored, `widget_chat_sessions`, 24 hours); every later call sends `Authorization: Bearer`. CORS is open on `/api/widget/*` only, and each call checks the page's Origin against the widget's allowed websites (or `www.` of one). Rate limits use Cloudflare's rate limiting binding: `WIDGET_CHAT_STARTS` (5 a minute per IP) and `WIDGET_CHAT_CALLS` (120 a minute per chat), best effort per location. `GET /api/widget/chat/events` streams `changed` and `agent_typing`, and shows the customer online while it is open.
+
+## The AI teammate
+
+Everything lives in `ai/`. Settings → AI teammate (`domain/ai-settings.ts`) holds the provider, the encrypted key, the model, the mode, "Answer from the knowledge base" and the handoff message. Default models are in `shared/ai.ts`, the one place to change them.
+
+- **Providers** (`provider-anthropic.ts`, `provider-openai.ts`), with plain `fetch` (one request shape each, so no SDK): Anthropic's Messages API (`POST https://api.anthropic.com/v1/messages`, `anthropic-version: 2023-06-01`, `x-api-key`) and OpenAI's Responses API (`POST https://api.openai.com/v1/responses`, `Authorization: Bearer`, `store: false`). No thinking, effort or beta parameters are sent, so any model name the workspace enters takes the same request. Each call has a timeout (60 seconds for drafts and jobs, 30 for the widget).
+- **Errors** (`errors.ts`): a missing key, a refused key or model, a busy provider, no answer in time, and an answer cut off or refused each have their own sentence ("Add your API key in Settings → AI teammate."). Logs carry the provider's status and error type only, never the key or the provider's message (which can quote part of the key).
+- **The cloud seam:** every feature gets its model from `getAiModelSource()` in `extensions.ts`. The open app's source (`own-key.ts`) decrypts the workspace's key; a host calls `setAiModelSource({ modelFor })` to supply a managed model instead. Prompts, the confidence rule and the usage log stay the same.
+- **Articles** (`knowledge.ts`): only the help centre's (published, not in Trash, in a public collection), so every answer is something the customer could read and every cited link opens. Keyword matching, like the help centre's search: up to three articles that share enough words with the question. Embeddings (Workers AI + Vectorize) are the step up if that misses too often.
+- **Usage:** every call is a row in `ai_usage` (workspace, feature, provider, model, tokens in and out), whatever came of the answer. The cloud meters AI use from it.
+
+The three features:
+
+1. **Draft a reply** (`POST /api/tickets/:ticketId/ai-draft`, needs Work tickets; `draft-reply.ts`): from the conversation (customer messages and replies; internal notes stay out), the customer, and the matching articles. Returns `{ draft }`.
+2. **The widget's AI answer** (`POST /api/widget/answers`, public; `widget-answer.ts`): `{ embedKey, question }` → `{ answer, sources }`, with `answer: null` for "I don't know". Origin checked like the chat, CORS from the `/widget/*` rule, `WIDGET_AI_ANSWERS` limits each IP address to 10 a minute. Only while the widget's AI answers and the AI teammate are on. No matching article means no call at all; a provider failure is "I don't know" too, so the customer can still write in.
+3. **Reply on its own** (mode `resolve_simple`; `first-answer.ts`): `createCustomerConversation` calls the hook, which queues an `ai.first_answer` job; the provider is only ever called from the job. The confidence rule (`prompts.ts → confidentAnswer`): the model returns JSON with a confidence, and the AI teammate replies only when it says "high", the answer isn't empty, and it names at least one of the articles it was given and none it wasn't. Then it replies as the AI teammate with links to those articles (emailed from the workspace's name with `Auto-Submitted: auto-replied`), and the ticket goes to Pending, assigned to the AI teammate. Otherwise it hands off: the handoff message (when set), the ticket stays in Unassigned, and a note says why. It stays out of tickets someone has already assigned, answered or noted, live chats, and no-reply or bounce addresses (automatic mail never becomes a ticket). The outcome row in `ai_first_answers` is keyed by the ticket and lands in one batch with the messages, so a conversation is never answered twice.
 
 ## What isn't built yet
 

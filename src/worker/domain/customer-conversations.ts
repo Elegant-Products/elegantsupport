@@ -2,6 +2,7 @@ import { and, asc, eq } from "drizzle-orm";
 import type { Id, LiveEvent, TicketChannel } from "../../shared/types";
 import { runTogether, type Db, type Statement } from "../db/client";
 import { customers, mailboxes, tickets } from "../db/schema";
+import { answerNewConversation } from "../hooks/ai";
 import { emitWebhookEvent, runAutomations } from "../hooks/automations";
 import { publishLiveEvent } from "../hooks/realtime";
 import { notFound, RequestError } from "../lib/errors";
@@ -178,8 +179,8 @@ function arrivalEvent(ticketId: Id, channel: TicketChannel, customerName: string
 
 /**
  * Creates the ticket with the customer's first message (and its files) in one batch,
- * then tells everyone: open dashboards, webhooks (a new customer first), and the
- * "conversation created" rules.
+ * then tells everyone: open dashboards, webhooks (a new customer first), the
+ * "conversation created" rules, and the AI teammate.
  */
 export async function createCustomerConversation(
   env: Env,
@@ -208,5 +209,6 @@ export async function createCustomerConversation(
   }
   await emitConversationEvent(env, db, workspaceId, "conversation.created", await getTicketSummary(db, workspaceId, ticketId), {});
   await runAutomations(env, db, workspaceId, "conversation_created", ticketId);
+  await answerNewConversation(env, db, workspaceId, ticketId);
   return { ticketId, messageId: added.messageId, customer: customerData, newCustomer: customer.isNew };
 }
