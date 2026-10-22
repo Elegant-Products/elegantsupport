@@ -23,6 +23,7 @@ export { hasPermission, toRole, toWorkspace } from "./domain/workspace";
 export { checkNameIsFree } from "./domain/names";
 export { importConversation, IMPORTED_AUTHOR_ID, type ImportedConversation, type ImportedMessage } from "./domain/imported-conversations";
 export type { IncomingFile } from "./domain/files";
+export { htmlToText } from "./email/reply-text";
 
 // ---------- Trash and background jobs ----------
 export type { TrashedRecord, TrashKindRules } from "./domain/trash";
