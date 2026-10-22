@@ -6,6 +6,7 @@ import { PageFrame, PageHeader } from "../../components/layout";
 import { SectionError, Skeleton } from "../../components/states";
 import { Segmented } from "../../components/toggles";
 import { WidgetPreview } from "../../widget/widget-preview";
+import { useAwayUntil } from "../../widget/use-away-until";
 
 /**
  * /dev/widget: the widget on a pretend customer website, to try the whole
@@ -18,6 +19,7 @@ export function WidgetDemoPage() {
   const workspace = useWorkspace();
   const articles = useKbArticles(null);
   const [teamOnline, setTeamOnline] = useState(true);
+  const awayUntil = useAwayUntil();
   const isLoading = widget.isPending || workspace.isPending;
   const failed = widget.isError || workspace.isError;
 
@@ -57,6 +59,7 @@ export function WidgetDemoPage() {
               articles={articles.data ?? []}
               teamOnline={teamOnline}
               startOpen={false}
+              awayUntil={awayUntil}
             />
           </div>
         </div>

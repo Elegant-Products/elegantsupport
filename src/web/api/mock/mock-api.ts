@@ -16,6 +16,8 @@ import { checkNameIsFree } from "./names";
 import { startConversation } from "./conversations";
 import { reportTicketPresence, subscribeTicketPresence } from "./presence";
 import { readAttachment, uploadAttachment, uploadedAttachments } from "./attachments";
+import { automationStore } from "./automations-store";
+import { saveBusinessHours } from "./business-hours";
 
 /**
  * In-memory ApiClient for the dummy frontend. Each call waits a little like
@@ -348,6 +350,10 @@ export function createMockApi(): ApiClient {
         store.widgetSettings = { ...settings, embedKey: store.widgetSettings.embedKey };
         return store.widgetSettings;
       }),
+
+    // ---------- Business hours and automations ----------
+    getBusinessHours: () => respond("getBusinessHours", () => automationStore.businessHours),
+    saveBusinessHours: (hours) => respond("saveBusinessHours", () => saveBusinessHours(hours)),
 
     // ---------- AI teammate ----------
     getAiSettings: () => respond("getAiSettings", () => store.aiSettings),

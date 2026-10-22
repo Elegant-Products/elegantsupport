@@ -1,0 +1,53 @@
+{
+  "nav": "Automations",
+  "description": "Rules that sort conversations as they come in, tickets that close themselves, and the hours your team answers.",
+  "hours": {
+    "title": "Business hours",
+    "description": "When your team answers. Rules can check it, the website widget says when you'll be back, and customers who write while you're closed get the out-of-hours reply.",
+    "timezone": "Timezone",
+    "timezoneHint": "The hours below are in this timezone.",
+    "openNow": "Open now.",
+    "closedNow": "Closed now. You open again {{when}}, your time.",
+    "neverOpen": "Closed every day. Add opening hours so customers know when you'll reply.",
+    "weekly": "Opening hours",
+    "closed": "Closed",
+    "addHours": "Add hours",
+    "addHoursTo": "Add hours to {{day}}",
+    "to": "to",
+    "opens": "{{day}} opens at",
+    "closes": "{{day}} closes at",
+    "removeHours": "Remove {{day}} {{start}} to {{end}}",
+    "problems": {
+      "endBeforeStart": "The closing time has to be after the opening time.",
+      "overlaps": "These hours overlap other hours on the same day."
+    },
+    "days": {
+      "monday": "Monday",
+      "tuesday": "Tuesday",
+      "wednesday": "Wednesday",
+      "thursday": "Thursday",
+      "friday": "Friday",
+      "saturday": "Saturday",
+      "sunday": "Sunday"
+    },
+    "holidays": {
+      "title": "Holidays",
+      "hint": "You're closed all day on these dates, whatever the weekday.",
+      "empty": "No holidays yet.",
+      "add": "Add holiday",
+      "date": "Holiday date",
+      "name": "Holiday name",
+      "namePlaceholder": "Christmas Day",
+      "remove": "Remove {{name}}",
+      "dateRequired": "Pick a date.",
+      "nameRequired": "Name the holiday."
+    },
+    "awayReply": {
+      "label": "Out-of-hours reply",
+      "hint": "Sent straight away to customers who write in by email or the widget's form while you're closed.",
+      "body": "Reply",
+      "required": "Write the reply, or turn it off."
+    },
+    "saved": "Business hours saved"
+  }
+}

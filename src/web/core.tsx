@@ -42,6 +42,7 @@ import { BrandingSettings } from "./screens/settings/branding";
 import { WidgetSettingsPage } from "./screens/settings/widget";
 import { KeyboardShortcutSettings } from "./screens/settings/keyboard-shortcuts";
 import { inboxViews } from "./screens/inbox/links";
+import { AutomationSettings } from "./screens/settings/automations/automations-page";
 import { agentTrash, articleTrash, conversationTrash, customerTrash, savedReplyTrash, tagTrash, teamTrash } from "./trash/core-kinds";
 
 /** The open-source app's own navigation and settings sections. */
@@ -84,6 +85,15 @@ registerSettingsSection({
   group: "workspace",
   element: <SavedReplySettings />,
   order: 50,
+});
+// Automations: rules, auto-close and business hours.
+registerSettingsSection({
+  id: "automations",
+  labelKey: "automations:nav",
+  path: "automations",
+  group: "workspace",
+  element: <AutomationSettings />,
+  order: 55,
 });
 registerSettingsSection({ id: "ai", labelKey: "settings:nav.aiTeammate", path: "ai", group: "workspace", element: <AiTeammateSettings />, order: 60 });
 registerSettingsSection({ id: "api", labelKey: "settings:nav.apiAndMcp", path: "api", group: "workspace", element: <ApiAndMcpSettings />, order: 70 });

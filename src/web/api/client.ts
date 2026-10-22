@@ -32,6 +32,7 @@ import type {
   TrashKind,
   TrashRecords,
   Assignee,
+  BusinessHours,
   WidgetSettings,
   Workspace,
 } from "../../shared/types";
@@ -134,6 +135,11 @@ export interface ApiClient {
   // Website widget
   getWidgetSettings(): Promise<WidgetSettings>;
   saveWidgetSettings(settings: Omit<WidgetSettings, "embedKey">): Promise<WidgetSettings>;
+
+  // Business hours and automations
+  getBusinessHours(): Promise<BusinessHours>;
+  /** Refuses ranges that end before they start or overlap, and an out-of-hours reply with no text. */
+  saveBusinessHours(hours: BusinessHours): Promise<BusinessHours>;
 
   // AI teammate
   getAiSettings(): Promise<AiSettings>;

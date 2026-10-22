@@ -524,3 +524,31 @@ export interface WidgetSettings {
   /** Ask for the customer's email before a chat starts. */
   chatEmail: Exclude<WidgetFieldRule, "hidden">;
 }
+
+// ---------- Business hours ----------
+
+export type Weekday = "monday" | "tuesday" | "wednesday" | "thursday" | "friday" | "saturday" | "sunday";
+
+/** Open from start to end on one day, as 24-hour "HH:MM" times in the business hours' timezone. End is after start. */
+export interface TimeRange {
+  start: string;
+  end: string;
+}
+
+/** A day the team is closed, whatever its weekday, like Christmas Day. */
+export interface Holiday {
+  /** "YYYY-MM-DD" in the business hours' timezone. */
+  date: string;
+  name: string;
+}
+
+/** When the team answers. The "business hours" automation condition, the out-of-hours reply and the widget's "We're away" line all read it. */
+export interface BusinessHours {
+  /** An IANA timezone, like "Europe/London". */
+  timezone: string;
+  /** Each weekday's opening hours, earliest first, never overlapping. A day without any is closed. */
+  days: Record<Weekday, TimeRange[]>;
+  holidays: Holiday[];
+  /** Sent as a reply when a customer writes in by email or the widget's form while the team is closed. */
+  awayReply: { enabled: boolean; body: string };
+}

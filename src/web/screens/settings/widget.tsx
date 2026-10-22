@@ -15,6 +15,7 @@ import { WidgetPreview } from "../../widget/widget-preview";
 import { FormFooter } from "./settings-parts";
 import { SectionPage } from "../../components/section-layout";
 import { WidgetDomains } from "./widget-domains";
+import { useAwayUntil } from "../../widget/use-away-until";
 
 type EditableSettings = Omit<WidgetSettings, "embedKey">;
 
@@ -235,6 +236,7 @@ function LivePreview({ settings }: { settings: WidgetSettings }) {
   const workspace = useWorkspace();
   const articles = useKbArticles(null);
   const [teamOnline, setTeamOnline] = useState(true);
+  const awayUntil = useAwayUntil();
 
   return (
     <aside className="flex flex-col gap-3 @3xl:sticky @3xl:top-6">
@@ -261,6 +263,7 @@ function LivePreview({ settings }: { settings: WidgetSettings }) {
             helpCentreName={workspace.data.helpCentreName}
             articles={articles.data ?? []}
             teamOnline={teamOnline}
+            awayUntil={awayUntil}
           />
         ) : null}
       </div>

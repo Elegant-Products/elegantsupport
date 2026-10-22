@@ -9,6 +9,7 @@ import { DoneStep } from "./done-step";
 import { FormStep } from "./form-step";
 import { HomeStep } from "./home-step";
 import { WidgetChat } from "./widget-chat";
+import { AwayNotice } from "./away-notice";
 
 /**
  * A working preview of the website widget: launcher → search with article
@@ -30,6 +31,8 @@ interface WidgetPreviewProps {
   teamOnline?: boolean;
   /** The teammate who joins chats in the preview. */
   teammateName?: string;
+  /** When the team opens again, while it is outside business hours; null while it is open. */
+  awayUntil: Date | null;
 }
 
 export function WidgetPreview({
@@ -40,6 +43,7 @@ export function WidgetPreview({
   startOpen = true,
   teamOnline = true,
   teammateName = "Sara Malik",
+  awayUntil,
 }: WidgetPreviewProps) {
   const { t } = useTranslation("widget");
   const [open, setOpen] = useState(startOpen);
@@ -69,7 +73,13 @@ export function WidgetPreview({
     <div className={cx("flex max-w-full flex-col gap-3", placeOnLeft ? "items-start" : "items-end")}>
       {open ? (
         <div className="flex h-[520px] w-[360px] max-w-full flex-col overflow-hidden rounded-2xl border border-widget-line bg-widget-bg text-widget-text shadow-menu">
-          <PanelHeader brandColor={brandColor} helpCentreName={helpCentreName} welcome={settings.welcomeMessage} onClose={() => setOpen(false)} />
+          <PanelHeader
+            brandColor={brandColor}
+            helpCentreName={helpCentreName}
+            welcome={settings.welcomeMessage}
+            awayUntil={awayUntil}
+            onClose={() => setOpen(false)}
+          />
           <div className="min-h-0 flex-1 overflow-y-auto">
             {step === "home" ? (
               <HomeStep
@@ -134,13 +144,22 @@ export function WidgetPreview({
   );
 }
 
-function PanelHeader({ brandColor, helpCentreName, welcome, onClose }: { brandColor: string; helpCentreName: string; welcome: string; onClose: () => void }) {
+interface PanelHeaderProps {
+  brandColor: string;
+  helpCentreName: string;
+  welcome: string;
+  awayUntil: Date | null;
+  onClose: () => void;
+}
+
+function PanelHeader({ brandColor, helpCentreName, welcome, awayUntil, onClose }: PanelHeaderProps) {
   const { t } = useTranslation("widget");
   return (
     <div className="flex items-start justify-between gap-3 px-5 pt-5 pb-6 text-white" style={{ backgroundColor: brandColor }}>
       <div className="flex min-w-0 flex-col gap-1">
         <p className="text-xs font-medium opacity-85">{helpCentreName}</p>
         <p className="text-[15px] leading-snug font-semibold">{welcome}</p>
+        {awayUntil ? <AwayNotice opensAt={awayUntil} /> : null}
       </div>
       <button type="button" onClick={onClose} aria-label={t("close")} className="flex size-7 shrink-0 items-center justify-center rounded-md hover:bg-white/15">
         <X className="size-4" aria-hidden="true" />
