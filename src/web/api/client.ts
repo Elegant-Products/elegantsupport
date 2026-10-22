@@ -32,6 +32,7 @@ import type {
   TrashKind,
   TrashRecords,
   Assignee,
+  BulkTicketResult,
   WidgetSettings,
   Workspace,
 } from "../../shared/types";
@@ -76,6 +77,8 @@ export interface ApiClient {
   updateTicket(ticketId: Id, patch: TicketPatch): Promise<Ticket>;
   /** Moves every message of the source ticket into the target (same customer) and closes the source. Can't be undone. Returns the target. */
   mergeTicket(sourceId: Id, targetId: Id): Promise<Ticket>;
+  /** Makes one change to many tickets at once. Tickets that can't take it are listed in `failed`; the rest still change. */
+  bulkUpdateTickets(ticketIds: Id[], change: BulkTicketChange): Promise<BulkTicketResult>;
   /** Adds a reply or note. `attachmentIds` are files uploaded with uploadAttachment first. */
   addMessage(ticketId: Id, input: NewMessageInput): Promise<Message>;
   draftAiReply(ticketId: Id): Promise<string>;
@@ -174,6 +177,19 @@ export interface TicketPatch {
   /** A time in the future snoozes the ticket until then; null brings it back now. */
   snoozedUntil?: string | null;
 }
+
+/**
+ * One change to many tickets, from the ticket list's bulk actions. "removeTag"
+ * and "restore" are how Undo takes back "addTag" and "trash".
+ */
+export type BulkTicketChange =
+  | { kind: "assign"; assignee: Assignee }
+  | { kind: "status"; status: TicketStatus }
+  | { kind: "priority"; priority: TicketPriority }
+  | { kind: "addTag"; tagId: Id }
+  | { kind: "removeTag"; tagId: Id }
+  | { kind: "trash" }
+  | { kind: "restore" };
 
 export interface NewMessageInput {
   kind: "reply" | "note";

@@ -239,6 +239,20 @@ export interface InboxCounts {
   snoozed: number;
 }
 
+// Bulk changes from the ticket list
+/** What a bulk change did: the tickets it changed, and the ones it couldn't, each with why. */
+export interface BulkTicketResult {
+  /** The changed tickets, as they are now. */
+  updated: TicketSummary[];
+  failed: BulkTicketFailure[];
+}
+
+export interface BulkTicketFailure {
+  ticketId: Id;
+  /** A sentence the dashboard shows as-is, like "It was merged into #1040." */
+  reason: string;
+}
+
 /** What a teammate is doing on a ticket right now. */
 export type PresenceActivity = "viewing" | "replying";
 

@@ -1,41 +1,12 @@
 import type { InboxView, Ticket, TicketFilter } from "../../../shared/types";
 import { waitingSince } from "../../lib/live-chat";
+import { isInView } from "../../../shared/inbox-views";
 import * as data from "./fixtures";
 
-/** Which tickets each inbox view shows, and in what order. */
+/** Which tickets each inbox view shows, and in what order. Which view a ticket belongs in is shared/inbox-views.ts. */
 
-function isOpenChat(ticket: Ticket): boolean {
-  return ticket.status !== "closed" && ticket.chat !== null && ticket.chat.status !== "ended";
-}
-
-function isSnoozed(ticket: Ticket): boolean {
-  return ticket.snoozedUntil !== null;
-}
-
-/** A snoozed ticket shows only in Snoozed until it comes back. */
 function matchesView(ticket: Ticket, view: InboxView): boolean {
-  if (view === "snoozed") {
-    return isSnoozed(ticket);
-  }
-  if (isSnoozed(ticket)) {
-    return false;
-  }
-  switch (view) {
-    case "unassigned":
-      return ticket.status !== "closed" && ticket.assignee.kind === "none";
-    case "chats":
-      return isOpenChat(ticket);
-    case "mine":
-      return ticket.status !== "closed" && ticket.assignee.kind === "agent" && ticket.assignee.agentId === data.currentAgentId;
-    case "ai":
-      return ticket.status !== "closed" && ticket.assignee.kind === "ai";
-    case "pending":
-      return ticket.status === "pending";
-    case "closed":
-      return ticket.status === "closed";
-    default:
-      return ticket.status !== "closed";
-  }
+  return isInView(ticket, view, data.currentAgentId);
 }
 
 function matchesSearch(ticket: Ticket, search: string): boolean {

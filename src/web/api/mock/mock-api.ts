@@ -1,6 +1,6 @@
 import type { Agent, Attachment, KbArticle, LiveChat, Ticket, TrashKind } from "../../../shared/types";
 import { firstName } from "../../lib/format";
-import { ApiError, type ApiClient, type TicketPatch } from "../client";
+import { ApiError, type ApiClient } from "../client";
 import * as data from "./fixtures";
 import { respond } from "./simulate";
 import { searchEverything } from "./search";
@@ -8,7 +8,9 @@ import { appendMessage, currentAgent, findRole, findTicket, newId, notFound, rem
 import { simulateCustomerReply, subscribe } from "./live-chat";
 import { markAllRead, markRead, notificationsNewestFirst } from "./notifications";
 import { presentTeam, saveTeam } from "./teams";
-import { applyTicketPatch, presentTicket, summarise } from "./tickets";
+import { presentTicket, summarise } from "./tickets";
+import { endLiveChat, updateTicketFields } from "./ticket-update";
+import { bulkUpdateTickets } from "./bulk";
 import { deleteForever, listTrash, moveToTrash, notTrashed, restoreAllFromTrash, restoreFromTrash } from "./trash";
 import { registerCoreTrashKinds } from "./trash-kinds";
 import { countInView, newestFirst, ticketsMatching } from "./ticket-views";
@@ -41,14 +43,6 @@ function visibleTickets(): Ticket[] {
   return notTrashed(store.tickets);
 }
 
-/** Snoozing needs a time that hasn't passed yet. */
-function checkSnoozeTime(patch: TicketPatch): void {
-  const until = patch.snoozedUntil;
-  if (until && Date.parse(until) <= Date.now()) {
-    throw new ApiError("That time has already passed. Pick a time in the future.", 422);
-  }
-}
-
 function fileNames(attachments: Attachment[]): string {
   const names: string[] = [];
   for (const attachment of attachments) {
@@ -62,16 +56,6 @@ function chatOf(ticket: Ticket): LiveChat {
     throw new ApiError("This ticket isn't a live chat.", 400);
   }
   return ticket.chat;
-}
-
-/** Ends a waiting or active chat the way End chat does: the customer goes offline and sees "Chat ended" in the thread. */
-function endLiveChat(ticket: Ticket, chat: LiveChat): void {
-  const me = currentAgent();
-  chat.status = "ended";
-  chat.waitingSince = null;
-  chat.customerOnline = false;
-  chat.customerTyping = false;
-  appendMessage(ticket, { kind: "event", authorId: me.id, authorName: me.name, body: "", event: "ended" });
 }
 
 export function createMockApi(): ApiClient {
@@ -199,20 +183,12 @@ export function createMockApi(): ApiClient {
     updateTicket: (ticketId, patch) =>
       respond("updateTicket", () => {
         const ticket = findTicket(ticketId);
-        // However the ticket is closed (header, Overview, shortcut, palette), a chat that is still live ends first.
-        const chat = ticket.chat;
-        if (patch.status === "closed" && chat && chat.status !== "ended") {
-          endLiveChat(ticket, chat);
-        }
-        checkSnoozeTime(patch);
-        applyTicketPatch(ticket, patch);
-        // A closed ticket has nothing to come back for.
-        if (patch.status === "closed") {
-          ticket.snoozedUntil = null;
-        }
+        updateTicketFields(ticket, patch);
         return presentTicket(ticket);
       }),
     mergeTicket: (sourceId, targetId) => respond("mergeTicket", () => presentTicket(mergeTickets(sourceId, targetId))),
+    // Bulk actions in the ticket list
+    bulkUpdateTickets: (ticketIds, change) => respond("bulkUpdateTickets", () => bulkUpdateTickets(ticketIds, change)),
     addMessage: (ticketId, { kind, body, attachmentIds }) =>
       respond("addMessage", () => {
         const ticket = findTicket(ticketId);

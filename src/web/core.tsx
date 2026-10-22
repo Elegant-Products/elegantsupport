@@ -133,6 +133,10 @@ coreShortcut("ticket.assignToMe", "ticket", "shift+m", 340);
 coreShortcut("ticket.next", "ticket", "alt+arrowdown", 350);
 coreShortcut("ticket.previous", "ticket", "alt+arrowup", 360);
 coreShortcut("chat.accept", "liveChat", "shift+a", 410);
+// Selecting tickets in the list for bulk actions
+coreShortcut("list.select", "list", "shift+space", 370);
+coreShortcut("list.extendDown", "list", "shift+arrowdown", 380);
+coreShortcut("list.extendUp", "list", "shift+arrowup", 390);
 
 // ---------- Command palette quick actions ----------
 // Every settings section is added to the palette by itself; these are the rest.
