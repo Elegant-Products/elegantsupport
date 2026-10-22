@@ -14,7 +14,7 @@ import { HelpfulCell } from "./helpful-votes";
 import { ArticleStatusBadge } from "./article-status-badge";
 import { ShortcutHint } from "../../shortcuts/shortcut-hint";
 import { HelpCentreLink } from "../../help-centre/help-centre-link";
-import { helpCentrePaths } from "../../help-centre/paths";
+import { helpCentrePaths } from "../../../shared/help-centre";
 
 type StatusFilter = "all" | ArticleStatus;
 

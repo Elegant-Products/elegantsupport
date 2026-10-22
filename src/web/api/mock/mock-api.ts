@@ -25,15 +25,7 @@ import { getSatisfactionSettings, listCustomerRatings, saveSatisfactionSettings 
 import * as webhooks from "./webhooks";
 import { acceptInvite, addDemoInvitees, getInvite, getPasswordResetLink, requestPasswordReset, resetPassword } from "./account";
 import { setSetupChecklistDismissed, setupChecklist } from "./setup-checklist";
-import {
-  helpCentreArticle,
-  helpCentreCollection,
-  helpCentreSettings,
-  helpCentreSite,
-  rateHelpCentreArticle,
-  saveHelpCentreSettings,
-  searchHelpCentre,
-} from "./help-centre";
+import { helpCentreSettings, saveHelpCentreSettings } from "./help-centre";
 import { automationStore } from "./automations-store";
 import { saveBusinessHours } from "./business-hours";
 import { listRules, registerAutomationRuleTrashKind, reorderRules, saveRule } from "./automation-rules";
@@ -373,13 +365,6 @@ export function createMockApi(): ApiClient {
     // ---------- Help centre settings ----------
     getHelpCentreSettings: () => respond("getHelpCentreSettings", helpCentreSettings),
     saveHelpCentreSettings: (input) => respond("saveHelpCentreSettings", () => saveHelpCentreSettings(input)),
-
-    // ---------- The public help centre ----------
-    getHelpCentreSite: () => respond("getHelpCentreSite", helpCentreSite),
-    getHelpCentreCollection: (slug) => respond("getHelpCentreCollection", () => helpCentreCollection(slug)),
-    getHelpCentreArticle: (slug) => respond("getHelpCentreArticle", () => helpCentreArticle(slug)),
-    searchHelpCentre: (query) => respond("searchHelpCentre", () => searchHelpCentre(query)),
-    rateHelpCentreArticle: (articleId, helpful) => respond("rateHelpCentreArticle", () => rateHelpCentreArticle(articleId, helpful)),
 
     // ---------- Website widget ----------
     getWidgetSettings: () => respond("getWidgetSettings", () => store.widgetSettings),

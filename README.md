@@ -67,7 +67,7 @@ src/
     setup/               The first-run setup checklist: its card, the sidebar's progress ring, the /setup page and the open app's steps.
     theme/               Accent colour and light/dark mode for each agent.
     widget/              The website widget's design and preview (the production widget will be its own small bundle).
-    help-centre/         The public help centre at /help (production serves it at the workspace's help-centre host), and Settings → Help centre.
+    help-centre/         Settings → Help centre and the dashboard's links to the public help centre. The Worker renders the help centre itself (src/worker/help-centre).
     extensions.ts        Extension points: nav items, settings sections, routes, commands, shortcuts, notification kinds, Trash kinds, setup checklist steps, slots.
     core.tsx             Registers the open-source app's own nav, settings, commands and shortcuts.
     start.tsx            Starts the dashboard: styles, strings, core.tsx, then the app.

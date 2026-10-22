@@ -8,12 +8,8 @@ import type {
   Attachment,
   Customer,
   CustomerRating,
-  HelpCentreArticle,
-  HelpCentreArticleSummary,
-  HelpCentreCollectionPage,
   HelpCentreSettings,
   HelpCentreSettingsInput,
-  HelpCentreSite,
   Id,
   InboxCounts,
   Invite,
@@ -176,17 +172,6 @@ export interface ApiClient {
   getHelpCentreSettings(): Promise<HelpCentreSettings>;
   /** Saves everything but the address, which the install (or an extension's custom domain) decides. */
   saveHelpCentreSettings(input: HelpCentreSettingsInput): Promise<HelpCentreSettings>;
-
-  // The public help centre. Production answers these without signing in, and
-  // only ever with published articles in public collections.
-  getHelpCentreSite(): Promise<HelpCentreSite>;
-  getHelpCentreCollection(slug: string): Promise<HelpCentreCollectionPage>;
-  /** Counts a view, like the knowledge base's view count. */
-  getHelpCentreArticle(slug: string): Promise<HelpCentreArticle>;
-  /** Articles that contain every word of the query, best match first. Needs at least 2 characters. */
-  searchHelpCentre(query: string): Promise<HelpCentreArticleSummary[]>;
-  /** A reader's answer to "Was this helpful?". */
-  rateHelpCentreArticle(articleId: Id, helpful: boolean): Promise<void>;
 
   // Website widget
   getWidgetSettings(): Promise<WidgetSettings>;

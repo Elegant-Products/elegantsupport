@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
-import { HELP_CENTRE_INTRO_MAX_LENGTH, HELP_CENTRE_TITLE_MAX_LENGTH } from "../../shared/help-centre";
+import { HELP_CENTRE_INTRO_MAX_LENGTH, HELP_CENTRE_TITLE_MAX_LENGTH, helpCentrePaths, PREVIEW_PARAM } from "../../shared/help-centre";
 import type { HelpCentreSettings, Id } from "../../shared/types";
 import type { HelpCentreSettingsInput } from "../api";
 import { useKbCategories } from "../api/queries";
@@ -15,7 +15,7 @@ import { ExtensionSlot } from "../extensions";
 import { errorMessage, focusField } from "../lib/validation";
 import { FormFooter } from "../screens/settings/settings-parts";
 import { HelpCentreLink } from "./help-centre-link";
-import { helpCentrePaths, PREVIEW_PARAM } from "./paths";
+
 import { useHelpCentreSettings, useSaveHelpCentreSettings } from "./queries";
 
 const TITLE_FIELD_ID = "help-centre-title";

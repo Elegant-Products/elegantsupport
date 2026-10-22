@@ -12,7 +12,13 @@ export const helpCentrePaths = {
   collection: (slug: string) => `/collections/${slug}`,
   article: (slug: string) => `/articles/${slug}`,
   search: (query: string) => `/search?q=${encodeURIComponent(query)}`,
-  contact: (message: string) => `/contact?message=${encodeURIComponent(message)}`,
+  /** Contact us, with the message started, e.g. with what the reader searched for. */
+  contact: (message = "") => {
+    if (message === "") {
+      return "/contact";
+    }
+    return `/contact?message=${encodeURIComponent(message)}`;
+  },
 };
 
 /** Where the Worker serves the help centre on the install's own address. */

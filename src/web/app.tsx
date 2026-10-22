@@ -25,7 +25,6 @@ import { NotFoundPage } from "./screens/not-found";
 import { getExtraRoutes, getSettingsSections, getTrashKinds } from "./extensions";
 import { TrashLayout } from "./trash/trash-layout";
 import { TrashKindPage } from "./trash/trash-kind-page";
-import { helpCentreRoute } from "./help-centre/routes";
 
 function buildRoutes(): RouteObject[] {
   const extraRoutes = getExtraRoutes();
@@ -81,8 +80,6 @@ function buildRoutes(): RouteObject[] {
     { path: "/forgot-password", element: <ForgotPasswordPage /> },
     { path: "/reset-password/:token", element: <ResetPasswordPage /> },
     { path: "/invite/:token", element: <AcceptInvitePage /> },
-    // The public help centre: customer-facing, no agent shell.
-    helpCentreRoute,
     ...extraRoutes.filter((route) => !route.insideShell).map((route) => ({ path: route.path, element: route.element })),
     { path: "/", element: <AppShell />, children: shellChildren },
   ];

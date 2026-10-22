@@ -16,6 +16,9 @@ lib/                errors.ts (RequestError), validation.ts (zod), ids.ts, time.
 jobs/               Background jobs: run-jobs.ts (the cron's loop), handlers.ts (one handler per kind).
 email/              Inbound email (Email Routing → receiveEmail). A stub that refuses mail for now.
 realtime/           The per-workspace Durable Object (REALTIME). A stub for now.
+help-centre/        The public help centre at /help: server-rendered Hono JSX pages, their stylesheet
+                    (help-centre.css, built by Vite and linked with ?url) and strings (locales/helpCentreSite).
+                    public/help-centre/viewer.js is its only script, the article image viewer.
 ```
 
 ## Conventions

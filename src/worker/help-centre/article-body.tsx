@@ -1,14 +1,15 @@
-import { createContext, use, useMemo, useState, type ReactNode } from "react";
-import { useTranslation } from "react-i18next";
+import type { Child } from "hono/jsx";
+import type { TFunction } from "i18next";
 import { MarkdownManager } from "@tiptap/markdown";
 import type { JSONContent } from "@tiptap/react";
-import { MediaViewer, type ViewerItem } from "../components/media-viewer";
-import { articleExtensions } from "../components/rich-text-extensions";
+import { articleExtensions } from "../../web/components/rich-text-extensions";
 
 /**
  * An article's Markdown on the help centre. It is read with the editor's own
- * extensions, so it shows exactly what the author wrote, and built from React
- * elements, never from an HTML string. Headings get ids for the table of contents.
+ * extensions, so it shows exactly what the author wrote, and built from JSX
+ * elements, never from an HTML string, so nothing in an article can inject
+ * markup. Headings get ids for the table of contents. Images are buttons that
+ * open the viewer (/help-centre/viewer.js).
  */
 
 export interface ArticleHeading {
@@ -24,6 +25,7 @@ export interface ParsedArticle {
 
 let markdownManager: MarkdownManager | null = null;
 
+/** Made on first use: a Worker can't do this work at module scope. */
 function manager(): MarkdownManager {
   if (!markdownManager) {
     markdownManager = new MarkdownManager({ extensions: articleExtensions() });
@@ -44,11 +46,13 @@ function textOf(node: JSONContent): string {
 
 /** "Send through SMTP" → "send-through-smtp"; a repeated heading gets -2, -3… */
 function uniqueId(text: string, used: Set<string>): string {
-  const base =
-    text
-      .toLowerCase()
-      .replace(/[^a-z0-9]+/g, "-")
-      .replace(/^-|-$/g, "") || "section";
+  let base = text
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-|-$/g, "");
+  if (base === "") {
+    base = "section";
+  }
   let id = base;
   let count = 2;
   while (used.has(id)) {
@@ -87,7 +91,7 @@ function safeHref(href: unknown): string | undefined {
   return undefined;
 }
 
-function wrapInMark(content: ReactNode, mark: { type: string; attrs?: Record<string, unknown> }): ReactNode {
+function wrapInMark(content: Child, mark: { type: string; attrs?: Record<string, unknown> }): Child {
   switch (mark.type) {
     case "bold":
       return <strong>{content}</strong>;
@@ -108,26 +112,35 @@ function wrapInMark(content: ReactNode, mark: { type: string; attrs?: Record<str
   }
 }
 
-function renderText(node: JSONContent): ReactNode {
-  let content: ReactNode = node.text ?? "";
+function renderText(node: JSONContent): Child {
+  let content: Child = node.text ?? "";
   for (const mark of node.marks ?? []) {
     content = wrapInMark(content, mark);
   }
   return content;
 }
 
-function renderChildren(node: JSONContent): ReactNode[] {
-  const children: ReactNode[] = [];
-  let index = 0;
+/** Numbers each image in reading order, which is its place in the viewer. */
+interface ImageCounter {
+  next: number;
+  t: TFunction;
+}
+
+function renderChildren(node: JSONContent, images: ImageCounter): Child[] {
+  const children: Child[] = [];
   for (const child of node.content ?? []) {
-    children.push(<ArticleNode key={index} node={child} />);
-    index += 1;
+    children.push(renderNode(child, images));
   }
   return children;
 }
 
-function ArticleNode({ node }: { node: JSONContent }): ReactNode {
-  const children = renderChildren(node);
+function renderNode(node: JSONContent, images: ImageCounter): Child {
+  if (node.type === "image") {
+    const index = images.next;
+    images.next += 1;
+    return <ArticleImage node={node} index={index} t={images.t} />;
+  }
+  const children = renderChildren(node, images);
   switch (node.type) {
     case "text":
       return renderText(node);
@@ -156,75 +169,31 @@ function ArticleNode({ node }: { node: JSONContent }): ReactNode {
       return <hr />;
     case "hardBreak":
       return <br />;
-    case "image":
-      return <ArticleImage node={node} />;
     default:
       return <>{children}</>;
   }
 }
 
-// ---------- Images open in the viewer ----------
-
-interface ArticleImages {
-  /** The article's image nodes, in reading order; an image's place here is its place in the viewer. */
-  nodes: JSONContent[];
-  open: (index: number) => void;
-}
-
-const ArticleImagesContext = createContext<ArticleImages | null>(null);
-
-/** Every image in the article, in reading order. */
-function imageNodesOf(node: JSONContent): JSONContent[] {
-  const images: JSONContent[] = [];
-  if (node.type === "image") {
-    images.push(node);
-  }
-  for (const child of node.content ?? []) {
-    images.push(...imageNodesOf(child));
-  }
-  return images;
-}
-
-function viewerItemsOf(imageNodes: JSONContent[]): ViewerItem[] {
-  const items: ViewerItem[] = [];
-  for (const node of imageNodes) {
-    items.push({ kind: "image", src: node.attrs?.src ?? "", alt: node.attrs?.alt ?? "" });
-  }
-  return items;
-}
-
 /** An image in the article. A click, Enter or Space opens it in the viewer, which moves through the article's other images. */
-function ArticleImage({ node }: { node: JSONContent }) {
-  const { t } = useTranslation();
-  const images = use(ArticleImagesContext);
+function ArticleImage({ node, index, t }: { node: JSONContent; index: number; t: TFunction }) {
   const alt: string = node.attrs?.alt ?? "";
-  let label = t("viewer.openUntitledImage");
+  let label = t("article.openUntitledImage");
   if (alt.trim() !== "") {
-    label = t("viewer.openImage", { alt });
+    label = t("article.openImage", { alt });
   }
   return (
-    <button
-      type="button"
-      aria-label={label}
-      onClick={() => images?.open(images.nodes.indexOf(node))}
-      className="block max-w-full cursor-zoom-in rounded-control"
-    >
+    <button type="button" aria-label={label} data-viewer-index={index} class="block max-w-full cursor-zoom-in rounded-control">
       <img src={node.attrs?.src} alt={alt} loading="lazy" />
     </button>
   );
 }
 
-/** The article's text, in the app's formatted-text style. Its images open in the viewer. */
-export function ArticleBody({ doc }: { doc: JSONContent }) {
-  const [openIndex, setOpenIndex] = useState<number | null>(null);
-  const nodes = useMemo(() => imageNodesOf(doc), [doc]);
-  const images: ArticleImages = { nodes, open: setOpenIndex };
+/** The article's text, in the app's formatted-text style. The viewer script finds its images by data-viewer-index. */
+export function ArticleBody({ doc, t }: { doc: JSONContent; t: TFunction }) {
+  const images: ImageCounter = { next: 0, t };
   return (
-    <ArticleImagesContext value={images}>
-      <div className="es-prose">
-        <ArticleNode node={doc} />
-      </div>
-      <MediaViewer items={viewerItemsOf(nodes)} index={openIndex} onIndexChange={setOpenIndex} onClose={() => setOpenIndex(null)} />
-    </ArticleImagesContext>
+    <div class="es-prose" data-viewer-gallery="">
+      {renderNode(doc, images)}
+    </div>
   );
 }

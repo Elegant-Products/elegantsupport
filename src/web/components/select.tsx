@@ -2,7 +2,8 @@ import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode 
 import { useTranslation } from "react-i18next";
 import { ChevronDown, Search, X } from "lucide-react";
 import { cx } from "../lib/cx";
-import { borderFor, controlBase, describedBy, FieldShell } from "./fields";
+import { borderFor, controlBase } from "./field-classes";
+import { describedBy, FieldShell } from "./fields";
 import { Popover } from "./popover";
 import { PropertyLabel } from "./property-list";
 import { OptionRow } from "./select-option-row";
