@@ -10,9 +10,8 @@ import * as schema from "../../src/worker/db/schema";
  * The mock's "Lumen Plugins" example data as database rows, so the real backend shows
  * the same demo as the mock. Times stay relative to now, like the mock's.
  *
- * Not seeded yet: webhooks (their example data lives inside the mock's webhooks.ts)
- * and the mock's demo invitee. Whoever builds those areas moves their fixtures where
- * this file can read them.
+ * Webhooks are seeded by webhook-rows.ts. Not seeded yet: the mock's demo invitee.
+ * Whoever builds that area moves its fixtures where this file can read them.
  */
 
 type Insert<Table extends { $inferInsert: unknown }> = Table["$inferInsert"];

@@ -12,6 +12,7 @@ import { drizzle } from "drizzle-orm/sqlite-proxy";
 import * as schema from "../src/worker/db/schema";
 import * as fixtures from "../src/web/api/mock/fixtures";
 import { DEMO_PASSWORD, demoRows } from "./seed/demo-rows";
+import { webhookRows } from "./seed/webhook-rows";
 
 const SQL_FILE = ".wrangler/seed.sql";
 
@@ -90,6 +91,9 @@ async function main(): Promise<void> {
   await capture.insert(schema.automationRoundRobin).values(rows.automationRoundRobin);
   await capture.insert(schema.apiKeys).values(rows.apiKeys);
   await capture.insert(schema.mcpConnections).values(rows.mcpConnections);
+  const webhooks = webhookRows();
+  await capture.insert(schema.webhookEndpoints).values(webhooks.webhookEndpoints);
+  await capture.insert(schema.webhookDeliveries).values(webhooks.webhookDeliveries);
 
   mkdirSync(".wrangler", { recursive: true });
   writeFileSync(SQL_FILE, statements.join("\n"));
