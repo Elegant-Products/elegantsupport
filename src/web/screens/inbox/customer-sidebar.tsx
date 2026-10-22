@@ -6,6 +6,7 @@ import { DetailList } from "../../components/layout";
 import { SectionError, Skeleton } from "../../components/states";
 import { formatDate, relativeTime } from "../../lib/format";
 import { LicenceBadge, licenceSourceName } from "../people/customers/licence-badge";
+import { ticketPath } from "./links";
 
 /** Who the customer is, their licence, and their other tickets. Each part loads on its own. */
 export function CustomerSidebar({ customerId, currentTicketId }: { customerId: string; currentTicketId: string }) {
@@ -98,7 +99,7 @@ function OtherTickets({ customerId, currentTicketId }: { customerId: string; cur
       <ul className="flex flex-col gap-1">
         {others.map((ticket) => (
           <li key={ticket.id}>
-            <Link to={`/inbox/all/${ticket.id}`} className="flex flex-col gap-1 rounded-md px-2 py-2 hover:bg-sunken">
+            <Link to={ticketPath(ticket.id, ticket.status)} className="flex flex-col gap-1 rounded-md px-2 py-2 hover:bg-sunken">
               <span className="truncate text-[13px] font-medium text-ink">{ticket.subject}</span>
               <span className="flex items-center gap-2 text-xs text-muted">
                 <StatusBadge status={ticket.status} />

@@ -8,6 +8,7 @@ import { BackLink, Card, DetailList, PageHeader, Panel } from "../../../componen
 import { EmptyState, SectionError, Skeleton, SkeletonRows } from "../../../components/states";
 import { formatDate, relativeTime } from "../../../lib/format";
 import { isNotFound } from "../../../lib/validation";
+import { ticketPath } from "../../inbox/links";
 import { LicenceBadge, licenceSourceName } from "./licence-badge";
 
 /** One customer: who they are, their licence, and every ticket they have opened. Each panel loads on its own. */
@@ -184,7 +185,7 @@ function TicketsPanel({ customerId }: { customerId: string }) {
       <ul className="-my-2 flex flex-col divide-y divide-line">
         {ticketList.map((ticket) => (
           <li key={ticket.id}>
-            <Link to={`/inbox/all/${ticket.id}`} className="flex flex-wrap items-center gap-x-3 gap-y-1 py-3 hover:text-brand-ink">
+            <Link to={ticketPath(ticket.id, ticket.status)} className="flex flex-wrap items-center gap-x-3 gap-y-1 py-3 hover:text-brand-ink">
               <span className="min-w-0 flex-1 truncate text-[13px] font-medium text-ink">{ticket.subject}</span>
               <StatusBadge status={ticket.status} />
               <span className="w-24 shrink-0 text-right text-xs text-muted">{relativeTime(ticket.lastMessageAt, t)}</span>
