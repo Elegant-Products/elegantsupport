@@ -1,4 +1,4 @@
-import { and, count, desc, eq, isNull, ne, type SQL } from "drizzle-orm";
+import { and, count, desc, eq, isNotNull, isNull, ne, type SQL } from "drizzle-orm";
 import type { Id, KbArticle, KbArticleInput, KbCategory } from "../../shared/types";
 import type { Db } from "../db/client";
 import { agents, kbArticles, kbCategories, users } from "../db/schema";
@@ -93,6 +93,11 @@ export async function listKbArticles(db: Db, workspaceId: Id, categoryId: Id | n
     inCategory = eq(kbArticles.categoryId, categoryId);
   }
   return selectArticles(db, workspaceId, and(isNull(kbArticles.trashedAt), inCategory));
+}
+
+/** The articles in Trash, for the Trash page. */
+export async function listTrashedKbArticles(db: Db, workspaceId: Id): Promise<KbArticle[]> {
+  return selectArticles(db, workspaceId, isNotNull(kbArticles.trashedAt));
 }
 
 /** One article. An article in Trash still opens, so the editor can say so and offer to restore it. */

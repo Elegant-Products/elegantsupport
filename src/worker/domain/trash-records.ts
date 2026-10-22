@@ -1,11 +1,12 @@
 import { and, count, desc, eq, inArray, isNotNull, isNull } from "drizzle-orm";
-import type { AutomationRule, Customer, Id, KbArticle, Team, WebhookDeliveryResult, WebhookEndpoint } from "../../shared/types";
+import type { AutomationRule, Customer, Id, Team, WebhookDeliveryResult, WebhookEndpoint } from "../../shared/types";
 import type { Db } from "../db/client";
-import { agents, automationRules, customers, kbArticles, teamMembers, teams, tickets, users, webhookDeliveries, webhookEndpoints } from "../db/schema";
+import { automationRules, customers, teamMembers, teams, tickets, webhookDeliveries, webhookEndpoints } from "../db/schema";
 
 /**
  * The records of other areas as Trash lists them: customers and teams (people),
- * articles (knowledge base), webhook endpoints and automation rules (automations).
+ * webhook endpoints and automation rules (automations). Articles come from
+ * domain/knowledge-base.ts.
  * Each reads only rows in Trash. When the owning area's own row-to-contract function
  * lands, Trash should use that one instead of these.
  */
@@ -71,34 +72,6 @@ export async function trashedTeams(db: Db, workspaceId: Id): Promise<Team[]> {
       }
     }
     list.push({ id: row.id, name: row.name, description: row.description, memberIds, trashedAt: row.trashedAt });
-  }
-  return list;
-}
-
-// ---------- Articles ----------
-
-export async function trashedArticles(db: Db, workspaceId: Id): Promise<KbArticle[]> {
-  const rows = await db
-    .select({ article: kbArticles, authorName: users.name })
-    .from(kbArticles)
-    .leftJoin(agents, eq(agents.id, kbArticles.authorAgentId))
-    .leftJoin(users, eq(users.id, agents.userId))
-    .where(and(eq(kbArticles.workspaceId, workspaceId), isNotNull(kbArticles.trashedAt)));
-  const list: KbArticle[] = [];
-  for (const { article, authorName } of rows) {
-    list.push({
-      id: article.id,
-      categoryId: article.categoryId,
-      title: article.title,
-      slug: article.slug,
-      body: article.body,
-      status: article.status,
-      updatedAt: article.updatedAt,
-      views: article.views,
-      helpfulVotes: { helpful: article.helpfulCount, notHelpful: article.notHelpfulCount },
-      authorName: authorName ?? "",
-      trashedAt: article.trashedAt,
-    });
   }
   return list;
 }
