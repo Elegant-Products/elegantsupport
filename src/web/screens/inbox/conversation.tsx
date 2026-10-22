@@ -15,6 +15,7 @@ import { TrashedNotice } from "../../trash/trashed-notice";
 import { TicketHeader, TicketTitle } from "./ticket-header";
 import { Composer } from "./composer";
 import { ConversationEventLine } from "./chat-status";
+import { RatingEventLine } from "./rating-event";
 import { hiddenInOnePane } from "./inbox-layout";
 
 export function Conversation({ ticketId }: { ticketId: string | undefined }) {
@@ -129,6 +130,9 @@ function Thread({ ticket }: { ticket: Ticket }) {
 }
 
 function ThreadItem({ message }: { message: Message }) {
+  if (message.event === "rated") {
+    return <RatingEventLine message={message} />;
+  }
   if (message.kind === "event") {
     return <ConversationEventLine message={message} />;
   }

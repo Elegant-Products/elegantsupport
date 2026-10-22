@@ -14,8 +14,9 @@ import { TrashedNotice } from "../../../trash/trashed-notice";
 import { useTrashActions } from "../../../trash/use-trash-actions";
 import { ticketPath } from "../../inbox/links";
 import { LicenceBadge, licenceSourceName } from "./licence-badge";
+import { CustomerRatingsPanel } from "./customer-ratings-panel";
 
-/** One customer: who they are, their licence, and every ticket they have opened. Each panel loads on its own. */
+/** One customer: who they are, their licence, every ticket they have opened and the ratings they gave. Each panel loads on its own. */
 export function CustomerPage() {
   const params = useParams();
   const customerId = params.customerId ?? "";
@@ -34,6 +35,7 @@ export function CustomerPage() {
         <LicencePanel customerId={customerId} />
       </div>
       <TicketsPanel customerId={customerId} />
+      <CustomerRatingsPanel customerId={customerId} />
     </div>
   );
 }

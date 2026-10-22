@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
 import type { WidgetFieldRule, WidgetSettings } from "../../../shared/types";
-import { useAiSettings, useKbArticles, useSaveWidgetSettings, useWidgetSettings, useWorkspace } from "../../api/queries";
+import { useAiSettings, useKbArticles, useSatisfactionSettings, useSaveWidgetSettings, useWidgetSettings, useWorkspace } from "../../api/queries";
 import { Button, ButtonLink } from "../../components/button";
 import { Callout } from "../../components/callout";
 import { Textarea, TextInput } from "../../components/fields";
@@ -234,6 +234,7 @@ function LivePreview({ settings }: { settings: WidgetSettings }) {
   const { t } = useTranslation("settings");
   const workspace = useWorkspace();
   const articles = useKbArticles(null);
+  const satisfaction = useSatisfactionSettings();
   const [teamOnline, setTeamOnline] = useState(true);
 
   return (
@@ -253,10 +254,11 @@ function LivePreview({ settings }: { settings: WidgetSettings }) {
         ) : null}
       </div>
       <div className="flex justify-center rounded-panel border border-line bg-widget-page p-4">
-        {workspace.data ? (
+        {workspace.data && satisfaction.data ? (
           <WidgetPreview
             key={`${settings.liveChat}-${settings.aiFirstResponder}-${settings.chatEmail}-${teamOnline}`}
             settings={settings}
+            satisfaction={satisfaction.data}
             brandColor={workspace.data.brandColor}
             helpCentreName={workspace.data.helpCentreName}
             articles={articles.data ?? []}

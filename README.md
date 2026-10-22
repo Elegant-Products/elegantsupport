@@ -22,6 +22,7 @@ src/
   shared/types.ts        The data shapes the API returns. Web and Worker both import these.
   shared/trash.ts        How long Trash keeps things (30 days) and the days-left sum. Web and Worker share it.
   shared/attachments.ts  What can be attached: the 20 MB limit and the blocked program types. Web and Worker share it.
+  shared/satisfaction.ts Satisfaction ratings: the email delays, where a conversation's rating lives, and the CSAT sum. Web and Worker share it.
   web/
     api/client.ts        ApiClient: everything the dashboard can ask the backend.
     api/index.ts         Picks the implementation (the mock today, the Worker client later).

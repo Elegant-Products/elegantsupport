@@ -21,7 +21,8 @@ function publish(event: LiveEvent): void {
   }
 }
 
-function publishChange(ticket: Ticket): void {
+/** Tells the dashboard a ticket changed. Satisfaction ratings (satisfaction.ts) use it too. */
+export function publishChange(ticket: Ticket): void {
   publish({ type: "ticket_changed", ticketId: ticket.id });
 }
 

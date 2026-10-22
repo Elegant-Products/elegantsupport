@@ -9,11 +9,12 @@ import { InlineMessage } from "../../components/states";
 import { agentOptions, assigneeFromValue, assigneeValue, priorityOptions, statusOptions } from "./ticket-options";
 import { ShortcutHint } from "../../shortcuts/shortcut-hint";
 import { TicketTagsRow } from "./ticket-tags-row";
+import { TicketRatingRow } from "./rating-event";
 import { useTicketChanges } from "./use-ticket-changes";
 
 /**
  * The Overview card: the ticket's Status, Priority, Agent and Tags, one row
- * each. It tops the conversation sidebar; narrower screens open it from the
+ * each, and the customer's rating once they give one. It tops the conversation sidebar; narrower screens open it from the
  * header's Details button.
  */
 export function TicketProperties({ ticket }: { ticket: Ticket }) {
@@ -27,6 +28,7 @@ export function TicketProperties({ ticket }: { ticket: Ticket }) {
         <Select variant="row" label={t("ticket.priority")} value={ticket.priority} options={priorityOptions(t)} onChange={changes.setPriority} />
         <AgentRow ticket={ticket} changes={changes} />
         <TicketTagsRow ticket={ticket} onChange={changes.setTags} />
+        <TicketRatingRow ticket={ticket} />
       </PropertyList>
       {changes.failed ? (
         <div className="px-2.5 pb-2">

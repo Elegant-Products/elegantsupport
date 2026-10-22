@@ -14,6 +14,7 @@ import type {
   Message,
   Notification,
   Role,
+  SatisfactionRating,
   SavedReply,
   Tag,
   Team,
@@ -21,6 +22,7 @@ import type {
   WidgetSettings,
   Workspace,
 } from "../../../shared/types";
+import { ratingsByMessage } from "./rating-fixtures";
 
 /**
  * Example data for the dummy frontend: a small WordPress plugin company,
@@ -344,7 +346,8 @@ interface TicketSeed {
   createdMsAgo: number;
   /**
    * Oldest first. Each entry is [kind, author id, body, ms ago]. For an
-   * "event" entry the body slot holds the event ("joined" or "ended").
+   * "event" entry the body slot holds the event ("joined", "ended" or
+   * "rated"); a "rated" event's score and comment are in rating-fixtures.ts.
    */
   thread: ThreadEntry[];
 }
@@ -386,6 +389,7 @@ const ticketSeeds: TicketSeed[] = [
       ["customer", "cu_kwame", "It isn't. Our developer will need to add it, so I'll get back to you.", 3 * MINUTE],
       ["reply", "ag_sara", "No problem. I'll keep this open, and you can reply to the email copy of this chat when you're ready.", 150_000],
       ["event", "ag_sara", "ended", 2 * MINUTE],
+      ["event", "cu_kwame", "rated", 100_000],
     ],
   },
   {
@@ -659,6 +663,7 @@ const ticketSeeds: TicketSeed[] = [
         4 * DAY - 10 * MINUTE,
       ],
       ["customer", "cu_tom", "Perfect, thanks.", 4 * DAY - 2 * HOUR],
+      ["event", "cu_tom", "rated", 3 * DAY - 1 * HOUR],
     ],
   },
   {
@@ -679,6 +684,7 @@ const ticketSeeds: TicketSeed[] = [
     thread: [
       ["customer", "cu_ava", "Exporting 4,300 entries gives me a CSV with exactly 1,000 rows.", 6 * DAY],
       ["reply", "ag_sara", "Fixed in 4.1.1: exports now run in batches. Update and try again, and let me know if it's still short.", 5 * DAY],
+      ["event", "cu_ava", "rated", 4 * DAY - 6 * HOUR],
     ],
   },
   {
@@ -724,7 +730,7 @@ function conversationEventFrom(kind: Message["kind"], text: string): Conversatio
   if (kind !== "event") {
     return null;
   }
-  if (text === "joined" || text === "ended") {
+  if (text === "joined" || text === "ended" || text === "rated") {
     return text;
   }
   throw new Error(`Unknown conversation event in the fixtures: ${text}`);
@@ -747,6 +753,18 @@ const attachmentsByMessage: Record<string, Attachment[]> = {
   ],
 };
 
+/** A "rated" event's score and comment. Every "rated" event in the threads needs one in rating-fixtures.ts. */
+function ratingFor(messageId: string, event: ConversationEvent | null): SatisfactionRating | null {
+  if (event !== "rated") {
+    return null;
+  }
+  const rating = ratingsByMessage[messageId];
+  if (!rating) {
+    throw new Error(`No rating in rating-fixtures.ts for ${messageId}`);
+  }
+  return rating;
+}
+
 function buildMessage(ticketId: string, entry: ThreadEntry, index: number): Message {
   const [kind, authorId, text, msAgo] = entry;
   const event = conversationEventFrom(kind, text);
@@ -765,6 +783,7 @@ function buildMessage(ticketId: string, entry: ThreadEntry, index: number): Mess
     event,
     createdAt: ago(msAgo),
     attachments: attachmentsByMessage[id] ?? [],
+    rating: ratingFor(id, event),
   };
 }
 

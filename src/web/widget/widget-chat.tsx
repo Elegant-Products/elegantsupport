@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { Paperclip, SendHorizontal, Sparkles } from "lucide-react";
-import type { WidgetFieldRule } from "../../shared/types";
+import type { SatisfactionSettings, WidgetFieldRule } from "../../shared/types";
 import { cx } from "../lib/cx";
 import { initials } from "../lib/format";
-import { AwayState, DetailsStep, RatingStep } from "./chat-steps";
+import { AwayState, DetailsStep } from "./chat-steps";
 import { DoneStep } from "./done-step";
+import { RatingRequest } from "./rating-request";
 import { useSimulatedChat, type ChatEntry } from "./use-simulated-chat";
 import { WidgetBackButton } from "./widget-ui";
 
@@ -14,13 +15,15 @@ import { WidgetBackButton } from "./widget-ui";
  * simulated (see useSimulatedChat).
  */
 
-type ChatStage = "details" | "chatting" | "rating" | "ended";
+type ChatStage = "details" | "chatting" | "ended";
 
 interface WidgetChatProps {
   brandColor: string;
   teamOnline: boolean;
   aiFirstResponder: boolean;
   emailRule: Exclude<WidgetFieldRule, "hidden">;
+  /** Whether and how the "Chat ended" screen asks for a rating. */
+  satisfaction: SatisfactionSettings;
   /** The teammate who joins in the preview. */
   teammateName: string;
   onBack: () => void;
@@ -28,7 +31,7 @@ interface WidgetChatProps {
   onLeaveMessage: () => void;
 }
 
-export function WidgetChat({ brandColor, teamOnline, aiFirstResponder, emailRule, teammateName, onBack, onLeaveMessage }: WidgetChatProps) {
+export function WidgetChat({ brandColor, teamOnline, aiFirstResponder, emailRule, satisfaction, teammateName, onBack, onLeaveMessage }: WidgetChatProps) {
   const { t } = useTranslation("widget");
   const [stage, setStage] = useState<ChatStage>(emailRule === "required" ? "details" : "chatting");
   const { entries, typingAuthor, send } = useSimulatedChat({ aiFirstResponder, teammateName });
@@ -39,18 +42,19 @@ export function WidgetChat({ brandColor, teamOnline, aiFirstResponder, emailRule
   if (stage === "details") {
     return <DetailsStep brandColor={brandColor} onBack={onBack} onStart={() => setStage("chatting")} />;
   }
-  if (stage === "rating") {
-    return <RatingStep brandColor={brandColor} onRated={() => setStage("ended")} />;
-  }
   if (stage === "ended") {
-    return <DoneStep brandColor={brandColor} title={t("chat.endedTitle")} body={t("chat.endedBody")} onBack={onBack} showTick={false} />;
+    return (
+      <DoneStep brandColor={brandColor} title={t("chat.endedTitle")} body={t("chat.endedBody")} onBack={onBack} showTick={false}>
+        {satisfaction.enabled ? <RatingRequest brandColor={brandColor} settings={satisfaction} /> : null}
+      </DoneStep>
+    );
   }
 
   return (
     <div className="flex h-full flex-col">
       <div className="flex items-center justify-between gap-2 border-b border-widget-line px-3 py-2">
         <WidgetBackButton onBack={onBack} />
-        <button type="button" onClick={() => setStage("rating")} className="text-xs font-medium text-widget-muted hover:text-widget-text">
+        <button type="button" onClick={() => setStage("ended")} className="text-xs font-medium text-widget-muted hover:text-widget-text">
           {t("chat.end")}
         </button>
       </div>

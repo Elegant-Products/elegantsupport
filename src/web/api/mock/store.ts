@@ -122,6 +122,7 @@ export function appendMessage(ticket: Ticket, input: NewMessage): Message {
     event: input.event,
     createdAt: new Date().toISOString(),
     attachments: [],
+    rating: null,
   };
   ticket.messages = [...ticket.messages, message];
   ticket.messageCount = ticket.messages.length;
