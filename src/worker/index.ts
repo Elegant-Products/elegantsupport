@@ -10,6 +10,9 @@ import { runDueJobs } from "./jobs/run-jobs";
 import { RequestError } from "./lib/errors";
 import { authRoutes } from "./routes/auth";
 import { ticketRoutes } from "./routes/tickets";
+// ---------- Tickets area: tags and saved replies ----------
+import { savedReplyRoutes } from "./routes/saved-replies";
+import { tagRoutes } from "./routes/tags";
 import { workspaceRoutes } from "./routes/workspace";
 
 /**
@@ -39,6 +42,8 @@ const memberRoutes = new Hono<AppEnv>();
 memberRoutes.use(requireMember);
 memberRoutes.route("/", workspaceRoutes);
 memberRoutes.route("/", ticketRoutes);
+memberRoutes.route("/", tagRoutes);
+memberRoutes.route("/", savedReplyRoutes);
 app.route("/", memberRoutes);
 
 app.notFound((context) => {

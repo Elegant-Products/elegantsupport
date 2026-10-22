@@ -1,4 +1,4 @@
-import type { InboxCounts, Message, Ticket, TicketSummary } from "../../../shared/types";
+import type { InboxCounts, Message, SavedReply, Tag, Ticket, TicketSummary } from "../../../shared/types";
 import type { ApiClient } from "../client";
 import { notBuilt } from "./not-built";
 import { queryString, requestJson } from "./request";
@@ -42,9 +42,14 @@ export const inboxApi: Pick<
   endChat: () => notBuilt("endChat"),
   listMailboxes: () => notBuilt("listMailboxes"),
   createMailbox: () => notBuilt("createMailbox"),
-  listTags: () => notBuilt("listTags"),
-  createTag: () => notBuilt("createTag"),
-  listSavedReplies: () => notBuilt("listSavedReplies"),
-  saveSavedReply: () => notBuilt("saveSavedReply"),
+  listTags: () => requestJson<Tag[]>("GET", "/tags"),
+  createTag: (input) => requestJson<Tag>("POST", "/tags", input),
+  listSavedReplies: () => requestJson<SavedReply[]>("GET", "/saved-replies"),
+  saveSavedReply: ({ id, name, body }) => {
+    if (id) {
+      return requestJson<SavedReply>("PUT", `/saved-replies/${encodeURIComponent(id)}`, { name, body });
+    }
+    return requestJson<SavedReply>("POST", "/saved-replies", { name, body });
+  },
   search: () => notBuilt("search"),
 };
