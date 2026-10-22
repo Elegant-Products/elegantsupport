@@ -1,11 +1,13 @@
-import type { LiveEvent, Ticket } from "../../../shared/types";
+import type { LiveEvent, NotificationKind, Ticket } from "../../../shared/types";
 import * as data from "./fixtures";
+import { addNotification } from "./notifications";
 import { appendMessage, currentAgent, newId, store } from "./store";
 
 /**
  * The live side of the mock: what the Worker will push over a WebSocket.
  * - A customer in an active chat types for a moment, then answers each reply.
  * - One new chat arrives about 20 seconds after the page loads, once the agent is online.
+ * Each new customer message also adds a notification, so the bell ticks.
  */
 
 type Listener = (event: LiveEvent) => void;
@@ -20,6 +22,12 @@ function publish(event: LiveEvent): void {
 
 function publishChange(ticket: Ticket): void {
   publish({ type: "ticket_changed", ticketId: ticket.id });
+}
+
+/** Adds a notification and tells the dashboard, so the bell ticks. */
+function notify(kind: NotificationKind, ticket: Ticket, title: string, body: string): void {
+  const notification = addNotification(kind, ticket, title, body);
+  publish({ type: "notification_created", notificationId: notification.id });
 }
 
 export function subscribe(listener: Listener): () => void {
@@ -70,7 +78,9 @@ export function simulateCustomerReply(ticket: Ticket): void {
     }
     ticket.chat.customerTyping = false;
     if (customerCanReply(ticket)) {
-      appendMessage(ticket, { kind: "customer", authorId: ticket.customerId, authorName: ticket.customerName, body: nextCustomerLine(), event: null });
+      const line = nextCustomerLine();
+      appendMessage(ticket, { kind: "customer", authorId: ticket.customerId, authorName: ticket.customerName, body: line, event: null });
+      notify("customer_message", ticket, `${ticket.customerName} replied`, line);
     }
     publishChange(ticket);
   }, REPLY_ARRIVES_MS);
@@ -101,6 +111,7 @@ function deliverWhenOnline(): void {
   store.customers = [...store.customers, data.arrivingChatCustomer];
   store.tickets = [ticket, ...store.tickets];
   publish({ type: "chat_arrived", ticketId: ticket.id, customerName: ticket.customerName });
+  notify("chat_started", ticket, `${ticket.customerName} started a chat`, ticket.subject);
 }
 
 function nextTicketNumber(): number {

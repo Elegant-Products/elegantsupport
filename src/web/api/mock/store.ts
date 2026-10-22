@@ -68,6 +68,7 @@ export const store = {
   preferences: loadSavedPreferences(),
   apiKeys: [...data.apiKeys],
   mcpConnections: [...data.mcpConnections],
+  notifications: structuredClone(data.notifications),
 };
 
 let idCounter = 1;

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
-import { useMutation, useQuery, useQueryClient, type QueryKey } from "@tanstack/react-query";
-import type { Agent, AgentPreferences, Id, LiveEvent, Message, Ticket, TicketFilter } from "../../shared/types";
+import { useMutation, useQuery, useQueryClient, type QueryClient, type QueryKey } from "@tanstack/react-query";
+import type { Agent, AgentPreferences, Id, LiveEvent, Message, Notification, Ticket, TicketFilter } from "../../shared/types";
 import { api, type TicketPatch } from "./index";
 
 /**
@@ -36,6 +36,7 @@ export const keys = {
   mcpServerUrl: ["mcp-server-url"] as QueryKey,
   mcpConnections: ["mcp-connections"] as QueryKey,
   search: (query: string) => ["search", query] as QueryKey,
+  notifications: ["notifications"] as QueryKey,
 };
 
 // ---------- Reads ----------
@@ -56,6 +57,7 @@ export const useAiSettings = () => useQuery({ queryKey: keys.aiSettings, queryFn
 export const useApiKeys = () => useQuery({ queryKey: keys.apiKeys, queryFn: api.listApiKeys });
 export const useMcpServerUrl = () => useQuery({ queryKey: keys.mcpServerUrl, queryFn: api.getMcpServerUrl });
 export const useMcpConnections = () => useQuery({ queryKey: keys.mcpConnections, queryFn: api.listMcpConnections });
+export const useNotifications = () => useQuery({ queryKey: keys.notifications, queryFn: api.listNotifications });
 
 export function useTickets(filter: TicketFilter) {
   return useQuery({ queryKey: keys.ticketList(filter), queryFn: () => api.listTickets(filter), placeholderData: (previous) => previous });
@@ -244,14 +246,26 @@ export function useAddMessage() {
 
 export const useDraftAiReply = () => useMutation({ mutationFn: api.draftAiReply });
 
+/**
+ * Looks a ticket up when something needs it right away, like its status
+ * before opening it from a notification. Shares the ticket's cache entry.
+ */
+export function useLookUpTicket() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (ticketId: Id) => queryClient.fetchQuery({ queryKey: keys.ticket(ticketId), queryFn: () => api.getTicket(ticketId) }),
+  });
+}
+
 export const useAcceptChat = () => useApiMutation(api.acceptChat, [keys.tickets, keys.inboxCounts]);
 export const useEndChat = () => useApiMutation(api.endChat, [keys.tickets, keys.inboxCounts]);
 
 // ---------- Live updates ----------
 
 /**
- * Keeps tickets and inbox counts current as live events arrive (a chat
- * message, a customer typing, a new chat), and passes each event on.
+ * Keeps tickets, inbox counts and notifications current as live events
+ * arrive (a chat message, a customer typing, a new chat, a new
+ * notification), and passes each event on.
  * Mount it once, in the app frame.
  */
 export function useLiveEvents(onEvent: (event: LiveEvent) => void) {
@@ -264,11 +278,71 @@ export function useLiveEvents(onEvent: (event: LiveEvent) => void) {
 
   useEffect(() => {
     return api.subscribeToLiveEvents((event) => {
-      void queryClient.invalidateQueries({ queryKey: keys.tickets });
-      void queryClient.invalidateQueries({ queryKey: keys.inboxCounts });
+      if (event.type === "notification_created") {
+        void queryClient.invalidateQueries({ queryKey: keys.notifications });
+      } else {
+        void queryClient.invalidateQueries({ queryKey: keys.tickets });
+        void queryClient.invalidateQueries({ queryKey: keys.inboxCounts });
+      }
       onEventRef.current(event);
     });
   }, [queryClient]);
+}
+
+// ---------- Notifications ----------
+
+/** Shows the matching notifications as read straight away. Returns the list as it was, to put back if saving fails. */
+function showAsRead(queryClient: QueryClient, shouldMark: (notification: Notification) => boolean): Notification[] | undefined {
+  const previous = queryClient.getQueryData<Notification[]>(keys.notifications);
+  if (!previous) {
+    return undefined;
+  }
+  const shown: Notification[] = [];
+  for (const notification of previous) {
+    if (shouldMark(notification)) {
+      shown.push({ ...notification, read: true });
+    } else {
+      shown.push(notification);
+    }
+  }
+  queryClient.setQueryData(keys.notifications, shown);
+  return previous;
+}
+
+function putBack(queryClient: QueryClient, previous: Notification[] | undefined): void {
+  if (previous) {
+    queryClient.setQueryData(keys.notifications, previous);
+  }
+}
+
+/** Marks some notifications read. The bell updates straight away; if saving fails, it goes back. */
+export function useMarkNotificationsRead() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: api.markNotificationsRead,
+    onMutate: async (notificationIds: Id[]) => {
+      await queryClient.cancelQueries({ queryKey: keys.notifications });
+      const previous = showAsRead(queryClient, (notification) => notificationIds.includes(notification.id));
+      return { previous };
+    },
+    onError: (_error, _notificationIds, context) => putBack(queryClient, context?.previous),
+    onSettled: () => queryClient.invalidateQueries({ queryKey: keys.notifications }),
+  });
+}
+
+/** Marks every notification read, the same way. */
+export function useMarkAllNotificationsRead() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: api.markAllNotificationsRead,
+    onMutate: async () => {
+      await queryClient.cancelQueries({ queryKey: keys.notifications });
+      const previous = showAsRead(queryClient, () => true);
+      return { previous };
+    },
+    onError: (_error, _input, context) => putBack(queryClient, context?.previous),
+    onSettled: () => queryClient.invalidateQueries({ queryKey: keys.notifications }),
+  });
 }
 
 export const useSaveSavedReply = () => useApiMutation(api.saveSavedReply, [keys.savedReplies]);

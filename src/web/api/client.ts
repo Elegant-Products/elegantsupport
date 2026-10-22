@@ -13,6 +13,7 @@ import type {
   Mailbox,
   McpConnection,
   Message,
+  Notification,
   Role,
   SavedReply,
   SearchResults,
@@ -81,6 +82,12 @@ export interface ApiClient {
   endChat(ticketId: Id): Promise<Ticket>;
   /** Calls `listener` for every live event until the returned function is called. */
   subscribeToLiveEvents(listener: (event: LiveEvent) => void): () => void;
+
+  // Notifications
+  /** The signed-in agent's notifications, newest first. */
+  listNotifications(): Promise<Notification[]>;
+  markNotificationsRead(notificationIds: Id[]): Promise<void>;
+  markAllNotificationsRead(): Promise<void>;
 
   // Saved replies
   listSavedReplies(): Promise<SavedReply[]>;

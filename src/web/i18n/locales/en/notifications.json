@@ -1,0 +1,16 @@
+{
+  "title": "Notifications",
+  "bell": "Notifications",
+  "bellUnread_one": "Notifications, {{count}} unread",
+  "bellUnread_other": "Notifications, {{count}} unread",
+  "markAllRead": "Mark all as read",
+  "markAllReadFailed": "We couldn't mark them as read. Check your connection and try again.",
+  "openFailed": "That ticket didn't open. It may have been deleted, or the connection dropped. Try again.",
+  "unread": "Unread",
+  "updates_one": "{{count}} update",
+  "updates_other": "{{count}} updates",
+  "empty": {
+    "title": "You're all caught up",
+    "body": "New chats, customer replies, tickets assigned to you and @mentions show up here."
+  }
+}

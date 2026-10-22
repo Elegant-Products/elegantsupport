@@ -6,6 +6,7 @@ import { respond } from "./simulate";
 import { searchEverything } from "./search";
 import { appendMessage, currentAgent, findRole, findTicket, newId, notFound, rememberAvailability, rememberPreferences, store } from "./store";
 import { simulateCustomerReply, subscribe } from "./live-chat";
+import { markAllRead, markRead, notificationsNewestFirst } from "./notifications";
 import { deleteTeam, removeFromAllTeams, saveTeam } from "./teams";
 import { countInView, newestFirst, ticketsMatching } from "./ticket-views";
 
@@ -217,6 +218,11 @@ export function createMockApi(): ApiClient {
         return ticket;
       }),
     subscribeToLiveEvents: subscribe,
+
+    // ---------- Notifications ----------
+    listNotifications: () => respond("listNotifications", notificationsNewestFirst),
+    markNotificationsRead: (notificationIds) => respond("markNotificationsRead", () => markRead(notificationIds)),
+    markAllNotificationsRead: () => respond("markAllNotificationsRead", markAllRead),
 
     // ---------- Saved replies ----------
     listSavedReplies: () => respond("listSavedReplies", () => store.savedReplies),

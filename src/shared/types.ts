@@ -208,7 +208,32 @@ export interface InboxCounts {
 }
 
 /** Pushed to the dashboard as things happen. The Worker will send these over a WebSocket. */
-export type LiveEvent = { type: "ticket_changed"; ticketId: Id } | { type: "chat_arrived"; ticketId: Id; customerName: string };
+export type LiveEvent =
+  | { type: "ticket_changed"; ticketId: Id }
+  | { type: "chat_arrived"; ticketId: Id; customerName: string }
+  | { type: "notification_created"; notificationId: Id };
+
+// ---------- Notifications ----------
+
+/**
+ * What a notification is about:
+ * - "chat_started": a customer started a chat from the website widget.
+ * - "customer_message": a customer wrote on a ticket or chat assigned to you.
+ * - "ticket_assigned": a ticket was assigned to you.
+ * - "mention": a teammate @mentioned you in an internal note.
+ */
+export type NotificationKind = "chat_started" | "customer_message" | "ticket_assigned" | "mention";
+
+/** Something the signed-in agent should know about, always about one ticket. Title and body are written by the server. */
+export interface Notification {
+  id: Id;
+  kind: NotificationKind;
+  ticketId: Id;
+  title: string;
+  body: string;
+  createdAt: string;
+  read: boolean;
+}
 
 export interface SavedReply {
   id: Id;

@@ -1,5 +1,23 @@
-import { BookOpen, Headset, Inbox, KeyRound, Keyboard, Mail, MessageSquareText, Moon, Settings, Tag, UserPlus, Users, type LucideIcon } from "lucide-react";
-import { registerCommand, registerNavItem, registerSettingsSection, registerShortcutAction } from "./extensions";
+import {
+  AtSign,
+  BookOpen,
+  Headset,
+  Inbox,
+  KeyRound,
+  Keyboard,
+  Mail,
+  MessageCircle,
+  MessageSquareText,
+  MessagesSquare,
+  Moon,
+  Settings,
+  Tag,
+  UserCheck,
+  UserPlus,
+  Users,
+  type LucideIcon,
+} from "lucide-react";
+import { registerCommand, registerNavItem, registerNotificationKind, registerSettingsSection, registerShortcutAction } from "./extensions";
 import { WorkspaceSettings } from "./screens/settings/workspace";
 import { MailboxSettings } from "./screens/settings/mailboxes";
 import { TagSettings } from "./screens/settings/tags";
@@ -150,3 +168,10 @@ registerCommand({
   shortcutId: "global.shortcuts",
   order: 220,
 });
+
+// ---------- Notification kinds ----------
+
+registerNotificationKind({ kind: "chat_started", icon: MessagesSquare });
+registerNotificationKind({ kind: "customer_message", icon: MessageCircle });
+registerNotificationKind({ kind: "ticket_assigned", icon: UserCheck });
+registerNotificationKind({ kind: "mention", icon: AtSign });

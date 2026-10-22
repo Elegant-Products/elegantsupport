@@ -11,6 +11,7 @@ import type {
   Mailbox,
   McpConnection,
   Message,
+  Notification,
   Role,
   SavedReply,
   Tag,
@@ -708,6 +709,86 @@ const checkoutTicket = tickets.find((ticket) => ticket.id === "tk_1042");
 if (checkoutTicket) {
   checkoutTicket.messages[0].attachments = [{ id: "at_1", fileName: "checkout-console.png", sizeBytes: 184_320, contentType: "image/png" }];
 }
+
+/**
+ * Sara's notifications. Several are about the same ticket, so the bell
+ * groups them: Marco's chat, Hannah's refund and Noah's Stripe ticket each
+ * have more than one.
+ */
+export const notifications: Notification[] = [
+  {
+    id: "nt_1",
+    kind: "customer_message",
+    ticketId: "tk_1043",
+    title: "Marco Rossi replied",
+    body: "Great, thank you. Will my forms and settings stay as they are after renewing?",
+    createdAt: ago(1 * MINUTE),
+    read: false,
+  },
+  {
+    id: "nt_2",
+    kind: "chat_started",
+    ticketId: "tk_1042",
+    title: "Priya Nair started a chat",
+    body: "Checkout button stays greyed out after the 3.2 update",
+    createdAt: ago(4 * MINUTE),
+    read: false,
+  },
+  {
+    id: "nt_3",
+    kind: "customer_message",
+    ticketId: "tk_1044",
+    title: "Kwame Mensah replied",
+    body: "It isn't. Our developer will need to add it, so I'll get back to you.",
+    createdAt: ago(3 * MINUTE),
+    read: true,
+  },
+  {
+    id: "nt_4",
+    kind: "chat_started",
+    ticketId: "tk_1043",
+    title: "Marco Rossi started a chat",
+    body: "Renewal price after my licence expired",
+    createdAt: ago(9 * MINUTE),
+    read: true,
+  },
+  {
+    id: "nt_5",
+    kind: "customer_message",
+    ticketId: "tk_1036",
+    title: "Noah Williams replied",
+    body: "Card Element. Switching to Payment Element fixes it, but we'd lose the custom styling.",
+    createdAt: ago(30 * MINUTE),
+    read: false,
+  },
+  {
+    id: "nt_6",
+    kind: "mention",
+    ticketId: "tk_1040",
+    title: "Daniel Ortiz mentioned you",
+    body: "Within 14 days, so she qualifies. Easier to upgrade and charge the difference than refund and rebuy. Sara, can you offer that?",
+    createdAt: ago(2 * HOUR),
+    read: false,
+  },
+  {
+    id: "nt_7",
+    kind: "ticket_assigned",
+    ticketId: "tk_1040",
+    title: "Daniel Ortiz assigned you a ticket",
+    body: "Refund request: bought the wrong plan",
+    createdAt: ago(3 * HOUR),
+    read: true,
+  },
+  {
+    id: "nt_8",
+    kind: "ticket_assigned",
+    ticketId: "tk_1036",
+    title: "Daniel Ortiz assigned you a ticket",
+    body: "Stripe payments failing with 3D Secure cards",
+    createdAt: ago(2 * DAY),
+    read: true,
+  },
+];
 
 export const savedReplies: SavedReply[] = [
   {

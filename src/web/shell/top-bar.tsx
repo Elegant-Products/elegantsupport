@@ -8,6 +8,7 @@ import { IconButton } from "../components/button";
 import { Keys } from "../components/keys";
 import { Menu, MenuDivider, MenuItem, MenuLabel } from "../components/menu";
 import { Skeleton } from "../components/states";
+import { NotificationBell } from "../notifications/notification-bell";
 import { SearchTrigger } from "../search/search-trigger";
 import { shortcutsReference } from "../shortcuts/shortcuts-modal";
 import { useShortcutBindings } from "../shortcuts/use-shortcut-bindings";
@@ -16,7 +17,7 @@ import { AvailabilityChoices, AvailabilityMenu, useAvailability } from "./availa
 import { BackButton } from "./back-button";
 import { ThemeSwitch } from "./theme-switch";
 
-/** Back and search on the left; status, shortcuts, the theme switch and the account menu on the right. */
+/** Back and search on the left; status, shortcuts, notifications, the theme switch and the account menu on the right. */
 export function TopBar() {
   const { t } = useTranslation();
   const { availability, change: changeAvailability } = useAvailability();
@@ -33,6 +34,7 @@ export function TopBar() {
         <IconButton label={t("shortcuts:reference.menuItem")} size="small" onClick={shortcutsReference.open}>
           <Keyboard className="size-4" aria-hidden="true" />
         </IconButton>
+        <NotificationBell />
         <ThemeSwitch />
         <AccountMenu />
       </div>

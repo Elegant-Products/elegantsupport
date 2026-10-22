@@ -1,5 +1,5 @@
 import { createElement, Fragment, type ComponentType, type ReactNode } from "react";
-import type { Agent, Role } from "../shared/types";
+import type { Agent, NotificationKind, Role } from "../shared/types";
 
 /**
  * Extension points. The open-source app registers its own screens here, and
@@ -77,6 +77,12 @@ export interface Command {
   order: number;
 }
 
+/** How the notifications panel shows one kind of notification. A new kind registers its icon here. */
+export interface NotificationKindDisplay {
+  kind: NotificationKind;
+  icon: ComponentType<{ className?: string }>;
+}
+
 /**
  * The top of the sidebar. The open app shows its one workspace's name; the
  * cloud edition replaces it with a workspace switcher.
@@ -96,6 +102,7 @@ const settingsSections: SettingsSection[] = [];
 const extraRoutes: ExtraRoute[] = [];
 const shortcutActions: ShortcutAction[] = [];
 const commands: Command[] = [];
+const notificationKinds: NotificationKindDisplay[] = [];
 
 export function registerNavItem(item: NavItem): void {
   navItems.push(item);
@@ -117,6 +124,10 @@ export function registerCommand(command: Command): void {
   commands.push(command);
 }
 
+export function registerNotificationKind(display: NotificationKindDisplay): void {
+  notificationKinds.push(display);
+}
+
 export function getNavItems(): NavItem[] {
   return [...navItems].sort((a, b) => a.order - b.order);
 }
@@ -135,6 +146,11 @@ export function getShortcutActions(): ShortcutAction[] {
 
 export function getCommands(): Command[] {
   return [...commands].sort((a, b) => a.order - b.order);
+}
+
+/** How a kind of notification shows, or undefined when nothing registered it. */
+export function getNotificationKind(kind: NotificationKind): NotificationKindDisplay | undefined {
+  return notificationKinds.find((display) => display.kind === kind);
 }
 
 // ---------- Slots ----------

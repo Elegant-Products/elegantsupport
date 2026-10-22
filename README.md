@@ -30,10 +30,11 @@ src/
     screens/             One folder per area: inbox, people (customers and staff), kb, settings, auth, gallery.
     shell/               The frame around every page: sidebar, top bar, the Back button and its history, availability, live updates.
     search/              The command palette (⌘K): grouped search, quick actions, recent searches.
+    notifications/       The top bar's bell and notifications panel, and how notifications about one ticket group.
     shortcuts/           Keyboard shortcuts: bindings, the Shift overlay, per-agent rebinding.
     theme/               Accent colour and light/dark mode for each agent.
     widget/              The website widget's design and preview (the production widget will be its own small bundle).
-    extensions.ts        Extension points: nav items, settings sections, routes, commands, shortcuts, slots.
+    extensions.ts        Extension points: nav items, settings sections, routes, commands, shortcuts, notification kinds, slots.
     core.tsx             Registers the open-source app's own nav, settings, commands and shortcuts.
     cloud/               Cloud-edition screens. Moves to the private repo before launch.
     i18n/locales/en/     Every user-facing string, one JSON file per area.

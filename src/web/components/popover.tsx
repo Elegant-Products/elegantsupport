@@ -5,6 +5,8 @@ interface PopoverProps {
   open: boolean;
   onDismiss: () => void;
   children: ReactNode;
+  /** How wide the panel wants to be. It is never narrower than its anchor, nor wider than the window. */
+  width?: number;
 }
 
 /**
@@ -13,7 +15,7 @@ interface PopoverProps {
  * scroll and resize, and calls onDismiss on a click outside both. Dialogs and
  * scroll areas never clip it.
  */
-export function Popover({ anchorRef, open, onDismiss, children }: PopoverProps) {
+export function Popover({ anchorRef, open, onDismiss, children, width = MIN_WIDTH }: PopoverProps) {
   const popoverRef = useRef<HTMLDivElement>(null);
   // The latest dismiss handler, so the listeners below don't need re-adding on every render.
   const dismissRef = useRef(onDismiss);
@@ -35,7 +37,7 @@ export function Popover({ anchorRef, open, onDismiss, children }: PopoverProps) 
     if (!popover.matches(":popover-open")) {
       popover.showPopover();
     }
-    const place = () => placeUnder(popover, anchor);
+    const place = () => placeUnder(popover, anchor, width);
     place();
 
     function onPointerDown(event: PointerEvent) {
@@ -53,7 +55,7 @@ export function Popover({ anchorRef, open, onDismiss, children }: PopoverProps) 
       window.removeEventListener("scroll", place, true);
       document.removeEventListener("pointerdown", onPointerDown);
     };
-  }, [open, anchorRef]);
+  }, [open, anchorRef, width]);
 
   return (
     <div
@@ -71,12 +73,13 @@ export function Popover({ anchorRef, open, onDismiss, children }: PopoverProps) 
 const GAP = 4;
 /** The panel never comes closer than this to the window's edges. */
 const VIEWPORT_MARGIN = 8;
-/** The panel is at least this wide, even under a narrow anchor. */
+/** The panel is at least this wide, even under a narrow anchor, unless it asks for more. */
 const MIN_WIDTH = 220;
 
-function placeUnder(popover: HTMLElement, anchor: HTMLElement): void {
+function placeUnder(popover: HTMLElement, anchor: HTMLElement, requestedWidth: number): void {
   const anchorBox = anchor.getBoundingClientRect();
-  const width = Math.max(anchorBox.width, MIN_WIDTH);
+  const widest = window.innerWidth - 2 * VIEWPORT_MARGIN;
+  const width = Math.min(Math.max(anchorBox.width, requestedWidth), widest);
   popover.style.width = `${width}px`;
 
   const panelHeight = popover.offsetHeight;
