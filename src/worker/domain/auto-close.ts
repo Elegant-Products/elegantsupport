@@ -2,20 +2,22 @@ import { and, eq, isNull, lte, sql } from "drizzle-orm";
 import type { AutoCloseSettings, Id } from "../../shared/types";
 import { runTogether, type Db } from "../db/client";
 import { tickets, workspaceSettings } from "../db/schema";
-import { emitWebhookEvent } from "../hooks/automations";
 import { publishLiveEvent } from "../hooks/realtime";
 import { RequestError } from "../lib/errors";
 import { isoTime } from "../lib/time";
+import { AUTOMATION_AUTHOR_ID } from "./automation-engine";
 import { addEvent } from "./thread";
-import { conversationEventData } from "./webhook-payloads";
+import type { TicketChanger } from "./ticket-effects";
+import { changeTicket } from "./tickets";
 import { readSettings, writeSettings } from "./workspace-settings";
 
 /**
  * Auto-close: a ticket left in Pending, with nothing written on it for the set days,
  * closes by itself and its thread says "Closed automatically after 7 days in
  * Pending". The hourly cron sweeps every workspace that has it on; saving the setting
- * sweeps that workspace straight away. Closing this way starts no rules and asks for
- * no rating, as in the mock.
+ * sweeps that workspace straight away. It closes through changeTicket, so closing has
+ * its usual consequences (the rating email, webhooks), but, as in the mock, it starts
+ * no rules.
  */
 
 const DAY_MS = 24 * 60 * 60_000;
@@ -39,17 +41,11 @@ export async function saveAutoClose(env: Env, db: Db, workspaceId: Id, settings:
 }
 
 async function closeTicket(env: Env, db: Db, workspaceId: Id, ticketId: Id, days: number, now: Date): Promise<void> {
-  const close = db
-    .update(tickets)
-    .set({ status: "closed", snoozedUntil: null })
-    .where(and(eq(tickets.workspaceId, workspaceId), eq(tickets.id, ticketId)));
-  const event = addEvent(db, workspaceId, { ticketId, event: "autoClosed", authorId: "automation", authorName: "", detail: String(days) }, now);
-  await runTogether(db, [close, ...event]);
+  const autoClose: TicketChanger = { workspaceId, actor: { id: AUTOMATION_AUTHOR_ID, name: "" }, byRule: true };
+  await changeTicket(env, db, autoClose, ticketId, { status: "closed" }, now);
+  const event = addEvent(db, workspaceId, { ticketId, event: "autoClosed", authorId: AUTOMATION_AUTHOR_ID, authorName: "", detail: String(days) }, now);
+  await runTogether(db, event);
   await publishLiveEvent(env, workspaceId, { type: "ticket_changed", ticketId });
-  const data = await conversationEventData(db, workspaceId, ticketId, { change: { from: "pending", to: "closed" } });
-  if (data) {
-    await emitWebhookEvent(env, db, workspaceId, "conversation.status_changed", data);
-  }
 }
 
 /** Closes the workspace's tickets that have waited in Pending for `days` days with nobody writing. Returns how many it closed. */
@@ -58,7 +54,15 @@ export async function closeStalePendingTickets(env: Env, db: Db, workspaceId: Id
   const stale = await db
     .select({ id: tickets.id })
     .from(tickets)
-    .where(and(eq(tickets.workspaceId, workspaceId), eq(tickets.status, "pending"), isNull(tickets.trashedAt), lte(tickets.lastMessageAt, cutoff)));
+    .where(
+      and(
+        eq(tickets.workspaceId, workspaceId),
+        eq(tickets.status, "pending"),
+        isNull(tickets.trashedAt),
+        isNull(tickets.mergedIntoTicketId),
+        lte(tickets.lastMessageAt, cutoff),
+      ),
+    );
   for (const ticket of stale) {
     await closeTicket(env, db, workspaceId, ticket.id, days, now);
   }

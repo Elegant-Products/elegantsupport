@@ -1,7 +1,6 @@
 import { and, asc, eq, isNull, sql } from "drizzle-orm";
 import { isOpenAt } from "../../shared/business-hours";
 import type {
-  Assignee,
   AutomationAction,
   AutomationAssignee,
   AutomationCondition,
@@ -9,22 +8,22 @@ import type {
   AutomationTrigger,
   BusinessHours,
   Id,
+  TicketPatch,
   TicketSummary,
 } from "../../shared/types";
 import { runTogether, type Db, type Statement } from "../db/client";
-import { automationRules, customers, savedReplies, tickets, ticketTags, workspaces } from "../db/schema";
-import { emitWebhookEvent } from "../hooks/automations";
+import { automationRules, customers, savedReplies, workspaces } from "../db/schema";
 import { sendReplyEmail } from "../hooks/email";
-import { notifyAgent, publishLiveEvent } from "../hooks/realtime";
+import { publishLiveEvent } from "../hooks/realtime";
 import { isoTime } from "../lib/time";
 import { findAvailableAgent, findLiveSavedReply, isLiveTag, toAutomationRule } from "./automation-records";
 import { getBusinessHours } from "./business-hours";
 import { takeNextTurn, type TeamMember } from "./round-robin";
-import { addEvent } from "./thread";
+import { addEvent, addThreadMessage } from "./thread";
+import type { TicketChanger } from "./ticket-effects";
 import { getTicketSummary } from "./ticket-records";
-import { conversationEventData } from "./webhook-payloads";
+import { changeTicket } from "./tickets";
 import { toWorkspace } from "./workspace";
-import { addWorkspaceReply } from "./workspace-replies";
 
 /**
  * The automation engine, with the mock's rules (src/web/api/mock/automation-engine.ts):
@@ -32,19 +31,19 @@ import { addWorkspaceReply } from "./workspace-replies";
  * - A new conversation from email or the widget's form while the team is closed gets
  *   the out-of-hours reply first. A live chat has its own away message.
  * - Rules run top to bottom. Each rule sees what the rules above it did (a tag one
- *   added, say), but what a rule does never starts another run: a rule that changes
- *   the status doesn't set off "status changed" rules.
+ *   added, say).
+ * - A rule changes a ticket through changeTicket, like an agent, so the change has the
+ *   same consequences (the rating request on close, webhooks, the assignee's
+ *   notification, live updates), except that it never sets off more rules: two rules
+ *   can't keep triggering each other.
  * - An action whose teammate, team, tag or saved reply has gone since the rule was
  *   saved is skipped.
- *
- * Every change lands in one batch; then the replies are emailed, open dashboards
- * hear about it, a newly assigned teammate is notified and webhooks are queued.
  */
 
 /** Who the thread says sent the out-of-hours reply (and auto-close's events). */
-const AUTOMATION_AUTHOR_ID = "automation";
+export const AUTOMATION_AUTHOR_ID = "automation";
 
-/** One run of the rules over one ticket. `ticket` is a working copy that the actions change as they go. */
+/** One run of the rules over one ticket. `ticket` is re-read after every change, so later rules see it. */
 interface Run {
   env: Env;
   db: Db;
@@ -54,10 +53,8 @@ interface Run {
   now: Date;
   ticket: TicketSummary;
   customerEmail: string;
-  statements: Statement[];
-  /** Replies to email once everything has landed. */
-  replyIds: Id[];
-  addedTagIds: Id[];
+  /** Something changed, so open dashboards need to hear about it. */
+  changed: boolean;
 }
 
 // ---------- Conditions ----------
@@ -98,6 +95,16 @@ function firstName(fullName: string): string {
   return fullName.split(" ")[0];
 }
 
+/** The rule as the one changing the ticket: "The rule “Billing” assigned you a ticket". */
+function ruleChanger(run: Run, rule: AutomationRule): TicketChanger {
+  return { workspaceId: run.workspaceId, actor: { id: rule.id, name: `The rule “${rule.name}”` }, byRule: true };
+}
+
+async function change(run: Run, rule: AutomationRule, patch: TicketPatch): Promise<void> {
+  run.ticket = await changeTicket(run.env, run.db, ruleChanger(run, rule), run.ticket.id, patch, run.now);
+  run.changed = true;
+}
+
 async function assigneeFor(run: Run, to: AutomationAssignee): Promise<TeamMember | null> {
   if (to.kind === "team") {
     return takeNextTurn(run.db, run.workspaceId, to.teamId);
@@ -111,17 +118,30 @@ async function assign(run: Run, rule: AutomationRule, to: AutomationAssignee): P
   if (!agent) {
     return;
   }
-  run.ticket.assignee = { kind: "agent", agentId: agent.id };
+  await change(run, rule, { assignee: { kind: "agent", agentId: agent.id } });
   const event = { ticketId: run.ticket.id, event: "assignedByRule" as const, authorId: rule.id, authorName: rule.name, detail: firstName(agent.name) };
-  run.statements.push(...addEvent(run.db, run.workspaceId, event, run.now));
+  await runTogether(run.db, addEvent(run.db, run.workspaceId, event, run.now));
 }
 
-async function addTag(run: Run, tagId: Id): Promise<void> {
+async function addTag(run: Run, rule: AutomationRule, tagId: Id): Promise<void> {
   if (run.ticket.tagIds.includes(tagId) || !(await isLiveTag(run.db, run.workspaceId, tagId))) {
     return;
   }
-  run.ticket.tagIds = [...run.ticket.tagIds, tagId];
-  run.addedTagIds.push(tagId);
+  await change(run, rule, { tagIds: [...run.ticket.tagIds, tagId] });
+}
+
+/** A reply the workspace sends by itself, signed with its name, then emailed like an agent's reply. */
+async function sendWorkspaceReply(run: Run, authorId: Id, body: string, extra: Statement[]): Promise<void> {
+  const reply = addThreadMessage(
+    run.db,
+    run.workspaceId,
+    { ticketId: run.ticket.id, kind: "reply", authorId, authorName: run.workspaceName, body, signature: null, files: [] },
+    run.now,
+  );
+  await runTogether(run.db, [...reply.statements, ...extra]);
+  await sendReplyEmail(run.env, run.db, run.workspaceId, run.ticket.id, reply.messageId);
+  run.ticket = await getTicketSummary(run.db, run.workspaceId, run.ticket.id);
+  run.changed = true;
 }
 
 /** Sends a saved reply to the customer as the workspace, and counts it as a use. */
@@ -130,20 +150,11 @@ async function sendSavedReply(run: Run, rule: AutomationRule, savedReplyId: Id):
   if (!savedReply) {
     return;
   }
-  const reply = addWorkspaceReply(
-    run.db,
-    run.workspaceId,
-    { ticketId: run.ticket.id, authorId: rule.id, authorName: run.workspaceName, body: savedReply.body },
-    run.now,
-  );
-  run.statements.push(...reply.statements);
-  run.statements.push(
-    run.db
-      .update(savedReplies)
-      .set({ usageCount: sql`${savedReplies.usageCount} + 1` })
-      .where(eq(savedReplies.id, savedReplyId)),
-  );
-  run.replyIds.push(reply.messageId);
+  const countUse = run.db
+    .update(savedReplies)
+    .set({ usageCount: sql`${savedReplies.usageCount} + 1` })
+    .where(eq(savedReplies.id, savedReplyId));
+  await sendWorkspaceReply(run, rule.id, savedReply.body, [countUse]);
 }
 
 async function apply(run: Run, rule: AutomationRule, action: AutomationAction): Promise<void> {
@@ -151,117 +162,34 @@ async function apply(run: Run, rule: AutomationRule, action: AutomationAction): 
     await assign(run, rule, action.to);
   }
   if (action.kind === "addTag") {
-    await addTag(run, action.tagId);
+    await addTag(run, rule, action.tagId);
   }
-  if (action.kind === "setPriority") {
-    run.ticket.priority = action.priority;
+  if (action.kind === "setPriority" && run.ticket.priority !== action.priority) {
+    await change(run, rule, { priority: action.priority });
   }
-  if (action.kind === "setStatus") {
-    run.ticket.status = action.status;
+  if (action.kind === "setStatus" && run.ticket.status !== action.status) {
+    await change(run, rule, { status: action.status });
   }
   if (action.kind === "sendSavedReply") {
     await sendSavedReply(run, rule, action.savedReplyId);
   }
 }
 
-function countRun(run: Run, rule: AutomationRule): void {
-  run.statements.push(
-    run.db
-      .update(automationRules)
-      .set({ lastRunAt: isoTime(run.now), runCount: sql`${automationRules.runCount} + 1` })
-      .where(eq(automationRules.id, rule.id)),
-  );
+async function countRun(run: Run, rule: AutomationRule): Promise<void> {
+  await run.db
+    .update(automationRules)
+    .set({ lastRunAt: isoTime(run.now), runCount: sql`${automationRules.runCount} + 1` })
+    .where(eq(automationRules.id, rule.id));
 }
 
 // ---------- The out-of-hours reply ----------
 
-function sendAwayReply(run: Run): void {
+async function sendAwayReply(run: Run): Promise<void> {
   const awayReply = run.hours.awayReply;
   if (!awayReply.enabled || run.ticket.channel === "chat" || isOpenAt(run.hours, run.now)) {
     return;
   }
-  const reply = addWorkspaceReply(
-    run.db,
-    run.workspaceId,
-    { ticketId: run.ticket.id, authorId: AUTOMATION_AUTHOR_ID, authorName: run.workspaceName, body: awayReply.body },
-    run.now,
-  );
-  run.statements.push(...reply.statements);
-  run.replyIds.push(reply.messageId);
-}
-
-// ---------- Saving and telling others ----------
-
-function sameAssignee(a: Assignee, b: Assignee): boolean {
-  if (a.kind === "agent" && b.kind === "agent") {
-    return a.agentId === b.agentId;
-  }
-  return a.kind === b.kind;
-}
-
-/** The ticket's own columns the rules changed. A closed ticket has nothing to come back for, so closing ends a snooze. */
-function saveTicketChanges(run: Run, before: TicketSummary): void {
-  const after = run.ticket;
-  const columns: Partial<typeof tickets.$inferInsert> = {};
-  if (after.status !== before.status) {
-    columns.status = after.status;
-  }
-  if (after.status === "closed" && before.status !== "closed") {
-    columns.snoozedUntil = null;
-  }
-  if (after.priority !== before.priority) {
-    columns.priority = after.priority;
-  }
-  if (!sameAssignee(after.assignee, before.assignee) && after.assignee.kind === "agent") {
-    columns.assigneeKind = "agent";
-    columns.assigneeAgentId = after.assignee.agentId;
-  }
-  if (Object.keys(columns).length > 0) {
-    run.statements.push(
-      run.db
-        .update(tickets)
-        .set(columns)
-        .where(and(eq(tickets.workspaceId, run.workspaceId), eq(tickets.id, after.id))),
-    );
-  }
-  for (const tagId of run.addedTagIds) {
-    run.statements.push(run.db.insert(ticketTags).values({ workspaceId: run.workspaceId, ticketId: after.id, tagId }).onConflictDoNothing());
-  }
-}
-
-async function emitTicketWebhook(
-  run: Run,
-  event: "conversation.assigned" | "conversation.tag_added" | "conversation.status_changed",
-  extra: Record<string, unknown>,
-) {
-  const data = await conversationEventData(run.db, run.workspaceId, run.ticket.id, extra);
-  if (data) {
-    await emitWebhookEvent(run.env, run.db, run.workspaceId, event, data);
-  }
-}
-
-async function tellOthers(run: Run, before: TicketSummary): Promise<void> {
-  const after = run.ticket;
-  for (const messageId of run.replyIds) {
-    await sendReplyEmail(run.env, run.db, run.workspaceId, after.id, messageId);
-  }
-  await publishLiveEvent(run.env, run.workspaceId, { type: "ticket_changed", ticketId: after.id });
-  if (!sameAssignee(after.assignee, before.assignee) && after.assignee.kind === "agent") {
-    await notifyAgent(run.env, run.db, run.workspaceId, {
-      agentId: after.assignee.agentId,
-      kind: "ticket_assigned",
-      ticketId: after.id,
-      title: "An automation rule assigned you a ticket",
-      body: after.subject,
-    });
-    await emitTicketWebhook(run, "conversation.assigned", { assignee: after.assignee });
-  }
-  for (const tagId of run.addedTagIds) {
-    await emitTicketWebhook(run, "conversation.tag_added", { tagId });
-  }
-  if (after.status !== before.status) {
-    await emitTicketWebhook(run, "conversation.status_changed", { change: { from: before.status, to: after.status } });
-  }
+  await sendWorkspaceReply(run, AUTOMATION_AUTHOR_ID, awayReply.body, []);
 }
 
 // ---------- The run ----------
@@ -280,11 +208,9 @@ async function startRun(env: Env, db: Db, workspaceId: Id, ticket: TicketSummary
     workspaceName: workspace.name,
     hours: await getBusinessHours(db, workspace),
     now,
-    ticket: structuredClone(ticket),
+    ticket,
     customerEmail: customer.email.toLowerCase(),
-    statements: [],
-    replyIds: [],
-    addedTagIds: [],
+    changed: false,
   };
 }
 
@@ -305,16 +231,17 @@ async function rulesFor(db: Db, workspaceId: Id, trigger: AutomationTrigger): Pr
 }
 
 export async function runAutomationRules(env: Env, db: Db, workspaceId: Id, trigger: AutomationTrigger, ticketId: Id, now: Date): Promise<void> {
-  const before = await getTicketSummary(db, workspaceId, ticketId);
-  if (before.trashedAt !== null) {
+  const ticket = await getTicketSummary(db, workspaceId, ticketId);
+  // A ticket in Trash, or merged into another, takes no more changes.
+  if (ticket.trashedAt !== null || ticket.mergedInto !== null) {
     return;
   }
-  const run = await startRun(env, db, workspaceId, before, now);
+  const run = await startRun(env, db, workspaceId, ticket, now);
   if (!run) {
     return;
   }
   if (trigger === "conversation_created") {
-    sendAwayReply(run);
+    await sendAwayReply(run);
   }
   for (const rule of await rulesFor(db, workspaceId, trigger)) {
     if (!matchesAll(run, rule)) {
@@ -323,12 +250,10 @@ export async function runAutomationRules(env: Env, db: Db, workspaceId: Id, trig
     for (const action of rule.actions) {
       await apply(run, rule, action);
     }
-    countRun(run, rule);
+    await countRun(run, rule);
   }
-  saveTicketChanges(run, before);
-  if (run.statements.length === 0) {
-    return;
+  // changeTicket tells the dashboards about its own changes; replies and thread events need it too.
+  if (run.changed) {
+    await publishLiveEvent(env, workspaceId, { type: "ticket_changed", ticketId });
   }
-  await runTogether(db, run.statements);
-  await tellOthers(run, before);
 }

@@ -3,11 +3,11 @@ import { SATISFACTION_DELAY_HOURS } from "../../shared/satisfaction";
 import type { CustomerRating, Id, SatisfactionRating, SatisfactionSettings } from "../../shared/types";
 import { runTogether, type Db } from "../db/client";
 import { customers, messages, tickets } from "../db/schema";
-import { emitWebhookEvent } from "../hooks/automations";
 import { notifyAgent, publishLiveEvent, type AgentNotification } from "../hooks/realtime";
 import { notFound, RequestError } from "../lib/errors";
 import { addEvent } from "./thread";
-import { conversationEventData } from "./webhook-payloads";
+import { emitConversationEvent } from "./ticket-effects";
+import { getTicketSummary } from "./ticket-records";
 import { readSettings, writeSettings } from "./workspace-settings";
 
 /**
@@ -136,10 +136,7 @@ export async function recordRating(env: Env, db: Db, workspaceId: Id, ticketId: 
   const customerName = customer?.name ?? "";
   await runTogether(db, addEvent(db, workspaceId, { ticketId, event: "rated", authorId: ticket.customerId, authorName: customerName, rating }, now));
   await publishLiveEvent(env, workspaceId, { type: "ticket_changed", ticketId });
-  const data = await conversationEventData(db, workspaceId, ticketId, { rating });
-  if (data) {
-    await emitWebhookEvent(env, db, workspaceId, "conversation.rated", data);
-  }
+  await emitConversationEvent(env, db, workspaceId, "conversation.rated", await getTicketSummary(db, workspaceId, ticketId), { rating });
   const notification = badRatingNotification(ticket, customerName, rating);
   if (notification) {
     await notifyAgent(env, db, workspaceId, notification);

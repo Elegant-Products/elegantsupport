@@ -2,7 +2,7 @@ import { env } from "cloudflare:workers";
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import type { AutoCloseSettings, AutomationRule, AutomationRuleInput, BusinessHours, Ticket } from "../src/shared/types";
-import { agents, automationRules, savedReplies, workspaces } from "../src/worker/db/schema";
+import { agents, automationRules, jobs, savedReplies, workspaces } from "../src/worker/db/schema";
 import { closeStalePendingTicketsEverywhere } from "../src/worker/domain/auto-close";
 import { runAutomationRules } from "../src/worker/domain/automation-engine";
 import { saveBusinessHours } from "../src/worker/domain/business-hours";
@@ -259,6 +259,31 @@ describe("the automation engine", () => {
     const ticket = await ticketOf(workspaceId, ticketId);
     expect(ticket.status).toBe("pending");
     expect(ticket.priority).toBe("normal");
+  });
+
+  it("changes tickets the way an agent does: closing asks for a rating, webhooks are queued", async () => {
+    const { workspaceId, adminCookie } = await workspaceWithAdmin();
+    const mei = await addAgent(workspaceId);
+    await callApi("/webhooks", jsonRequest("POST", { url: "https://hooks.example.com/rules", events: ["conversation.assigned"] }, adminCookie));
+    await createRule(adminCookie, {
+      actions: [
+        { kind: "assign", to: { kind: "agent", agentId: mei.agentId } },
+        { kind: "setStatus", status: "closed" },
+      ],
+    });
+    const ticketId = await addTicket(workspaceId);
+
+    await runAutomationRules(env, db, workspaceId, "conversation_created", ticketId, DURING_HOURS);
+    const queued = await db.select().from(jobs).where(eq(jobs.workspaceId, workspaceId));
+    expect(queued.map((job) => job.kind).sort()).toEqual(["satisfaction.ask", "webhook.deliver"]);
+  });
+
+  it("runs status rules when an agent changes the status", async () => {
+    const { workspaceId, adminCookie } = await workspaceWithAdmin();
+    await createRule(adminCookie, { trigger: "status_changed", actions: [{ kind: "setPriority", priority: "urgent" }] });
+    const ticketId = await addTicket(workspaceId);
+    await callApi(`/tickets/${ticketId}`, jsonRequest("PATCH", { status: "pending" }, adminCookie));
+    expect((await ticketOf(workspaceId, ticketId)).priority).toBe("urgent");
   });
 
   it("sends the out-of-hours reply and saved replies as the workspace", async () => {

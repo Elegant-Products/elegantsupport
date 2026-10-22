@@ -8,7 +8,8 @@ import { newId } from "../lib/ids";
 import { isoTime } from "../lib/time";
 import { isAllowedWebhookUrl } from "../lib/webhook-urls";
 import { deliver, queueEvent, toWebhookDelivery } from "./webhook-delivery";
-import { conversationEventData, type ConversationEventData } from "./webhook-payloads";
+import { conversationWebhookData } from "./ticket-effects";
+import { getTicketSummary } from "./ticket-records";
 
 /**
  * Webhook endpoints and their delivery logs, with the mock's rules (src/web/api/mock/webhooks.ts).
@@ -166,27 +167,29 @@ export function eventBody(workspaceId: Id, event: WebhookEvent, data: unknown, n
   return JSON.stringify(payload, null, 2);
 }
 
+/** A conversation for a test event when the workspace has none yet. */
+const EXAMPLE_CONVERSATION = {
+  conversation: { id: "tk_example", number: 1, subject: "An example conversation", status: "open", channel: "email" },
+  customer: { id: "cu_example", name: "Alex Example", email: "alex@example.com" },
+};
+
 /** Made-up data for a test event, about the workspace's newest conversation when it has one. */
-async function sampleData(db: Db, workspaceId: Id, event: WebhookEvent): Promise<unknown> {
+async function sampleData(db: Db, workspaceId: Id, event: WebhookEvent): Promise<Record<string, unknown>> {
   const newest = await db.query.tickets.findFirst({
     where: and(eq(tickets.workspaceId, workspaceId), isNull(tickets.trashedAt)),
     orderBy: desc(tickets.createdAt),
   });
-  let data: ConversationEventData | null = null;
+  let data: Record<string, unknown> = EXAMPLE_CONVERSATION;
+  let status = "open";
   if (newest) {
-    data = await conversationEventData(db, workspaceId, newest.id);
-  }
-  if (!data) {
-    data = {
-      conversation: { id: "tk_example", number: 1, subject: "An example conversation", status: "open", channel: "email" },
-      customer: { id: "cu_example", name: "Alex Example", email: "alex@example.com" },
-    };
+    data = await conversationWebhookData(db, workspaceId, await getTicketSummary(db, workspaceId, newest.id));
+    status = newest.status;
   }
   if (event === "customer.created") {
     return { customer: data.customer };
   }
   const extras: Partial<Record<WebhookEvent, Record<string, unknown>>> = {
-    "conversation.status_changed": { change: { from: "open", to: data.conversation.status } },
+    "conversation.status_changed": { change: { from: "open", to: status } },
     "conversation.assigned": { assignee: { kind: "none" } },
     "conversation.tag_added": { tagId: null },
     "conversation.rated": { rating: { score: "good", comment: "Quick and clear, thanks!" } },

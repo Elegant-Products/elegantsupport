@@ -64,7 +64,7 @@ Rows in `jobs`, worked through by the once-a-minute cron (`jobs/run-jobs.ts`). A
 
 ## Automations
 
-`runAutomations` (`hooks/automations.ts`) runs `domain/automation-engine.ts`, with the mock's rules: the out-of-hours reply first (email and widget-form conversations only), then the enabled rules top to bottom. Each rule sees what the rules above it did, but nothing a rule does starts another run. All changes land in one batch; then replies go out through `sendReplyEmail`, the dashboards get `ticket_changed`, a newly assigned agent gets a `ticket_assigned` notification, and webhooks are queued. A failing run is logged and never fails the change that set it off. Round-robin turns per team live in `automation_round_robin`.
+`runAutomations` (`hooks/automations.ts`) runs `domain/automation-engine.ts`, with the mock's rules: the out-of-hours reply first (email and widget-form conversations only), then the enabled rules top to bottom, each seeing what the rules above it did. A rule changes the ticket through `changeTicket` with a `TicketChanger` whose `byRule` is true, so its change has an agent's consequences (rating email on close, webhooks, the assignee's notification, live updates) except one: it never sets off more rules. Saved replies and the out-of-hours reply are thread replies signed with the workspace's name, sent through `sendReplyEmail`. A failing run is logged and never fails the change that set it off. Round-robin turns per team live in `automation_round_robin`.
 
 ## Satisfaction ratings
 
@@ -77,7 +77,7 @@ A rating is a `rated` event in the ticket's thread (`domain/satisfaction.ts`), s
 
 ## Webhooks
 
-`emitWebhookEvent(env, db, workspaceId, event, data)` takes the event's `data` (for a conversation, build it with `conversationEventData` in `domain/webhook-payloads.ts`) and queues one `webhook.deliver` job per enabled endpoint that subscribes to the event, so deliveries go out within a minute. The body every receiver gets:
+`emitWebhookEvent(env, db, workspaceId, event, data)` takes the event's `data` (for a conversation, call `emitConversationEvent` in `domain/ticket-effects.ts`) and queues one `webhook.deliver` job per enabled endpoint that subscribes to the event, so deliveries go out within a minute. The body every receiver gets:
 
 ```json
 { "id": "evt_…", "type": "conversation.created", "createdAt": "2026-10-22T09:30:00.000Z", "workspaceId": "ws_…", "test": false, "data": { "conversation": { … }, "customer": { … } } }

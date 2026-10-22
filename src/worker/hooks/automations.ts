@@ -24,9 +24,10 @@ export async function runAutomations(env: Env, db: Db, workspaceId: Id, trigger:
 
 /**
  * Queues a signed delivery of the event to every enabled endpoint that wants it
- * (domain/webhooks.ts). `payload` is the event's `data`; for an event about a
- * conversation, build it with conversationEventData (domain/webhook-payloads.ts) so
- * every event has the same shape. Deliveries go out within a minute, by the job cron.
+ * (domain/webhooks.ts), which wraps `payload` in the envelope (id, type, time) and
+ * signs it. `payload` is the event's `data`; for an event about a conversation, use
+ * emitConversationEvent (domain/ticket-effects.ts) so every event has the same shape.
+ * Deliveries go out within a minute, by the job cron.
  */
 export async function emitWebhookEvent(_env: Env, db: Db, workspaceId: Id, event: WebhookEvent, payload: unknown): Promise<void> {
   try {

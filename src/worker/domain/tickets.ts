@@ -7,7 +7,7 @@ import type { SignedInMember } from "../env";
 import { notFound, RequestError } from "../lib/errors";
 import { getFullTicket, getTicketSummary, selectTicketSummaries } from "./ticket-records";
 import { endChat } from "./live-chat";
-import { afterTicketChange } from "./ticket-effects";
+import { afterTicketChange, agentChanger, type TicketChanger } from "./ticket-effects";
 
 /**
  * The inbox: listing tickets by view, the views' counts, opening a ticket and
@@ -185,10 +185,10 @@ function replaceTags(db: Db, workspaceId: Id, ticketId: Id, tagIds: Id[]): State
 /**
  * Changes a ticket's status, priority, assignee, tags or snooze, the way the mock
  * does. However a ticket is closed, a chat that is still live ends first. The ticket's
- * header and bulk actions both change tickets through here.
+ * header, bulk actions and automation rules all change tickets through here.
  */
-export async function changeTicket(env: Env, db: Db, member: SignedInMember, ticketId: Id, patch: TicketPatch, now: Date): Promise<TicketSummary> {
-  const workspaceId = member.workspace.id;
+export async function changeTicket(env: Env, db: Db, changer: TicketChanger, ticketId: Id, patch: TicketPatch, now: Date): Promise<TicketSummary> {
+  const workspaceId = changer.workspaceId;
   const before = await getTicketSummary(db, workspaceId, ticketId);
   checkNotMerged(before);
   checkSnoozeTime(patch, now);
@@ -198,7 +198,7 @@ export async function changeTicket(env: Env, db: Db, member: SignedInMember, tic
   const statements: Statement[] = [];
   const chatIsLive = before.chat !== null && before.chat.status !== "ended";
   if (patch.status === "closed" && chatIsLive) {
-    statements.push(...endChat(db, member, ticketId, now));
+    statements.push(...endChat(db, workspaceId, changer.actor, ticketId, now));
   }
   const columns = changedColumns(patch);
   if (Object.keys(columns).length > 0) {
@@ -215,11 +215,11 @@ export async function changeTicket(env: Env, db: Db, member: SignedInMember, tic
   await runTogether(db, statements);
 
   const after = await getTicketSummary(db, workspaceId, ticketId);
-  await afterTicketChange(env, db, workspaceId, member.agent, before, after, now);
+  await afterTicketChange(env, db, changer, before, after, now);
   return after;
 }
 
 export async function updateTicket(env: Env, db: Db, member: SignedInMember, ticketId: Id, patch: TicketPatch, now: Date): Promise<Ticket> {
-  await changeTicket(env, db, member, ticketId, patch, now);
+  await changeTicket(env, db, agentChanger(member), ticketId, patch, now);
   return getFullTicket(db, member.workspace.id, ticketId);
 }

@@ -6,7 +6,7 @@ import { agents, tickets, users } from "../db/schema";
 import { sendReplyEmail } from "../hooks/email";
 import type { SignedInMember } from "../env";
 import { RequestError } from "../lib/errors";
-import { emitConversationEvent, afterTicketChange } from "./ticket-effects";
+import { agentChanger, emitConversationEvent, afterTicketChange } from "./ticket-effects";
 import { getTicketSummary, selectThread } from "./ticket-records";
 import { checkNotMerged, checkNotTrashed } from "./tickets";
 import { addThreadMessage, findUploadedFiles } from "./thread";
@@ -87,6 +87,6 @@ export async function addAgentMessage(env: Env, db: Db, member: SignedInMember, 
   if (input.kind === "reply" && replyGoesByEmail(before.chat)) {
     await sendReplyEmail(env, db, workspaceId, ticketId, added.messageId);
   }
-  await afterTicketChange(env, db, workspaceId, member.agent, before, after, now);
+  await afterTicketChange(env, db, agentChanger(member), before, after, now);
   return findMessage(db, workspaceId, ticketId, added.messageId);
 }

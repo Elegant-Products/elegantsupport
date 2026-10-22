@@ -4,6 +4,7 @@ import type { Db } from "../db/client";
 import { tags } from "../db/schema";
 import type { SignedInMember } from "../env";
 import { RequestError } from "../lib/errors";
+import { agentChanger } from "./ticket-effects";
 import { getTicketSummary } from "./ticket-records";
 import { changeTicket, checkNotTrashed } from "./tickets";
 import { checkTrashPermission, moveToTrash, restoreFromTrash } from "./trash";
@@ -60,7 +61,7 @@ async function applyChange(env: Env, db: Db, member: SignedInMember, ticketId: I
   }
   const ticket = await getTicketSummary(db, workspaceId, ticketId);
   checkNotTrashed(ticket);
-  return changeTicket(env, db, member, ticketId, patchFor(ticket, change), now);
+  return changeTicket(env, db, agentChanger(member), ticketId, patchFor(ticket, change), now);
 }
 
 function reasonFor(error: unknown): string {
