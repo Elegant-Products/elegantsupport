@@ -1,7 +1,8 @@
 import { Hono } from "hono";
 import { z } from "zod";
-import type { NewConversationInput, NewMessageInput, TicketFilter, TicketPatch } from "../../shared/types";
+import type { BulkTicketChange, NewConversationInput, NewMessageInput, TicketFilter, TicketPatch } from "../../shared/types";
 import { requirePermission } from "../auth/middleware";
+import { bulkUpdateTickets } from "../domain/bulk";
 import { startConversation } from "../domain/conversations";
 import { mergeTicket } from "../domain/merge";
 import { addAgentMessage } from "../domain/replies";
@@ -55,7 +56,24 @@ ticketRoutes.patch("/tickets/:ticketId", canWorkTickets, jsonBody(ticketPatchSch
   return context.json(await updateTicket(context.env, context.var.db, context.var.member, ticketId, patch, new Date()));
 });
 
-// ---------- Merging, messages and new conversations ----------
+// ---------- Bulk changes, merging, messages and new conversations ----------
+
+const bulkChangeSchema = z.discriminatedUnion("kind", [
+  z.object({ kind: z.literal("assign"), assignee: assigneeSchema }),
+  z.object({ kind: z.literal("status"), status: ticketStatusSchema }),
+  z.object({ kind: z.literal("priority"), priority: z.enum(["low", "normal", "high", "urgent"]) }),
+  z.object({ kind: z.literal("addTag"), tagId: z.string().min(1) }),
+  z.object({ kind: z.literal("removeTag"), tagId: z.string().min(1) }),
+  z.object({ kind: z.literal("trash") }),
+  z.object({ kind: z.literal("restore") }),
+]) satisfies z.ZodType<BulkTicketChange>;
+
+const MAX_BULK_TICKETS = 200;
+
+const bulkSchema = z.object({
+  ticketIds: z.array(z.string().min(1)).min(1).max(MAX_BULK_TICKETS),
+  change: bulkChangeSchema,
+});
 
 const mergeSchema = z.object({ targetId: z.string().min(1) });
 
@@ -82,6 +100,11 @@ const newConversationSchema = z.object({
   assignee: assigneeSchema,
   tagIds: z.array(z.string().min(1)),
 }) satisfies z.ZodType<NewConversationInput>;
+
+ticketRoutes.post("/tickets/bulk", canWorkTickets, jsonBody(bulkSchema), async (context) => {
+  const { ticketIds, change } = context.req.valid("json");
+  return context.json(await bulkUpdateTickets(context.env, context.var.db, context.var.member, ticketIds, change, new Date()));
+});
 
 ticketRoutes.post("/tickets/:ticketId/merge", canWorkTickets, jsonBody(mergeSchema), async (context) => {
   const sourceId = context.req.param("ticketId");
