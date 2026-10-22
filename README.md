@@ -2,16 +2,32 @@
 
 An open-source, agent-first helpdesk for software and plugin companies. Email inbox, tickets, a public knowledge base, a REST API and an MCP server, so AI agents and people work the same queue.
 
-> **Status:** frontend first. Every screen runs on mock data in the browser; the Cloudflare backend (Hono on Workers, D1, R2, Durable Objects) comes next.
+> **Status:** the frontend is complete on mock data. The Cloudflare backend (Hono on Workers, D1, R2, Durable Objects) is being built: sign-in, the workspace and the inbox's tickets work against it so far.
 
 ## Run it
 
 ```bash
 npm install
-npm run dev        # http://localhost:5182
+npm run dev        # http://localhost:5182, on mock data
 npm run typecheck
+npm test           # the Worker's tests, in the Workers runtime
 npm run format
 ```
+
+### Against the real backend
+
+`npm run dev` always runs the Worker beside the dashboard (the Cloudflare Vite plugin); `VITE_API` decides which one the dashboard talks to. Mock stays the default until the Worker covers every screen.
+
+```bash
+npm run db:seed:local   # applies the migrations and loads the Lumen Plugins demo into the local D1
+npm run dev:http        # VITE_API=http: the dashboard uses the Worker's /api
+```
+
+Sign in as `sara@lumenplugins.com` with the seed's demo password (`DEMO_PASSWORD` in `scripts/seed/demo-rows.ts`). Screens whose API isn't built yet show their error state. Run the seed again for a fresh demo. How the Worker is organised: `src/worker/README.md`.
+
+### Deploy
+
+`npm run deploy` builds, deploys the Worker with the dashboard as its static assets, and applies the D1 migrations. `wrangler.jsonc` names every resource and sets no account, so it works in any Cloudflare account (and from a Deploy to Cloudflare button).
 
 To see a screen's error state, add `?fail=` with the API method names to the URL, for example `http://localhost:5182/inbox/all?fail=listTickets,getCustomer`. Those mock calls fail until the tab is closed; `?fail=` on its own clears the list. `?fail=attachmentUrl` breaks every attachment's file, to see the thumbnails' and the file viewer's error states. `?fail=uploadAttachment` stops every upload in the composer halfway. `?fail=bulkPartial` makes a bulk action in the ticket list fail for its first ticket, to see the partial-failure report.
 
@@ -20,16 +36,22 @@ To see the app as a brand-new workspace (no mailbox, teammates, articles or conv
 ## How the code is laid out
 
 ```
+migrations/              The database schema as hand-written SQL, applied in order.
+scripts/seed-local.ts    Loads the mock's demo data into the local database.
+tests/                   The Worker's tests (Vitest in the Workers runtime).
+wrangler.jsonc           The Worker, its D1 database, R2 bucket, Durable Object, cron and assets.
 src/
+  worker/                The backend: Hono API, auth, domain rules, jobs. See src/worker/README.md.
   shared/types.ts        The data shapes the API returns. Web and Worker both import these.
   shared/trash.ts        How long Trash keeps things (30 days) and the days-left sum. Web and Worker share it.
   shared/attachments.ts  What can be attached: the 20 MB limit and the blocked program types. Web and Worker share it.
   shared/satisfaction.ts Satisfaction ratings: the email delays, where a conversation's rating lives, and the CSAT sum. Web and Worker share it.
   shared/markdown.ts     Article Markdown as plain text, for the widget's previews and the help centre's excerpts. Web and Worker share it.
-  shared/inbox-views.ts  Which inbox view a ticket belongs in. Web and Worker share it.
+  shared/inbox-views.ts  Which inbox view a ticket belongs in, each view's order and the counts. Web and Worker share it.
   web/
     api/client.ts        ApiClient: everything the dashboard can ask the backend.
-    api/index.ts         Picks the implementation (the mock today, the Worker client later).
+    api/index.ts         Picks the implementation: the mock, or the Worker client when VITE_API=http.
+    api/http/            ApiClient against the Worker, one file per area. Calls not built on the server yet fail with 501.
     api/mock/            In-memory mock with example data for "Lumen Plugins".
     api/queries.ts       React Query hooks. Screens read and write data only through these.
     components/          The shared component library. Gallery at /dev/components.
@@ -53,7 +75,7 @@ src/
 
 ## Rules for contributors
 
-- **Data:** screens never call `fetch`. Add a method to `ApiClient`, implement it in the mock, expose a hook in `queries.ts`.
+- **Data:** screens never call `fetch`. Add a method to `ApiClient`, implement it in the mock and in `api/http/`, expose a hook in `queries.ts`.
 - **Components:** every control is a shared component (`Button`, `TextInput`, `Select`, `Textarea`…). Page classes place things; they never change a control's height, padding, border or background. Need a new look? Add a variant to the component and show it in the gallery.
 - **States:** every section handles loading (skeleton), error (message + Try again), empty (why it's empty + what to do next) and success.
 - **Strings:** every user-facing string goes through i18next (`useTranslation("<area>")`), looked up inside components.

@@ -2,6 +2,7 @@ import { useState, type FormEvent } from "react";
 import { Link, useLocation, useNavigate } from "react-router";
 import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
+import { usesMockApi } from "../../api";
 import { useSignIn } from "../../api/queries";
 import { Button } from "../../components/button";
 import { TextInput } from "../../components/fields";
@@ -94,7 +95,7 @@ export function SignInPage() {
         </Button>
       </form>
 
-      <p className="text-center text-[13px] text-muted">{t("signIn.demoHint")}</p>
+      {usesMockApi ? <p className="text-center text-[13px] text-muted">{t("signIn.demoHint")}</p> : null}
 
       <p className="text-center text-[13px] text-muted">
         {t("signIn.newHere")}{" "}

@@ -2,6 +2,7 @@ import { useNavigate } from "react-router";
 import { useTranslation } from "react-i18next";
 import { ChevronDown, Keyboard, LogOut, Monitor, Moon, Palette, Sun, User } from "lucide-react";
 import type { ColorScheme } from "../../shared/types";
+import { usesMockApi } from "../api";
 import { useCurrentAgent, useSignOut } from "../api/queries";
 import { Avatar, Badge } from "../components/badges";
 import { IconButton } from "../components/button";
@@ -37,9 +38,11 @@ export function TopBar() {
         <NavDrawerButton />
         <BackButton />
         <SearchTrigger />
-        <Badge tone="warn" className="max-xl:hidden">
-          {t("mock.banner")}
-        </Badge>
+        {usesMockApi ? (
+          <Badge tone="warn" className="max-xl:hidden">
+            {t("mock.banner")}
+          </Badge>
+        ) : null}
       </div>
       <div className="flex shrink-0 items-center gap-2">
         <div className="flex items-center gap-2 @max-lg:hidden">
