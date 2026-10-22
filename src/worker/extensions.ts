@@ -1,4 +1,4 @@
-import { inboundLocalPart } from "../shared/inbound-address";
+import { inboundLocalPart, numberedLocalPart } from "../shared/inbound-address";
 import type { InboundEmailSetup, Workspace } from "../shared/types";
 
 /**
@@ -13,20 +13,24 @@ import type { InboundEmailSetup, Workspace } from "../shared/types";
 export interface InboundAddressPlan {
   /** What the Mailboxes page shows: the inbound domain, and whether its Email Routing is already managed. */
   setup(env: Env): InboundEmailSetup;
-  /** The name before the @ for a new mailbox. A number is added when the address is taken. */
-  localPart(workspace: Workspace, supportAddress: string): string;
+  /**
+   * The name before the @ for a new mailbox. `attempt` starts at 1 and goes up by one
+   * each time the address it gave is already taken, until one is free.
+   */
+  localPart(workspace: Workspace, supportAddress: string, attempt: number): string;
 }
 
 /**
  * The open app: the install's own domain (INBOUND_EMAIL_DOMAIN in wrangler.jsonc), whose
- * Email Routing its owner points at this Worker. support@acme.com → support@<that domain>.
+ * Email Routing its owner points at this Worker. support@acme.com → support@<that domain>,
+ * then support-2@, support-3@… when it's taken.
  */
 const ownDomainPlan: InboundAddressPlan = {
   setup(env) {
     return { domain: env.INBOUND_EMAIL_DOMAIN, managed: false };
   },
-  localPart(_workspace, supportAddress) {
-    return inboundLocalPart(supportAddress);
+  localPart(_workspace, supportAddress, attempt) {
+    return numberedLocalPart(inboundLocalPart(supportAddress), attempt);
   },
 };
 

@@ -98,13 +98,15 @@ describe("mailboxes", () => {
 
     setInboundAddressPlan({
       setup: () => ({ domain: "inbound.elegantsupport.ai", managed: true }),
-      localPart: (workspace, supportAddress) => `${workspace.id.slice(-6)}-${supportAddress.split("@")[0]}`,
+      localPart: (workspace, _supportAddress, attempt) => `${workspace.id.slice(-6)}-try${attempt}`,
     });
     const managed = (await (await callApi("/mailboxes/inbound-setup", withCookie(cookie))).json()) as InboundEmailSetup;
     expect(managed).toEqual({ domain: "inbound.elegantsupport.ai", managed: true });
-    const supportAddress = uniqueSupportAddress();
-    const mailbox = (await (await create(cookie, { name: "Support", supportAddress })).json()) as Mailbox;
-    expect(mailbox.forwardingAddress.endsWith("@inbound.elegantsupport.ai")).toBe(true);
+    const first = (await (await create(cookie, { name: "Support", supportAddress: uniqueSupportAddress() })).json()) as Mailbox;
+    const second = (await (await create(cookie, { name: "Sales", supportAddress: uniqueSupportAddress() })).json()) as Mailbox;
+    expect(first.forwardingAddress).toMatch(/-try1@inbound\.elegantsupport\.ai$/);
+    // The plan's first name is taken by then, so it's asked for another.
+    expect(second.forwardingAddress).toMatch(/-try2@inbound\.elegantsupport\.ai$/);
   });
 });
 

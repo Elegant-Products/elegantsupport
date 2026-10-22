@@ -165,7 +165,7 @@ The `email.reply` and `email.system` jobs retry when Postmark can't be reached; 
 curl -X POST "http://localhost:<port>/cdn-cgi/handler/email?from=ava@example.com&to=support@inbound.lumenplugins.com" --data-binary @message.eml
 ```
 
-**Mailboxes.** A new mailbox's inbound address is its support address's name on `INBOUND_EMAIL_DOMAIN` (`support@acme.com` → `support@inbound.acme.com`), with `-2`, `-3`… when taken. The Mailboxes page shows the Email Routing steps for that domain. A host that runs the inbound domain itself (the cloud's managed address) replaces this with `setInboundAddressPlan` from `extensions.ts` (imported as `elegantsupport/worker/extensions`): its `setup()` returns `{ domain, managed: true }`, which hides the steps, and `localPart()` names the address.
+**Mailboxes.** A new mailbox's inbound address is its support address's name on `INBOUND_EMAIL_DOMAIN` (`support@acme.com` → `support@inbound.acme.com`), with `-2`, `-3`… when taken. The Mailboxes page shows the Email Routing steps for that domain. A host that runs the inbound domain itself (the cloud's managed address) replaces this with `setInboundAddressPlan` from `extensions.ts` (imported as `elegantsupport/worker/extensions`): its `setup()` returns `{ domain, managed: true }`, which hides the steps, and `localPart(workspace, supportAddress, attempt)` names the address. `attempt` goes up while the name it gave is taken, so a plan can number its names (the open app's) or make a fresh one each time (a random code).
 
 **Self-hosting set-up.**
 
