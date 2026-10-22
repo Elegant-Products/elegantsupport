@@ -11,6 +11,8 @@ import { RequestError } from "./lib/errors";
 import { closeStalePendingTicketsEverywhere } from "./domain/auto-close";
 import { authRoutes } from "./routes/auth";
 import { automationRoutes } from "./routes/automations";
+import { ratingPageRoutes } from "./routes/rating-pages";
+import { satisfactionRoutes } from "./routes/satisfaction";
 import { ticketRoutes } from "./routes/tickets";
 import { workspaceRoutes } from "./routes/workspace";
 
@@ -35,6 +37,8 @@ app.use(async (context, next) => {
 
 // Before the membership check: nobody is signed in yet.
 app.route("/", authRoutes);
+// The rating email's links: the customer has no account; the link's token is the key.
+app.route("/", ratingPageRoutes);
 
 // Everything below needs a signed-in member of the workspace.
 const memberRoutes = new Hono<AppEnv>();
@@ -42,6 +46,7 @@ memberRoutes.use(requireMember);
 memberRoutes.route("/", workspaceRoutes);
 memberRoutes.route("/", ticketRoutes);
 memberRoutes.route("/", automationRoutes);
+memberRoutes.route("/", satisfactionRoutes);
 app.route("/", memberRoutes);
 
 app.notFound((context) => {

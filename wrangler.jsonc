@@ -55,6 +55,12 @@
     "crons": ["* * * * *", "0 * * * *"],
   },
 
+  // The dashboard's public address, for links in email sent without a request to take
+  // it from (the rating email, sent by a job). Set it to your own address when you deploy.
+  "vars": {
+    "APP_URL": "http://localhost:5182",
+  },
+
   "observability": {
     "enabled": true,
   },

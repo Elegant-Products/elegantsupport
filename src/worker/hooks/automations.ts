@@ -1,6 +1,7 @@
 import type { AutomationTrigger, Id, WebhookEvent } from "../../shared/types";
 import type { Db } from "../db/client";
 import { runAutomationRules } from "../domain/automation-engine";
+import { scheduleRatingEmail } from "../domain/rating-requests";
 
 /**
  * Automations, webhooks and ratings, called by other areas. Owned by the
@@ -25,7 +26,15 @@ export async function emitWebhookEvent(_env: Env, _db: Db, _workspaceId: Id, _ev
   // Filled in by the owning area.
 }
 
-/** A ticket just closed: asks its customer to rate the conversation, unless ratings are off or it was already rated. */
-export async function askForRating(_env: Env, _db: Db, _workspaceId: Id, _ticketId: Id): Promise<void> {
-  // Filled in by the owning area.
+/**
+ * A ticket just closed: asks its customer to rate the conversation after the
+ * workspace's delay (domain/rating-requests.ts), unless ratings are off or it was
+ * already rated. Like runAutomations, a failure is logged and never fails the close.
+ */
+export async function askForRating(_env: Env, db: Db, workspaceId: Id, ticketId: Id): Promise<void> {
+  try {
+    await scheduleRatingEmail(db, workspaceId, ticketId, new Date());
+  } catch (error) {
+    console.error("ElegantSupport couldn't queue the rating email", { workspaceId, ticketId, error });
+  }
 }

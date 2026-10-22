@@ -1,4 +1,4 @@
-import type { AutoCloseSettings, AutomationRule, BusinessHours } from "../../../shared/types";
+import type { AutoCloseSettings, AutomationRule, BusinessHours, CustomerRating, SatisfactionSettings } from "../../../shared/types";
 import type { ApiClient } from "../client";
 import { notBuilt } from "./not-built";
 import { requestJson } from "./request";
@@ -23,9 +23,9 @@ export const settingsApi: Pick<
 > = {
   getWidgetSettings: () => notBuilt("getWidgetSettings"),
   saveWidgetSettings: () => notBuilt("saveWidgetSettings"),
-  getSatisfactionSettings: () => notBuilt("getSatisfactionSettings"),
-  saveSatisfactionSettings: () => notBuilt("saveSatisfactionSettings"),
-  listCustomerRatings: () => notBuilt("listCustomerRatings"),
+  getSatisfactionSettings: () => requestJson<SatisfactionSettings>("GET", "/settings/satisfaction"),
+  saveSatisfactionSettings: (settings) => requestJson<SatisfactionSettings>("PUT", "/settings/satisfaction", settings),
+  listCustomerRatings: (customerId) => requestJson<CustomerRating[]>("GET", `/customers/${encodeURIComponent(customerId)}/ratings`),
   getBusinessHours: () => requestJson<BusinessHours>("GET", "/settings/business-hours"),
   saveBusinessHours: (hours) => requestJson<BusinessHours>("PUT", "/settings/business-hours", hours),
   listAutomationRules: () => requestJson<AutomationRule[]>("GET", "/automation-rules"),

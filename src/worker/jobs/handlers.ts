@@ -1,3 +1,4 @@
+import { RATING_JOB_KIND, sendRatingEmail } from "../domain/rating-requests";
 import type { JobHandler } from "./run-jobs";
 
 /**
@@ -5,4 +6,7 @@ import type { JobHandler } from "./run-jobs";
  * a job whose run fails is tried again later. Features add their kinds here, like
  * "snooze.end" or "satisfaction.ask".
  */
-export const jobHandlers: Record<string, JobHandler> = {};
+export const jobHandlers: Record<string, JobHandler> = {
+  // Satisfaction ratings: the rating email, after the workspace's delay.
+  [RATING_JOB_KIND]: sendRatingEmail,
+};

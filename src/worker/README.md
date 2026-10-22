@@ -66,6 +66,15 @@ Rows in `jobs`, worked through by the once-a-minute cron (`jobs/run-jobs.ts`). A
 
 `runAutomations` (`hooks/automations.ts`) runs `domain/automation-engine.ts`, with the mock's rules: the out-of-hours reply first (email and widget-form conversations only), then the enabled rules top to bottom. Each rule sees what the rules above it did, but nothing a rule does starts another run. All changes land in one batch; then replies go out through `sendReplyEmail`, the dashboards get `ticket_changed`, a newly assigned agent gets a `ticket_assigned` notification, and webhooks are queued. A failing run is logged and never fails the change that set it off. Round-robin turns per team live in `automation_round_robin`.
 
+## Satisfaction ratings
+
+A rating is a `rated` event in the ticket's thread (`domain/satisfaction.ts`), so the thread, the customer's page and the cloud's CSAT report read the same rows. `askForRating` queues a `satisfaction.ask` job for the workspace's delay; when it runs and the ticket is still closed, unrated and not in Trash, `sendSystemEmail` sends the email (`domain/rating-email.ts`).
+
+- **Links:** each email holds a random 256-bit token; `rating_requests` keeps its SHA-256 for 30 days, like sessions and password resets. No signing secret to set: a random token stored as a hash can't be forged either, and it can be expired or replaced. The row's id is the job's, so a job that runs twice replaces its link.
+- **Pages** (`routes/rating-pages.ts`, public, at `/api/rate/<token>`): GET shows the choice; only the form's POST records it, so mail systems' link checkers, which open every link, can't rate. In a browser a nonce'd script submits the clicked score straight away, so it is still one click. Then an optional comment. The pages send `Referrer-Policy: no-referrer` and `Cache-Control: no-store`, since the token is in the address.
+- After a rating: `ticket_changed`, the `conversation.rated` webhook, and for Bad a `rating_bad` notification to the assignee.
+- **`APP_URL`** (a var in `wrangler.jsonc`) is the dashboard's public address, for the links in email a job sends. Set it to your own address when you deploy.
+
 ## Seams for the next pieces
 
 **Cross-area hooks** (`hooks/`): one file per owning area. The owner fills in the bodies; every other area only calls them.

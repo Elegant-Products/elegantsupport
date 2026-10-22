@@ -474,6 +474,24 @@ export const automationRoundRobin = sqliteTable("automation_round_robin", {
     .references(() => agents.id, { onDelete: "cascade" }),
 });
 
+// ---------- Satisfaction ratings ----------
+
+/** A rating email's link: the token is in the email, only its hash is kept. The id is the job that sent it. */
+export const ratingRequests = sqliteTable(
+  "rating_requests",
+  {
+    id: text("id").primaryKey(),
+    workspaceId: workspaceId(),
+    ticketId: text("ticket_id")
+      .notNull()
+      .references(() => tickets.id, { onDelete: "cascade" }),
+    tokenHash: text("token_hash").notNull().unique(),
+    createdAt: text("created_at").notNull(),
+    expiresAt: text("expires_at").notNull(),
+  },
+  (table) => [index("rating_requests_ticket").on(table.ticketId)],
+);
+
 // ---------- API keys, MCP and webhooks ----------
 
 export const apiKeys = sqliteTable(
