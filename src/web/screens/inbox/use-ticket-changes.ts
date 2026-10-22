@@ -1,7 +1,7 @@
 import { useTranslation } from "react-i18next";
 import type { Assignee, Id, TicketPriority, TicketStatus } from "../../../shared/types";
 import { useUpdateTicket } from "../../api/queries";
-import type { TicketPatch } from "../../api";
+import type { TicketPatch } from "../../../shared/types";
 import { useToast } from "../../components/toast";
 import { formatDateTime } from "../../lib/format";
 

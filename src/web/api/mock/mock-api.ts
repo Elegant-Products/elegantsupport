@@ -13,7 +13,8 @@ import { endLiveChat, updateTicketFields } from "./ticket-update";
 import { bulkUpdateTickets } from "./bulk";
 import { deleteForever, listTrash, moveToTrash, notTrashed, restoreAllFromTrash, restoreFromTrash } from "./trash";
 import { registerCoreTrashKinds } from "./trash-kinds";
-import { countInView, newestFirst, ticketsMatching } from "./ticket-views";
+import { ticketsMatching } from "./ticket-views";
+import { countInboxViews, newestFirst } from "../../../shared/inbox-views";
 import { checkNameIsFree } from "./names";
 import { startConversation } from "./conversations";
 import { mergeTickets } from "./merge";
@@ -114,6 +115,7 @@ export function createMockApi(): ApiClient {
         }
         return agent;
       }),
+    signOut: () => respond("signOut", () => undefined),
     getPreferences: () => respond("getPreferences", () => store.preferences),
     savePreferences: (preferences) =>
       respond("savePreferences", () => {
@@ -199,13 +201,8 @@ export function createMockApi(): ApiClient {
     // ---------- Tickets ----------
     getInboxCounts: () =>
       respond("getInboxCounts", () => ({
-        unassigned: countInView(visibleTickets(), "unassigned"),
-        chats: countInView(visibleTickets(), "chats"),
-        mine: countInView(visibleTickets(), "mine"),
-        ai: countInView(visibleTickets(), "ai"),
-        all: countInView(visibleTickets(), "all"),
-        pending: countInView(visibleTickets(), "pending"),
-        snoozed: countInView(visibleTickets(), "snoozed"),
+        ...countInboxViews(visibleTickets(), data.currentAgentId),
+        // Whether the workspace has ever had a conversation, for the first-run empty inbox.
         hasConversations: store.tickets.length > 0,
       })),
     listTickets: (filter) => respond("listTickets", () => ticketsMatching(visibleTickets(), filter).map(summarise)),

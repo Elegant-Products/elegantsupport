@@ -1,0 +1,69 @@
+# The Worker
+
+Hono on a Cloudflare Worker. It answers `/api/*`; everything else is the dashboard, served as static assets (`wrangler.jsonc` → `assets`, `not_found_handling: "single-page-application"`, so unknown paths get `index.html`). The contract is `src/shared/types.ts` plus the `ApiClient` interface in `src/web/api/client.ts`.
+
+## Layout
+
+```
+index.ts            The Hono app, the fetch / scheduled / email handlers, error answers.
+env.ts              AppEnv: the bindings (Env, generated into worker-configuration.d.ts) and the context variables.
+db/schema.ts        Drizzle schema: one table per entity. migrations/*.sql creates the same tables, by hand.
+db/client.ts        openDb(), the Db type, runTogether() for writes that must land together.
+auth/               Passwords, session tokens and cookie, the sign-in limit, requireMember / requirePermission.
+domain/<area>.ts    The rules, testable without HTTP. Takes (db, member, input, now); returns contract types.
+routes/<area>.ts    HTTP only: validate the request, call the domain, return JSON.
+lib/                errors.ts (RequestError), validation.ts (zod), ids.ts, time.ts.
+jobs/               Background jobs: run-jobs.ts (the cron's loop), handlers.ts (one handler per kind).
+email/              Inbound email (Email Routing → receiveEmail). A stub that refuses mail for now.
+realtime/           The per-workspace Durable Object (REALTIME). A stub for now.
+```
+
+## Conventions
+
+**One route file and one domain module per area.** `routes/tickets.ts` + `domain/tickets.ts`. A route does three things: validate, call the domain, `context.json(result)`. No SQL in routes, no `Context` in domain modules. Mount a new route file in `index.ts` under `memberRoutes` (signed-in) or before it (public).
+
+**Every query is scoped by workspace.** Domain functions take the `SignedInMember` from `context.var.member` (or its `workspace.id`) and filter on `workspace_id`. A record from another workspace is a 404, never a 403, so ids can't be probed. Ids that come in a request (an assignee, a tag) are checked against the workspace before they're stored. `tests/tickets.test.ts` → "workspace isolation" is the pattern to copy.
+
+**Rows become contract types in one place per entity.** `domain/ticket-records.ts` turns ticket and message rows into `TicketSummary`, `Ticket` and `Message`; `domain/agents.ts` does `Agent`; `domain/workspace.ts` does `Workspace` and `Role`. Reuse these; never build the same type twice.
+
+**Shared rules stay shared.** Logic the dashboard or the mock also needs lives in `src/shared/` (`inbox-views.ts`, `passwords.ts`, `trash.ts`, `attachments.ts`…). The Worker imports it; it doesn't copy it. Request input types the Worker validates live in `src/shared/types.ts` too: move them there from `web/api/client.ts` when you build their endpoint (as `TicketPatch` was).
+
+**Errors.** Throw `RequestError(status, message)` (or `notFound("ticket")`, `forbidden()`) from the domain. `index.ts` answers `{ "message": "…" }` with that status, which the web's `ApiError(message, status)` reads. Write the message the way the mock does (`src/web/api/mock`): what happened and what to do. Anything else thrown is a 500 with a generic message. Known gap: messages are English only for now; the dashboard shows them as-is.
+
+**Validation.** zod schemas next to the route, through `jsonBody(schema)` / `queryParams(schema)` (Hono's own validator). Add `satisfies z.ZodType<TheSharedType>` so the schema can't drift from the contract.
+
+**Writes that belong together** go through `runTogether(db, statements)` (one D1 batch). D1 has no transactions for Workers. Helpers that add to a thread (`domain/thread.ts`, `domain/live-chat.ts`) return statements instead of running them, so the caller batches them with its own change.
+
+**Times** are ISO strings in UTC from `isoTime(now)`; take `now: Date` as a parameter so tests can fix it. Never use SQLite's `CURRENT_TIMESTAMP` (it's a different format and sorts wrong against ISO strings).
+
+**Permissions.** `requirePermission("workTickets")` on the route. One role per person; `hasPermission(member, permission)` reads the role's own list. Built-in and custom roles are rows in `roles`.
+
+**Schema changes** are a new file `migrations/000N_<what>.sql` plus the same change in `db/schema.ts`. Never edit a migration that has run. Run `npm run db:migrate:local`; tests apply migrations by themselves.
+
+**Tests** run in the Workers runtime (`@cloudflare/vitest-plugin`, the renamed `vitest-pool-workers`) against a local D1. Build data with `tests/support/world.ts` (fresh ids every time) and call the Worker with `callApi`. `npm test`.
+
+## Auth
+
+- **Passwords:** PBKDF2-SHA-256 with WebCrypto, 100,000 iterations (the Workers maximum), random salt, stored as one string with the iteration count so it can be raised. Rules for new passwords: `src/shared/passwords.ts`.
+- **Sessions:** a 256-bit random token in an httpOnly, Secure, SameSite=Lax `__Host-es_session` cookie, 30 days. D1 keeps only the token's SHA-256. No pepper secret: the tokens can't be guessed, and a self-hosted install then needs no secret to deploy.
+- **CSRF:** Hono's `csrf()` refuses form-style posts from other sites; JSON from another site needs a CORS preflight this API never grants; the cookie is SameSite=Lax.
+- **Sign-in limit:** 5 wrong passwords per email or 20 per IP address in 15 minutes (`auth/sign-in-limit.ts`).
+- **Membership:** `requireMember` puts `{ agent, workspace, role }` on the context. An agent in Trash, or still invited, is signed out.
+
+Why this and not a hosted auth service: self-hosting must work from a Deploy to Cloudflare button with nothing else to sign up for, and ShipBench already runs this shape.
+
+## Seams for the next pieces
+
+| Piece                                       | Where it plugs in                                                                                                                                                        |
+| ------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Realtime (live events, presence, live chat) | `realtime/workspace-realtime.ts` (binding `REALTIME`). Browser SSE → Worker → the Durable Object's hibernating WebSockets.                                               |
+| Inbound email                               | `email/receive-email.ts`, called by `email()` in `index.ts`. Add an Email Routing rule that sends the support addresses to this Worker.                                  |
+| Background jobs                             | Add a handler to `jobs/handlers.ts`; queue work with `enqueueJob(db, workspaceId, kind, payload, runAt)`. The cron (`* * * * *`) runs `runDueJobs`.                      |
+| Satisfaction ratings, automation rules      | `updateTicket` in `domain/tickets.ts`, after the batch, when the status changed.                                                                                         |
+| Files (attachments, images)                 | Binding `FILES` (R2). The demo's seeded attachments point at `public/demo-files`.                                                                                        |
+| Workspace settings                          | `workspace_settings`: one JSON row per kind (`helpCentre`, `widget`, `ai`, `satisfaction`, `businessHours`, `autoClose`), read and written by that area's domain module. |
+| Secrets (outbound email key, …)             | `wrangler secret put NAME`; document each in this file and in a `.dev.vars.example`. None exist yet.                                                                     |
+
+## What isn't built yet
+
+The HTTP client (`src/web/api/http/`) answers every `ApiClient` method the Worker doesn't serve with a 501, one file per area; replace a method's `notBuilt(…)` line when you build it.

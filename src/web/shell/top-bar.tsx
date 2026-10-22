@@ -2,13 +2,15 @@ import { useNavigate } from "react-router";
 import { useTranslation } from "react-i18next";
 import { ChevronDown, Keyboard, LogOut, Monitor, Moon, Palette, Sun, User } from "lucide-react";
 import type { ColorScheme } from "../../shared/types";
-import { useCurrentAgent } from "../api/queries";
+import { usesMockApi } from "../api";
+import { useCurrentAgent, useSignOut } from "../api/queries";
 import { Avatar, Badge } from "../components/badges";
 import { agentAvatar } from "../lib/agent-avatar";
 import { IconButton } from "../components/button";
 import { Keys } from "../components/keys";
 import { Menu, MenuDivider, MenuItem, MenuLabel } from "../components/menu";
 import { Skeleton } from "../components/states";
+import { useToast } from "../components/toast";
 import { NotificationBell } from "../notifications/notification-bell";
 import { SearchTrigger } from "../search/search-trigger";
 import { SetupChecklistMenuItem } from "../setup/setup-menu-item";
@@ -37,9 +39,11 @@ export function TopBar() {
         <NavDrawerButton />
         <BackButton />
         <SearchTrigger />
-        <Badge tone="warn" className="max-xl:hidden">
-          {t("mock.banner")}
-        </Badge>
+        {usesMockApi ? (
+          <Badge tone="warn" className="max-xl:hidden">
+            {t("mock.banner")}
+          </Badge>
+        ) : null}
       </div>
       <div className="flex shrink-0 items-center gap-2">
         <div className="flex items-center gap-2 @max-lg:hidden">
@@ -67,9 +71,18 @@ function AccountMenu() {
   const { bindings } = useShortcutBindings();
   const shortcutsCombo = bindings["global.shortcuts"];
   const { availability, change: changeAvailability } = useAvailability();
+  const signOut = useSignOut();
+  const { showToast } = useToast();
 
   function setScheme(scheme: ColorScheme) {
     change({ scheme });
+  }
+
+  function signOutAndLeave() {
+    signOut.mutate(undefined, {
+      onSuccess: () => navigate("/sign-in"),
+      onError: () => showToast(t("topbar.signOutFailed"), "info"),
+    });
   }
 
   return (
@@ -113,7 +126,7 @@ function AccountMenu() {
         {t("appearance:menu.system")}
       </MenuItem>
       <MenuDivider />
-      <MenuItem icon={<LogOut className="size-4" />} onSelect={() => navigate("/sign-in")}>
+      <MenuItem icon={<LogOut className="size-4" />} onSelect={signOutAndLeave}>
         {t("topbar.signOut")}
       </MenuItem>
     </Menu>

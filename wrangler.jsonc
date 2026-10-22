@@ -1,0 +1,64 @@
+// ElegantSupport on Cloudflare. Every resource has a default name and no ids, so a
+// "Deploy to Cloudflare" button (or `npm run deploy`) creates them in the deployer's own
+// account. There is deliberately no account_id: Wrangler asks which account to use.
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "elegantsupport",
+  "main": "./src/worker/index.ts",
+  "compatibility_date": "2026-10-01",
+
+  // The dashboard is a single-page app served as static assets. Only /api/* reaches the
+  // Worker first; every other path is a file in dist/client or, when no file matches,
+  // index.html, so the React router takes over.
+  "assets": {
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/api/*"],
+  },
+
+  // Everything the app stores: one database, scoped by workspace_id on every row.
+  // Schema changes are hand-written SQL files in migrations/.
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "elegantsupport",
+      "migrations_dir": "migrations",
+    },
+  ],
+
+  // Attachments, article images and avatars.
+  "r2_buckets": [
+    {
+      "binding": "FILES",
+      "bucket_name": "elegantsupport-files",
+    },
+  ],
+
+  // Realtime: one Durable Object per workspace (live events, presence, live chat).
+  "durable_objects": {
+    "bindings": [
+      {
+        "name": "REALTIME",
+        "class_name": "WorkspaceRealtime",
+      },
+    ],
+  },
+  "migrations": [
+    {
+      "tag": "v1",
+      "new_sqlite_classes": ["WorkspaceRealtime"],
+    },
+  ],
+
+  // Background jobs: the jobs table is worked through once a minute.
+  "triggers": {
+    "crons": ["* * * * *"],
+  },
+
+  "observability": {
+    "enabled": true,
+  },
+
+  // Vars and secrets: none yet. Each feature that needs one adds it here (vars) or
+  // documents it in .dev.vars.example and src/worker/README.md (secrets, set with
+  // `wrangler secret put NAME`), for example the outbound email provider's API key.
+}

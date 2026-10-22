@@ -35,6 +35,7 @@ import type {
   Team,
   Ticket,
   TicketFilter,
+  TicketPatch,
   TicketPresence,
   TicketPriority,
   TicketStatus,
@@ -68,6 +69,8 @@ export interface ApiClient {
   /** Sets the signed-in agent's live chat availability. */
   setAvailability(availability: AgentAvailability): Promise<Agent>;
   signIn(input: { email: string; password: string }): Promise<Agent>;
+  /** Ends this browser's session. */
+  signOut(): Promise<void>;
   getPreferences(): Promise<AgentPreferences>;
   savePreferences(preferences: AgentPreferences): Promise<AgentPreferences>;
   listAgents(): Promise<Agent[]>;
@@ -270,15 +273,6 @@ export interface ApiClient {
 export type ProfilePatch = Partial<Pick<Profile, "name" | "jobTitle" | "avatarUrl" | "signature">>;
 /** A new account sets its name and password; an existing one signs in with its password. */
 export type AcceptInviteInput = { kind: "newAccount"; name: string; password: string } | { kind: "existingAccount"; password: string };
-
-export interface TicketPatch {
-  status?: TicketStatus;
-  priority?: TicketPriority;
-  assignee?: Assignee;
-  tagIds?: Id[];
-  /** A time in the future snoozes the ticket until then; null brings it back now. */
-  snoozedUntil?: string | null;
-}
 
 /**
  * One change to many tickets, from the ticket list's bulk actions. "removeTag"
