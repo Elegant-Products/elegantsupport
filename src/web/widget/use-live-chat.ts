@@ -65,26 +65,28 @@ export function useLiveChat({ embedKey, email }: LiveChatOptions): ChatConversat
     setError(null);
   }
 
-  function send(text: string) {
+  /** The first message starts the chat; later ones go to it. */
+  function deliver(text: string): Promise<WidgetChat> {
+    if (token) {
+      return widgetChatApi.send(token, text);
+    }
+    return widgetChatApi.start({ embedKey, name: "", email, message: text }).then((session) => {
+      setToken(session.token);
+      return session.chat;
+    });
+  }
+
+  async function send(text: string): Promise<boolean> {
     setPending((current) => [...current, text]);
     typingSentAt.current = 0;
-    if (!token) {
-      widgetChatApi.start({ embedKey, name: "", email, message: text }).then(
-        (session) => {
-          setToken(session.token);
-          showResult(session.chat);
-        },
-        (failure: unknown) => {
-          setPending([]);
-          setError(describe(failure));
-        },
-      );
-      return;
-    }
-    widgetChatApi.send(token, text).then(showResult, (failure: unknown) => {
+    try {
+      showResult(await deliver(text));
+      return true;
+    } catch (failure) {
       setPending([]);
       setError(describe(failure));
-    });
+      return false;
+    }
   }
 
   /** Best effort: a lost typing signal only means the dashboard shows it a moment late. */
