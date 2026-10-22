@@ -195,8 +195,8 @@ function knowledgeBase(): Pick<DemoRows, "kbCategories" | "kbArticles"> {
       status: article.status,
       authorAgentId: agentIdByName(article.authorName),
       views: article.views,
-      helpfulCount: 0,
-      notHelpfulCount: 0,
+      helpfulCount: article.helpfulVotes.helpful,
+      notHelpfulCount: article.helpfulVotes.notHelpful,
       updatedAt: article.updatedAt,
       trashedAt: article.trashedAt,
     });

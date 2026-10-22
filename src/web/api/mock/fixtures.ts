@@ -6,6 +6,7 @@ import type {
   ApiKey,
   ConversationEvent,
   Customer,
+  HelpCentreSettingsInput,
   KbArticle,
   KbCategory,
   LiveChat,
@@ -25,7 +26,6 @@ import type {
 } from "../../../shared/types";
 import { fillSignature } from "../../../shared/signature";
 import { ratingsByMessage } from "./rating-fixtures";
-import type { HelpCentreSettingsInput } from "../client";
 import { automationRules } from "./automation-fixtures";
 
 /**

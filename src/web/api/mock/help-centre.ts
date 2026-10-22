@@ -4,6 +4,7 @@ import type {
   HelpCentreCollection,
   HelpCentreCollectionPage,
   HelpCentreSettings,
+  HelpCentreSettingsInput,
   HelpCentreSite,
   Id,
   KbArticle,
@@ -12,7 +13,6 @@ import type {
 import { stripMarkdown } from "../../../shared/markdown";
 import { readStored, writeStored } from "../../lib/storage";
 import { helpCentreLink } from "../../help-centre/paths";
-import type { HelpCentreSettingsInput } from "../client";
 import * as data from "./fixtures";
 import { notFound, store } from "./store";
 import { notTrashed } from "./trash";

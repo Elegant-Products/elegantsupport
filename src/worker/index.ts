@@ -9,6 +9,7 @@ import { jobHandlers } from "./jobs/handlers";
 import { runDueJobs } from "./jobs/run-jobs";
 import { RequestError } from "./lib/errors";
 import { authRoutes } from "./routes/auth";
+import { knowledgeBaseRoutes } from "./routes/knowledge-base";
 import { ticketRoutes } from "./routes/tickets";
 import { workspaceRoutes } from "./routes/workspace";
 
@@ -39,6 +40,8 @@ const memberRoutes = new Hono<AppEnv>();
 memberRoutes.use(requireMember);
 memberRoutes.route("/", workspaceRoutes);
 memberRoutes.route("/", ticketRoutes);
+// Knowledge base, help centre, widget and AI settings.
+memberRoutes.route("/", knowledgeBaseRoutes);
 app.route("/", memberRoutes);
 
 app.notFound((context) => {

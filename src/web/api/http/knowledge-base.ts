@@ -1,7 +1,9 @@
+import type { KbArticle, KbCategory } from "../../../shared/types";
 import type { ApiClient } from "../client";
 import { notBuilt } from "./not-built";
+import { queryString, requestJson } from "./request";
 
-/** The knowledge base, the help centre's settings and the public help centre. */
+/** The knowledge base and the help centre's settings. The public help centre itself is server-rendered by the Worker. */
 export const knowledgeBaseApi: Pick<
   ApiClient,
   | "listKbCategories"
@@ -16,10 +18,10 @@ export const knowledgeBaseApi: Pick<
   | "searchHelpCentre"
   | "rateHelpCentreArticle"
 > = {
-  listKbCategories: () => notBuilt("listKbCategories"),
-  listKbArticles: () => notBuilt("listKbArticles"),
-  getKbArticle: () => notBuilt("getKbArticle"),
-  saveKbArticle: () => notBuilt("saveKbArticle"),
+  listKbCategories: () => requestJson<KbCategory[]>("GET", "/kb/categories"),
+  listKbArticles: (categoryId) => requestJson<KbArticle[]>("GET", `/kb/articles${queryString({ categoryId: categoryId ?? undefined })}`),
+  getKbArticle: (articleId) => requestJson<KbArticle>("GET", `/kb/articles/${encodeURIComponent(articleId)}`),
+  saveKbArticle: (input) => requestJson<KbArticle>("POST", "/kb/articles", input),
   getHelpCentreSettings: () => notBuilt("getHelpCentreSettings"),
   saveHelpCentreSettings: () => notBuilt("saveHelpCentreSettings"),
   getHelpCentreSite: () => notBuilt("getHelpCentreSite"),

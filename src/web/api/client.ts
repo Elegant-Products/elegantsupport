@@ -3,6 +3,7 @@ import type {
   AgentAvailability,
   AgentPreferences,
   AiSettings,
+  AiSettingsInput,
   ApiKey,
   Attachment,
   Customer,
@@ -11,11 +12,13 @@ import type {
   HelpCentreArticleSummary,
   HelpCentreCollectionPage,
   HelpCentreSettings,
+  HelpCentreSettingsInput,
   HelpCentreSite,
   Id,
   InboxCounts,
   Invite,
   KbArticle,
+  KbArticleInput,
   LiveEvent,
   KbCategory,
   Mailbox,
@@ -322,21 +325,6 @@ export interface TeamInput {
   name: string;
   description: string;
   memberIds: Id[];
-}
-
-export interface KbArticleInput {
-  id?: Id;
-  categoryId: Id;
-  title: string;
-  body: string;
-  status: KbArticle["status"];
-}
-
-export type HelpCentreSettingsInput = Omit<HelpCentreSettings, "url">;
-
-export interface AiSettingsInput extends Omit<AiSettings, "keyHint"> {
-  /** Only sent when the agent pastes a new key. */
-  apiKey?: string;
 }
 
 /** An error the screens can show as-is: what happened and what to do. */

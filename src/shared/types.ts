@@ -536,6 +536,15 @@ export interface HelpfulVotes {
   notHelpful: number;
 }
 
+/** What the article editor saves: a new article, or `id`'s changes. The slug follows the title. */
+export interface KbArticleInput {
+  id?: Id;
+  categoryId: Id;
+  title: string;
+  body: string;
+  status: KbArticle["status"];
+}
+
 // ---------- Help centre ----------
 
 /** The public help centre's settings: Settings → Help centre. */
@@ -557,6 +566,9 @@ export interface HelpCentreSettings {
    */
   url: string;
 }
+
+/** Settings → Help centre saves everything but the address, which the install (or an extension's custom domain) decides. */
+export type HelpCentreSettingsInput = Omit<HelpCentreSettings, "url">;
 
 /**
  * What the public help centre shows. It comes from a public endpoint, so it
@@ -669,6 +681,11 @@ export interface AiSettings {
   mode: "draft_only" | "resolve_simple";
   useKnowledgeBase: boolean;
   handoffMessage: string;
+}
+
+export interface AiSettingsInput extends Omit<AiSettings, "keyHint"> {
+  /** Only sent when the agent pastes a new key. */
+  apiKey?: string;
 }
 
 // ---------- API keys and MCP ----------

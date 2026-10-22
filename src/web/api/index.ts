@@ -35,15 +35,5 @@ export { attachmentUrl } from "./mock/attachments";
 export { helpCentreHref } from "./mock/help-centre";
 
 export { ApiError } from "./client";
-export type {
-  ApiClient,
-  AcceptInviteInput,
-  BulkTicketChange,
-  KbArticleInput,
-  AiSettingsInput,
-  TeamInput,
-  NewConversationInput,
-  ConversationRecipient,
-  HelpCentreSettingsInput,
-  ProfilePatch,
-} from "./client";
+export type { ApiClient, AcceptInviteInput, BulkTicketChange, TeamInput, NewConversationInput, ConversationRecipient, ProfilePatch } from "./client";
+export type { KbArticleInput, AiSettingsInput, HelpCentreSettingsInput } from "../../shared/types";
