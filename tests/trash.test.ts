@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import type { Agent, Tag, TicketSummary } from "../src/shared/types";
 import { customers, tickets } from "../src/worker/db/schema";
 import { purgeExpiredTrash } from "../src/worker/domain/trash";
-import { trashKinds } from "../src/worker/domain/trash-kinds";
+import { allTrashKinds } from "../src/worker/domain/trash-kinds";
 import { jobHandlers } from "../src/worker/jobs/handlers";
 import { runDueJobs } from "../src/worker/jobs/run-jobs";
 import { getTicket, messageOf, sendWithoutBody, setTicket, signedInAs, ticketRow } from "./support/inbox-world";
@@ -115,7 +115,7 @@ describe("Trash", () => {
     const recent = await addTicket(workspaceId);
     await setTicket(workspaceId, old, { trashedAt: new Date(Date.now() - 31 * DAY_MS).toISOString() });
     await setTicket(workspaceId, recent, { trashedAt: new Date(Date.now() - 29 * DAY_MS).toISOString() });
-    await purgeExpiredTrash(env, db, trashKinds, new Date());
+    await purgeExpiredTrash(env, db, allTrashKinds(), new Date());
     expect(await ticketRow(old)).toBeUndefined();
     expect((await db.select({ id: tickets.id }).from(tickets).where(eq(tickets.id, recent))).length).toBe(1);
   });

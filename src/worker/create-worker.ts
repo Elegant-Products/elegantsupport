@@ -8,7 +8,7 @@ import { requireMember } from "./auth/middleware";
 import { openDb } from "./db/client";
 import { receiveEmail } from "./email/receive-email";
 import type { AppEnv } from "./env";
-import { getExtensionRoutes } from "./extensions";
+import { getExtensionRoutes, getHostJobHandlers } from "./extensions";
 import { helpCentreApp } from "./help-centre/app";
 import { jobHandlers } from "./jobs/handlers";
 import { runDueJobs } from "./jobs/run-jobs";
@@ -39,7 +39,7 @@ import { widgetSettingsRoutes } from "./routes/widget-settings";
 import { widgetSiteRoutes } from "./routes/widget-site";
 // ---------- Tickets area: tags, saved replies, search and Trash ----------
 import { purgeExpiredTrash } from "./domain/trash";
-import { trashKinds } from "./domain/trash-kinds";
+import { allTrashKinds } from "./domain/trash-kinds";
 import { savedReplyRoutes } from "./routes/saved-replies";
 import { searchRoutes } from "./routes/search";
 import { tagRoutes } from "./routes/tags";
@@ -195,7 +195,7 @@ export function createWorker() {
       const db = openDb(env.DB);
       const now = new Date();
       if (controller.cron === DAILY_CRON) {
-        await purgeExpiredTrash(env, db, trashKinds, now);
+        await purgeExpiredTrash(env, db, allTrashKinds(), now);
         return;
       }
       if (controller.cron === HOURLY_CRON) {
@@ -203,7 +203,7 @@ export function createWorker() {
         await deleteExpiredOAuthRecords(db);
         return;
       }
-      await runDueJobs(db, env, jobHandlers, now);
+      await runDueJobs(db, env, { ...jobHandlers, ...getHostJobHandlers() }, now);
     },
     async email(message, env) {
       await receiveEmail(message, env);

@@ -10,11 +10,11 @@ import { findSignedInMember } from "../auth/sessions";
 import { openDb, type Db } from "../db/client";
 import { receiveContactForm } from "../domain/contact-form";
 import { helpCentreAddress } from "../domain/help-centre-settings";
+import { getHelpCentreHosting } from "../extensions";
 import {
   countArticleView,
   findArticlePage,
   findCollectionPage,
-  findHelpCentreWorkspace,
   loadPublicHelpCentre,
   presentSite,
   recordHelpfulVote,
@@ -78,14 +78,14 @@ async function canPreview(context: HelpCentreContext, db: Db, workspace: Workspa
 /** Every page: find the help centre, then show it, its preview, or the page saying it's off. */
 helpCentreApp.use(async (context, next) => {
   const db = openDb(context.env.DB);
-  const workspace = await findHelpCentreWorkspace(db);
+  const workspace = await getHelpCentreHosting().workspaceFor(db, new URL(context.req.url).hostname);
   if (!workspace) {
     const t = helpCentreTranslator("en");
     return sendPage(context, <MessagePage t={t} title={t("missing.title")} body={t("missing.body")} retry={false} />, 404);
   }
   const help = await loadPublicHelpCentre(db, workspace);
   const t = helpCentreTranslator(workspace.defaultLanguage);
-  const site = presentSite(help, helpCentreAddress(context.req.url));
+  const site = presentSite(help, await helpCentreAddress(db, workspace.id, context.req.url));
   const preview = !site.enabled && (await canPreview(context, db, workspace));
   const page: PageContext = { site, t, language: workspace.defaultLanguage, preview };
   if (!site.enabled && !preview) {

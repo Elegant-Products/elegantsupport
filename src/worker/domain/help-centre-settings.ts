@@ -1,20 +1,24 @@
 import { and, eq, inArray } from "drizzle-orm";
-import { HELP_CENTRE_ROUTE } from "../../shared/help-centre";
 import type { HelpCentreSettings, HelpCentreSettingsInput, Id, Workspace } from "../../shared/types";
 import type { Db } from "../db/client";
 import { kbCategories } from "../db/schema";
 import { notFound } from "../lib/errors";
+import { getHelpCentreHosting } from "../extensions";
 import { readSettingsDocument, writeSettingsDocument } from "./workspace-settings";
 
 /**
  * Settings → Help centre. The document stores everything but the address,
  * which the install decides: the help centre is served at /help on the
- * address the dashboard runs on (an extension's custom domain can move it).
+ * address the dashboard runs on (a host's custom domain can move it).
  */
 
-/** The help centre's address on this install, worked out from any request to it, like https://support.example.com/help. */
-export function helpCentreAddress(requestUrl: string): string {
-  return `${new URL(requestUrl).origin}${HELP_CENTRE_ROUTE}`;
+/**
+ * Where customers reach the workspace's help centre, like https://support.example.com/help.
+ * `appUrl` is any address on the install (a request's, or APP_URL). A host decides it
+ * with setHelpCentreHosting (extensions.ts).
+ */
+export async function helpCentreAddress(db: Db, workspaceId: Id, appUrl: string): Promise<string> {
+  return getHelpCentreHosting().addressOf(db, workspaceId, new URL(appUrl).origin);
 }
 
 /** A workspace that never saved these settings: on, named after the workspace, every category public, with Contact us. */

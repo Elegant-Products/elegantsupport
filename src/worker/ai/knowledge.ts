@@ -53,7 +53,7 @@ export async function loadHelpCentreArticles(db: Db, workspaceId: Id, appUrl: st
     return [];
   }
   const help = await loadPublicHelpCentre(db, toWorkspace(row));
-  const address = helpCentreAddress(appUrl);
+  const address = await helpCentreAddress(db, workspaceId, appUrl);
   const articles: KnowledgeArticle[] = [];
   for (const article of help.articles) {
     articles.push({ id: article.id, title: article.title, body: article.body, url: `${address}${helpCentrePaths.article(article.slug)}` });

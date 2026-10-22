@@ -8,12 +8,14 @@ import { newId } from "../lib/ids";
 import { RequestError } from "../lib/errors";
 import { isoTime } from "../lib/time";
 import type { SignedIn } from "./auth";
+import { isFirstRunSetupOpen } from "../extensions";
 import { newWorkspaceStatements } from "./new-workspace";
 
 /**
  * The first run of a self-hosted install: while the database has no workspace,
  * anyone who opens /setup creates it and becomes its owner. Once a workspace exists
- * setup is closed for good, and new people join by invite.
+ * setup is closed for good, and new people join by invite. A host that creates
+ * workspaces its own way (the cloud's sign-up) closes it with closeFirstRunSetup.
  */
 
 const ALREADY_SET_UP = "This install is set up already. Sign in instead, or ask its owner for an invite.";
@@ -23,7 +25,12 @@ async function hasWorkspace(db: Db): Promise<boolean> {
   return row.workspaces > 0;
 }
 
+const NO_FIRST_RUN_SETUP = "This server creates workspaces when people sign up. Sign in, or sign up for a new workspace.";
+
 export async function getInstallStatus(db: Db): Promise<InstallStatus> {
+  if (!isFirstRunSetupOpen()) {
+    return { needsSetup: false };
+  }
   return { needsSetup: !(await hasWorkspace(db)) };
 }
 
@@ -50,6 +57,9 @@ function failsOnceAWorkspaceExists(db: Db): Statement {
 
 /** Creates the workspace, its owner's account and their place in it, all at once. The route then signs the owner in. */
 export async function setUpInstall(db: Db, input: InstallSetupInput, now: Date): Promise<SignedIn> {
+  if (!isFirstRunSetupOpen()) {
+    throw new RequestError(409, NO_FIRST_RUN_SETUP);
+  }
   if (await hasWorkspace(db)) {
     throw new RequestError(409, ALREADY_SET_UP);
   }

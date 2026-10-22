@@ -57,12 +57,12 @@ knowledgeBaseRoutes.post("/kb/articles", requirePermission("editKnowledgeBase"),
 // ---------- Settings → Help centre ----------
 
 knowledgeBaseRoutes.get("/settings/help-centre", async (context) => {
-  const address = helpCentreAddress(context.req.url);
+  const address = await helpCentreAddress(context.var.db, context.var.member.workspace.id, context.req.url);
   return context.json(await getHelpCentreSettings(context.var.db, context.var.member.workspace, address));
 });
 
 knowledgeBaseRoutes.put("/settings/help-centre", requirePermission("manageSettings"), jsonBody(helpCentreSettingsSchema), async (context) => {
-  const address = helpCentreAddress(context.req.url);
+  const address = await helpCentreAddress(context.var.db, context.var.member.workspace.id, context.req.url);
   const input = context.req.valid("json");
   return context.json(await saveHelpCentreSettings(context.var.db, context.var.member.workspace, input, address, new Date()));
 });

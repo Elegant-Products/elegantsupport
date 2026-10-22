@@ -24,11 +24,11 @@ export function saveHelpCentreSettings(input: HelpCentreSettingsInput): HelpCent
   return settings;
 }
 
-/** For an extension's custom domain: moves the help centre to its own host once it is live; null moves the help centre back. */
+/** For an extension's custom domain: moves the help centre to /help on its own host once it is live, as the Worker serves it; null moves it back. */
 export function setHelpCentreHost(hostname: string | null): void {
   if (hostname === null) {
     settings = { ...settings, url: defaultAddress() };
     return;
   }
-  settings = { ...settings, url: `https://${hostname}` };
+  settings = { ...settings, url: `https://${hostname}${HELP_CENTRE_ROUTE}` };
 }

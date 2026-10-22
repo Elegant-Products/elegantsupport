@@ -17,9 +17,17 @@ export type { AppEnv, SignedInMember } from "./env";
 
 // ---------- Database ----------
 export { openDb, runTogether, type Db, type Statement } from "./db/client";
-export { agents, roles, sessions, users, workspaces } from "./db/schema";
+export { agents, aiFirstAnswers, customers, mailboxes, messages, roles, sessions, tags, tickets, users, workspaces } from "./db/schema";
 export { newWorkspaceStatements } from "./domain/new-workspace";
-export { toRole, toWorkspace } from "./domain/workspace";
+export { hasPermission, toRole, toWorkspace } from "./domain/workspace";
+export { checkNameIsFree } from "./domain/names";
+
+// ---------- Trash and background jobs ----------
+export type { TrashedRecord, TrashKindRules } from "./domain/trash";
+export { enqueueJob, isLastAttempt, type JobHandler, type JobRow } from "./jobs/run-jobs";
+
+// ---------- Secrets ----------
+export { decryptSecret, encryptSecret } from "./lib/secret-box";
 
 // ---------- Auth ----------
 export { requireMember, requirePermission, requireSession } from "./auth/middleware";

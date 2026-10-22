@@ -1,6 +1,6 @@
 import { and, eq, inArray, isNotNull } from "drizzle-orm";
 import { OWNER_ROLE_ID } from "../../shared/roles";
-import type { Id } from "../../shared/types";
+import type { Id, TrashRecords } from "../../shared/types";
 import type { Db, Statement } from "../db/client";
 import {
   agents,
@@ -24,13 +24,21 @@ import { scheduleSnoozeEnd } from "./snooze";
 import { toSavedReply } from "./saved-replies";
 import { toTag } from "./tags";
 import { selectTicketSummaries } from "./ticket-records";
-import type { TrashKinds } from "./trash";
+import { getHostTrashKind, getHostTrashKinds } from "../extensions";
+import type { TrashedRecord, TrashKindRules } from "./trash";
 import { listTrashedKbArticles } from "./knowledge-base";
 import { trashedAutomationRules, trashedWebhookEndpoints } from "./trash-records";
 import { trashedCustomers } from "./customers";
 import { trashedTeams } from "./teams";
 
-/** Every kind of record that can go to Trash, and what follows each one in and out. */
+/**
+ * Every kind of record the open app can put in Trash, and what follows each one in and
+ * out. A host adds kinds of its own with registerTrashKind (extensions.ts).
+ */
+
+type OpenTrashKind = "conversation" | "article" | "savedReply" | "customer" | "tag" | "team" | "agent" | "webhookEndpoint" | "automationRule";
+
+type OpenTrashKinds = { [Kind in OpenTrashKind]: TrashKindRules<TrashRecords[Kind]> };
 
 async function announceTicket(env: Env, workspaceId: Id, ticketId: Id): Promise<void> {
   await publishLiveEvent(env, workspaceId, { type: "ticket_changed", ticketId });
@@ -111,7 +119,7 @@ function unassignConversationsOf(db: Db, workspaceId: Id, agentId: Id): Statemen
   ];
 }
 
-export const trashKinds: TrashKinds = {
+export const trashKinds: OpenTrashKinds = {
   conversation: {
     table: tickets,
     permission: "deleteTickets",
@@ -208,3 +216,20 @@ export const trashKinds: TrashKinds = {
     deleteForever: (db, workspaceId, id) => [db.delete(automationRules).where(and(eq(automationRules.workspaceId, workspaceId), eq(automationRules.id, id)))],
   },
 };
+
+function isOpenTrashKind(kind: string): kind is OpenTrashKind {
+  return Object.hasOwn(trashKinds, kind);
+}
+
+/** The rules for a kind: the open app's own, or one a host registered. Null for a kind nobody has. */
+export function findTrashKind(kind: string): TrashKindRules<TrashedRecord> | null {
+  if (isOpenTrashKind(kind)) {
+    return trashKinds[kind];
+  }
+  return getHostTrashKind(kind);
+}
+
+/** Every kind, the open app's and a host's, for the daily purge. */
+export function allTrashKinds(): TrashKindRules<TrashedRecord>[] {
+  return [...Object.values(trashKinds), ...getHostTrashKinds()];
+}

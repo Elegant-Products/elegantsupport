@@ -1,8 +1,8 @@
 import { and, eq, isNotNull, lte } from "drizzle-orm";
 import { TRASH_RETENTION_DAYS } from "../../shared/trash";
-import type { Id, Permission, TrashKind, TrashRecords } from "../../shared/types";
+import type { Id, Permission } from "../../shared/types";
 import { runTogether, type Db, type Statement } from "../db/client";
-import type { agents, automationRules, customers, kbArticles, savedReplies, tags, teams, tickets, webhookEndpoints } from "../db/schema";
+import type { agents, automationRules, customers, kbArticles, roles, savedReplies, tags, teams, tickets, webhookEndpoints } from "../db/schema";
 import type { SignedInMember } from "../env";
 import { forbidden, notFound, RequestError } from "../lib/errors";
 import { isoTime } from "../lib/time";
@@ -25,7 +25,9 @@ export type TrashableTable =
   | typeof teams
   | typeof agents
   | typeof webhookEndpoints
-  | typeof automationRules;
+  | typeof automationRules
+  // The open app has no Trash kind for roles; a host's custom roles go to Trash (extensions.ts → registerTrashKind).
+  | typeof roles;
 
 export interface TrashKindRules<Item> {
   table: TrashableTable;
@@ -46,8 +48,6 @@ export interface TrashKindRules<Item> {
   /** Tells open dashboards the record changed, when there is a live event for it. */
   announce?(env: Env, workspaceId: Id, id: Id): Promise<void>;
 }
-
-export type TrashKinds = { [Kind in TrashKind]: TrashKindRules<TrashRecords[Kind]> };
 
 const DAY_MS = 24 * 60 * 60_000;
 
@@ -152,25 +152,25 @@ export async function deleteForever(env: Env, db: Db, member: SignedInMember, ru
 }
 
 /** What every record in Trash has. */
-interface Trashed {
+export interface TrashedRecord {
   trashedAt: string | null;
 }
 
-function newestTrashedFirst(a: Trashed, b: Trashed): number {
+function newestTrashedFirst(a: TrashedRecord, b: TrashedRecord): number {
   return (b.trashedAt ?? "").localeCompare(a.trashedAt ?? "");
 }
 
 /** Everything of one kind in the workspace's Trash, most recently trashed first. */
-export async function listTrash(db: Db, member: SignedInMember, rules: TrashKindRules<Trashed>): Promise<Trashed[]> {
+export async function listTrash(db: Db, member: SignedInMember, rules: TrashKindRules<TrashedRecord>): Promise<TrashedRecord[]> {
   checkTrashPermission(member, rules);
   const items = await rules.listTrashed(db, member.workspace.id);
   return items.sort(newestTrashedFirst);
 }
 
 /** Deletes for good, in every workspace, whatever has been in Trash longer than the retention period. */
-export async function purgeExpiredTrash(env: Env, db: Db, kinds: TrashKinds, now: Date): Promise<void> {
+export async function purgeExpiredTrash(env: Env, db: Db, kinds: TrashKindRules<TrashedRecord>[], now: Date): Promise<void> {
   const cutoff = isoTime(new Date(now.getTime() - TRASH_RETENTION_DAYS * DAY_MS));
-  for (const rules of Object.values(kinds)) {
+  for (const rules of kinds) {
     const expired = await db.select({ workspaceId: rules.table.workspaceId, id: rules.table.id }).from(rules.table).where(lte(rules.table.trashedAt, cutoff));
     for (const record of expired) {
       await deleteRecord(env, db, rules, record.workspaceId, record.id);

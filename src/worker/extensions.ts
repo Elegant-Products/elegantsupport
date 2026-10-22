@@ -1,9 +1,14 @@
+import { HELP_CENTRE_ROUTE } from "../shared/help-centre";
 import { inboundLocalPart, numberedLocalPart } from "../shared/inbound-address";
-import type { Id, InboundEmailSetup, Workspace } from "../shared/types";
+import type { Id, InboundEmailSetup, TrashKind, Workspace } from "../shared/types";
 import type { Context, Hono } from "hono";
 import type { AiModel } from "./ai/model";
 import { ownKeyModel } from "./ai/own-key";
+import type { Db } from "./db/client";
 import type { StoredAiSettings } from "./domain/ai-settings";
+import { findOldestWorkspace } from "./domain/help-centre-site";
+import type { TrashedRecord, TrashKindRules } from "./domain/trash";
+import type { JobHandler } from "./jobs/run-jobs";
 import type { AppEnv } from "./env";
 
 export { registerPermission, type PermissionDefinition } from "./auth/permissions";
@@ -121,4 +126,87 @@ export function registerMemberGuard(guard: MemberGuard): void {
 
 export function getMemberGuards(): MemberGuard[] {
   return memberGuards;
+}
+
+// ---------- Trash kinds ----------
+
+const hostTrashKinds = new Map<string, TrashKindRules<TrashedRecord>>();
+
+/**
+ * Lets a host's own kind of record go to Trash through the open app's Trash routes, like
+ * the cloud's custom roles. Add the kind to TrashRecords (shared/types.ts) first. Moving,
+ * restoring, deleting, listing and the 30-day purge then work as for the open app's kinds.
+ */
+export function registerTrashKind(kind: TrashKind, rules: TrashKindRules<TrashedRecord>): void {
+  hostTrashKinds.set(kind, rules);
+}
+
+export function getHostTrashKind(kind: string): TrashKindRules<TrashedRecord> | null {
+  return hostTrashKinds.get(kind) ?? null;
+}
+
+export function getHostTrashKinds(): TrashKindRules<TrashedRecord>[] {
+  return [...hostTrashKinds.values()];
+}
+
+// ---------- Background jobs ----------
+
+const hostJobHandlers: Record<string, JobHandler> = {};
+
+/**
+ * A host's own kind of background job, run by the open app's jobs runner (jobs/run-jobs.ts)
+ * with the same claiming, retries and lease. Queue it with enqueueJob. A handler must be
+ * safe to run twice. Give the kind a prefix of the host's own, like "cloud.", so it can't
+ * take one of the open app's.
+ */
+export function registerJobHandler(kind: string, handler: JobHandler): void {
+  hostJobHandlers[kind] = handler;
+}
+
+export function getHostJobHandlers(): Record<string, JobHandler> {
+  return hostJobHandlers;
+}
+
+// ---------- First-run setup ----------
+
+let firstRunSetupOpen = true;
+
+/**
+ * Turns off the open app's first-run setup (/api/install), for a host that creates its
+ * workspaces another way, like the cloud's sign-up. An empty database then never offers
+ * to create a workspace.
+ */
+export function closeFirstRunSetup(): void {
+  firstRunSetupOpen = false;
+}
+
+export function isFirstRunSetupOpen(): boolean {
+  return firstRunSetupOpen;
+}
+
+// ---------- The help centre's address ----------
+
+/** Which workspace's help centre answers at /help, and the address customers use for it. */
+export interface HelpCentreHosting {
+  /** The workspace whose help centre answers a request to /help on this hostname, or null when none does. */
+  workspaceFor(db: Db, hostname: string): Promise<Workspace | null>;
+  /** Where customers reach the workspace's help centre. `appOrigin` is the address the install runs on, like https://support.example.com. */
+  addressOf(db: Db, workspaceId: Id, appOrigin: string): Promise<string>;
+}
+
+/** The open app: one workspace per install, its help centre at /help on the install's own address. */
+const ownAddressHosting: HelpCentreHosting = {
+  workspaceFor: (db) => findOldestWorkspace(db),
+  addressOf: async (_db, _workspaceId, appOrigin) => `${appOrigin}${HELP_CENTRE_ROUTE}`,
+};
+
+let helpCentreHosting: HelpCentreHosting = ownAddressHosting;
+
+/** For a host with many workspaces, like the cloud, whose help centres answer on their own custom domains. */
+export function setHelpCentreHosting(hosting: HelpCentreHosting): void {
+  helpCentreHosting = hosting;
+}
+
+export function getHelpCentreHosting(): HelpCentreHosting {
+  return helpCentreHosting;
 }

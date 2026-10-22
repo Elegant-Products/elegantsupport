@@ -228,6 +228,10 @@ A host (the cloud edition) builds its own Worker on this one instead of forking 
 - `registerPermission({ permission, grantedTo })`: a permission of its own (see "Permissions" above).
 - `setInboundAddressPlan(plan)`: its own inbound domain (see "Email").
 - `setAiModelSource(source)`: a managed model for the AI teammate instead of the customer's key (see "The AI teammate").
+- `registerTrashKind(kind, rules)`: its own kind of record in Trash (add the kind to `TrashRecords` first). The Trash routes and the daily purge then handle it like the open app's kinds (`domain/trash-kinds.ts → findTrashKind`).
+- `registerJobHandler(kind, handler)`: its own background job, run by the jobs runner with the same claiming and retries; queue it with `enqueueJob`. Prefix the kind with the host's name (`cloud.`).
+- `closeFirstRunSetup()`: turns off `/api/install`, for a host whose workspaces start at its own sign-up.
+- `setHelpCentreHosting({ workspaceFor, addressOf })`: which workspace's help centre answers `/help` on a hostname, and the address Settings → Help centre shows. The open app serves the oldest workspace at `/help` on its own address.
 
 It then exports `createWorker()`'s result as its default and re-exports `WorkspaceRealtime`. Its tables come from its own migrations, applied after these. Sessions carry the workspace they act in; `moveSession` moves one to another of the person's workspaces.
 

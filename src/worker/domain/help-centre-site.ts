@@ -28,11 +28,11 @@ type CategoryRow = typeof kbCategories.$inferSelect;
 const RELATED_COUNT = 3;
 
 /**
- * The workspace whose help centre this install serves. The open app runs one
- * workspace per install, so it is the install's first. A hosted edition with
+ * The install's first workspace. The open app runs one workspace per install, so its
+ * help centre is this one's (extensions.ts → HelpCentreHosting). A hosted edition with
  * many workspaces picks it by the request's host instead.
  */
-export async function findHelpCentreWorkspace(db: Db): Promise<Workspace | null> {
+export async function findOldestWorkspace(db: Db): Promise<Workspace | null> {
   const row = await db.query.workspaces.findFirst({ orderBy: [asc(workspaces.createdAt), asc(workspaces.id)] });
   if (!row) {
     return null;
