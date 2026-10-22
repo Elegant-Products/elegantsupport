@@ -173,6 +173,14 @@
   color-scheme: light;
 }
 
+/* Phones: compact controls grow to the 40px minimum for a finger, so every
+   small button, icon button and compact field is easy to tap. */
+@media (width < 40rem) {
+  :root {
+    --es-control-height-compact: 2.5rem;
+  }
+}
+
 /* ---------- Dark ---------- */
 
 [data-scheme="dark"] {
