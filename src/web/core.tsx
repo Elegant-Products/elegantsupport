@@ -36,6 +36,8 @@ import { TagSettings } from "./screens/settings/tags";
 import { SavedReplySettings } from "./screens/settings/saved-replies";
 import { AiTeammateSettings } from "./screens/settings/ai-teammate";
 import { ApiAndMcpSettings } from "./screens/settings/api-and-mcp";
+import { WebhookSettings } from "./screens/settings/webhooks";
+import { webhookEndpointTrash } from "./screens/settings/webhook-trash";
 import { InboxSubnav } from "./screens/inbox/inbox-subnav";
 import { AppearanceSettings } from "./screens/settings/appearance";
 import { BrandingSettings } from "./screens/settings/branding";
@@ -87,6 +89,8 @@ registerSettingsSection({
 });
 registerSettingsSection({ id: "ai", labelKey: "settings:nav.aiTeammate", path: "ai", group: "workspace", element: <AiTeammateSettings />, order: 60 });
 registerSettingsSection({ id: "api", labelKey: "settings:nav.apiAndMcp", path: "api", group: "workspace", element: <ApiAndMcpSettings />, order: 70 });
+// Webhooks: their own section beside API and MCP, since each endpoint carries a delivery log.
+registerSettingsSection({ id: "webhooks", labelKey: "webhooks:nav", path: "webhooks", group: "workspace", element: <WebhookSettings />, order: 75 });
 registerSettingsSection({ id: "appearance", labelKey: "appearance:nav", path: "appearance", group: "personal", element: <AppearanceSettings />, order: 10 });
 registerSettingsSection({ id: "branding", labelKey: "settings:nav.branding", path: "branding", group: "workspace", element: <BrandingSettings />, order: 15 });
 registerSettingsSection({
@@ -224,3 +228,4 @@ registerTrashKind(customerTrash);
 registerTrashKind(tagTrash);
 registerTrashKind(teamTrash);
 registerTrashKind(agentTrash);
+registerTrashKind(webhookEndpointTrash);

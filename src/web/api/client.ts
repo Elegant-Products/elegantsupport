@@ -34,6 +34,9 @@ import type {
   TrashKind,
   TrashRecords,
   Assignee,
+  WebhookDelivery,
+  WebhookEndpoint,
+  WebhookEvent,
   WidgetSettings,
   Workspace,
 } from "../../shared/types";
@@ -176,6 +179,20 @@ export interface ApiClient {
   getInvite(token: string): Promise<Invite>;
   /** Joins the workspace the invite is for, by creating the account or signing in to the one the email already has. */
   acceptInvite(token: string, input: AcceptInviteInput): Promise<Agent>;
+
+  // Webhooks. An endpoint goes to Trash through the Trash calls, as the kind "webhookEndpoint".
+  listWebhookEndpoints(): Promise<WebhookEndpoint[]>;
+  /** Returns the signing secret once; afterwards only its last four characters come back. */
+  createWebhookEndpoint(input: { url: string; events: WebhookEvent[] }): Promise<{ endpoint: WebhookEndpoint; secret: string }>;
+  setWebhookEndpointEnabled(endpointId: Id, enabled: boolean): Promise<WebhookEndpoint>;
+  /** Replaces the signing secret straight away and returns the new one, once. */
+  rollWebhookSecret(endpointId: Id): Promise<{ endpoint: WebhookEndpoint; secret: string }>;
+  /** Sends a sample event to the endpoint now and returns how it went. */
+  sendWebhookTestEvent(endpointId: Id): Promise<WebhookDelivery>;
+  /** The endpoint's recent deliveries, newest first. */
+  listWebhookDeliveries(endpointId: Id): Promise<WebhookDelivery[]>;
+  /** Sends a delivery's request again and returns the new delivery. */
+  resendWebhookDelivery(deliveryId: Id): Promise<WebhookDelivery>;
 }
 
 /** A new account sets its name and password; an existing one signs in with its password. */

@@ -16,6 +16,7 @@ import { checkNameIsFree } from "./names";
 import { startConversation } from "./conversations";
 import { reportTicketPresence, subscribeTicketPresence } from "./presence";
 import { readAttachment, uploadAttachment, uploadedAttachments } from "./attachments";
+import * as webhooks from "./webhooks";
 import { acceptInvite, addDemoInvitees, getInvite, getPasswordResetLink, requestPasswordReset, resetPassword } from "./account";
 
 /**
@@ -69,6 +70,7 @@ function endLiveChat(ticket: Ticket, chat: LiveChat): void {
 export function createMockApi(): ApiClient {
   registerCoreTrashKinds();
   addDemoInvitees();
+  webhooks.registerWebhookTrashKind();
   return {
     // ---------- Workspace and team ----------
     getWorkspace: () => respond("getWorkspace", () => store.workspace),
@@ -410,5 +412,14 @@ export function createMockApi(): ApiClient {
     resetPassword: ({ token, password }) => respond("resetPassword", () => resetPassword(token, password)),
     getInvite: (token) => respond("getInvite", () => getInvite(token)),
     acceptInvite: (token, input) => respond("acceptInvite", () => acceptInvite(token, input)),
+
+    // ---------- Webhooks ----------
+    listWebhookEndpoints: () => respond("listWebhookEndpoints", webhooks.listWebhookEndpoints),
+    createWebhookEndpoint: ({ url, events }) => respond("createWebhookEndpoint", () => webhooks.createWebhookEndpoint(url, events)),
+    setWebhookEndpointEnabled: (endpointId, enabled) => respond("setWebhookEndpointEnabled", () => webhooks.setWebhookEndpointEnabled(endpointId, enabled)),
+    rollWebhookSecret: (endpointId) => respond("rollWebhookSecret", () => webhooks.rollWebhookSecret(endpointId)),
+    sendWebhookTestEvent: (endpointId) => respond("sendWebhookTestEvent", () => webhooks.sendWebhookTestEvent(endpointId)),
+    listWebhookDeliveries: (endpointId) => respond("listWebhookDeliveries", () => webhooks.listWebhookDeliveries(endpointId)),
+    resendWebhookDelivery: (deliveryId) => respond("resendWebhookDelivery", () => webhooks.resendWebhookDelivery(deliveryId)),
   };
 }

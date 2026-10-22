@@ -42,6 +42,9 @@ export const keys = {
   trashList: (kind: TrashKind) => ["trash", kind] as QueryKey,
   passwordResetLink: (token: string) => ["password-reset-link", token] as QueryKey,
   invite: (token: string) => ["invite", token] as QueryKey,
+  webhooks: ["webhooks"] as QueryKey,
+  webhookEndpoints: ["webhooks", "endpoints"] as QueryKey,
+  webhookDeliveries: (endpointId: Id) => ["webhooks", "deliveries", endpointId] as QueryKey,
 };
 
 // ---------- Reads ----------
@@ -464,3 +467,16 @@ export const useResetPassword = () => useMutation({ mutationFn: api.resetPasswor
 export const useInvite = (token: string) => useQuery({ queryKey: keys.invite(token), queryFn: () => api.getInvite(token) });
 export const useAcceptInvite = () =>
   useApiMutation((input: { token: string; details: AcceptInviteInput }) => api.acceptInvite(input.token, input.details), [keys.agents]);
+
+// ---------- Webhooks ----------
+
+export const useWebhookEndpoints = () => useQuery({ queryKey: keys.webhookEndpoints, queryFn: api.listWebhookEndpoints });
+export const useWebhookDeliveries = (endpointId: Id) =>
+  useQuery({ queryKey: keys.webhookDeliveries(endpointId), queryFn: () => api.listWebhookDeliveries(endpointId) });
+export const useCreateWebhookEndpoint = () => useApiMutation(api.createWebhookEndpoint, [keys.webhookEndpoints]);
+export const useSetWebhookEndpointEnabled = () =>
+  useApiMutation((input: { endpointId: Id; enabled: boolean }) => api.setWebhookEndpointEnabled(input.endpointId, input.enabled), [keys.webhookEndpoints]);
+export const useRollWebhookSecret = () => useApiMutation(api.rollWebhookSecret, [keys.webhookEndpoints]);
+/** Sending or resending adds a delivery and changes the endpoint's last delivery, so both refresh. */
+export const useSendWebhookTestEvent = () => useApiMutation(api.sendWebhookTestEvent, [keys.webhooks]);
+export const useResendWebhookDelivery = () => useApiMutation(api.resendWebhookDelivery, [keys.webhooks]);
