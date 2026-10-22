@@ -1,14 +1,12 @@
 import { and, desc, eq, inArray, sql } from "drizzle-orm";
 import { attachmentProblem } from "../../shared/attachments";
 import type { Id } from "../../shared/types";
-import { runTogether, type Db, type Statement } from "../db/client";
-import { attachments, customers, emailMessages, mailboxes, messages, tickets } from "../db/schema";
-import { emitWebhookEvent, runAutomations } from "../hooks/automations";
+import type { Db } from "../db/client";
+import { attachments, emailMessages, mailboxes, messages, tickets } from "../db/schema";
 import { newId } from "../lib/ids";
 import { isoTime } from "../lib/time";
-import { nextTicketNumber } from "./conversations";
 import { addCustomerMessage } from "./customer-messages";
-import { emitConversationEvent } from "./ticket-effects";
+import { createCustomerConversation } from "./customer-conversations";
 import { originalEmailStorageKey } from "../lib/storage-keys";
 import { putAttachmentFile, type IncomingFile } from "./files";
 import { getTicketSummary } from "./ticket-records";
@@ -36,13 +34,9 @@ export interface InboundEmail {
   original: Uint8Array;
 }
 
-export type InboundOutcome =
-  { kind: "noMailbox" } | { kind: "ignored"; reason: "automatic" | "ownMail" | "duplicate" } | { kind: "added"; ticketId: Id; newTicket: boolean };
+export type InboundOutcome = { kind: "ignored"; reason: "automatic" | "ownMail" | "duplicate" } | { kind: "added"; ticketId: Id; newTicket: boolean };
 
 type MailboxRow = typeof mailboxes.$inferSelect;
-type CustomerRow = typeof customers.$inferSelect;
-
-const NO_SUBJECT = "(No subject)";
 
 // ---------- The mailbox ----------
 
@@ -132,48 +126,6 @@ async function findThread(db: Db, workspaceId: Id, email: InboundEmail, replyTag
   return ticketId;
 }
 
-// ---------- The customer ----------
-
-interface Sender {
-  id: Id;
-  name: string;
-  email: string;
-  isNew: boolean;
-  /** The insert for a new customer, or the new name for one still known only by their address. */
-  statements: Statement[];
-}
-
-/**
- * The customer with this address, or a new one named from the email. A customer
- * still known only by their address takes the name their email gives. A customer in
- * Trash still gets their mail: it must not be lost.
- */
-function senderOf(db: Db, workspaceId: Id, existing: CustomerRow | undefined, email: InboundEmail, now: Date): Sender {
-  const name = email.fromName.trim();
-  if (!existing) {
-    const id = newId("cu");
-    const customerName = name || email.fromAddress;
-    const insert = db.insert(customers).values({
-      id,
-      workspaceId,
-      name: customerName,
-      email: email.fromAddress,
-      company: null,
-      licence: null,
-      createdAt: isoTime(now),
-      lastSeenAt: null,
-      trashedAt: null,
-    });
-    return { id, name: customerName, email: email.fromAddress, isNew: true, statements: [insert] };
-  }
-  const knownOnlyByAddress = existing.name === existing.email;
-  if (knownOnlyByAddress && name !== "") {
-    const rename = db.update(customers).set({ name }).where(eq(customers.id, existing.id));
-    return { id: existing.id, name, email: existing.email, isNew: false, statements: [rename] };
-  }
-  return { id: existing.id, name: existing.name, email: existing.email, isNew: false, statements: [] };
-}
-
 // ---------- Files ----------
 
 /**
@@ -194,50 +146,13 @@ async function storeFiles(env: Env, db: Db, workspaceId: Id, files: IncomingFile
   return ids;
 }
 
-// ---------- A new ticket ----------
-
-function newTicketStatement(db: Db, workspaceId: Id, ticketId: Id, mailbox: MailboxRow, customerId: Id, subject: string, now: Date): Statement {
-  const at = isoTime(now);
-  return db.insert(tickets).values({
-    id: ticketId,
-    workspaceId,
-    number: nextTicketNumber(workspaceId),
-    subject,
-    status: "open",
-    priority: "normal",
-    assigneeKind: "none",
-    assigneeAgentId: null,
-    mailboxId: mailbox.id,
-    channel: "email",
-    customerId,
-    preview: "",
-    lastMessageAt: at,
-    messageCount: 0,
-    unread: true,
-    chatStatus: null,
-    chatCustomerOnline: false,
-    chatWaitingSince: null,
-    chatCustomerTyping: false,
-    snoozedUntil: null,
-    mergedIntoTicketId: null,
-    createdAt: at,
-    trashedAt: null,
-  });
-}
-
-/** A new conversation: webhooks hear about it (and about a new customer), then "created" rules run. */
-async function announceNewConversation(env: Env, db: Db, workspaceId: Id, ticketId: Id, sender: Sender): Promise<void> {
-  const ticket = await getTicketSummary(db, workspaceId, ticketId);
-  if (sender.isNew) {
-    await emitWebhookEvent(env, db, workspaceId, "customer.created", { customer: { id: sender.id, name: sender.name, email: sender.email } });
-  }
-  await emitConversationEvent(env, db, workspaceId, "conversation.created", ticket, {});
-  await runAutomations(env, db, workspaceId, "conversation_created", ticketId);
-}
-
 // ---------- Putting it together ----------
 
-/** Takes one email in. Mail that is automatic, ours, or already here is dropped without a bounce, so no loop starts. */
+/**
+ * Takes one email in: a reply goes on in its ticket (addCustomerMessage), anything else
+ * starts a conversation (createCustomerConversation). Mail that is automatic, ours, or
+ * already here is dropped without a bounce, so no loop starts.
+ */
 export async function acceptInboundEmail(
   env: Env,
   db: Db,
@@ -258,37 +173,46 @@ export async function acceptInboundEmail(
   }
 
   const threadId = await findThread(db, workspaceId, email, replyTag);
-  const existingCustomer = await db.query.customers.findFirst({ where: and(eq(customers.workspaceId, workspaceId), eq(customers.email, email.fromAddress)) });
-  const sender = senderOf(db, workspaceId, existingCustomer, email, now);
-  const statements: Statement[] = [...sender.statements];
-  let ticketId = threadId;
-  if (ticketId === null) {
-    ticketId = newId("tk");
-    statements.push(newTicketStatement(db, workspaceId, ticketId, mailbox, sender.id, email.subject.trim() || NO_SUBJECT, now));
-  }
   if (!mailbox.forwardingVerified) {
-    statements.push(db.update(mailboxes).set({ forwardingVerified: true }).where(eq(mailboxes.id, mailbox.id)));
+    await db.update(mailboxes).set({ forwardingVerified: true }).where(eq(mailboxes.id, mailbox.id));
   }
-  await runTogether(db, statements);
-
   const attachmentIds = await storeFiles(env, db, workspaceId, email.files, now);
-  const messageId = await addCustomerMessage(env, db, workspaceId, ticketId, { body: email.body, attachmentIds }, now);
-  await recordOriginal(env, db, workspaceId, email, messageId, now);
-
+  let messageId: Id;
   if (threadId === null) {
-    await announceNewConversation(env, db, workspaceId, ticketId, sender);
+    messageId = await startConversation(env, db, mailbox, email, attachmentIds, now);
+  } else {
+    messageId = await addCustomerMessage(env, db, workspaceId, threadId, { body: email.body, attachmentIds }, now);
   }
+  const ticketId = await recordOriginal(env, db, workspaceId, email, messageId, now);
   return { kind: "added", ticketId, newTicket: threadId === null };
 }
 
-/** Keeps the email as it arrived, under its Message-ID, so a later reply can name it. */
-async function recordOriginal(env: Env, db: Db, workspaceId: Id, email: InboundEmail, messageId: Id, now: Date): Promise<void> {
+async function startConversation(env: Env, db: Db, mailbox: MailboxRow, email: InboundEmail, attachmentIds: Id[], now: Date): Promise<Id> {
+  const conversation = await createCustomerConversation(
+    env,
+    db,
+    mailbox.workspaceId,
+    {
+      channel: "email",
+      mailboxId: mailbox.id,
+      customer: { email: email.fromAddress, name: email.fromName },
+      subject: email.subject,
+      body: email.body,
+      attachmentIds,
+    },
+    now,
+  );
+  return conversation.messageId;
+}
+
+/** Keeps the email as it arrived, under its Message-ID, so a later reply can name it. Returns the ticket the message landed in. */
+async function recordOriginal(env: Env, db: Db, workspaceId: Id, email: InboundEmail, messageId: Id, now: Date): Promise<Id> {
   const message = await db.query.messages.findFirst({
     where: and(eq(messages.workspaceId, workspaceId), eq(messages.id, messageId)),
     columns: { ticketId: true },
   });
   if (!message) {
-    return;
+    throw new Error(`Message ${messageId} was just added but can't be found.`);
   }
   const emailId = newId("em");
   const originalKey = originalEmailStorageKey(workspaceId, emailId);
@@ -304,4 +228,5 @@ async function recordOriginal(env: Env, db: Db, workspaceId: Id, email: InboundE
     originalStorageKey: originalKey,
     createdAt: isoTime(now),
   });
+  return message.ticketId;
 }

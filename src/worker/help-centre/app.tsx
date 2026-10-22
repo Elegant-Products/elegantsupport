@@ -21,8 +21,6 @@ import {
   type PublicHelpCentre,
 } from "../domain/help-centre-site";
 import { readWidgetSettings } from "../domain/widget-settings";
-import { emitWebhookEvent, runAutomations } from "../hooks/automations";
-import { publishLiveEvent } from "../hooks/realtime";
 import { RequestError } from "../lib/errors";
 import { ArticlePage } from "./article-page";
 import { CollectionPage } from "./collection-page";
@@ -177,17 +175,6 @@ helpCentreApp.get("/contact", async (context) => {
   return sendPage(context, <ContactPage page={page} settings={settings} values={values} errors={{}} formError={null} />);
 });
 
-/** Tells the rest of the app about the new conversation, as any new ticket does. */
-async function announceContactForm(env: Env, db: Db, workspaceId: string, received: Awaited<ReturnType<typeof receiveContactForm>>): Promise<void> {
-  const ticketId = received.ticket.id;
-  await runAutomations(env, db, workspaceId, "conversation_created", ticketId);
-  await publishLiveEvent(env, workspaceId, { type: "ticket_changed", ticketId });
-  if (received.newCustomer) {
-    await emitWebhookEvent(env, db, workspaceId, "customer.created", { customer: received.customer });
-  }
-  await emitWebhookEvent(env, db, workspaceId, "conversation.created", { conversation: received.ticket, customer: received.customer });
-}
-
 helpCentreApp.post("/contact", async (context) => {
   const { db, help, page } = context.var;
   if (!page.site.contactUs) {
@@ -210,8 +197,7 @@ helpCentreApp.post("/contact", async (context) => {
     return sendPage(context, <ContactPage page={page} settings={settings} values={values} errors={errors} formError={null} />, 422);
   }
   try {
-    const received = await receiveContactForm(db, help.workspace.id, values, new Date());
-    await announceContactForm(context.env, db, help.workspace.id, received);
+    await receiveContactForm(context.env, db, help.workspace.id, values, new Date());
   } catch (error) {
     if (error instanceof RequestError && error.status === 409) {
       const formError = page.t("contact.notSetUp", { name: page.site.workspaceName });
