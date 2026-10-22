@@ -80,13 +80,15 @@ function isAllowedHost(hostname: string, allowedDomains: string[]): boolean {
 /**
  * The page the widget runs on must be one of the workspace's allowed websites, so
  * nobody can put the widget on their own site. The helpdesk's own pages (the help
- * centre, the dashboard's widget demo) are always allowed.
+ * centre, the dashboard's widget demo) are always allowed. A browser always sends
+ * Origin from another site; without one the call is from the helpdesk's own page (a
+ * same-origin GET) or not from a browser at all, where the header would prove nothing.
  */
 export function checkOrigin(origin: string | undefined, appOrigin: string, settings: WidgetSettings): void {
-  if (origin === appOrigin) {
+  if (origin === undefined || origin === appOrigin) {
     return;
   }
-  const hostname = origin ? hostnameOf(origin) : null;
+  const hostname = hostnameOf(origin);
   if (!hostname || !isAllowedHost(hostname, settings.allowedDomains)) {
     throw new RequestError(403, "This website isn't allowed to show the chat. Add it under Settings → Widget → Allowed websites.");
   }

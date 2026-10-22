@@ -137,6 +137,13 @@ describe("the open chat", () => {
     expect((await callWidget("/widget/chat", "GET", undefined)).status).toBe(401);
   });
 
+  it("takes a call without an Origin, as the helpdesk's own pages send a same-origin GET", async () => {
+    const { embedKey } = await widgetWorkspace();
+    const { token } = await startChat(embedKey);
+    const response = await callApi("/widget/chat", { headers: { Authorization: `Bearer ${token}` } });
+    expect(response.status).toBe(200);
+  });
+
   it("refuses a call from a website that isn't allowed, even with the token", async () => {
     const { embedKey } = await widgetWorkspace();
     const { token } = await startChat(embedKey);
