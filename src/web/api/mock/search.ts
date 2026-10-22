@@ -12,15 +12,12 @@ import type {
   Ticket,
   TicketSearchHit,
 } from "../../../shared/types";
+import { excerptAround, plainText, SEARCH_MIN_LENGTH, SEARCH_RESULTS_PER_GROUP } from "../../../shared/search";
 
 /**
- * The mock's search: case-insensitive, at least 2 characters, newest first,
- * at most five results in each group. The Worker will do the same with D1's
- * full-text index.
+ * The mock's search: case-insensitive, newest first, with the limits in
+ * shared/search.ts. The Worker does the same in SQL (worker/domain/search.ts).
  */
-
-const MAX_PER_GROUP = 5;
-const EXCERPT_LENGTH = 120;
 
 interface SearchableData {
   tickets: Ticket[];
@@ -37,7 +34,7 @@ function emptySearchResults(): SearchResults {
 
 export function searchEverything(data: SearchableData, query: string): SearchResults {
   const needle = query.trim().toLowerCase();
-  if (needle.length < 2) {
+  if (needle.length < SEARCH_MIN_LENGTH) {
     return emptySearchResults();
   }
   return {
@@ -62,7 +59,7 @@ function firstHits<Item, Hit>(items: Item[], toHit: (item: Item) => Hit | null):
     if (hit !== null) {
       hits.push(hit);
     }
-    if (hits.length === MAX_PER_GROUP) {
+    if (hits.length === SEARCH_RESULTS_PER_GROUP) {
       break;
     }
   }
@@ -102,7 +99,7 @@ function searchMessages(tickets: Ticket[], needle: string): MessageSearchHit[] {
   matches.sort((a, b) => b.message.createdAt.localeCompare(a.message.createdAt));
 
   const hits: MessageSearchHit[] = [];
-  for (const { ticket, message } of matches.slice(0, MAX_PER_GROUP)) {
+  for (const { ticket, message } of matches.slice(0, SEARCH_RESULTS_PER_GROUP)) {
     hits.push({
       id: message.id,
       title: ticket.subject,
@@ -159,33 +156,4 @@ function searchAgents(agents: Agent[], needle: string): SearchHit[] {
     }
     return { id: agent.id, title: agent.name, subtitle: agent.email };
   });
-}
-
-/** Markdown without its symbols, so excerpts read as sentences. */
-function plainText(markdown: string): string {
-  return markdown
-    .replace(/!\[[^\]]*\]\([^)]*\)/g, "")
-    .replace(/\[([^\]]*)\]\([^)]*\)/g, "$1")
-    .replace(/[#*_`>]/g, "");
-}
-
-/** About 120 characters with the first match in the middle, and "…" where the text was cut. */
-function excerptAround(text: string, needle: string): string {
-  const flat = text.replace(/\s+/g, " ").trim();
-  if (flat.length <= EXCERPT_LENGTH) {
-    return flat;
-  }
-  const matchAt = Math.max(0, flat.toLowerCase().indexOf(needle));
-  const room = Math.floor((EXCERPT_LENGTH - needle.length) / 2);
-  const end = Math.min(flat.length, Math.max(0, matchAt - room) + EXCERPT_LENGTH);
-  const start = Math.max(0, end - EXCERPT_LENGTH);
-
-  let excerpt = flat.slice(start, end).trim();
-  if (start > 0) {
-    excerpt = `…${excerpt}`;
-  }
-  if (end < flat.length) {
-    excerpt = `${excerpt}…`;
-  }
-  return excerpt;
 }

@@ -14,8 +14,9 @@ import type {
   TicketPatch,
   TrashKind,
   WebhookEvent,
+  BulkTicketChange,
 } from "../../shared/types";
-import { api, type AcceptInviteInput, type BulkTicketChange } from "./index";
+import { api, type AcceptInviteInput } from "./index";
 import { putBackLists, showChangeInLists, snapshotLists } from "./bulk-cache";
 
 /**
