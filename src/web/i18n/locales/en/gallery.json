@@ -23,6 +23,7 @@
     "loadingDisabled": "Loading and disabled",
     "iconButtons": "Icon buttons",
     "compact": "Compact, for filter bars",
+    "propertyRows": "Property rows, like a ticket's status and tags",
     "tones": "Tones",
     "ticket": "Ticket status and priority",
     "tags": "Tags",

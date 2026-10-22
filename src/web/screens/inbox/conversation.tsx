@@ -221,9 +221,9 @@ function withInlineCode(text: string): ReactNode[] {
 function ConversationSkeleton() {
   return (
     <div className="flex min-w-0 flex-1 flex-col bg-paper" aria-busy="true">
-      <div className="flex flex-col gap-3 border-b border-line bg-surface px-6 py-4">
-        <Skeleton className="h-5 w-2/3" />
-        <Skeleton className="h-8 w-80" />
+      <div className="flex items-center gap-3 border-b border-line bg-surface px-6 py-3">
+        <Skeleton className="h-5 flex-1" />
+        <Skeleton className="h-8 w-32" />
       </div>
       <div className="mx-auto flex w-full max-w-3xl flex-col gap-4 px-6 py-5">
         {[0, 1].map((index) => (

@@ -4,6 +4,7 @@ import { ChevronDown, Search, X } from "lucide-react";
 import { cx } from "../lib/cx";
 import { borderFor, controlBase, describedBy, FieldShell } from "./fields";
 import { Popover } from "./popover";
+import { PropertyLabel } from "./property-list";
 import { OptionRow } from "./select-option-row";
 import { MultiValue, SingleValue } from "./select-value";
 
@@ -13,6 +14,7 @@ import { MultiValue, SingleValue } from "./select-value";
  * - A search box appears once there are 5 or more options.
  * - Keyboard: arrows move, Enter picks, Esc closes, typing a letter jumps to it.
  * - The menu opens in the browser's top layer, so dialogs and scroll areas never clip it.
+ * - variant="row" is a row of a PropertyList: the label on the left, the value on the right, no border.
  */
 
 export interface SelectOption<Value extends string = string> {
@@ -22,6 +24,8 @@ export interface SelectOption<Value extends string = string> {
   description?: string;
   disabled?: boolean;
 }
+
+type SelectVariant = "field" | "row";
 
 /** Search turns on by itself at this many options. */
 const SEARCH_THRESHOLD = 5;
@@ -38,6 +42,8 @@ interface SharedProps<Value extends string> {
   disabled?: boolean;
   /** 32px tall, for toolbars, filter bars and table rows. */
   compact?: boolean;
+  /** "field" (the default) is a bordered form control under its label. "row" is a row of a PropertyList, with the label beside the value. */
+  variant?: SelectVariant;
   id?: string;
   fieldClassName?: string;
   /** Called when the dropdown closes, for "check this field on leave". */
@@ -110,7 +116,8 @@ interface DropdownProps<Value extends string> {
 
 function Dropdown<Value extends string>({ shared, trigger, multiple = false, isSelected, onPick, onClear, selectedCount = 0 }: DropdownProps<Value>) {
   const { t } = useTranslation();
-  const { options, label, placeholder, hint, error, required, disabled = false, compact = false, fieldClassName, onBlur } = shared;
+  const { options, label, placeholder, hint, error, required, disabled = false, compact = false, variant = "field", fieldClassName, onBlur } = shared;
+  const isRow = variant === "row";
   const generatedId = useId();
   const triggerId = shared.id ?? generatedId;
   const listId = `${triggerId}-list`;
@@ -242,7 +249,7 @@ function Dropdown<Value extends string>({ shared, trigger, multiple = false, isS
   }, [open, activeOption, listId]);
 
   return (
-    <FieldShell id={triggerId} label={label} hint={hint} error={error} required={required} className={fieldClassName}>
+    <FieldShell id={triggerId} label={isRow ? undefined : label} hint={hint} error={error} required={required} className={fieldClassName}>
       <button
         ref={triggerRef}
         id={triggerId}
@@ -263,15 +270,9 @@ function Dropdown<Value extends string>({ shared, trigger, multiple = false, isS
             onBlur?.();
           }
         }}
-        className={cx(
-          controlBase,
-          borderFor(Boolean(error)),
-          "flex cursor-pointer items-center justify-between gap-2 pr-2.5 pl-3 text-left",
-          compact ? "h-control-sm text-[13px]" : "h-control text-sm",
-          open && "border-brand-500 shadow-focus",
-        )}
+        className={triggerClasses(variant, compact, Boolean(error), open)}
       >
-        {trigger}
+        {isRow ? <RowValue label={label} value={trigger} /> : trigger}
         <ChevronDown className={cx("size-4 shrink-0 text-muted transition-transform", open && "rotate-180")} aria-hidden="true" />
       </button>
 
@@ -334,6 +335,33 @@ function Dropdown<Value extends string>({ shared, trigger, multiple = false, isS
         </div>
       </Popover>
     </FieldShell>
+  );
+}
+
+function triggerClasses(variant: SelectVariant, compact: boolean, hasError: boolean, open: boolean): string {
+  if (variant === "row") {
+    return cx(
+      "flex h-10 w-full cursor-pointer items-center gap-2 rounded-md px-2.5 text-left text-[13px] text-ink transition-colors",
+      "hover:bg-sunken focus-visible:shadow-focus focus-visible:outline-none disabled:cursor-not-allowed disabled:text-faint",
+      open && "bg-sunken",
+    );
+  }
+  return cx(
+    controlBase,
+    borderFor(hasError),
+    "flex cursor-pointer items-center justify-between gap-2 pr-2.5 pl-3 text-left",
+    compact ? "h-control-sm text-[13px]" : "h-control text-sm",
+    open && "border-brand-500 shadow-focus",
+  );
+}
+
+/** A row's label on the left and its value on the right. */
+function RowValue({ label, value }: { label: string | undefined; value: ReactNode }) {
+  return (
+    <>
+      <PropertyLabel>{label}</PropertyLabel>
+      <span className="flex min-w-0 flex-1 justify-end">{value}</span>
+    </>
   );
 }
 

@@ -1,5 +1,6 @@
 import { Link } from "react-router";
 import { useTranslation } from "react-i18next";
+import type { Ticket } from "../../../shared/types";
 import { useCustomer, useCustomerTickets } from "../../api/queries";
 import { Avatar, StatusBadge } from "../../components/badges";
 import { DetailList } from "../../components/layout";
@@ -7,9 +8,14 @@ import { SectionError, Skeleton } from "../../components/states";
 import { formatDate, relativeTime } from "../../lib/format";
 import { LicenceBadge, licenceSourceName } from "../people/customers/licence-badge";
 import { ticketPath } from "./links";
+import { TicketProperties } from "./ticket-properties";
 
-/** Who the customer is, their licence, and their other tickets. Each part loads on its own. */
-export function CustomerSidebar({ customerId, currentTicketId }: { customerId: string; currentTicketId: string }) {
+/**
+ * The ticket's properties, then who the customer is, their licence, and
+ * their other tickets. Each part loads on its own. A ticket in Trash shows
+ * no properties, since it can't be changed there.
+ */
+export function CustomerSidebar({ ticket }: { ticket: Ticket }) {
   const { t } = useTranslation("inbox");
 
   return (
@@ -17,8 +23,9 @@ export function CustomerSidebar({ customerId, currentTicketId }: { customerId: s
       aria-label={t("customer.label")}
       className="flex w-[300px] shrink-0 flex-col gap-5 overflow-y-auto border-l border-line bg-surface p-5 max-xl:hidden"
     >
-      <CustomerDetails customerId={customerId} />
-      <OtherTickets customerId={customerId} currentTicketId={currentTicketId} />
+      {ticket.trashedAt === null ? <TicketProperties ticket={ticket} /> : null}
+      <CustomerDetails customerId={ticket.customerId} />
+      <OtherTickets customerId={ticket.customerId} currentTicketId={ticket.id} />
     </aside>
   );
 }

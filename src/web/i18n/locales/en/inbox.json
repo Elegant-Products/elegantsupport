@@ -66,9 +66,11 @@
   "ticket": {
     "number": "#{{number}}",
     "status": "Status",
-    "assign": "Assign",
-    "assignTo": "Assign to",
     "priority": "Priority",
+    "agent": "Agent",
+    "tags": "Tags",
+    "properties": "Ticket properties",
+    "details": "Details",
     "addTag": "Add tag",
     "removeTag": "Remove tag {{name}}",
     "noTagsLeft": "Every tag is already on this ticket.",

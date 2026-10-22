@@ -5,6 +5,7 @@ import { Button, ButtonLink, IconButton } from "../../components/button";
 import { Callout } from "../../components/callout";
 import { ChoiceGroup } from "../../components/choice-group";
 import { Textarea, TextInput } from "../../components/fields";
+import { PropertyList, PropertyRow } from "../../components/property-list";
 import { MultiSelect, Select } from "../../components/select";
 import { RowLink, Table, TableBody, TableHeader, TableRow, Td, Th } from "../../components/table";
 import { Checkbox, Segmented, Switch } from "../../components/toggles";
@@ -585,6 +586,25 @@ function DropdownsSection() {
         />
         <Select label={t("sample.disabled")} disabled value="a" onChange={() => undefined} options={[{ value: "a", label: "Getting started" }]} />
       </div>
+      <Row label={t("labels.propertyRows")}>
+        <div className="w-72">
+          <PropertyList label={t("labels.propertyRows")}>
+            <Select
+              variant="row"
+              label={t("sample.assignTo")}
+              value={assignee}
+              onChange={setAssignee}
+              options={[
+                { value: "sara", label: "Sara Malik", icon: <User className="size-4" /> },
+                { value: "mei", label: "Mei Tanaka", icon: <ShieldCheck className="size-4" /> },
+              ]}
+            />
+            <PropertyRow label={t("labels.tags")}>
+              <TagChip name="Bug" color="claret" onRemove={() => undefined} removeLabel={t("inbox:ticket.removeTag", { name: "Bug" })} />
+            </PropertyRow>
+          </PropertyList>
+        </div>
+      </Row>
     </Specimen>
   );
 }

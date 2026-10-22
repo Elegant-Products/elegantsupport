@@ -41,7 +41,7 @@ export function ChatPresence({ chat }: { chat: LiveChat }) {
   const presence = presenceOf(chat);
   const online = presence === "online";
   return (
-    <span className={cx("inline-flex items-center gap-1.5 px-1 text-xs", online ? "font-medium text-success" : "text-muted")}>
+    <span className={cx("inline-flex shrink-0 items-center gap-1.5 px-1 text-xs whitespace-nowrap", online ? "font-medium text-success" : "text-muted")}>
       <PresenceDot online={online} />
       {t(`chat.presence.${presence}`)}
     </span>

@@ -6,8 +6,8 @@ import { useTicket } from "../../api/queries";
 import { useInboxFilter } from "./use-inbox-filter";
 
 /**
- * The inbox: the ticket list, the open conversation, and
- * the customer's details. The views, mailboxes and tags sit in the app
+ * The inbox: the ticket list, the open conversation, and the ticket's
+ * properties with the customer's details. The views, mailboxes and tags sit in the app
  * sidebar (InboxSubnav). The view, ticket and filters live in the URL so a
  * link opens exactly the same place.
  */
@@ -21,7 +21,7 @@ export function InboxPage() {
     <div className="flex h-full min-h-0">
       <TicketList filter={filter} selectedTicketId={ticketId} />
       <Conversation ticketId={ticketId} />
-      {ticket.data ? <CustomerSidebar customerId={ticket.data.customerId} currentTicketId={ticket.data.id} /> : null}
+      {ticket.data ? <CustomerSidebar ticket={ticket.data} /> : null}
     </div>
   );
 }
