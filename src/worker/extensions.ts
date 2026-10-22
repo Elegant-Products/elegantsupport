@@ -11,7 +11,7 @@ import type { TrashedRecord, TrashKindRules } from "./domain/trash";
 import type { JobHandler } from "./jobs/run-jobs";
 import type { AppEnv } from "./env";
 
-export { registerPermission, type PermissionDefinition } from "./auth/permissions";
+export { isPermission, registerPermission, type PermissionDefinition } from "./auth/permissions";
 
 /**
  * The Worker's extension points, imported as "elegantsupport/worker/extensions".
