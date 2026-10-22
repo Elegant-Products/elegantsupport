@@ -1,7 +1,10 @@
-import { and, eq, sql } from "drizzle-orm";
+import { and, eq, inArray, isNull, sql } from "drizzle-orm";
+import type { SQLiteUpdateSetSource } from "drizzle-orm/sqlite-core";
+import { messagePreview } from "../../shared/message-preview";
 import type { ConversationEvent, Id, SatisfactionRating } from "../../shared/types";
 import type { Db, Statement } from "../db/client";
-import { messages, tickets } from "../db/schema";
+import { attachments, messages, tickets } from "../db/schema";
+import { RequestError } from "../lib/errors";
 import { newId } from "../lib/ids";
 import { isoTime } from "../lib/time";
 
@@ -16,6 +19,8 @@ export interface NewEvent {
   /** Who did it; both may be empty, as for a snooze running out. */
   authorId: Id;
   authorName: string;
+  /** The other ticket a merge event points to. */
+  eventTicketId?: Id;
   /** The event's own words, like the assignee's first name for "assignedByRule". */
   detail?: string;
   /** For "rated": the score and comment. */
@@ -33,7 +38,7 @@ export function addEvent(db: Db, workspaceId: Id, input: NewEvent, now: Date): S
     authorName: input.authorName,
     body: "",
     event: input.event,
-    eventTicketId: null,
+    eventTicketId: input.eventTicketId ?? null,
     eventDetail: input.detail ?? null,
     ratingScore: input.rating?.score ?? null,
     ratingComment: input.rating?.comment ?? null,
@@ -45,4 +50,110 @@ export function addEvent(db: Db, workspaceId: Id, input: NewEvent, now: Date): S
     .set({ messageCount: sql`${tickets.messageCount} + 1` })
     .where(and(eq(tickets.workspaceId, workspaceId), eq(tickets.id, input.ticketId)));
   return [insertEvent, countIt];
+}
+
+/** A file uploaded for a message that hasn't been sent yet. */
+export interface UploadedFile {
+  id: Id;
+  fileName: string;
+}
+
+/**
+ * The files about to go with a message: uploaded to this workspace and not sent with
+ * another message yet. The mock's wording when one isn't.
+ */
+export async function findUploadedFiles(db: Db, workspaceId: Id, attachmentIds: Id[]): Promise<UploadedFile[]> {
+  if (attachmentIds.length === 0) {
+    return [];
+  }
+  const found = await db
+    .select({ id: attachments.id, fileName: attachments.fileName })
+    .from(attachments)
+    .where(and(eq(attachments.workspaceId, workspaceId), inArray(attachments.id, attachmentIds), isNull(attachments.messageId)));
+  const byId = new Map<Id, UploadedFile>();
+  for (const file of found) {
+    byId.set(file.id, file);
+  }
+  const files: UploadedFile[] = [];
+  for (const attachmentId of new Set(attachmentIds)) {
+    const file = byId.get(attachmentId);
+    if (!file) {
+      throw new RequestError(400, "One of the files didn't finish uploading. Remove it and attach it again.");
+    }
+    files.push(file);
+  }
+  return files;
+}
+
+export interface NewThreadMessage {
+  ticketId: Id;
+  kind: "reply" | "note" | "customer";
+  authorId: Id;
+  authorName: string;
+  body: string;
+  /** The filled-in signature an email reply carries; null for everything else. */
+  signature: string | null;
+  files: UploadedFile[];
+}
+
+function fileNamesOf(files: UploadedFile[]): string[] {
+  const names: string[] = [];
+  for (const file of files) {
+    names.push(file.fileName);
+  }
+  return names;
+}
+
+/**
+ * A reply, note or customer message, with its files. Replies and customer messages
+ * become the ticket's preview and move it up the list; a message that is only files
+ * previews as their names. Notes leave both alone.
+ */
+export function addThreadMessage(db: Db, workspaceId: Id, input: NewThreadMessage, now: Date): { messageId: Id; statements: Statement[] } {
+  const messageId = newId("msg");
+  const at = isoTime(now);
+  const statements: Statement[] = [
+    db.insert(messages).values({
+      id: messageId,
+      workspaceId,
+      ticketId: input.ticketId,
+      kind: input.kind,
+      authorId: input.authorId,
+      authorName: input.authorName,
+      body: input.body,
+      event: null,
+      eventTicketId: null,
+      eventDetail: null,
+      ratingScore: null,
+      ratingComment: null,
+      signature: input.signature,
+      createdAt: at,
+    }),
+  ];
+
+  const ticketColumns: SQLiteUpdateSetSource<typeof tickets> = { messageCount: sql`${tickets.messageCount} + 1` };
+  if (input.kind !== "note") {
+    ticketColumns.preview = messagePreview(input.body, fileNamesOf(input.files));
+    ticketColumns.lastMessageAt = at;
+  }
+  statements.push(
+    db
+      .update(tickets)
+      .set(ticketColumns)
+      .where(and(eq(tickets.workspaceId, workspaceId), eq(tickets.id, input.ticketId))),
+  );
+
+  if (input.files.length > 0) {
+    const fileIds: Id[] = [];
+    for (const file of input.files) {
+      fileIds.push(file.id);
+    }
+    statements.push(
+      db
+        .update(attachments)
+        .set({ messageId })
+        .where(and(eq(attachments.workspaceId, workspaceId), inArray(attachments.id, fileIds))),
+    );
+  }
+  return { messageId, statements };
 }

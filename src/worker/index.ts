@@ -15,6 +15,13 @@ import { ratingPageRoutes } from "./routes/rating-pages";
 import { satisfactionRoutes } from "./routes/satisfaction";
 import { webhookRoutes } from "./routes/webhooks";
 import { ticketRoutes } from "./routes/tickets";
+// ---------- Tickets area: tags, saved replies, search and Trash ----------
+import { purgeExpiredTrash } from "./domain/trash";
+import { trashKinds } from "./domain/trash-kinds";
+import { savedReplyRoutes } from "./routes/saved-replies";
+import { searchRoutes } from "./routes/search";
+import { tagRoutes } from "./routes/tags";
+import { trashRoutes } from "./routes/trash";
 import { workspaceRoutes } from "./routes/workspace";
 
 /**
@@ -46,6 +53,10 @@ const memberRoutes = new Hono<AppEnv>();
 memberRoutes.use(requireMember);
 memberRoutes.route("/", workspaceRoutes);
 memberRoutes.route("/", ticketRoutes);
+memberRoutes.route("/", tagRoutes);
+memberRoutes.route("/", savedReplyRoutes);
+memberRoutes.route("/", searchRoutes);
+memberRoutes.route("/", trashRoutes);
 memberRoutes.route("/", automationRoutes);
 memberRoutes.route("/", satisfactionRoutes);
 memberRoutes.route("/", webhookRoutes);
@@ -73,16 +84,22 @@ app.onError((error, context: Context<AppEnv>) => {
   return context.json({ message: "Something went wrong on our side. Try again in a moment." }, 500);
 });
 
-const HOURLY_CRON = "0 * * * *";
-
 export { WorkspaceRealtime } from "./realtime/workspace-realtime";
+
+/** The daily cron in wrangler.jsonc: deletes for good whatever has been in Trash for 30 days. */
+const DAILY_CRON = "0 3 * * *";
+/** The hourly cron in wrangler.jsonc: closes tickets left in Pending (auto-close). */
+const HOURLY_CRON = "0 * * * *";
 
 export default {
   fetch: app.fetch,
   async scheduled(controller, env) {
     const db = openDb(env.DB);
     const now = new Date();
-    // Hourly sweeps (the "0 * * * *" cron in wrangler.jsonc).
+    if (controller.cron === DAILY_CRON) {
+      await purgeExpiredTrash(env, db, trashKinds, now);
+      return;
+    }
     if (controller.cron === HOURLY_CRON) {
       await closeStalePendingTicketsEverywhere(env, db, now);
       return;

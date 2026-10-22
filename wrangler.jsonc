@@ -49,10 +49,11 @@
     },
   ],
 
-  // Background jobs: the jobs table is worked through once a minute. Hourly sweeps
-  // (auto-close) run on the second cron; src/worker/index.ts tells them apart.
+  // Background jobs: the jobs table is worked through once a minute. Once an hour,
+  // auto-close closes tickets left in Pending. Once a day at 03:00 UTC, whatever has
+  // been in Trash for 30 days is deleted for good. src/worker/index.ts tells them apart.
   "triggers": {
-    "crons": ["* * * * *", "0 * * * *"],
+    "crons": ["* * * * *", "0 * * * *", "0 3 * * *"],
   },
 
   // The dashboard's public address, for links in email sent without a request to take

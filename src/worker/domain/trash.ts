@@ -1,0 +1,179 @@
+import { and, eq, isNotNull, lte } from "drizzle-orm";
+import { TRASH_RETENTION_DAYS } from "../../shared/trash";
+import type { Id, Permission, TrashKind, TrashRecords } from "../../shared/types";
+import { runTogether, type Db, type Statement } from "../db/client";
+import type { agents, automationRules, customers, kbArticles, savedReplies, tags, teams, tickets, webhookEndpoints } from "../db/schema";
+import type { SignedInMember } from "../env";
+import { forbidden, notFound, RequestError } from "../lib/errors";
+import { isoTime } from "../lib/time";
+import { hasPermission } from "./workspace";
+
+/**
+ * Trash, the same five calls for every kind of record. Each kind (trash-kinds.ts)
+ * says which table holds it, who may trash it, and what follows it in and out of
+ * Trash; moving, restoring, deleting and listing then work the same way for all.
+ * Anything in Trash longer than TRASH_RETENTION_DAYS is deleted for good by the daily
+ * purge (purgeExpiredTrash, run by the daily cron in index.ts).
+ */
+
+export type TrashableTable =
+  | typeof tickets
+  | typeof kbArticles
+  | typeof savedReplies
+  | typeof customers
+  | typeof tags
+  | typeof teams
+  | typeof agents
+  | typeof webhookEndpoints
+  | typeof automationRules;
+
+export interface TrashKindRules<Item> {
+  table: TrashableTable;
+  /** Who may trash, restore, delete and list this kind. */
+  permission: Permission;
+  /** Every record of the kind in the workspace's Trash, as the API returns them. */
+  listTrashed(db: Db, workspaceId: Id): Promise<Item[]>;
+  /** Throws a RequestError when this record can't go to Trash. */
+  checkCanTrash?(db: Db, member: SignedInMember, id: Id): Promise<void>;
+  /** Changes that go with the record into Trash, for the links that follow it. */
+  afterTrash?(db: Db, workspaceId: Id, id: Id): Statement[];
+  /** Runs after the record comes back from Trash. */
+  afterRestore?(db: Db, workspaceId: Id, id: Id, now: Date): Promise<void>;
+  /** The keys of the record's files in the FILES bucket, removed along with it. */
+  storedFiles?(db: Db, workspaceId: Id, id: Id): Promise<string[]>;
+  /** Removes the record for good, with whatever still links to it. */
+  deleteForever(db: Db, workspaceId: Id, id: Id): Statement[];
+  /** Tells open dashboards the record changed, when there is a live event for it. */
+  announce?(env: Env, workspaceId: Id, id: Id): Promise<void>;
+}
+
+export type TrashKinds = { [Kind in TrashKind]: TrashKindRules<TrashRecords[Kind]> };
+
+const DAY_MS = 24 * 60 * 60_000;
+
+function setTrashedAt(db: Db, table: TrashableTable, workspaceId: Id, id: Id, trashedAt: string | null): Statement {
+  return db
+    .update(table)
+    .set({ trashedAt })
+    .where(and(eq(table.workspaceId, workspaceId), eq(table.id, id)));
+}
+
+/** When the record went to Trash: null when it isn't there. A record of another workspace isn't found. */
+async function trashedAtOf(db: Db, table: TrashableTable, workspaceId: Id, id: Id): Promise<string | null> {
+  const [row] = await db
+    .select({ trashedAt: table.trashedAt })
+    .from(table)
+    .where(and(eq(table.workspaceId, workspaceId), eq(table.id, id)));
+  if (!row) {
+    throw notFound("item");
+  }
+  return row.trashedAt;
+}
+
+export function checkTrashPermission(member: SignedInMember, rules: TrashKindRules<unknown>): void {
+  if (!hasPermission(member, rules.permission)) {
+    throw forbidden();
+  }
+}
+
+export async function moveToTrash(env: Env, db: Db, member: SignedInMember, rules: TrashKindRules<unknown>, id: Id, now: Date): Promise<void> {
+  checkTrashPermission(member, rules);
+  const workspaceId = member.workspace.id;
+  const trashedAt = await trashedAtOf(db, rules.table, workspaceId, id);
+  if (trashedAt !== null) {
+    return;
+  }
+  await rules.checkCanTrash?.(db, member, id);
+  const statements = [setTrashedAt(db, rules.table, workspaceId, id, isoTime(now))];
+  if (rules.afterTrash) {
+    statements.push(...rules.afterTrash(db, workspaceId, id));
+  }
+  await runTogether(db, statements);
+  await rules.announce?.(env, workspaceId, id);
+}
+
+async function restore(env: Env, db: Db, rules: TrashKindRules<unknown>, workspaceId: Id, id: Id, now: Date): Promise<void> {
+  await runTogether(db, [setTrashedAt(db, rules.table, workspaceId, id, null)]);
+  await rules.afterRestore?.(db, workspaceId, id, now);
+  await rules.announce?.(env, workspaceId, id);
+}
+
+export async function restoreFromTrash(env: Env, db: Db, member: SignedInMember, rules: TrashKindRules<unknown>, id: Id, now: Date): Promise<void> {
+  checkTrashPermission(member, rules);
+  const workspaceId = member.workspace.id;
+  const trashedAt = await trashedAtOf(db, rules.table, workspaceId, id);
+  if (trashedAt === null) {
+    return;
+  }
+  await restore(env, db, rules, workspaceId, id, now);
+}
+
+async function trashedIds(db: Db, table: TrashableTable, workspaceId: Id): Promise<Id[]> {
+  const rows = await db
+    .select({ id: table.id })
+    .from(table)
+    .where(and(eq(table.workspaceId, workspaceId), isNotNull(table.trashedAt)));
+  const ids: Id[] = [];
+  for (const row of rows) {
+    ids.push(row.id);
+  }
+  return ids;
+}
+
+export async function restoreAllFromTrash(env: Env, db: Db, member: SignedInMember, rules: TrashKindRules<unknown>, now: Date): Promise<void> {
+  checkTrashPermission(member, rules);
+  const workspaceId = member.workspace.id;
+  for (const id of await trashedIds(db, rules.table, workspaceId)) {
+    await restore(env, db, rules, workspaceId, id, now);
+  }
+}
+
+/** Deletes the record and its files. Only Trash calls this, for records already in Trash. */
+async function deleteRecord(env: Env, db: Db, rules: TrashKindRules<unknown>, workspaceId: Id, id: Id): Promise<void> {
+  let fileKeys: string[] = [];
+  if (rules.storedFiles) {
+    fileKeys = await rules.storedFiles(db, workspaceId, id);
+  }
+  await runTogether(db, rules.deleteForever(db, workspaceId, id));
+  if (fileKeys.length > 0) {
+    await env.FILES.delete(fileKeys);
+  }
+  await rules.announce?.(env, workspaceId, id);
+}
+
+export async function deleteForever(env: Env, db: Db, member: SignedInMember, rules: TrashKindRules<unknown>, id: Id): Promise<void> {
+  checkTrashPermission(member, rules);
+  const workspaceId = member.workspace.id;
+  const trashedAt = await trashedAtOf(db, rules.table, workspaceId, id);
+  if (trashedAt === null) {
+    throw new RequestError(409, "Only items in Trash can be deleted for good. Move it to Trash first.");
+  }
+  await deleteRecord(env, db, rules, workspaceId, id);
+}
+
+/** What every record in Trash has. */
+interface Trashed {
+  trashedAt: string | null;
+}
+
+function newestTrashedFirst(a: Trashed, b: Trashed): number {
+  return (b.trashedAt ?? "").localeCompare(a.trashedAt ?? "");
+}
+
+/** Everything of one kind in the workspace's Trash, most recently trashed first. */
+export async function listTrash(db: Db, member: SignedInMember, rules: TrashKindRules<Trashed>): Promise<Trashed[]> {
+  checkTrashPermission(member, rules);
+  const items = await rules.listTrashed(db, member.workspace.id);
+  return items.sort(newestTrashedFirst);
+}
+
+/** Deletes for good, in every workspace, whatever has been in Trash longer than the retention period. */
+export async function purgeExpiredTrash(env: Env, db: Db, kinds: TrashKinds, now: Date): Promise<void> {
+  const cutoff = isoTime(new Date(now.getTime() - TRASH_RETENTION_DAYS * DAY_MS));
+  for (const rules of Object.values(kinds)) {
+    const expired = await db.select({ workspaceId: rules.table.workspaceId, id: rules.table.id }).from(rules.table).where(lte(rules.table.trashedAt, cutoff));
+    for (const record of expired) {
+      await deleteRecord(env, db, rules, record.workspaceId, record.id);
+    }
+  }
+}

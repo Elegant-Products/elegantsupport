@@ -1,6 +1,6 @@
-import type { Customer, Ticket } from "../../../shared/types";
+import type { ConversationRecipient, Customer, NewConversationInput, Ticket } from "../../../shared/types";
 import { isValidEmail } from "../../lib/validation";
-import { ApiError, type ConversationRecipient, type NewConversationInput } from "../client";
+import { ApiError } from "../client";
 import { uploadedAttachments } from "./attachments";
 import { signatureForMessage } from "./profile";
 import { appendMessage, currentAgent, newId, nextTicketNumber, notFound, store } from "./store";

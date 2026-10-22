@@ -104,10 +104,18 @@ A rating is a `rated` event in the ticket's thread (`domain/satisfaction.ts`), s
 | Realtime (live events, presence, live chat) | `realtime/workspace-realtime.ts` (binding `REALTIME`). Browser SSE → Worker → the Durable Object's hibernating WebSockets.                                               |
 | Inbound email                               | `email/receive-email.ts`, called by `email()` in `index.ts`. Add an Email Routing rule that sends the support addresses to this Worker.                                  |
 | Background jobs                             | Add a handler to `jobs/handlers.ts`; queue work with `enqueueJob(db, workspaceId, kind, payload, runAt)`. The cron (`* * * * *`) runs `runDueJobs`.                      |
-| Satisfaction ratings, automation rules      | `updateTicket` in `domain/tickets.ts`, after the batch, when the status changed.                                                                                         |
+| Satisfaction ratings, automation rules      | Already called: `domain/ticket-effects.ts` runs the hooks after every ticket change (rating on close, "status changed" rules, webhooks). Fill in the hook bodies.        |
 | Files (attachments, images)                 | Binding `FILES` (R2). The demo's seeded attachments point at `public/demo-files`.                                                                                        |
 | Workspace settings                          | `workspace_settings`: one JSON row per kind (`helpCentre`, `widget`, `ai`, `satisfaction`, `businessHours`, `autoClose`), read and written by that area's domain module. |
 | Secrets (outbound email key, …)             | `wrangler secret put NAME`; document each in this file and in a `.dev.vars.example`. None exist yet.                                                                     |
+
+## Tickets: what other areas call
+
+- **A customer's message** (inbound email, the widget): `addCustomerMessage` in `domain/customer-messages.ts`. It reopens a closed ticket, ends a snooze early, runs the "customer replied" rules and notifies the assignee. Don't append customer messages any other way.
+- **A new ticket's number:** `nextTicketNumber(workspaceId)` in `domain/conversations.ts`, worked out inside the INSERT so two new tickets can't share one.
+- **Files on a message:** upload first (an `attachments` row with no `message_id`), then pass the ids; `findUploadedFiles` and `addThreadMessage` in `domain/thread.ts` link them.
+- **Trash:** one entry per kind in `domain/trash-kinds.ts` (table, permission, what follows the record in and out). The daily cron (`0 3 * * *`) deletes for good what has been in Trash for 30 days.
+- **Snooze:** setting `snoozedUntil` queues a `snooze.end` job (`domain/snooze.ts`); the job ignores itself if the ticket was snoozed again or woken early.
 
 ## What isn't built yet
 

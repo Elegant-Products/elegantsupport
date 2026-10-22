@@ -1,6 +1,6 @@
 import type { Message, Ticket, TicketRef } from "../../../shared/types";
 import { ApiError } from "../client";
-import * as data from "./fixtures";
+import { firstLine } from "../../../shared/message-preview";
 import { appendMessage, currentAgent, findTicket } from "./store";
 
 /**
@@ -45,7 +45,7 @@ function refreshListFields(ticket: Ticket): void {
   for (let index = ticket.messages.length - 1; index >= 0; index -= 1) {
     const message = ticket.messages[index];
     if (message.kind === "customer" || message.kind === "reply") {
-      ticket.preview = data.firstLine(message.body);
+      ticket.preview = firstLine(message.body);
       ticket.lastMessageAt = message.createdAt;
       return;
     }

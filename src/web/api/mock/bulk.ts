@@ -1,5 +1,5 @@
-import type { BulkTicketFailure, BulkTicketResult, Id, Ticket, TicketSummary } from "../../../shared/types";
-import { ApiError, type BulkTicketChange } from "../client";
+import type { BulkTicketChange, BulkTicketFailure, BulkTicketResult, Id, Ticket, TicketSummary } from "../../../shared/types";
+import { ApiError } from "../client";
 import { isFailing } from "./simulate";
 import { findTicket, store } from "./store";
 import { summarise } from "./tickets";
