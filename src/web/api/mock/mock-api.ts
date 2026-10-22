@@ -112,6 +112,7 @@ export function createMockApi(): ApiClient {
         }
         return agent;
       }),
+    signOut: () => respond("signOut", () => undefined),
     getPreferences: () => respond("getPreferences", () => store.preferences),
     savePreferences: (preferences) =>
       respond("savePreferences", () => {

@@ -149,6 +149,12 @@ export function useApiMutation<TInput, TResult>(mutationFn: (input: TInput) => P
 
 export const useUpdateWorkspace = () => useApiMutation(api.updateWorkspace, [keys.workspace]);
 export const useSignIn = () => useMutation({ mutationFn: api.signIn });
+
+/** Signs out and forgets everything cached for this agent, so the next sign-in starts clean. */
+export function useSignOut() {
+  const queryClient = useQueryClient();
+  return useMutation({ mutationFn: api.signOut, onSuccess: () => queryClient.clear() });
+}
 const useSavePreferences = () => useApiMutation(api.savePreferences, [keys.preferences]);
 
 /**

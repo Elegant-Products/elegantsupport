@@ -69,6 +69,8 @@ export interface ApiClient {
   /** Sets the signed-in agent's live chat availability. */
   setAvailability(availability: AgentAvailability): Promise<Agent>;
   signIn(input: { email: string; password: string }): Promise<Agent>;
+  /** Ends this browser's session. */
+  signOut(): Promise<void>;
   getPreferences(): Promise<AgentPreferences>;
   savePreferences(preferences: AgentPreferences): Promise<AgentPreferences>;
   listAgents(): Promise<Agent[]>;

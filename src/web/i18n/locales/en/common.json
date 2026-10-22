@@ -20,6 +20,7 @@
   "topbar": {
     "account": "Your account",
     "signOut": "Sign out",
+    "signOutFailed": "We couldn't sign you out. Check your connection and try again.",
     "profile": "Profile"
   },
   "actions": {
