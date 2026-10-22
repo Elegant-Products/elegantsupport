@@ -1,5 +1,7 @@
 import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from "react";
 import { CheckCircle2, Info } from "lucide-react";
+import { cx } from "../lib/cx";
+import { phoneTapHeight } from "./tap-area";
 
 /**
  * Small messages that dismiss themselves: "Reply sent", "Copied".
@@ -52,10 +54,17 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   return (
     <ToastContext.Provider value={value}>
       {children}
-      <div aria-live="polite" className="pointer-events-none fixed bottom-5 left-1/2 z-50 flex -translate-x-1/2 flex-col items-center gap-2">
+      <div aria-live="polite" className="pointer-events-none fixed inset-x-4 bottom-5 z-50 flex flex-col items-center gap-2">
         {toasts.map((toast) => (
-          <div key={toast.id} className="flex items-center gap-2 rounded-full bg-inverse px-4 py-2 text-[13px] font-medium text-inverse-text shadow-menu">
-            {toast.tone === "success" ? <CheckCircle2 className="size-4" aria-hidden="true" /> : <Info className="size-4" aria-hidden="true" />}
+          <div
+            key={toast.id}
+            className="flex max-w-full items-center gap-2 rounded-full bg-inverse px-4 py-2 text-[13px] font-medium text-inverse-text shadow-menu"
+          >
+            {toast.tone === "success" ? (
+              <CheckCircle2 className="size-4 shrink-0" aria-hidden="true" />
+            ) : (
+              <Info className="size-4 shrink-0" aria-hidden="true" />
+            )}
             {toast.message}
             {toast.action ? (
               <button
@@ -64,7 +73,10 @@ export function ToastProvider({ children }: { children: ReactNode }) {
                   toast.action?.onSelect();
                   dismiss(toast.id);
                 }}
-                className="pointer-events-auto -my-1 ml-1 rounded-full px-2.5 py-1 font-semibold underline-offset-2 hover:underline"
+                className={cx(
+                  "pointer-events-auto relative -my-1 ml-1 shrink-0 rounded-full px-2.5 py-1 font-semibold underline-offset-2 hover:underline",
+                  phoneTapHeight,
+                )}
               >
                 {toast.action.label}
               </button>
