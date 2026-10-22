@@ -1,6 +1,7 @@
 import { useTranslation } from "react-i18next";
 import type { Agent, Role } from "../../shared/types";
 import { Avatar } from "../components/badges";
+import { agentAvatar } from "../lib/agent-avatar";
 import { Button } from "../components/button";
 import { Modal } from "../components/modal";
 
@@ -26,7 +27,7 @@ export function RoleInUseDialog({ role, members, onClose }: RoleInUseDialogProps
       <ul aria-label={t("customRoles.membersLabel", { name: role.name })} className="flex flex-col gap-2">
         {members.map((agent) => (
           <li key={agent.id} className="flex items-center gap-3">
-            <Avatar name={agent.name} size={28} />
+            <Avatar {...agentAvatar(agent)} size={28} />
             <span className="font-medium text-ink">{agent.name}</span>
           </li>
         ))}

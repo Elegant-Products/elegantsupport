@@ -137,6 +137,7 @@ export function createMockApi(): ApiClient {
           status: "invited",
           availability: "away",
           avatarUrl: null,
+          jobTitle: "",
           teamIds: [],
           stats: { avgFirstResponseMinutes: null, chatsHandled: 0 },
           trashedAt: null,

@@ -2,6 +2,7 @@ import type { ButtonHTMLAttributes, ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { ChevronDown } from "lucide-react";
 import type { AgentAvailability } from "../../shared/types";
+import type { AvatarPerson } from "../lib/agent-avatar";
 import { cx } from "../lib/cx";
 import { Avatar } from "./badges";
 
@@ -25,6 +26,8 @@ export function PresenceDot({ online, outlined = false, label }: { online: boole
 
 interface PresenceAvatarProps {
   name: string;
+  /** Spread from agentAvatar for an agent; a customer has none. */
+  photoUrl?: string | null;
   /** The dot on the bottom corner; its label says the status to screen readers. Null shows no dot. */
   presence: { online: boolean; label: string } | null;
   /** When given, a brand dot on the top corner marks the person's ticket unread, with this screen-reader label. */
@@ -32,10 +35,10 @@ interface PresenceAvatarProps {
 }
 
 /** An avatar with a presence dot on its corner, and an unread dot when there's something new from them. */
-export function PresenceAvatar({ name, presence, unreadLabel }: PresenceAvatarProps) {
+export function PresenceAvatar({ name, photoUrl = null, presence, unreadLabel }: PresenceAvatarProps) {
   return (
     <span className="relative inline-flex shrink-0">
-      <Avatar name={name} size={32} />
+      <Avatar name={name} photoUrl={photoUrl} size={32} />
       {unreadLabel ? (
         <span role="img" aria-label={unreadLabel} className="absolute -top-0.5 -right-0.5 size-2.5 rounded-full border-2 border-surface bg-brand-500" />
       ) : null}
@@ -70,8 +73,8 @@ export function TypingIndicator({ label }: { label: string }) {
 }
 
 interface TeammatePresenceProps {
-  /** The teammates, each shown as an avatar; they overlap a little. */
-  names: string[];
+  /** The teammates, each shown as an avatar (see agentAvatar); they overlap a little. */
+  people: AvatarPerson[];
   /** The whole sentence, like "Mei is viewing" or "Mei is replying…". */
   label: string;
   /** Someone is writing: the typing dots show before the sentence. */
@@ -79,13 +82,13 @@ interface TeammatePresenceProps {
 }
 
 /** Teammates on the same ticket as you: their avatars, then what they're doing. */
-export function TeammatePresence({ names, label, writing }: TeammatePresenceProps) {
+export function TeammatePresence({ people, label, writing }: TeammatePresenceProps) {
   return (
     <p role="status" className="inline-flex min-w-0 items-center gap-1.5 text-xs text-muted">
       <span className="flex shrink-0 -space-x-1.5">
-        {names.map((name) => (
-          <span key={name} className="flex rounded-full ring-2 ring-surface">
-            <Avatar name={name} size={20} />
+        {people.map((person) => (
+          <span key={person.name} className="flex rounded-full ring-2 ring-surface">
+            <Avatar {...person} size={20} />
           </span>
         ))}
       </span>

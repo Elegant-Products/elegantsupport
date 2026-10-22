@@ -44,6 +44,7 @@ const priya: Agent = {
   status: "invited",
   availability: "away",
   avatarUrl: null,
+  jobTitle: "",
   teamIds: [],
   stats: { avgFirstResponseMinutes: null, chatsHandled: 0 },
   trashedAt: null,

@@ -3,6 +3,7 @@ import { UserMinus } from "lucide-react";
 import type { Agent, Assignee, Tag, TicketPriority, TicketStatus } from "../../../shared/types";
 import { Avatar, TagDot } from "../../components/badges";
 import type { SelectOption } from "../../components/select";
+import { agentAvatar } from "../../lib/agent-avatar";
 import { cx } from "../../lib/cx";
 
 /**
@@ -79,7 +80,7 @@ export function agentOptions(agents: Agent[], myId: string | undefined, t: TFunc
     if (agent.id === myId) {
       label = t("common:assignee.you", { name: agent.name });
     }
-    options.push({ value: agentValue(agent.id), label, icon: <Avatar name={agent.name} size={20} /> });
+    options.push({ value: agentValue(agent.id), label, icon: <Avatar {...agentAvatar(agent)} size={20} /> });
   }
   options.push({ value: AI_VALUE, label: t("common:assignee.ai"), icon: <Avatar name="AI" ai size={20} /> });
   options.push({ value: NONE_VALUE, label: t("common:assignee.none"), icon: <UserMinus className="size-4" /> });

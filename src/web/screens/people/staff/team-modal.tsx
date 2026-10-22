@@ -8,6 +8,7 @@ import { FormModalFooter, Modal } from "../../../components/modal";
 import { MultiSelect, type SelectOption } from "../../../components/select";
 import { InlineMessage } from "../../../components/states";
 import { useToast } from "../../../components/toast";
+import { agentAvatar } from "../../../lib/agent-avatar";
 import { focusField, splitSaveError } from "../../../lib/validation";
 
 const NAME_FIELD_ID = "team-name";
@@ -19,7 +20,7 @@ const NAME_TAKEN = 409;
 function memberOptions(agents: Agent[]): SelectOption<Id>[] {
   const options: SelectOption<Id>[] = [];
   for (const agent of agents) {
-    options.push({ value: agent.id, label: agent.name, description: agent.email, icon: <Avatar name={agent.name} size={20} /> });
+    options.push({ value: agent.id, label: agent.name, description: agent.email, icon: <Avatar {...agentAvatar(agent)} size={20} /> });
   }
   return options;
 }

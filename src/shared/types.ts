@@ -40,7 +40,10 @@ export interface Agent {
   /** Invited agents have not accepted yet. */
   status: "active" | "invited";
   availability: AgentAvailability;
+  /** Null shows the agent's initials instead. */
   avatarUrl: string | null;
+  /** Like "Support lead". Empty when not set. */
+  jobTitle: string;
   /** The teams this agent belongs to. Kept in step with each Team's memberIds. */
   teamIds: Id[];
   stats: AgentStats;

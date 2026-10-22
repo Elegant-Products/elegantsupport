@@ -69,6 +69,7 @@ export const agents: Agent[] = [
     status: "active",
     availability: "online",
     avatarUrl: null,
+    jobTitle: "Head of support",
     teamIds: ["tm_billing"],
     stats: { avgFirstResponseMinutes: 18, chatsHandled: 42 },
     trashedAt: null,
@@ -80,7 +81,8 @@ export const agents: Agent[] = [
     roleId: "admin",
     status: "active",
     availability: "online",
-    avatarUrl: null,
+    avatarUrl: "/demo-files/avatars/daniel-ortiz.png",
+    jobTitle: "Support engineer",
     teamIds: ["tm_plugins", "tm_billing"],
     stats: { avgFirstResponseMinutes: 9, chatsHandled: 87 },
     trashedAt: null,
@@ -92,7 +94,8 @@ export const agents: Agent[] = [
     roleId: "agent",
     status: "active",
     availability: "away",
-    avatarUrl: null,
+    avatarUrl: "/demo-files/avatars/mei-tanaka.png",
+    jobTitle: "Plugin specialist",
     teamIds: ["tm_plugins"],
     stats: { avgFirstResponseMinutes: 12, chatsHandled: 63 },
     trashedAt: null,
@@ -105,6 +108,7 @@ export const agents: Agent[] = [
     status: "invited",
     availability: "away",
     avatarUrl: null,
+    jobTitle: "",
     teamIds: [],
     stats: { avgFirstResponseMinutes: null, chatsHandled: 0 },
     trashedAt: null,
@@ -117,6 +121,7 @@ export const agents: Agent[] = [
     status: "active",
     availability: "away",
     avatarUrl: null,
+    jobTitle: "Billing support",
     teamIds: [],
     stats: { avgFirstResponseMinutes: 25, chatsHandled: 14 },
     trashedAt: ago(20 * DAY),
@@ -189,7 +194,6 @@ export const currentAgentId = "ag_sara";
 
 /** What the mock keeps about the signed-in agent's profile beyond their Agent. */
 export interface ProfileRecord {
-  jobTitle: string;
   /** Markdown with variables; see shared/signature.ts. */
   signature: string;
   pendingEmail: string | null;
@@ -198,7 +202,6 @@ export interface ProfileRecord {
 }
 
 export const profile: ProfileRecord = {
-  jobTitle: "Head of support",
   signature: "**{agent.name}**  \n{agent.jobTitle}, {workspace.name}\n\nAnswers to most questions are in our [help centre](https://help.lumenplugins.com).",
   pendingEmail: null,
   password: null,
@@ -835,7 +838,8 @@ function seededSignature(kind: Message["kind"], authorId: string, channel: Ticke
   if (!isMyEmailReply) {
     return null;
   }
-  return fillSignature(profile.signature, { agentName: authorNameFor(authorId), jobTitle: profile.jobTitle, workspaceName: workspace.name });
+  const author = agents.find((agent) => agent.id === authorId);
+  return fillSignature(profile.signature, { agentName: authorNameFor(authorId), jobTitle: author?.jobTitle ?? "", workspaceName: workspace.name });
 }
 
 function buildMessage(ticketId: string, channel: TicketChannel, entry: ThreadEntry, index: number): Message {

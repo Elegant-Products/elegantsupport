@@ -19,7 +19,8 @@ function freshOwner(store: MockStore): Agent[] {
   const fresh: Agent[] = [];
   for (const agent of store.agents) {
     if (agent.id === data.currentAgentId) {
-      fresh.push({ ...agent, teamIds: [], stats: { avgFirstResponseMinutes: null, chatsHandled: 0 } });
+      // The new owner hasn't added a job title yet.
+      fresh.push({ ...agent, jobTitle: "", teamIds: [], stats: { avgFirstResponseMinutes: null, chatsHandled: 0 } });
     }
   }
   return fresh;
@@ -46,7 +47,7 @@ export function emptyForNewWorkspace(store: MockStore): void {
   store.apiKeys = [];
   store.mcpConnections = [];
   store.notifications = [];
-  // The new owner hasn't added a job title or signature yet.
-  store.profile = { jobTitle: "", signature: "", pendingEmail: null, password: null };
+  // The new owner hasn't added a signature yet.
+  store.profile = { signature: "", pendingEmail: null, password: null };
   store.setupChecklistHiddenBy = [];
 }

@@ -2,6 +2,7 @@ import { useTranslation } from "react-i18next";
 import { Pencil, Trash2 } from "lucide-react";
 import type { Agent, Team } from "../../../../shared/types";
 import { Avatar } from "../../../components/badges";
+import { agentAvatar } from "../../../lib/agent-avatar";
 import { IconButton } from "../../../components/button";
 import { Panel } from "../../../components/layout";
 
@@ -61,7 +62,7 @@ function TeamMembers({ teamName, members }: { teamName: string; members: Agent[]
     <div className="flex flex-wrap items-center gap-3">
       <div className="flex items-center gap-1" title={memberNames}>
         {shownMembers.map((member) => (
-          <Avatar key={member.id} name={member.name} size={28} />
+          <Avatar key={member.id} {...agentAvatar(member)} size={28} />
         ))}
       </div>
       <span className="text-[13px] text-muted">{t("teams.memberCount", { count: members.length })}</span>

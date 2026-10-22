@@ -5,6 +5,7 @@ import { Badge } from "../../../components/badges";
 import { IconButton } from "../../../components/button";
 import { PresenceAvatar } from "../../../components/presence";
 import { TableRow, Td } from "../../../components/table";
+import { agentAvatar } from "../../../lib/agent-avatar";
 import { formatDuration, formatNumber } from "../../../lib/format";
 import { RoleSelect } from "./role-select";
 import { OWNER_ROLE_ID } from "./roles";
@@ -62,9 +63,10 @@ function AgentIdentity({ agent, isYou }: { agent: Agent; isYou: boolean }) {
 
   return (
     <div className="flex items-center gap-3">
-      <PresenceAvatar name={agent.name} presence={presence} />
+      <PresenceAvatar {...agentAvatar(agent)} presence={presence} />
       <div className="flex min-w-0 flex-col">
         <span className="truncate font-medium text-ink">{displayName}</span>
+        {agent.jobTitle !== "" ? <span className="truncate text-[13px] text-text">{agent.jobTitle}</span> : null}
         <span className="truncate text-[13px] text-muted">{agent.email}</span>
       </div>
     </div>

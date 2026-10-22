@@ -2,7 +2,7 @@ import { useEffect, useRef, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { FileWarning, MessagesSquare, StickyNote } from "lucide-react";
 import type { Message, Ticket, TicketRef } from "../../../shared/types";
-import { useMailboxes, useTicket } from "../../api/queries";
+import { useAgents, useMailboxes, useTicket } from "../../api/queries";
 import { AttachmentList } from "../../components/attachment";
 import { ButtonLink } from "../../components/button";
 import { Callout } from "../../components/callout";
@@ -10,6 +10,7 @@ import { inboxPath } from "./links";
 import { Avatar } from "../../components/badges";
 import { TypingIndicator } from "../../components/presence";
 import { EmptyState, SectionError, Skeleton } from "../../components/states";
+import { avatarForPerson } from "../../lib/agent-avatar";
 import { firstName, formatDateTime, relativeTime } from "../../lib/format";
 import { cx } from "../../lib/cx";
 import { isNotFound } from "../../lib/validation";
@@ -175,6 +176,7 @@ function MessageBlock({ message }: { message: Message }) {
   const { t } = useTranslation("inbox");
   const isNote = message.kind === "note";
   const isAi = message.authorId === "ai";
+  const agents = useAgents();
 
   return (
     <article
@@ -185,7 +187,7 @@ function MessageBlock({ message }: { message: Message }) {
       )}
     >
       <header className="flex items-center gap-2.5">
-        <Avatar name={message.authorName} size={28} ai={isAi} />
+        <Avatar {...avatarForPerson(agents.data, message.authorId, message.authorName)} size={28} ai={isAi} />
         {/* The meta text sits beside the name, wraps under it when the card is narrow, and is cut short if even that line is too narrow. */}
         <div className="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-2">
           <span className="min-w-0 truncate font-semibold text-ink">{message.authorName}</span>

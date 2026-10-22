@@ -391,10 +391,10 @@ function BadgesSection() {
         <Avatar name="Daniel Ortiz" size={32} standalone />
         <Avatar name="Mei Tanaka" size={40} standalone />
         <Avatar name="AI" ai size={32} standalone />
-        <Avatar name="Mei Tanaka" photoUrl="/demo-files/checkout-greyed-out.jpg" size={40} standalone />
+        <Avatar name="Mei Tanaka" photoUrl="/demo-files/avatars/mei-tanaka.png" size={40} standalone />
         <Avatar name="Daniel Ortiz" photoUrl="/demo-files/missing-photo.jpg" size={40} standalone />
         <Avatar name="Sara Malik" square size={56} standalone />
-        <Avatar name="Mei Tanaka" photoUrl="/demo-files/checkout-greyed-out.jpg" square size={56} standalone />
+        <Avatar name="Mei Tanaka" photoUrl="/demo-files/avatars/mei-tanaka.png" square size={56} standalone />
       </Row>
     </Specimen>
   );
@@ -420,8 +420,19 @@ function PresenceSection() {
         <TypingIndicator label={t("sample.typing")} />
       </Row>
       <Row label={t("labels.teammatePresence")}>
-        <TeammatePresence names={["Mei Tanaka"]} label={t("inbox:presence.viewing", { count: 1, names: "Mei" })} writing={false} />
-        <TeammatePresence names={["Mei Tanaka", "Daniel Ortiz"]} label={t("inbox:presence.replying", { count: 2, names: twoNames })} writing />
+        <TeammatePresence
+          people={[{ name: "Mei Tanaka", photoUrl: "/demo-files/avatars/mei-tanaka.png" }]}
+          label={t("inbox:presence.viewing", { count: 1, names: "Mei" })}
+          writing={false}
+        />
+        <TeammatePresence
+          people={[
+            { name: "Mei Tanaka", photoUrl: "/demo-files/avatars/mei-tanaka.png" },
+            { name: "Daniel Ortiz", photoUrl: null },
+          ]}
+          label={t("inbox:presence.replying", { count: 2, names: twoNames })}
+          writing
+        />
       </Row>
     </Specimen>
   );

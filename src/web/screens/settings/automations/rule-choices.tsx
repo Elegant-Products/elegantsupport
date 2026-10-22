@@ -10,6 +10,7 @@ import type {
   TicketChannel,
 } from "../../../../shared/types";
 import { Avatar } from "../../../components/badges";
+import { agentAvatar } from "../../../lib/agent-avatar";
 import type { SelectOption } from "../../../components/select";
 import type { RuleLookups } from "./rule-lookups";
 
@@ -71,7 +72,7 @@ export function assigneeOptions(lookups: RuleLookups, t: TFunction): SelectOptio
   const options: SelectOption[] = [];
   for (const agent of lookups.agents) {
     if (agent.status === "active") {
-      options.push({ value: `agent:${agent.id}`, label: agent.name, icon: <Avatar name={agent.name} size={20} /> });
+      options.push({ value: `agent:${agent.id}`, label: agent.name, icon: <Avatar {...agentAvatar(agent)} size={20} /> });
     }
   }
   for (const team of lookups.teams) {

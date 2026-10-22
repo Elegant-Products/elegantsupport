@@ -4,6 +4,7 @@ import { ChevronDown, Keyboard, LogOut, Monitor, Moon, Palette, Sun, User } from
 import type { ColorScheme } from "../../shared/types";
 import { useCurrentAgent } from "../api/queries";
 import { Avatar, Badge } from "../components/badges";
+import { agentAvatar } from "../lib/agent-avatar";
 import { IconButton } from "../components/button";
 import { Keys } from "../components/keys";
 import { Menu, MenuDivider, MenuItem, MenuLabel } from "../components/menu";
@@ -81,7 +82,7 @@ function AccountMenu() {
           aria-label={t("topbar.account")}
           className="flex h-control-sm items-center gap-2 rounded-control px-1.5 hover:bg-sunken"
         >
-          {agent.data ? <Avatar name={agent.data.name} photoUrl={agent.data.avatarUrl} size={26} /> : <Skeleton className="size-[26px] rounded-full" />}
+          {agent.data ? <Avatar {...agentAvatar(agent.data)} size={26} /> : <Skeleton className="size-[26px] rounded-full" />}
           <span className="text-[13px] font-medium text-ink @max-2xl:hidden">{agent.data?.name}</span>
           <ChevronDown className="size-4 text-muted" aria-hidden="true" />
         </button>

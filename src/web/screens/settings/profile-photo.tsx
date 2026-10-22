@@ -7,6 +7,7 @@ import { Avatar } from "../../components/badges";
 import { Button } from "../../components/button";
 import { InlineMessage } from "../../components/states";
 import { useToast } from "../../components/toast";
+import { agentAvatar } from "../../lib/agent-avatar";
 import { formatBytes } from "../../lib/format";
 import { errorMessage } from "../../lib/validation";
 
@@ -59,7 +60,7 @@ export function ProfilePhoto({ profile }: { profile: Profile }) {
 
   return (
     <div className="flex flex-wrap items-center gap-4">
-      <Avatar name={profile.name} photoUrl={profile.avatarUrl} square size={PREVIEW_SIZE} standalone />
+      <Avatar {...agentAvatar(profile)} square size={PREVIEW_SIZE} standalone />
       <div className="flex min-w-0 flex-[1_1_16rem] flex-col gap-2">
         <div className="flex flex-wrap gap-2">
           <Button size="small" icon={<ImageUp className="size-4" aria-hidden="true" />} loading={busy} onClick={() => fileInputRef.current?.click()}>

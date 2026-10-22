@@ -3,8 +3,10 @@ import { useTranslation } from "react-i18next";
 import { PenLine } from "lucide-react";
 import type { Id, TicketPresence } from "../../../shared/types";
 import { presenceOn, replyingOn, usePresence } from "../../api/presence";
+import { useAgents } from "../../api/queries";
 import { Callout } from "../../components/callout";
 import { TeammatePresence } from "../../components/presence";
+import { avatarForPerson, type AvatarPerson } from "../../lib/agent-avatar";
 import { firstName } from "../../lib/format";
 
 /**
@@ -35,16 +37,17 @@ function presenceSentence(entries: TicketPresence[], replying: TicketPresence[],
 export function TicketPresenceBadge({ ticketId }: { ticketId: Id }) {
   const { t, i18n } = useTranslation("inbox");
   const presence = usePresence();
+  const agents = useAgents();
   const entries = presenceOn(presence, ticketId);
   if (entries.length === 0) {
     return null;
   }
   const replying = replyingOn(presence, ticketId);
-  const names: string[] = [];
+  const people: AvatarPerson[] = [];
   for (const entry of entries) {
-    names.push(entry.agentName);
+    people.push(avatarForPerson(agents.data, entry.agentId, entry.agentName));
   }
-  return <TeammatePresence names={names} label={presenceSentence(entries, replying, t, i18n.language)} writing={replying.length > 0} />;
+  return <TeammatePresence people={people} label={presenceSentence(entries, replying, t, i18n.language)} writing={replying.length > 0} />;
 }
 
 /** Above the composer, once you've started writing while a teammate is already replying. */

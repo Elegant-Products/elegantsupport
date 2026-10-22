@@ -6,8 +6,8 @@ import { ApiError, type ProfilePatch } from "../client";
 import { currentAgent, store } from "./store";
 
 /**
- * The signed-in agent's profile. The name, email and photo live on their
- * Agent, so the team list and the top bar show the same ones; the rest lives
+ * The signed-in agent's profile. The name, email, photo and job title live on
+ * their Agent, so the team list and the top bar show the same ones; the rest lives
  * in store.profile. A real backend would email a confirmation link for a new
  * address; the mock only remembers that one is waiting.
  */
@@ -21,7 +21,7 @@ export function presentProfile(): Profile {
     name: me.name,
     email: me.email,
     pendingEmail: store.profile.pendingEmail,
-    jobTitle: store.profile.jobTitle,
+    jobTitle: me.jobTitle,
     avatarUrl: me.avatarUrl,
     signature: store.profile.signature,
   };
@@ -37,7 +37,7 @@ export function updateProfile(patch: ProfilePatch): Profile {
     me.name = name;
   }
   if (patch.jobTitle !== undefined) {
-    store.profile.jobTitle = patch.jobTitle.trim();
+    me.jobTitle = patch.jobTitle.trim();
   }
   if (patch.avatarUrl !== undefined) {
     me.avatarUrl = patch.avatarUrl;
@@ -116,5 +116,5 @@ export function signatureForMessage(ticket: Ticket, kind: "reply" | "note"): str
   if (kind !== "reply" || !replyGoesByEmail(ticket.chat) || signature === "") {
     return null;
   }
-  return fillSignature(signature, { agentName: currentAgent().name, jobTitle: store.profile.jobTitle, workspaceName: store.workspace.name });
+  return fillSignature(signature, { agentName: currentAgent().name, jobTitle: currentAgent().jobTitle, workspaceName: store.workspace.name });
 }
