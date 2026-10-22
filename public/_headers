@@ -1,0 +1,7 @@
+# Headers for the dashboard's static pages (Cloudflare Workers static assets).
+
+# The connect page, where an agent allows an app into their workspace: never inside
+# another site's frame, so nobody can trick a click on Allow.
+/connect
+  X-Frame-Options: DENY
+  Content-Security-Policy: frame-ancestors 'none'

@@ -1,7 +1,6 @@
-import type { ApiKey, WebhookDelivery, WebhookEndpoint } from "../../../shared/types";
+import type { ApiKey, McpConnection, McpConsentDecision, McpConsentRequest, WebhookDelivery, WebhookEndpoint } from "../../../shared/types";
 import type { ApiClient } from "../client";
-import { notBuilt } from "./not-built";
-import { requestJson } from "./request";
+import { queryString, requestJson } from "./request";
 
 function endpointPath(endpointId: string): string {
   return `/webhooks/${encodeURIComponent(endpointId)}`;
@@ -16,6 +15,9 @@ export const developersApi: Pick<
   | "getMcpServerUrl"
   | "listMcpConnections"
   | "revokeMcpConnection"
+  | "getMcpConsent"
+  | "allowMcpConsent"
+  | "denyMcpConsent"
   | "listWebhookEndpoints"
   | "createWebhookEndpoint"
   | "setWebhookEndpointEnabled"
@@ -28,9 +30,12 @@ export const developersApi: Pick<
   listApiKeys: () => requestJson<ApiKey[]>("GET", "/api-keys"),
   createApiKey: (name) => requestJson<{ apiKey: ApiKey; secret: string }>("POST", "/api-keys", { name }),
   revokeApiKey: (apiKeyId) => requestJson<void>("DELETE", `/api-keys/${encodeURIComponent(apiKeyId)}`),
-  getMcpServerUrl: () => notBuilt("getMcpServerUrl"),
-  listMcpConnections: () => notBuilt("listMcpConnections"),
-  revokeMcpConnection: () => notBuilt("revokeMcpConnection"),
+  getMcpServerUrl: async () => (await requestJson<{ url: string }>("GET", "/mcp/server-url")).url,
+  listMcpConnections: () => requestJson<McpConnection[]>("GET", "/mcp/connections"),
+  revokeMcpConnection: (connectionId) => requestJson<void>("DELETE", `/mcp/connections/${encodeURIComponent(connectionId)}`),
+  getMcpConsent: (request) => requestJson<McpConsentRequest>("GET", `/mcp/consent${queryString({ request })}`),
+  allowMcpConsent: (handle) => requestJson<McpConsentDecision>("POST", "/mcp/consent/allow", { handle }),
+  denyMcpConsent: (handle) => requestJson<McpConsentDecision>("POST", "/mcp/consent/deny", { handle }),
   listWebhookEndpoints: () => requestJson<WebhookEndpoint[]>("GET", "/webhooks"),
   createWebhookEndpoint: (input) => requestJson<{ endpoint: WebhookEndpoint; secret: string }>("POST", "/webhooks", input),
   setWebhookEndpointEnabled: (endpointId, enabled) => requestJson<WebhookEndpoint>("PUT", `${endpointPath(endpointId)}/enabled`, { enabled }),
