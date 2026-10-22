@@ -1,9 +1,12 @@
-import { and, count, eq, gt, isNull, sql } from "drizzle-orm";
+import { and, asc, count, eq, gt, isNull, sql } from "drizzle-orm";
+import { OWNER_ROLE_ID } from "../../shared/roles";
 import type { Agent, AgentStats, Id } from "../../shared/types";
 import type { Db } from "../db/client";
 import { agents, messages, teamMembers, teams, users } from "../db/schema";
-import { notFound } from "../lib/errors";
+import type { SignedInMember } from "../env";
+import { notFound, RequestError } from "../lib/errors";
 import { isoTime } from "../lib/time";
+import { findActiveRole } from "./workspace";
 
 /**
  * Agents as the API returns them. An Agent joins two rows: the person (users: name,
@@ -110,4 +113,51 @@ export async function getAgent(db: Db, workspaceId: Id, agentId: Id, now: Date):
   }
   const [agent] = await presentAgents(db, workspaceId, rows, now);
   return agent;
+}
+
+/** The team as People → Staff lists it: everyone not in Trash, invited people included, oldest member first. */
+export async function listAgents(db: Db, member: SignedInMember, now: Date): Promise<Agent[]> {
+  const workspaceId = member.workspace.id;
+  const rows = await db
+    .select({ agent: agents, user: users })
+    .from(agents)
+    .innerJoin(users, eq(users.id, agents.userId))
+    .where(and(eq(agents.workspaceId, workspaceId), isNull(agents.trashedAt)))
+    .orderBy(asc(agents.createdAt));
+  return presentAgents(db, workspaceId, rows, now);
+}
+
+/** A teammate who isn't in Trash, with their name, or a 404. */
+async function findTeammate(db: Db, workspaceId: Id, agentId: Id): Promise<{ agent: AgentRow; user: UserRow }> {
+  const [row] = await db
+    .select({ agent: agents, user: users })
+    .from(agents)
+    .innerJoin(users, eq(users.id, agents.userId))
+    .where(and(eq(agents.workspaceId, workspaceId), eq(agents.id, agentId), isNull(agents.trashedAt)));
+  if (!row) {
+    throw notFound("teammate");
+  }
+  return row;
+}
+
+/** Nobody changes their own role, the owner keeps theirs, and nobody else can be made owner. */
+function checkRoleCanChange(member: SignedInMember, teammate: { agent: AgentRow; user: UserRow }, roleId: Id): void {
+  if (teammate.agent.id === member.agent.id) {
+    throw new RequestError(409, "You can't change your own role. Ask another admin.");
+  }
+  if (teammate.agent.roleId === OWNER_ROLE_ID) {
+    throw new RequestError(409, `${teammate.user.name} owns this workspace, so their role can't be changed.`);
+  }
+  if (roleId === OWNER_ROLE_ID) {
+    throw new RequestError(409, "A workspace has one owner. Choose another role.");
+  }
+}
+
+export async function updateAgentRole(db: Db, member: SignedInMember, agentId: Id, roleId: Id, now: Date): Promise<Agent> {
+  const workspaceId = member.workspace.id;
+  const teammate = await findTeammate(db, workspaceId, agentId);
+  checkRoleCanChange(member, teammate, roleId);
+  const role = await findActiveRole(db, workspaceId, roleId);
+  await db.update(agents).set({ roleId: role.id }).where(eq(agents.id, agentId));
+  return getAgent(db, workspaceId, agentId, now);
 }

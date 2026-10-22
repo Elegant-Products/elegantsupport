@@ -881,3 +881,39 @@ export interface AutoCloseSettings {
   /** 1 to 365. */
   days: number;
 }
+
+// ---------- People, the workspace and accounts: request inputs ----------
+
+/** The workspace fields updateWorkspace saves; any left out stay as they are. */
+export type WorkspacePatch = Partial<Omit<Workspace, "id">>;
+
+/** The profile fields updateProfile saves; any left out stay as they are. */
+export type ProfilePatch = Partial<Pick<Profile, "name" | "jobTitle" | "avatarUrl" | "signature">>;
+
+export interface TeamInput {
+  id?: Id;
+  name: string;
+  description: string;
+  memberIds: Id[];
+}
+
+/** A new account sets its name and password; an existing one signs in with its password. */
+export type AcceptInviteInput = { kind: "newAccount"; name: string; password: string } | { kind: "existingAccount"; password: string };
+
+/** A link that confirms a new email address. It works once, for 24 hours. */
+export type EmailChangeLink = { status: "valid"; newEmail: string } | { status: "expired" };
+
+/** Whether this install still needs its first workspace. A self-hosted install has one; once it exists, setup is closed for good. */
+export interface InstallStatus {
+  needsSetup: boolean;
+}
+
+/** The first-run setup of a self-hosted install: the workspace and its owner's account. */
+export interface InstallSetupInput {
+  workspaceName: string;
+  name: string;
+  email: string;
+  password: string;
+  /** The IANA timezone the owner's browser is in, like "Europe/London". */
+  timezone: string;
+}

@@ -11,9 +11,13 @@ import * as schema from "../../src/worker/db/schema";
  * The mock's "Lumen Plugins" example data as database rows, so the real backend shows
  * the same demo as the mock. Times stay relative to now, like the mock's.
  *
- * Not seeded yet: webhooks (their example data lives inside the mock's webhooks.ts)
- * and the mock's demo invitee. Whoever builds those areas moves their fixtures where
- * this file can read them.
+ * The account links use the mock's readable demo tokens, so /dev/account opens the
+ * same states on the real backend: Jonas's invite (inv_jonas), Leo's used one
+ * (inv_used), Sara's reset link (rst_demo, for an hour after seeding) and Daniel's
+ * expired one (rst_expired). Priya's invite needs a second workspace, so it stays mock-only.
+ *
+ * Not seeded yet: webhooks (their example data lives inside the mock's webhooks.ts).
+ * Whoever builds that area moves its fixtures where this file can read them.
  */
 
 type Insert<Table extends { $inferInsert: unknown }> = Table["$inferInsert"];
@@ -39,6 +43,8 @@ export interface DemoRows {
   workspaceSettings: Insert<typeof schema.workspaceSettings>[];
   automationRules: Insert<typeof schema.automationRules>[];
   apiKeys: Insert<typeof schema.apiKeys>[];
+  invites: Insert<typeof schema.invites>[];
+  passwordResets: Insert<typeof schema.passwordResets>[];
   mcpConnections: Insert<typeof schema.mcpConnections>[];
 }
 
@@ -242,11 +248,46 @@ async function developerAccess(): Promise<Pick<DemoRows, "apiKeys" | "mcpConnect
   return { apiKeys, mcpConnections };
 }
 
+const HOUR_MS = 60 * 60_000;
+
+function inFromNow(ms: number): string {
+  return new Date(Date.now() + ms).toISOString();
+}
+
+async function accountLinks(): Promise<Pick<DemoRows, "invites" | "passwordResets">> {
+  const invites: DemoRows["invites"] = [
+    {
+      tokenHash: await hashToken("inv_jonas"),
+      workspaceId,
+      agentId: "ag_jonas",
+      inviterAgentId: data.currentAgentId,
+      createdAt: seededAt,
+      expiresAt: inFromNow(7 * 24 * HOUR_MS),
+      acceptedAt: null,
+    },
+    {
+      tokenHash: await hashToken("inv_used"),
+      workspaceId,
+      agentId: "ag_leo",
+      inviterAgentId: data.currentAgentId,
+      createdAt: seededAt,
+      expiresAt: inFromNow(7 * 24 * HOUR_MS),
+      acceptedAt: seededAt,
+    },
+  ];
+  const passwordResets: DemoRows["passwordResets"] = [
+    { tokenHash: await hashToken("rst_demo"), userId: "us_sara", createdAt: seededAt, expiresAt: inFromNow(HOUR_MS), usedAt: null },
+    { tokenHash: await hashToken("rst_expired"), userId: "us_daniel", createdAt: seededAt, expiresAt: inFromNow(-HOUR_MS), usedAt: null },
+  ];
+  return { invites, passwordResets };
+}
+
 export async function demoRows(): Promise<DemoRows> {
   const { users, agents } = await people();
   const { tickets, ticketTags, messages, attachments } = conversations();
   const { kbCategories, kbArticles } = knowledgeBase();
   const { apiKeys, mcpConnections } = await developerAccess();
+  const { invites, passwordResets } = await accountLinks();
 
   const teamMembers: DemoRows["teamMembers"] = [];
   for (const team of data.teams) {
@@ -294,5 +335,7 @@ export async function demoRows(): Promise<DemoRows> {
     automationRules: automationRules.map((rule, position) => ({ ...rule, workspaceId, position })),
     apiKeys,
     mcpConnections,
+    invites,
+    passwordResets,
   };
 }

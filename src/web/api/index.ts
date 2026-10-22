@@ -37,13 +37,11 @@ export { helpCentreHref } from "./mock/help-centre";
 export { ApiError } from "./client";
 export type {
   ApiClient,
-  AcceptInviteInput,
   BulkTicketChange,
   KbArticleInput,
   AiSettingsInput,
-  TeamInput,
   NewConversationInput,
   ConversationRecipient,
   HelpCentreSettingsInput,
-  ProfilePatch,
 } from "./client";
+export type { AcceptInviteInput, ProfilePatch, TeamInput } from "../../shared/types";

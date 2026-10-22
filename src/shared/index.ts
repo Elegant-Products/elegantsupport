@@ -11,6 +11,7 @@ export * from "./business-hours";
 export * from "./helpful-votes";
 export * from "./inbox-views";
 export * from "./markdown";
+export * from "./names";
 export * from "./notification-preferences";
 export * from "./passwords";
 export * from "./roles";
