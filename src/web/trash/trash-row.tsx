@@ -1,10 +1,11 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
+import { RotateCcw, Trash2 } from "lucide-react";
 import type { InTrash, TrashKind, TrashRecords } from "../../shared/types";
 import { useDeleteForever } from "../api/queries";
-import { Button } from "../components/button";
+import { IconButton } from "../components/button";
 import { ConfirmDialog } from "../components/modal";
-import { InlineMessage } from "../components/states";
+import { InlineMessage, Spinner } from "../components/states";
 import { TableRow, Td } from "../components/table";
 import { useToast } from "../components/toast";
 import type { TrashKindDisplay } from "../extensions";
@@ -18,7 +19,27 @@ interface TrashRowProps {
   record: InTrash<TrashRecords[TrashKind]>;
 }
 
-/** One record in Trash: the kind's own columns, when it was trashed, how long it has left, then Restore and Delete forever. */
+/**
+ * The first column names the record. It takes the width the other columns
+ * leave, so a long name truncates instead of pushing the row's buttons off
+ * the table.
+ */
+function nameColumnClasses(index: number): string | undefined {
+  if (index === 0) {
+    return "w-full max-w-0";
+  }
+  return undefined;
+}
+
+/** A spinner while the record is being restored. */
+function RestoreIcon({ restoring }: { restoring: boolean }) {
+  if (restoring) {
+    return <Spinner size={14} />;
+  }
+  return <RotateCcw className="size-4" aria-hidden="true" />;
+}
+
+/** One record in Trash: the kind's own columns, when it was trashed, how long it has left, then Restore and Delete forever as icon buttons. */
 export function TrashRow({ display, record }: TrashRowProps) {
   const { t } = useTranslation("trash");
   const { showToast } = useToast();
@@ -47,8 +68,10 @@ export function TrashRow({ display, record }: TrashRowProps) {
 
   return (
     <TableRow pending={isPending}>
-      {display.columns.map((column) => (
-        <Td key={column.labelKey}>{column.render(record)}</Td>
+      {display.columns.map((column, index) => (
+        <Td key={column.labelKey} className={nameColumnClasses(index)}>
+          {column.render(record)}
+        </Td>
       ))}
       <Td muted nowrap>
         {formatDate(record.trashedAt)}
@@ -58,18 +81,19 @@ export function TrashRow({ display, record }: TrashRowProps) {
       </Td>
       <Td>
         <div className="flex flex-col items-end gap-1">
-          <div className="flex justify-end gap-2">
-            <Button
+          <div className="flex items-center justify-end gap-1">
+            <IconButton
               size="small"
+              label={t("actions.restore")}
               onClick={() => void trash.restore(target, { openPath: display.openPath(record) })}
-              loading={trash.isRestoring}
               disabled={isPending}
+              aria-busy={trash.isRestoring || undefined}
             >
-              {t("actions.restore")}
-            </Button>
-            <Button size="small" variant="danger" onClick={() => setConfirmingDelete(true)} disabled={isPending}>
-              {t("actions.deleteForever")}
-            </Button>
+              <RestoreIcon restoring={trash.isRestoring} />
+            </IconButton>
+            <IconButton size="small" danger label={t("actions.deleteForever")} onClick={() => setConfirmingDelete(true)} disabled={isPending}>
+              <Trash2 className="size-4" aria-hidden="true" />
+            </IconButton>
           </div>
           {trash.error ? <InlineMessage tone="error">{trash.error}</InlineMessage> : null}
         </div>

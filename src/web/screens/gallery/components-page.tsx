@@ -124,6 +124,9 @@ function ButtonsSection() {
         <IconButton label={t("sample.inbox")} active>
           <Inbox className="size-4" />
         </IconButton>
+        <IconButton label={t("sample.danger")} danger>
+          <Trash2 className="size-4" />
+        </IconButton>
       </Row>
     </Specimen>
   );

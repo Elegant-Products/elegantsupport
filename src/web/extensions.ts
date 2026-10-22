@@ -109,6 +109,7 @@ export interface TrashKindDisplay<Kind extends TrashKind = TrashKind> {
   icon: ComponentType<{ className?: string }>;
   /** The tab's empty state, e.g. "No conversations in Trash". */
   emptyTitleKey: string;
+  /** The first column names the record; it takes the leftover width and truncates a long name. */
   columns: Array<TrashColumn<Kind>>;
   /** Names the record in the Delete forever confirmation and the toasts. */
   nameOf(record: TrashRecords[Kind]): string;

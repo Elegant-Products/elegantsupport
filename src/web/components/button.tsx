@@ -117,11 +117,20 @@ interface IconButtonProps extends ComponentProps<"button"> {
   label: string;
   size?: ButtonSize;
   active?: boolean;
+  /** Turns red on hover, for a destructive action like Delete forever. */
+  danger?: boolean;
   children: ReactNode;
 }
 
+function iconButtonHoverClasses(danger: boolean): string {
+  if (danger) {
+    return "hover:bg-danger-bg hover:text-danger";
+  }
+  return "hover:bg-sunken hover:text-ink";
+}
+
 /** A square button that holds only an icon. */
-export function IconButton({ label, size = "default", active = false, className, children, type = "button", ...rest }: IconButtonProps) {
+export function IconButton({ label, size = "default", active = false, danger = false, className, children, type = "button", ...rest }: IconButtonProps) {
   return (
     <button
       type={type}
@@ -130,7 +139,8 @@ export function IconButton({ label, size = "default", active = false, className,
       aria-pressed={active || undefined}
       className={cx(
         "relative inline-flex shrink-0 items-center justify-center rounded-control text-muted transition-colors duration-150",
-        "hover:bg-sunken hover:text-ink active:bg-line disabled:cursor-not-allowed disabled:opacity-50",
+        "active:bg-line disabled:cursor-not-allowed disabled:opacity-50",
+        iconButtonHoverClasses(danger),
         active && "bg-brand-50 text-brand-ink",
         size === "small" ? "size-control-sm" : "size-control",
         className,
