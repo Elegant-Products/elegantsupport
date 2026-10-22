@@ -7,8 +7,20 @@ function byNewest(a: Notification, b: Notification): number {
   return b.createdAt.localeCompare(a.createdAt);
 }
 
+function isAboutTrashedTicket(notification: Notification): boolean {
+  const ticket = store.tickets.find((candidate) => candidate.id === notification.ticketId);
+  return ticket !== undefined && ticket.trashedAt !== null;
+}
+
+/** Newest first, leaving out notifications about tickets in Trash. */
 export function notificationsNewestFirst(): Notification[] {
-  return [...store.notifications].sort(byNewest);
+  const shown: Notification[] = [];
+  for (const notification of store.notifications) {
+    if (!isAboutTrashedTicket(notification)) {
+      shown.push(notification);
+    }
+  }
+  return shown.sort(byNewest);
 }
 
 /** Adds an unread notification about the ticket and returns it. */

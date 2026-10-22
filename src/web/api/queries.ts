@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
-import { useMutation, useQuery, useQueryClient, type QueryClient, type QueryKey } from "@tanstack/react-query";
-import type { Agent, AgentPreferences, Id, LiveEvent, Message, Notification, Ticket, TicketFilter } from "../../shared/types";
+import { useMutation, useQueries, useQuery, useQueryClient, type QueryClient, type QueryKey } from "@tanstack/react-query";
+import type { Agent, AgentPreferences, Id, LiveEvent, Message, Notification, Ticket, TicketFilter, TrashKind } from "../../shared/types";
 import { api, type TicketPatch } from "./index";
 
 /**
@@ -37,6 +37,7 @@ export const keys = {
   mcpConnections: ["mcp-connections"] as QueryKey,
   search: (query: string) => ["search", query] as QueryKey,
   notifications: ["notifications"] as QueryKey,
+  trashList: (kind: TrashKind) => ["trash", kind] as QueryKey,
 };
 
 // ---------- Reads ----------
@@ -358,3 +359,51 @@ export const useSaveAiSettings = () => useApiMutation(api.saveAiSettings, [keys.
 export const useCreateApiKey = () => useApiMutation(api.createApiKey, [keys.apiKeys]);
 export const useRevokeApiKey = () => useApiMutation(api.revokeApiKey, [keys.apiKeys]);
 export const useRevokeMcpConnection = () => useApiMutation(api.revokeMcpConnection, [keys.mcpConnections]);
+
+// ---------- Trash ----------
+
+export function useTrash<Kind extends TrashKind>(kind: Kind) {
+  return useQuery({ queryKey: keys.trashList(kind), queryFn: () => api.listTrash(kind) });
+}
+
+/** Every kind's Trash at once, in the order given. The Trash page counts each tab from these. */
+export function useTrashLists(kinds: TrashKind[]) {
+  return useQueries({
+    queries: kinds.map((kind) => ({ queryKey: keys.trashList(kind), queryFn: () => api.listTrash(kind) })),
+  });
+}
+
+/** One record in Trash, or on its way there. */
+export interface TrashItemRef {
+  kind: TrashKind;
+  id: Id;
+}
+
+/**
+ * Moves a record to Trash. A Trash action reaches many lists at once (a
+ * trashed agent's tickets become unassigned, a trashed tag leaves its
+ * tickets), so every loaded query refreshes. Not awaited: the screen moves on
+ * (to the next ticket, back to the list) straight away.
+ */
+export function useMoveToTrash() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (item: TrashItemRef) => api.moveToTrash(item.kind, item.id),
+    onSuccess: () => {
+      void queryClient.invalidateQueries();
+    },
+  });
+}
+
+/** A Trash action that finishes once every loaded query has refreshed, so a row stays pending until the lists are current. */
+function useTrashMutation<TInput>(mutationFn: (input: TInput) => Promise<void>) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn,
+    onSuccess: () => queryClient.invalidateQueries(),
+  });
+}
+
+export const useRestoreFromTrash = () => useTrashMutation((item: TrashItemRef) => api.restoreFromTrash(item.kind, item.id));
+export const useDeleteForever = () => useTrashMutation((item: TrashItemRef) => api.deleteForever(item.kind, item.id));
+export const useRestoreAllFromTrash = () => useTrashMutation((kind: TrashKind) => api.restoreAllFromTrash(kind));

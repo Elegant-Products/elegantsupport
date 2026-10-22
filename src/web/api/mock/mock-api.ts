@@ -1,4 +1,4 @@
-import type { Agent, KbArticle, LiveChat, Ticket, TicketSummary } from "../../../shared/types";
+import type { Agent, KbArticle, LiveChat, Ticket, TrashKind } from "../../../shared/types";
 import { firstName } from "../../lib/format";
 import { ApiError, type ApiClient } from "../client";
 import * as data from "./fixtures";
@@ -7,7 +7,10 @@ import { searchEverything } from "./search";
 import { appendMessage, currentAgent, findRole, findTicket, newId, notFound, rememberAvailability, rememberPreferences, store } from "./store";
 import { simulateCustomerReply, subscribe } from "./live-chat";
 import { markAllRead, markRead, notificationsNewestFirst } from "./notifications";
-import { deleteTeam, removeFromAllTeams, saveTeam } from "./teams";
+import { deleteTeam, presentTeam, removeFromAllTeams, saveTeam } from "./teams";
+import { applyTicketPatch, presentTicket, summarise } from "./tickets";
+import { deleteForever, listTrash, moveToTrash, notTrashed, restoreAllFromTrash, restoreFromTrash } from "./trash";
+import { registerCoreTrashKinds } from "./trash-kinds";
 import { countInView, newestFirst, ticketsMatching } from "./ticket-views";
 
 /**
@@ -25,14 +28,12 @@ function readAsDataUrl(file: File): Promise<string> {
   });
 }
 
-function summarise(ticket: Ticket): TicketSummary {
-  const { messages, ...summary } = ticket;
-  void messages;
-  return summary;
+function articlesIn(categoryId: string): KbArticle[] {
+  return notTrashed(store.kbArticles).filter((article) => article.categoryId === categoryId);
 }
 
-function articlesIn(categoryId: string): KbArticle[] {
-  return store.kbArticles.filter((article) => article.categoryId === categoryId);
+function visibleTickets(): Ticket[] {
+  return notTrashed(store.tickets);
 }
 
 function chatOf(ticket: Ticket): LiveChat {
@@ -43,6 +44,7 @@ function chatOf(ticket: Ticket): LiveChat {
 }
 
 export function createMockApi(): ApiClient {
+  registerCoreTrashKinds();
   return {
     // ---------- Workspace and team ----------
     getWorkspace: () => respond("getWorkspace", () => store.workspace),
@@ -66,6 +68,9 @@ export function createMockApi(): ApiClient {
         if (!agent || password.length < 8) {
           throw new ApiError("That email and password don't match. Check them and try again.", 401);
         }
+        if (agent.trashedAt !== null) {
+          throw new ApiError("This account was removed from the workspace. Ask an admin to restore it from Trash.", 403);
+        }
         return agent;
       }),
     getPreferences: () => respond("getPreferences", () => store.preferences),
@@ -75,11 +80,15 @@ export function createMockApi(): ApiClient {
         rememberPreferences(store.preferences);
         return store.preferences;
       }),
-    listAgents: () => respond("listAgents", () => store.agents),
+    listAgents: () => respond("listAgents", () => notTrashed(store.agents)),
     inviteAgent: ({ email, roleId }) =>
       respond("inviteAgent", () => {
         findRole(roleId);
-        if (store.agents.some((existing) => existing.email.toLowerCase() === email.toLowerCase())) {
+        const existing = store.agents.find((agent) => agent.email.toLowerCase() === email.toLowerCase());
+        if (existing && existing.trashedAt !== null) {
+          throw new ApiError(`${email} is in Trash. Restore them from Trash instead.`, 409);
+        }
+        if (existing) {
           throw new ApiError(`${email} is already on your team.`, 409);
         }
         const agent: Agent = {
@@ -92,6 +101,7 @@ export function createMockApi(): ApiClient {
           avatarUrl: null,
           teamIds: [],
           stats: { avgFirstResponseMinutes: null, chatsHandled: 0 },
+          trashedAt: null,
         };
         store.agents = [...store.agents, agent];
         return agent;
@@ -107,10 +117,10 @@ export function createMockApi(): ApiClient {
         store.agents = store.agents.filter((agent) => agent.id !== agentId);
         removeFromAllTeams(agentId);
       }),
-    listRoles: () => respond("listRoles", () => store.roles),
+    listRoles: () => respond("listRoles", () => notTrashed(store.roles)),
 
     // ---------- Teams ----------
-    listTeams: () => respond("listTeams", () => store.teams),
+    listTeams: () => respond("listTeams", () => notTrashed(store.teams).map(presentTeam)),
     saveTeam: (input) => respond("saveTeam", () => saveTeam(input)),
     deleteTeam: (teamId) => respond("deleteTeam", () => deleteTeam(teamId)),
 
@@ -133,10 +143,10 @@ export function createMockApi(): ApiClient {
         store.mailboxes = [...store.mailboxes, mailbox];
         return mailbox;
       }),
-    listTags: () => respond("listTags", () => store.tags),
+    listTags: () => respond("listTags", () => notTrashed(store.tags)),
     createTag: ({ name, color }) =>
       respond("createTag", () => {
-        const tag = { id: newId("tg"), name, color };
+        const tag = { id: newId("tg"), name, color, trashedAt: null };
         store.tags = [...store.tags, tag];
         return tag;
       }),
@@ -151,25 +161,26 @@ export function createMockApi(): ApiClient {
     // ---------- Tickets ----------
     getInboxCounts: () =>
       respond("getInboxCounts", () => ({
-        unassigned: countInView(store.tickets, "unassigned"),
-        chats: countInView(store.tickets, "chats"),
-        mine: countInView(store.tickets, "mine"),
-        ai: countInView(store.tickets, "ai"),
-        all: countInView(store.tickets, "all"),
-        pending: countInView(store.tickets, "pending"),
+        unassigned: countInView(visibleTickets(), "unassigned"),
+        chats: countInView(visibleTickets(), "chats"),
+        mine: countInView(visibleTickets(), "mine"),
+        ai: countInView(visibleTickets(), "ai"),
+        all: countInView(visibleTickets(), "all"),
+        pending: countInView(visibleTickets(), "pending"),
       })),
-    listTickets: (filter) => respond("listTickets", () => ticketsMatching(store.tickets, filter).map(summarise)),
+    listTickets: (filter) => respond("listTickets", () => ticketsMatching(visibleTickets(), filter).map(summarise)),
     getTicket: (ticketId) =>
       respond("getTicket", () => {
+        // A ticket in Trash still opens, so the screen can say so and offer to restore it.
         const ticket = findTicket(ticketId);
         ticket.unread = false;
-        return ticket;
+        return presentTicket(ticket);
       }),
     updateTicket: (ticketId, patch) =>
       respond("updateTicket", () => {
         const ticket = findTicket(ticketId);
-        Object.assign(ticket, patch);
-        return ticket;
+        applyTicketPatch(ticket, patch);
+        return presentTicket(ticket);
       }),
     addMessage: (ticketId, { kind, body }) =>
       respond("addMessage", () => {
@@ -200,7 +211,7 @@ export function createMockApi(): ApiClient {
         chat.status = "active";
         chat.waitingSince = null;
         appendMessage(ticket, { kind: "event", authorId: me.id, authorName: me.name, body: "", event: "joined" });
-        return ticket;
+        return presentTicket(ticket);
       }),
     endChat: (ticketId) =>
       respond("endChat", () => {
@@ -215,7 +226,7 @@ export function createMockApi(): ApiClient {
         chat.customerOnline = false;
         chat.customerTyping = false;
         appendMessage(ticket, { kind: "event", authorId: me.id, authorName: me.name, body: "", event: "ended" });
-        return ticket;
+        return presentTicket(ticket);
       }),
     subscribeToLiveEvents: subscribe,
 
@@ -225,7 +236,7 @@ export function createMockApi(): ApiClient {
     markAllNotificationsRead: () => respond("markAllNotificationsRead", markAllRead),
 
     // ---------- Saved replies ----------
-    listSavedReplies: () => respond("listSavedReplies", () => store.savedReplies),
+    listSavedReplies: () => respond("listSavedReplies", () => notTrashed(store.savedReplies)),
     saveSavedReply: ({ id, name, body }) =>
       respond("saveSavedReply", () => {
         if (id) {
@@ -234,7 +245,7 @@ export function createMockApi(): ApiClient {
           existing.body = body;
           return existing;
         }
-        const reply = { id: newId("sr"), name, body, usageCount: 0 };
+        const reply = { id: newId("sr"), name, body, usageCount: 0, trashedAt: null };
         store.savedReplies = [...store.savedReplies, reply];
         return reply;
       }),
@@ -247,12 +258,14 @@ export function createMockApi(): ApiClient {
     listCustomers: (search) =>
       respond("listCustomers", () => {
         const needle = search.trim().toLowerCase();
-        return store.customers.filter((customer) => [customer.name, customer.email, customer.company ?? ""].join(" ").toLowerCase().includes(needle));
+        return notTrashed(store.customers).filter((customer) =>
+          [customer.name, customer.email, customer.company ?? ""].join(" ").toLowerCase().includes(needle),
+        );
       }),
     getCustomer: (customerId) => respond("getCustomer", () => store.customers.find((customer) => customer.id === customerId) ?? notFound("customer")),
     listCustomerTickets: (customerId) =>
       respond("listCustomerTickets", () =>
-        store.tickets
+        visibleTickets()
           .filter((ticket) => ticket.customerId === customerId)
           .sort(newestFirst)
           .map(summarise),
@@ -262,7 +275,9 @@ export function createMockApi(): ApiClient {
     listKbCategories: () =>
       respond("listKbCategories", () => store.kbCategories.map((category) => ({ ...category, articleCount: articlesIn(category.id).length }))),
     listKbArticles: (categoryId) =>
-      respond("listKbArticles", () => (categoryId ? articlesIn(categoryId) : [...store.kbArticles]).sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))),
+      respond("listKbArticles", () =>
+        (categoryId ? articlesIn(categoryId) : notTrashed(store.kbArticles)).sort((a, b) => b.updatedAt.localeCompare(a.updatedAt)),
+      ),
     getKbArticle: (articleId) => respond("getKbArticle", () => store.kbArticles.find((article) => article.id === articleId) ?? notFound("article")),
     saveKbArticle: (input) =>
       respond("saveKbArticle", () => {
@@ -286,6 +301,7 @@ export function createMockApi(): ApiClient {
           updatedAt,
           views: 0,
           authorName: data.authorNameFor(data.currentAgentId),
+          trashedAt: null,
         };
         store.kbArticles = [article, ...store.kbArticles];
         return article;
@@ -323,7 +339,27 @@ export function createMockApi(): ApiClient {
       }),
 
     // ---------- Search ----------
-    search: (query) => respond("search", () => searchEverything(store, query)),
+    search: (query) =>
+      respond("search", () =>
+        searchEverything(
+          {
+            tickets: visibleTickets(),
+            customers: notTrashed(store.customers),
+            kbArticles: notTrashed(store.kbArticles),
+            kbCategories: store.kbCategories,
+            savedReplies: notTrashed(store.savedReplies),
+            agents: notTrashed(store.agents),
+          },
+          query,
+        ),
+      ),
+
+    // ---------- Trash ----------
+    moveToTrash: (kind, id) => respond("moveToTrash", () => moveToTrash(kind, id)),
+    restoreFromTrash: (kind, id) => respond("restoreFromTrash", () => restoreFromTrash(kind, id)),
+    deleteForever: (kind, id) => respond("deleteForever", () => deleteForever(kind, id)),
+    listTrash: <Kind extends TrashKind>(kind: Kind) => respond("listTrash", () => listTrash(kind)),
+    restoreAllFromTrash: (kind) => respond("restoreAllFromTrash", () => restoreAllFromTrash(kind)),
 
     // ---------- API keys and MCP ----------
     listApiKeys: () => respond("listApiKeys", () => store.apiKeys),

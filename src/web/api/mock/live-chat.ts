@@ -144,6 +144,7 @@ function buildArrivingChat(): Ticket {
     createdAt: now,
     unread: true,
     messageCount: 0,
+    trashedAt: null,
     messages: [],
   };
   appendMessage(ticket, {

@@ -25,6 +25,8 @@ import type {
   TicketPriority,
   TicketStatus,
   TicketSummary,
+  TrashKind,
+  TrashRecords,
   Assignee,
   WidgetSettings,
   Workspace,
@@ -119,6 +121,17 @@ export interface ApiClient {
   // Search
   /** Tickets, messages, customers, articles, saved replies and teammates. Needs at least 2 characters. */
   search(query: string): Promise<SearchResults>;
+
+  // Trash
+  // Every kind of record goes through the same five calls. Normal lists, counts and search never include trashed records.
+  /** Moves a record to Trash. It can be restored for TRASH_RETENTION_DAYS days, then it is deleted for good. */
+  moveToTrash(kind: TrashKind, id: Id): Promise<void>;
+  restoreFromTrash(kind: TrashKind, id: Id): Promise<void>;
+  /** Deletes a record that is in Trash, for good. It can't be undone. */
+  deleteForever(kind: TrashKind, id: Id): Promise<void>;
+  /** Everything of one kind in Trash, most recently trashed first. */
+  listTrash<Kind extends TrashKind>(kind: Kind): Promise<Array<TrashRecords[Kind]>>;
+  restoreAllFromTrash(kind: TrashKind): Promise<void>;
 
   // API keys and MCP
   listApiKeys(): Promise<ApiKey[]>;

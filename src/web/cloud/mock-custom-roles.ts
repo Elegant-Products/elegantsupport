@@ -49,7 +49,7 @@ export function saveCustomRole(input: CustomRoleInput): Role {
     role.permissions = [...input.permissions];
     return role;
   }
-  const role: Role = { id: newId("cr"), name, description, permissions: [...input.permissions], builtIn: false };
+  const role: Role = { id: newId("cr"), name, description, permissions: [...input.permissions], builtIn: false, trashedAt: null };
   appStore.roles = [...appStore.roles, role];
   return role;
 }

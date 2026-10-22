@@ -30,6 +30,8 @@ export interface Role {
   permissions: Permission[];
   /** Owner, Admin and Agent. They can't be edited or deleted. */
   builtIn: boolean;
+  /** When it was moved to Trash; null while it isn't in Trash. */
+  trashedAt: string | null;
 }
 
 export interface Agent {
@@ -44,6 +46,8 @@ export interface Agent {
   /** The teams this agent belongs to. Kept in step with each Team's memberIds. */
   teamIds: Id[];
   stats: AgentStats;
+  /** When it was moved to Trash; null while it isn't in Trash. */
+  trashedAt: string | null;
 }
 
 /** How an agent has been doing over the last 30 days. */
@@ -59,6 +63,8 @@ export interface Team {
   name: string;
   description: string;
   memberIds: Id[];
+  /** When it was moved to Trash; null while it isn't in Trash. */
+  trashedAt: string | null;
 }
 
 /**
@@ -118,6 +124,8 @@ export interface Tag {
   id: Id;
   name: string;
   color: TagColor;
+  /** When it was moved to Trash; null while it isn't in Trash. */
+  trashedAt: string | null;
 }
 
 export type TagColor = "claret" | "amber" | "green" | "blue" | "slate" | "violet";
@@ -143,6 +151,8 @@ export interface TicketSummary {
   messageCount: number;
   /** The live side of a chat ticket. Null for email and widget-form tickets. */
   chat: LiveChat | null;
+  /** When it was moved to Trash; null while it isn't in Trash. */
+  trashedAt: string | null;
 }
 
 /** Where a live chat stands, and what the customer is doing. */
@@ -240,6 +250,8 @@ export interface SavedReply {
   name: string;
   body: string;
   usageCount: number;
+  /** When it was moved to Trash; null while it isn't in Trash. */
+  trashedAt: string | null;
 }
 
 // ---------- Search ----------
@@ -292,6 +304,8 @@ export interface Customer {
   lastSeenAt: string | null;
   /** Filled by a licence-lookup integration (FluentCart, EDD, Freemius, Stripe). */
   licence: CustomerLicence | null;
+  /** When it was moved to Trash; null while it isn't in Trash. */
+  trashedAt: string | null;
 }
 
 export interface CustomerLicence {
@@ -325,7 +339,28 @@ export interface KbArticle {
   updatedAt: string;
   views: number;
   authorName: string;
+  /** When it was moved to Trash; null while it isn't in Trash. */
+  trashedAt: string | null;
 }
+
+// ---------- Trash ----------
+
+/**
+ * Every kind of record that goes to Trash, and the shape listTrash returns
+ * for it. "customRole" exists only in the cloud edition.
+ */
+export interface TrashRecords {
+  conversation: TicketSummary;
+  article: KbArticle;
+  savedReply: SavedReply;
+  customer: Customer;
+  tag: Tag;
+  team: Team;
+  agent: Agent;
+  customRole: Role;
+}
+
+export type TrashKind = keyof TrashRecords;
 
 // ---------- AI teammate ----------
 

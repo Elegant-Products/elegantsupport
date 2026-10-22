@@ -36,6 +36,14 @@ function ago(ms: number): string {
   return new Date(now - ms).toISOString();
 }
 
+/** For a record's trashedAt: when it was trashed, or null when it isn't in Trash. */
+function agoOrNull(ms: number | null): string | null {
+  if (ms === null) {
+    return null;
+  }
+  return ago(ms);
+}
+
 export const workspace: Workspace = {
   id: "ws_lumen",
   name: "Lumen Plugins",
@@ -58,6 +66,7 @@ export const agents: Agent[] = [
     avatarUrl: null,
     teamIds: ["tm_billing"],
     stats: { avgFirstResponseMinutes: 18, chatsHandled: 42 },
+    trashedAt: null,
   },
   {
     id: "ag_daniel",
@@ -69,6 +78,7 @@ export const agents: Agent[] = [
     avatarUrl: null,
     teamIds: ["tm_plugins", "tm_billing"],
     stats: { avgFirstResponseMinutes: 9, chatsHandled: 87 },
+    trashedAt: null,
   },
   {
     id: "ag_mei",
@@ -80,6 +90,7 @@ export const agents: Agent[] = [
     avatarUrl: null,
     teamIds: ["tm_plugins"],
     stats: { avgFirstResponseMinutes: 12, chatsHandled: 63 },
+    trashedAt: null,
   },
   {
     id: "ag_jonas",
@@ -91,6 +102,19 @@ export const agents: Agent[] = [
     avatarUrl: null,
     teamIds: [],
     stats: { avgFirstResponseMinutes: null, chatsHandled: 0 },
+    trashedAt: null,
+  },
+  {
+    id: "ag_leo",
+    name: "Leo Hart",
+    email: "leo@lumenplugins.com",
+    roleId: "agent",
+    status: "active",
+    availability: "away",
+    avatarUrl: null,
+    teamIds: [],
+    stats: { avgFirstResponseMinutes: 25, chatsHandled: 14 },
+    trashedAt: ago(20 * DAY),
   },
 ];
 
@@ -102,6 +126,7 @@ export const roles: Role[] = [
     description: "Everything, including billing and the workspace itself.",
     permissions: ["manageBilling", "manageTeam", "manageSettings", "editKnowledgeBase", "viewReports", "workTickets", "deleteTickets"],
     builtIn: true,
+    trashedAt: null,
   },
   {
     id: "admin",
@@ -109,6 +134,7 @@ export const roles: Role[] = [
     description: "Everything except billing: the team, settings and the knowledge base.",
     permissions: ["manageTeam", "manageSettings", "editKnowledgeBase", "viewReports", "workTickets", "deleteTickets"],
     builtIn: true,
+    trashedAt: null,
   },
   {
     id: "agent",
@@ -116,6 +142,7 @@ export const roles: Role[] = [
     description: "Answers tickets and chats, and can see reports.",
     permissions: ["viewReports", "workTickets"],
     builtIn: true,
+    trashedAt: null,
   },
 ];
 
@@ -125,12 +152,21 @@ export const teams: Team[] = [
     name: "Plugin support",
     description: "Setup, bugs and conflicts in Lumen Forms and Lumen Checkout.",
     memberIds: ["ag_daniel", "ag_mei"],
+    trashedAt: null,
   },
   {
     id: "tm_billing",
     name: "Billing",
     description: "Licences, renewals, refunds and invoices.",
     memberIds: ["ag_sara", "ag_daniel"],
+    trashedAt: null,
+  },
+  {
+    id: "tm_weekend",
+    name: "Weekend cover",
+    description: "Saturday and Sunday shifts during launches.",
+    memberIds: ["ag_mei", "ag_leo"],
+    trashedAt: ago(9 * DAY),
   },
 ];
 
@@ -159,12 +195,13 @@ export const mailboxes: Mailbox[] = [
 ];
 
 export const tags: Tag[] = [
-  { id: "tg_bug", name: "Bug", color: "claret" },
-  { id: "tg_licence", name: "Licence", color: "amber" },
-  { id: "tg_refund", name: "Refund", color: "violet" },
-  { id: "tg_feature", name: "Feature request", color: "blue" },
-  { id: "tg_woo", name: "WooCommerce", color: "green" },
-  { id: "tg_howto", name: "How-to", color: "slate" },
+  { id: "tg_bug", name: "Bug", color: "claret", trashedAt: null },
+  { id: "tg_licence", name: "Licence", color: "amber", trashedAt: null },
+  { id: "tg_refund", name: "Refund", color: "violet", trashedAt: null },
+  { id: "tg_feature", name: "Feature request", color: "blue", trashedAt: null },
+  { id: "tg_woo", name: "WooCommerce", color: "green", trashedAt: null },
+  { id: "tg_howto", name: "How-to", color: "slate", trashedAt: null },
+  { id: "tg_bfcm", name: "Black Friday", color: "amber", trashedAt: ago(15 * DAY) },
 ];
 
 export const customers: Customer[] = [
@@ -177,6 +214,7 @@ export const customers: Customer[] = [
     ticketCount: 4,
     lastSeenAt: ago(12 * MINUTE),
     licence: { source: "fluentcart", product: "Lumen Forms Pro", plan: "Agency", status: "active", sites: 25, renewsAt: ago(-140 * DAY) },
+    trashedAt: null,
   },
   {
     id: "cu_marco",
@@ -187,6 +225,7 @@ export const customers: Customer[] = [
     ticketCount: 2,
     lastSeenAt: ago(2 * HOUR),
     licence: { source: "fluentcart", product: "Lumen Forms Pro", plan: "Personal", status: "expired", sites: 1, renewsAt: null },
+    trashedAt: null,
   },
   {
     id: "cu_priya",
@@ -197,6 +236,7 @@ export const customers: Customer[] = [
     ticketCount: 3,
     lastSeenAt: ago(40 * MINUTE),
     licence: { source: "edd", product: "Lumen Checkout", plan: "Business", status: "active", sites: 3, renewsAt: ago(-300 * DAY) },
+    trashedAt: null,
   },
   {
     id: "cu_tom",
@@ -207,6 +247,7 @@ export const customers: Customer[] = [
     ticketCount: 6,
     lastSeenAt: ago(1 * DAY),
     licence: { source: "freemius", product: "Lumen Forms Pro", plan: "Business", status: "active", sites: 3, renewsAt: ago(-20 * DAY) },
+    trashedAt: null,
   },
   {
     id: "cu_lucia",
@@ -217,6 +258,7 @@ export const customers: Customer[] = [
     ticketCount: 1,
     lastSeenAt: ago(3 * HOUR),
     licence: null,
+    trashedAt: null,
   },
   {
     id: "cu_kwame",
@@ -227,6 +269,7 @@ export const customers: Customer[] = [
     ticketCount: 2,
     lastSeenAt: ago(5 * HOUR),
     licence: { source: "stripe", product: "Lumen Checkout", plan: "Agency", status: "active", sites: 50, renewsAt: ago(-60 * DAY) },
+    trashedAt: null,
   },
   {
     id: "cu_hannah",
@@ -237,6 +280,7 @@ export const customers: Customer[] = [
     ticketCount: 1,
     lastSeenAt: ago(6 * HOUR),
     licence: { source: "fluentcart", product: "Lumen Forms Pro", plan: "Personal", status: "refunded", sites: 1, renewsAt: null },
+    trashedAt: null,
   },
   {
     id: "cu_noah",
@@ -247,6 +291,18 @@ export const customers: Customer[] = [
     ticketCount: 2,
     lastSeenAt: ago(25 * MINUTE),
     licence: { source: "edd", product: "Lumen Checkout", plan: "Personal", status: "active", sites: 1, renewsAt: ago(-200 * DAY) },
+    trashedAt: null,
+  },
+  {
+    id: "cu_jake",
+    name: "Jake Miller",
+    email: "jake@rankboost-agency.net",
+    company: "RankBoost Agency",
+    createdAt: ago(7 * DAY),
+    ticketCount: 1,
+    lastSeenAt: ago(7 * DAY),
+    licence: null,
+    trashedAt: ago(6 * DAY),
   },
 ];
 
@@ -260,6 +316,7 @@ export const arrivingChatCustomer: Customer = {
   ticketCount: 1,
   lastSeenAt: ago(0),
   licence: { source: "fluentcart", product: "Lumen Forms Pro", plan: "Business", status: "active", sites: 3, renewsAt: ago(-250 * DAY) },
+  trashedAt: null,
 };
 
 interface TicketSeed {
@@ -275,6 +332,8 @@ interface TicketSeed {
   tagIds: string[];
   customerId: string;
   unread: boolean;
+  /** How long ago it was moved to Trash; null when it isn't in Trash. */
+  trashedMsAgo: number | null;
   createdMsAgo: number;
   /**
    * Oldest first. Each entry is [kind, author id, body, ms ago]. For an
@@ -306,6 +365,7 @@ const ticketSeeds: TicketSeed[] = [
     tagIds: ["tg_woo"],
     customerId: "cu_kwame",
     unread: false,
+    trashedMsAgo: null,
     createdMsAgo: 7 * MINUTE,
     thread: [
       ["customer", "cu_kwame", "The Apple Pay button doesn't show on our checkout in Safari. Google Pay works fine in Chrome.", 7 * MINUTE],
@@ -334,6 +394,7 @@ const ticketSeeds: TicketSeed[] = [
     tagIds: ["tg_licence"],
     customerId: "cu_marco",
     unread: false,
+    trashedMsAgo: null,
     createdMsAgo: 9 * MINUTE,
     thread: [
       [
@@ -366,6 +427,7 @@ const ticketSeeds: TicketSeed[] = [
     tagIds: ["tg_bug", "tg_woo"],
     customerId: "cu_priya",
     unread: true,
+    trashedMsAgo: null,
     createdMsAgo: 14 * MINUTE,
     thread: [
       [
@@ -397,6 +459,7 @@ const ticketSeeds: TicketSeed[] = [
     tagIds: ["tg_licence"],
     customerId: "cu_ava",
     unread: true,
+    trashedMsAgo: null,
     createdMsAgo: 38 * MINUTE,
     thread: [
       [
@@ -427,6 +490,7 @@ const ticketSeeds: TicketSeed[] = [
     tagIds: ["tg_refund"],
     customerId: "cu_hannah",
     unread: false,
+    trashedMsAgo: null,
     createdMsAgo: 3 * HOUR,
     thread: [
       [
@@ -456,6 +520,7 @@ const ticketSeeds: TicketSeed[] = [
     tagIds: ["tg_bug"],
     customerId: "cu_tom",
     unread: false,
+    trashedMsAgo: null,
     createdMsAgo: 5 * HOUR,
     thread: [
       [
@@ -486,6 +551,7 @@ const ticketSeeds: TicketSeed[] = [
     tagIds: ["tg_feature"],
     customerId: "cu_lucia",
     unread: true,
+    trashedMsAgo: null,
     createdMsAgo: 7 * HOUR,
     thread: [
       ["customer", "cu_lucia", "Hola! Before I buy: can Lumen Forms send each entry to HubSpot as a new contact? I couldn't find it in the docs.", 7 * HOUR],
@@ -504,6 +570,7 @@ const ticketSeeds: TicketSeed[] = [
     tagIds: ["tg_licence", "tg_howto"],
     customerId: "cu_kwame",
     unread: false,
+    trashedMsAgo: null,
     createdMsAgo: 1 * DAY,
     thread: [
       ["customer", "cu_kwame", "We host 40 client sites on one multisite network. Does each subsite need its own activation?", 1 * DAY],
@@ -528,6 +595,7 @@ const ticketSeeds: TicketSeed[] = [
     tagIds: ["tg_bug", "tg_woo"],
     customerId: "cu_noah",
     unread: true,
+    trashedMsAgo: null,
     createdMsAgo: 2 * DAY,
     thread: [
       [
@@ -553,6 +621,7 @@ const ticketSeeds: TicketSeed[] = [
     tagIds: [],
     customerId: "cu_marco",
     unread: false,
+    trashedMsAgo: null,
     createdMsAgo: 3 * DAY,
     thread: [
       ["customer", "cu_marco", "Can you reissue invoice LP-2026-0412 with our VAT number IT01234567890?", 3 * DAY],
@@ -572,6 +641,7 @@ const ticketSeeds: TicketSeed[] = [
     tagIds: ["tg_howto"],
     customerId: "cu_tom",
     unread: false,
+    trashedMsAgo: null,
     createdMsAgo: 4 * DAY,
     thread: [
       ["customer", "cu_tom", "Our client needs the validation messages in German. Where do I change them?", 4 * DAY],
@@ -597,10 +667,48 @@ const ticketSeeds: TicketSeed[] = [
     tagIds: ["tg_bug"],
     customerId: "cu_ava",
     unread: false,
+    trashedMsAgo: null,
     createdMsAgo: 6 * DAY,
     thread: [
       ["customer", "cu_ava", "Exporting 4,300 entries gives me a CSV with exactly 1,000 rows.", 6 * DAY],
       ["reply", "ag_mei", "Fixed in 4.1.1: exports now run in batches. Update and try again, and let me know if it's still short.", 5 * DAY],
+    ],
+  },
+  {
+    id: "tk_1032",
+    number: 1032,
+    subject: "Guest post opportunity on your blog",
+    status: "closed",
+    priority: "low",
+    assignee: { kind: "none" },
+    mailboxId: "mb_support",
+    channel: "email",
+    chat: null,
+    tagIds: [],
+    customerId: "cu_jake",
+    unread: false,
+    trashedMsAgo: 6 * DAY,
+    createdMsAgo: 7 * DAY,
+    thread: [["customer", "cu_jake", "Hi there! We'd love to write a guest post for your blog, with two do-follow links. Interested?", 7 * DAY]],
+  },
+  {
+    id: "tk_1031",
+    number: 1031,
+    subject: "Testing the contact form, please ignore",
+    status: "closed",
+    priority: "low",
+    assignee: { kind: "none" },
+    mailboxId: "mb_support",
+    channel: "widget",
+    chat: null,
+    tagIds: ["tg_bfcm"],
+    customerId: "cu_noah",
+    unread: false,
+    trashedMsAgo: 28 * DAY,
+    createdMsAgo: 29 * DAY,
+    thread: [
+      ["customer", "cu_noah", "Testing the widget form on our staging site. Please ignore.", 29 * DAY],
+      ["reply", "ag_leo", "Got it, Noah. The form works. Closing this one.", 29 * DAY - 2 * HOUR],
     ],
   },
 ];
@@ -683,6 +791,7 @@ function buildTicket(seed: TicketSeed): Ticket {
     createdAt: ago(seed.createdMsAgo),
     unread: seed.unread,
     messageCount: messages.length,
+    trashedAt: agoOrNull(seed.trashedMsAgo),
     messages,
   };
 }
@@ -796,30 +905,42 @@ export const savedReplies: SavedReply[] = [
     name: "Staging sites don't count",
     body: "Staging and local sites don't count toward your licence limit when their address contains `staging`, `dev` or `.local`. If activation still fails, deactivate the old site under Account → Licences and try again.",
     usageCount: 48,
+    trashedAt: null,
   },
   {
     id: "sr_refund",
     name: "Refund within 14 days",
     body: "You're within our 14-day refund window, so I've started the refund. It usually reaches your card in 5–10 business days.",
     usageCount: 21,
+    trashedAt: null,
   },
   {
     id: "sr_debug",
     name: "Ask for debug info",
     body: "Could you send us a few details so we can reproduce this?\n\n1. WordPress, PHP and plugin versions\n2. The steps that trigger the problem\n3. Any errors from the browser console or debug.log",
     usageCount: 63,
+    trashedAt: null,
   },
   {
     id: "sr_upgrade",
     name: "Upgrade instead of refund",
     body: "Instead of a refund, I can upgrade your licence and you only pay the difference. Want me to do that?",
     usageCount: 9,
+    trashedAt: null,
   },
   {
     id: "sr_release",
     name: "Fix is in the next release",
     body: "Thanks for reporting this. The fix is in our next release, and I'll reply here as soon as it's out.",
     usageCount: 17,
+    trashedAt: null,
+  },
+  {
+    id: "sr_holiday",
+    name: "Holiday opening hours",
+    body: "Our team is off for the holidays until January 2nd. We'll reply as soon as we're back.",
+    usageCount: 31,
+    trashedAt: ago(3 * DAY),
   },
 ];
 
@@ -841,6 +962,7 @@ export const kbArticles: KbArticle[] = [
     updatedAt: ago(20 * DAY),
     views: 4210,
     authorName: "Sara Malik",
+    trashedAt: null,
   },
   {
     id: "ka_staging",
@@ -852,6 +974,7 @@ export const kbArticles: KbArticle[] = [
     updatedAt: ago(9 * DAY),
     views: 1880,
     authorName: "Daniel Ortiz",
+    trashedAt: null,
   },
   {
     id: "ka_refunds",
@@ -863,6 +986,7 @@ export const kbArticles: KbArticle[] = [
     updatedAt: ago(45 * DAY),
     views: 960,
     authorName: "Sara Malik",
+    trashedAt: null,
   },
   {
     id: "ka_multisite",
@@ -874,6 +998,7 @@ export const kbArticles: KbArticle[] = [
     updatedAt: ago(3 * DAY),
     views: 412,
     authorName: "Daniel Ortiz",
+    trashedAt: null,
   },
   {
     id: "ka_translate",
@@ -885,6 +1010,7 @@ export const kbArticles: KbArticle[] = [
     updatedAt: ago(30 * DAY),
     views: 735,
     authorName: "Mei Tanaka",
+    trashedAt: null,
   },
   {
     id: "ka_export",
@@ -896,6 +1022,7 @@ export const kbArticles: KbArticle[] = [
     updatedAt: ago(5 * DAY),
     views: 588,
     authorName: "Mei Tanaka",
+    trashedAt: null,
   },
   {
     id: "ka_hubspot",
@@ -907,6 +1034,7 @@ export const kbArticles: KbArticle[] = [
     updatedAt: ago(1 * DAY),
     views: 0,
     authorName: "Sara Malik",
+    trashedAt: null,
   },
   {
     id: "ka_stripe",
@@ -918,6 +1046,19 @@ export const kbArticles: KbArticle[] = [
     updatedAt: ago(14 * DAY),
     views: 1320,
     authorName: "Daniel Ortiz",
+    trashedAt: null,
+  },
+  {
+    id: "ka_forms3",
+    categoryId: "kc_start",
+    title: "Upgrading from Lumen Forms 3.x",
+    slug: "upgrading-from-lumen-forms-3",
+    body: "Version 4 moved every form to the new builder. Back up your site, update the plugin, then open each form once so it converts.",
+    status: "published",
+    updatedAt: ago(200 * DAY),
+    views: 2950,
+    authorName: "Mei Tanaka",
+    trashedAt: ago(12 * DAY),
   },
 ];
 

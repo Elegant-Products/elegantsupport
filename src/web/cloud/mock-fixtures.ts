@@ -211,6 +211,7 @@ export const supportLeadRole: Role = {
   description: "Runs the queue: settings, the knowledge base, reports and deleting tickets, but not the team or billing.",
   permissions: ["manageSettings", "editKnowledgeBase", "viewReports", "workTickets", "deleteTickets"],
   builtIn: false,
+  trashedAt: null,
 };
 
 export const supportLeadMemberId = "ag_jonas";
