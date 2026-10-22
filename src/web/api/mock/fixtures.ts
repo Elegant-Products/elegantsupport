@@ -3,8 +3,8 @@ import type {
   AgentPreferences,
   AiSettings,
   Attachment,
-  ChatEvent,
   ApiKey,
+  ConversationEvent,
   Customer,
   KbArticle,
   KbCategory,
@@ -720,14 +720,14 @@ const ticketSeeds: TicketSeed[] = [
   },
 ];
 
-function chatEventFrom(kind: Message["kind"], text: string): ChatEvent | null {
+function conversationEventFrom(kind: Message["kind"], text: string): ConversationEvent | null {
   if (kind !== "event") {
     return null;
   }
   if (text === "joined" || text === "ended") {
     return text;
   }
-  throw new Error(`Unknown chat event in the fixtures: ${text}`);
+  throw new Error(`Unknown conversation event in the fixtures: ${text}`);
 }
 
 /**
@@ -749,7 +749,7 @@ const attachmentsByMessage: Record<string, Attachment[]> = {
 
 function buildMessage(ticketId: string, entry: ThreadEntry, index: number): Message {
   const [kind, authorId, text, msAgo] = entry;
-  const event = chatEventFrom(kind, text);
+  const event = conversationEventFrom(kind, text);
   let body = text;
   if (event) {
     body = "";
@@ -781,7 +781,7 @@ function buildChat(seed: ChatSeed | null): LiveChat | null {
 
 /**
  * The newest message the customer can see, for the ticket's preview line.
- * Internal notes and chat events never become the preview.
+ * Internal notes and conversation events never become the preview.
  */
 function latestCustomerVisible(messages: Message[]): Message {
   for (let index = messages.length - 1; index >= 0; index -= 1) {

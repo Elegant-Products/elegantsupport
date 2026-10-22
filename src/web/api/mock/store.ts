@@ -1,4 +1,4 @@
-import type { Agent, AgentAvailability, AgentPreferences, ChatEvent, Id, Message, MessageKind, Role, Ticket } from "../../../shared/types";
+import type { Agent, AgentAvailability, AgentPreferences, ConversationEvent, Id, Message, MessageKind, Role, Ticket } from "../../../shared/types";
 import { readStored, writeStored } from "../../lib/storage";
 import { ApiError } from "../client";
 import * as data from "./fixtures";
@@ -98,7 +98,7 @@ interface NewMessage {
   authorId: Id;
   authorName: string;
   body: string;
-  event: ChatEvent | null;
+  event: ConversationEvent | null;
 }
 
 /** Adds a message to the end of the thread. Replies and customer messages also become the ticket's preview. */

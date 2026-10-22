@@ -142,11 +142,6 @@
     "waiting_one": "Waiting {{count}} min",
     "waiting_other": "Waiting {{count}} min",
     "typing": "{{name}} is typing…",
-    "events": {
-      "joined": "{{name}} joined the chat",
-      "ended": "Chat ended",
-      "reopened": "Reopened by {{name}}'s reply"
-    },
     "acceptTitle": "{{name}} is waiting for someone from the team",
     "acceptBody": "Accept the chat to join it. It's assigned to you and {{name}} sees that you joined.",
     "accept": "Accept chat",
@@ -159,6 +154,11 @@
     "emailHint": "The chat has ended, so this reply goes to {{name}} by email.",
     "arrived": "New chat from {{name}}",
     "openChat": "Open"
+  },
+  "events": {
+    "joined": "{{name}} joined the chat",
+    "ended": "Chat ended",
+    "reopened": "Reopened by {{name}}'s reply"
   },
   "channels": {
     "email": "Email",

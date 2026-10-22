@@ -50,16 +50,16 @@ export function ChatPresence({ chat }: { chat: LiveChat }) {
 
 function eventText(message: Message, t: TFunction): string {
   if (message.event === "joined") {
-    return t("chat.events.joined", { name: message.authorName });
+    return t("events.joined", { name: message.authorName });
   }
   if (message.event === "reopened") {
-    return t("chat.events.reopened", { name: message.authorName });
+    return t("events.reopened", { name: message.authorName });
   }
-  return t("chat.events.ended");
+  return t("events.ended");
 }
 
 /** A small centred line in the thread: "Sara Malik joined the chat · 7 min ago", "Reopened by Marco Rossi's reply · just now". */
-export function ChatEventLine({ message }: { message: Message }) {
+export function ConversationEventLine({ message }: { message: Message }) {
   const { t } = useTranslation("inbox");
   return (
     <p className="text-center text-xs text-muted">

@@ -171,7 +171,7 @@ export interface LiveChat {
 export type MessageKind = "customer" | "reply" | "note" | "event";
 
 /** What happened, for a message of kind "event". "reopened": a customer's reply reopened a closed ticket; authorName is the customer. */
-export type ChatEvent = "joined" | "ended" | "reopened";
+export type ConversationEvent = "joined" | "ended" | "reopened";
 
 export interface Attachment {
   id: Id;
@@ -192,7 +192,7 @@ export interface Message {
   authorName: string;
   body: string;
   /** Set for kind "event", whose body is empty; authorName is who did it and may be empty. Null for every other kind. */
-  event: ChatEvent | null;
+  event: ConversationEvent | null;
   createdAt: string;
   attachments: Attachment[];
 }
