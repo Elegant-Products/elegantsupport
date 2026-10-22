@@ -10,7 +10,7 @@ import { CopyField, DetailList, Panel } from "../components/layout";
 import { ConfirmDialog } from "../components/modal";
 import { InlineMessage, SectionError, Skeleton } from "../components/states";
 import { useToast } from "../components/toast";
-import { focusField, isValidHostname } from "../lib/validation";
+import { errorMessage, focusField, isValidHostname } from "../lib/validation";
 import { useCustomDomain, useDataRegion, useRemoveCustomDomain, useSetCustomDomain } from "./queries";
 
 /** Settings > Help centre domain: where your data lives, and the address your help centre uses. */
@@ -100,6 +100,8 @@ function DomainForm() {
     });
   }
 
+  const saveError = errorMessage(setDomain.error, t("common:states.saveFailed"));
+
   return (
     <form noValidate onSubmit={submit} className="flex flex-col items-start gap-4">
       <TextInput
@@ -114,7 +116,7 @@ function DomainForm() {
         onChange={(event) => setHostname(event.target.value)}
         onBlur={checkHostname}
       />
-      {setDomain.isError ? <InlineMessage tone="error">{setDomain.error.message}</InlineMessage> : null}
+      {saveError ? <InlineMessage tone="error">{saveError}</InlineMessage> : null}
       <Button type="submit" variant="primary" loading={setDomain.isPending}>
         {t("domain.custom.save")}
       </Button>
@@ -145,6 +147,8 @@ function DomainDetails({ domain }: { domain: CustomDomain }) {
     });
   }
 
+  const removeError = errorMessage(removeDomain.error, t("common:states.saveFailed"));
+
   return (
     <div className="flex flex-col gap-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -174,7 +178,7 @@ function DomainDetails({ domain }: { domain: CustomDomain }) {
         confirmLabel={t("domain.custom.remove")}
         danger
         loading={removeDomain.isPending}
-        error={removeDomain.error?.message ?? null}
+        error={removeError}
       />
     </div>
   );

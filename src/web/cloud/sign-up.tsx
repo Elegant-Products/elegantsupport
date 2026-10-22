@@ -7,7 +7,7 @@ import type { DataRegion } from "../../shared/types";
 import { Button } from "../components/button";
 import { TextInput } from "../components/fields";
 import { InlineMessage } from "../components/states";
-import { focusFirstError, hasErrors, isValidEmail } from "../lib/validation";
+import { errorMessage, focusFirstError, hasErrors, isValidEmail } from "../lib/validation";
 import { AuthCard } from "../screens/auth/auth-card";
 import { RegionChoice } from "./region-choice";
 import { useSignUp } from "./queries";
@@ -104,6 +104,8 @@ export function SignUpPage() {
     signUp.mutate(input, { onSuccess: () => navigate("/inbox/unassigned") });
   }
 
+  const signUpError = errorMessage(signUp.error, t("common:states.saveFailed"));
+
   return (
     <AuthCard title={t("signUp.title")} description={t("signUp.description")} width="wide">
       <form noValidate onSubmit={submit} className="flex flex-col gap-4">
@@ -151,7 +153,7 @@ export function SignUpPage() {
         />
         <RegionChoice id="sign-up-region" region={region} error={errors.region} onChange={setRegion} />
 
-        {signUp.isError ? <InlineMessage tone="error">{signUp.error.message}</InlineMessage> : null}
+        {signUpError ? <InlineMessage tone="error">{signUpError}</InlineMessage> : null}
         <Button type="submit" variant="primary" loading={signUp.isPending} className="w-full">
           {t("signUp.submit")}
         </Button>

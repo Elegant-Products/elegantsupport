@@ -4,7 +4,7 @@ import { TextInput } from "../components/fields";
 import { FormModalFooter, Modal } from "../components/modal";
 import { InlineMessage } from "../components/states";
 import { useToast } from "../components/toast";
-import { focusFirstError, hasErrors } from "../lib/validation";
+import { errorMessage, focusFirstError, hasErrors } from "../lib/validation";
 import type { ImportCredentials } from "./api";
 import type { SourceConfig } from "./import-sources";
 import { useStartImport } from "./queries";
@@ -49,6 +49,8 @@ export function ConnectImportModal({ source, onClose }: ConnectImportModalProps)
 
   const footer = <FormModalFooter formId={CONNECT_FORM_ID} submitLabel={t("import.modal.start")} loading={startImport.isPending} onCancel={close} />;
 
+  const startError = errorMessage(startImport.error, t("common:states.saveFailed"));
+
   return (
     <Modal
       open={source !== null}
@@ -57,7 +59,7 @@ export function ConnectImportModal({ source, onClose }: ConnectImportModalProps)
       description={t("import.modal.description")}
       footer={footer}
     >
-      {source ? <ConnectForm source={source} onSubmit={start} errorMessage={startImport.error?.message ?? null} /> : null}
+      {source ? <ConnectForm source={source} onSubmit={start} errorMessage={startError} /> : null}
     </Modal>
   );
 }

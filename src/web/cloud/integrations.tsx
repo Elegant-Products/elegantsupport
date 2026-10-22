@@ -9,6 +9,7 @@ import { Panel } from "../components/layout";
 import { ConfirmDialog } from "../components/modal";
 import { EmptyState, InlineMessage, SectionError, SkeletonRows } from "../components/states";
 import { useToast } from "../components/toast";
+import { errorMessage } from "../lib/validation";
 import { useConnectIntegration, useDisconnectIntegration, useIntegrations } from "./queries";
 
 /** Settings > Integrations: connect the tools your team already uses. */
@@ -67,6 +68,9 @@ function IntegrationRow({ integration }: { integration: Integration }) {
     setConfirmingDisconnect(false);
   }
 
+  const connectError = errorMessage(connect.error, t("common:states.saveFailed"));
+  const disconnectError = errorMessage(disconnect.error, t("common:states.saveFailed"));
+
   return (
     <div className="flex flex-col gap-2">
       <div className="flex items-start justify-between gap-4">
@@ -90,7 +94,7 @@ function IntegrationRow({ integration }: { integration: Integration }) {
           </Button>
         )}
       </div>
-      {connect.isError ? <InlineMessage tone="error">{connect.error.message}</InlineMessage> : null}
+      {connectError ? <InlineMessage tone="error">{connectError}</InlineMessage> : null}
       <ConfirmDialog
         open={confirmingDisconnect}
         onClose={closeConfirm}
@@ -100,7 +104,7 @@ function IntegrationRow({ integration }: { integration: Integration }) {
         confirmLabel={t("integrations.disconnect")}
         danger
         loading={disconnect.isPending}
-        error={disconnect.error?.message ?? null}
+        error={disconnectError}
       />
     </div>
   );

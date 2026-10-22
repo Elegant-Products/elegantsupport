@@ -13,6 +13,7 @@ import { Table, TableBody, TableHeader, TableRow, Td, Th } from "../components/t
 import { Switch } from "../components/toggles";
 import { useToast } from "../components/toast";
 import { formatDate, formatMoney } from "../lib/format";
+import { errorMessage } from "../lib/validation";
 import { useBilling, useSetAddOn } from "./queries";
 
 /** Settings > Billing: the plan, optional add-ons and past invoices. */
@@ -153,10 +154,12 @@ function PricedAddOn({ addOn, price }: { addOn: BillingAddOn; price: number }) {
 
   const description = `${addOn.description} ${t("billing.addOns.pricePerMonth", { price: formatMoney(price) })}`;
 
+  const toggleError = errorMessage(setAddOn.error, t("common:states.saveFailed"));
+
   return (
     <div className="flex flex-col gap-2">
       <Switch label={addOn.name} description={description} checked={addOn.active} onChange={toggle} disabled={setAddOn.isPending} />
-      {setAddOn.isError ? <InlineMessage tone="error">{setAddOn.error.message}</InlineMessage> : null}
+      {toggleError ? <InlineMessage tone="error">{toggleError}</InlineMessage> : null}
     </div>
   );
 }
