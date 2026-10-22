@@ -1,13 +1,13 @@
 import { useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
-import type { SatisfactionScore, SatisfactionSettings } from "../../shared/types";
+import type { SatisfactionScore, WidgetRatingSettings } from "../../shared/types";
 import { SATISFACTION_SCORES } from "../../shared/satisfaction";
 import { scoreIcons } from "../components/rating-badge";
 import { WidgetButton, WidgetTextarea } from "./widget-ui";
 
 interface RatingRequestProps {
   brandColor: string;
-  settings: SatisfactionSettings;
+  settings: WidgetRatingSettings;
   /** Saves the rating; rejects with what to tell the customer. The preview's resolves straight away. */
   onRate: (score: SatisfactionScore, comment: string) => Promise<void>;
 }

@@ -1,27 +1,25 @@
-import { useState } from "react";
-import { useTranslation } from "react-i18next";
-import { MessageCircle, X } from "lucide-react";
-import type { KbArticle, SatisfactionSettings, WidgetSettings } from "../../shared/types";
+import { useMemo, useState } from "react";
+import type { KbArticle, SatisfactionSettings, WidgetCustomerSettings } from "../../shared/types";
 import { cx } from "../lib/cx";
-import { AnswerStep } from "./answer-step";
-import { ArticleStep } from "./article-step";
-import { DoneStep } from "./done-step";
-import { FormStep } from "./form-step";
-import { HomeStep } from "./home-step";
-import { WidgetChat } from "./widget-chat";
+import { Launcher } from "./launcher";
+import { createPreviewSource } from "./preview-source";
+import { createWidgetApi } from "./widget-api";
+import { WidgetFlow } from "./widget-flow";
 import { WidgetPanel } from "./widget-panel";
+import type { WidgetChatMode } from "./widget-source";
+
+/** One empty list while the knowledge base loads, so the preview's source doesn't change on every render. */
+const NO_ARTICLES: KbArticle[] = [];
 
 /**
- * A working preview of the website widget: launcher → search with article
- * suggestions → AI answer → contact form → "We got your message".
- * Nothing is sent anywhere; it shows customers' experience before the
- * backend exists. Used on Settings → Website widget and at /dev/widget.
+ * A working preview of the website widget in the dashboard, with the same steps
+ * as widget.js (WidgetFlow). It works on the knowledge base the dashboard has
+ * loaded and sends nothing, except the live chat on the demo page against the
+ * Worker. Used on Settings → Website widget and at /dev/widget.
  */
 
-type Step = "home" | "article" | "answer" | "form" | "sent" | "solved" | "chat";
-
 interface WidgetPreviewProps {
-  settings: WidgetSettings;
+  settings: WidgetCustomerSettings;
   /** Whether a chat's "Chat ended" screen asks for a rating, and how. */
   satisfaction: SatisfactionSettings;
   brandColor: string;
@@ -29,7 +27,8 @@ interface WidgetPreviewProps {
   /** The workspace's logo; null shows its initials. */
   logoUrl: string | null;
   helpCentreName: string;
-  articles: KbArticle[];
+  /** The knowledge base; undefined while it loads. */
+  articles: KbArticle[] | undefined;
   /** Start with the panel open (the settings page) or closed (the demo page). */
   startOpen?: boolean;
   /** Whether anyone on the team is online, for the chat option. */
@@ -40,6 +39,14 @@ interface WidgetPreviewProps {
   awayUntil: Date | null;
   /** Use the Worker's real chat API with this embed key instead of simulated replies (the demo page against the Worker). */
   liveChat?: { embedKey: string };
+}
+
+/** The demo runs inside the helpdesk, so the widget's API is at its own /api. */
+function chatModeFor(liveEmbedKey: string | undefined, teammateName: string): WidgetChatMode {
+  if (liveEmbedKey) {
+    return { kind: "live", api: createWidgetApi("/api"), embedKey: liveEmbedKey };
+  }
+  return { kind: "simulated", teammateName };
 }
 
 export function WidgetPreview({
@@ -56,119 +63,32 @@ export function WidgetPreview({
   awayUntil,
   liveChat,
 }: WidgetPreviewProps) {
-  const { t } = useTranslation("widget");
   const [open, setOpen] = useState(startOpen);
-  const [step, setStep] = useState<Step>("home");
-  const [question, setQuestion] = useState("");
-  const [chosenArticle, setChosenArticle] = useState<KbArticle | null>(null);
-  const [sentTo, setSentTo] = useState("");
-
-  const publishedArticles = articles.filter((article) => article.status === "published");
+  const liveEmbedKey = liveChat?.embedKey;
+  const knownArticles = articles ?? NO_ARTICLES;
+  const source = useMemo(() => createPreviewSource(knownArticles, chatModeFor(liveEmbedKey, teammateName)), [knownArticles, liveEmbedKey, teammateName]);
   const placeOnLeft = settings.position === "left";
 
-  function restart() {
-    setStep("home");
-    setQuestion("");
-    setChosenArticle(null);
-  }
-
-  function ask() {
-    if (settings.aiAnswers) {
-      setStep("answer");
-      return;
-    }
-    setStep("form");
+  let rating: SatisfactionSettings | null = null;
+  if (satisfaction.enabled) {
+    rating = satisfaction;
   }
 
   return (
     <div className={cx("flex max-w-full flex-col gap-3", placeOnLeft ? "items-start" : "items-end")}>
-      {open ? (
-        <WidgetPanel
-          brandColor={brandColor}
-          workspaceName={workspaceName}
-          logoUrl={logoUrl}
-          helpCentreName={helpCentreName}
-          welcome={settings.welcomeMessage}
-          awayUntil={awayUntil}
-          onClose={() => setOpen(false)}
-        >
-          {step === "home" ? (
-            <HomeStep
-              settings={settings}
-              brandColor={brandColor}
-              articles={publishedArticles}
-              question={question}
-              onQuestionChange={setQuestion}
-              onOpenArticle={(article) => {
-                setChosenArticle(article);
-                setStep("article");
-              }}
-              onAsk={ask}
-              onContact={() => setStep("form")}
-              teamOnline={teamOnline}
-              onChat={() => setStep("chat")}
-            />
-          ) : null}
-          {step === "article" && chosenArticle ? (
-            <ArticleStep article={chosenArticle} brandColor={brandColor} onBack={restart} onStillNeedHelp={() => setStep("form")} />
-          ) : null}
-          {step === "answer" ? (
-            <AnswerStep
-              question={question}
-              articles={publishedArticles}
-              brandColor={brandColor}
-              onSolved={() => setStep("solved")}
-              onStillNeedHelp={() => setStep("form")}
-              onBack={restart}
-            />
-          ) : null}
-          {step === "form" ? (
-            <FormStep
-              settings={settings}
-              brandColor={brandColor}
-              initialMessage={question}
-              onBack={restart}
-              onSent={(email) => {
-                setSentTo(email);
-                setStep("sent");
-              }}
-            />
-          ) : null}
-          {step === "chat" ? (
-            <WidgetChat
-              brandColor={brandColor}
-              teamOnline={teamOnline}
-              aiFirstResponder={settings.aiFirstResponder}
-              emailRule={settings.chatEmail}
-              satisfaction={satisfaction}
-              teammateName={teammateName}
-              live={liveChat}
-              onBack={restart}
-              onLeaveMessage={() => setStep("form")}
-            />
-          ) : null}
-          {step === "sent" ? <DoneStep brandColor={brandColor} title={t("sent.title")} body={t("sent.body", { email: sentTo })} onBack={restart} /> : null}
-          {step === "solved" ? <DoneStep brandColor={brandColor} title={t("solved.title")} body={t("solved.body")} onBack={restart} /> : null}
-        </WidgetPanel>
-      ) : null}
+      <WidgetPanel
+        open={open}
+        brandColor={brandColor}
+        workspaceName={workspaceName}
+        logoUrl={logoUrl}
+        helpCentreName={helpCentreName}
+        welcome={settings.welcomeMessage}
+        awayUntil={awayUntil}
+        onClose={() => setOpen(false)}
+      >
+        <WidgetFlow settings={settings} rating={rating} brandColor={brandColor} source={source} teamOnline={teamOnline} />
+      </WidgetPanel>
       <Launcher brandColor={brandColor} label={settings.launcherLabel} open={open} onToggle={() => setOpen((value) => !value)} />
     </div>
-  );
-}
-
-function Launcher({ brandColor, label, open, onToggle }: { brandColor: string; label: string; open: boolean; onToggle: () => void }) {
-  const { t } = useTranslation("widget");
-  return (
-    <button
-      type="button"
-      onClick={onToggle}
-      aria-expanded={open}
-      aria-label={open ? t("close") : label}
-      style={{ backgroundColor: brandColor }}
-      className="inline-flex h-12 items-center gap-2 rounded-full px-5 text-sm font-medium text-white shadow-menu transition-transform hover:scale-[1.03]"
-    >
-      {open ? <X className="size-5" aria-hidden="true" /> : <MessageCircle className="size-5" aria-hidden="true" />}
-      {open ? null : <span>{label}</span>}
-    </button>
   );
 }

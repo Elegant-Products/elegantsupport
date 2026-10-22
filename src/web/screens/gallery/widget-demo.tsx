@@ -72,7 +72,7 @@ export function WidgetDemoPage() {
               workspaceName={workspace.data.name}
               logoUrl={workspace.data.logoUrl}
               helpCentreName={helpCentre.data?.title ?? ""}
-              articles={articles.data ?? []}
+              articles={articles.data}
               teamOnline={teamOnline}
               startOpen={false}
               awayUntil={awayUntil}

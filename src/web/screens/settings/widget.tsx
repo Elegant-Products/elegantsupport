@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
-import type { WidgetFieldRule, WidgetSettings } from "../../../shared/types";
+import type { WidgetFieldRule, WidgetSettings, WidgetSettingsInput } from "../../../shared/types";
 import { WIDGET_LAUNCHER_LABEL_MAX_LENGTH, WIDGET_WELCOME_MAX_LENGTH } from "../../../shared/widget";
 import { useAiSettings, useKbArticles, useSatisfactionSettings, useSaveWidgetSettings, useWidgetSettings, useWorkspace } from "../../api/queries";
 import { Button, ButtonLink } from "../../components/button";
@@ -19,10 +19,7 @@ import { SectionPage } from "../../components/section-layout";
 import { WidgetDomains } from "./widget-domains";
 import { useAwayUntil } from "../../widget/use-away-until";
 
-type EditableSettings = Omit<WidgetSettings, "embedKey">;
-
-/** Where the production widget script will be served from. */
-const WIDGET_SCRIPT_URL = "https://widget.elegantsupport.ai/v1.js";
+type EditableSettings = WidgetSettingsInput;
 
 /**
  * Settings → Website widget: install it on your site, choose what customers
@@ -43,9 +40,27 @@ export function WidgetSettingsPage() {
 }
 
 function editableFrom(settings: WidgetSettings): EditableSettings {
-  const { embedKey, ...rest } = settings;
-  void embedKey;
-  return rest;
+  return {
+    enabled: settings.enabled,
+    allowedDomains: settings.allowedDomains,
+    position: settings.position,
+    launcherLabel: settings.launcherLabel,
+    welcomeMessage: settings.welcomeMessage,
+    articleSuggestions: settings.articleSuggestions,
+    aiAnswers: settings.aiAnswers,
+    nameField: settings.nameField,
+    subjectField: settings.subjectField,
+    attachments: settings.attachments,
+    spamProtection: settings.spamProtection,
+    liveChat: settings.liveChat,
+    aiFirstResponder: settings.aiFirstResponder,
+    chatEmail: settings.chatEmail,
+  };
+}
+
+/** What a customer pastes into their site: the install's widget.js with this workspace's embed key. */
+function installSnippet(settings: WidgetSettings): string {
+  return `<script src="${settings.scriptUrl}" data-workspace="${settings.embedKey}" async></script>`;
 }
 
 function WidgetForm({ saved }: { saved: WidgetSettings }) {
@@ -64,7 +79,7 @@ function WidgetForm({ saved }: { saved: WidgetSettings }) {
   }
 
   const saveError = errorMessage(saveWidget.error, t("common:states.saveFailed"));
-  const snippet = `<script src="${WIDGET_SCRIPT_URL}" data-key="${saved.embedKey}" async></script>`;
+  const snippet = installSnippet(saved);
 
   return (
     <div className="grid grid-cols-1 items-start gap-6 @3xl:grid-cols-[minmax(0,1fr)_380px]">
@@ -125,7 +140,7 @@ function WidgetForm({ saved }: { saved: WidgetSettings }) {
         </FormFooter>
       </form>
 
-      <LivePreview settings={{ ...settings, embedKey: saved.embedKey }} />
+      <LivePreview settings={settings} />
     </div>
   );
 }
@@ -233,7 +248,7 @@ function ContactFormPanel({ settings, onChange }: { settings: EditableSettings; 
 }
 
 /** The widget as customers will see it, updating as settings change. Sticky beside the form on wide screens. */
-function LivePreview({ settings }: { settings: WidgetSettings }) {
+function LivePreview({ settings }: { settings: EditableSettings }) {
   const { t } = useTranslation("settings");
   const workspace = useWorkspace();
   const helpCentre = useHelpCentreSettings();
@@ -268,7 +283,7 @@ function LivePreview({ settings }: { settings: WidgetSettings }) {
             workspaceName={workspace.data.name}
             logoUrl={workspace.data.logoUrl}
             helpCentreName={helpCentre.data?.title ?? ""}
-            articles={articles.data ?? []}
+            articles={articles.data}
             teamOnline={teamOnline}
             awayUntil={awayUntil}
           />

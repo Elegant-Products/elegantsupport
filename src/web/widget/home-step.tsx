@@ -1,21 +1,25 @@
 import type { FormEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { BookOpen, MessageCircle, MessagesSquare, Search, Sparkles } from "lucide-react";
-import type { KbArticle, WidgetSettings } from "../../shared/types";
+import type { WidgetArticleSummary, WidgetCustomerSettings } from "../../shared/types";
 import { cx } from "../lib/cx";
-import { matchArticles } from "./article-matching";
 import { WidgetButton } from "./widget-ui";
 
 /** A question shorter than this can't be asked yet. */
 const MIN_QUESTION_LENGTH = 3;
 
 interface HomeStepProps {
-  settings: WidgetSettings;
+  settings: WidgetCustomerSettings;
   brandColor: string;
-  articles: KbArticle[];
+  /** Articles for the question so far, or the most read ones; empty while suggestions are off. */
+  suggestions: WidgetArticleSummary[];
+  /** The latest suggestions couldn't load. */
+  suggestionsFailed: boolean;
+  /** Asking gets an AI answer; otherwise it opens the contact form. */
+  canAnswer: boolean;
   question: string;
   onQuestionChange: (value: string) => void;
-  onOpenArticle: (article: KbArticle) => void;
+  onOpenArticle: (article: WidgetArticleSummary) => void;
   onAsk: () => void;
   onContact: () => void;
   teamOnline: boolean;
@@ -23,9 +27,9 @@ interface HomeStepProps {
 }
 
 /** The first screen: ask a question (with matching articles), start a live chat, or write to the team. */
-export function HomeStep({ settings, brandColor, articles, question, onQuestionChange, onOpenArticle, onAsk, onContact, teamOnline, onChat }: HomeStepProps) {
+export function HomeStep(props: HomeStepProps) {
+  const { settings, brandColor, suggestions, question, onQuestionChange, onOpenArticle, onAsk, onContact, teamOnline, onChat } = props;
   const { t } = useTranslation("widget");
-  const suggestions = settings.articleSuggestions ? matchArticles(articles, question) : [];
   const hasQuestion = question.trim().length >= MIN_QUESTION_LENGTH;
 
   function submit(event: FormEvent) {
@@ -53,8 +57,8 @@ export function HomeStep({ settings, brandColor, articles, question, onQuestionC
         </div>
         {hasQuestion ? (
           <WidgetButton type="submit" brandColor={brandColor} className="self-end">
-            {settings.aiAnswers ? <Sparkles className="size-4" aria-hidden="true" /> : null}
-            {settings.aiAnswers ? t("home.getAnswer") : t("home.continue")}
+            {props.canAnswer ? <Sparkles className="size-4" aria-hidden="true" /> : null}
+            {props.canAnswer ? t("home.getAnswer") : t("home.continue")}
           </WidgetButton>
         ) : null}
       </form>
@@ -75,6 +79,7 @@ export function HomeStep({ settings, brandColor, articles, question, onQuestionC
           ))}
         </div>
       ) : null}
+      {props.suggestionsFailed ? <p className="px-1 text-xs text-widget-muted">{t("home.articlesFailed")}</p> : null}
 
       {settings.liveChat ? <ChatEntryCard brandColor={brandColor} teamOnline={teamOnline} onChat={onChat} /> : null}
 

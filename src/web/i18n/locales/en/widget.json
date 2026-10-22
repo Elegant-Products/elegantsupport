@@ -1,6 +1,8 @@
 {
   "close": "Close",
   "back": "Back",
+  "open": "Open help",
+  "tryAgain": "Try again",
   "home": {
     "questionLabel": "How can we help?",
     "questionPlaceholder": "Describe your question",
@@ -12,11 +14,13 @@
     "contactBody": "We'll reply by email.",
     "chatTitle": "Chat with us",
     "chatOnline": "We're online and usually reply in a few minutes.",
-    "chatAway": "We're away right now. Leave a message and we'll email you."
+    "chatAway": "We're away right now. Leave a message and we'll email you.",
+    "articlesFailed": "Articles couldn't load. Keep typing to try again."
   },
   "article": {
     "stillNeedHelp": "Didn't answer your question?",
-    "contact": "Send us a message"
+    "contact": "Send us a message",
+    "failed": "This article couldn't load. Check your connection and try again."
   },
   "answer": {
     "from": "Answer from the help centre",
@@ -24,7 +28,9 @@
     "sources": "Based on",
     "helpful": "Did that answer your question?",
     "yes": "Yes, thanks",
-    "no": "I still need help"
+    "no": "I still need help",
+    "loading": "Finding an answer…",
+    "failed": "We couldn't get an answer right now. Send the team a message and they'll help."
   },
   "form": {
     "title": "Send us a message",
@@ -40,7 +46,8 @@
       "email": "Enter an email address like name@company.com.",
       "subject": "Enter a subject.",
       "message": "Write your message."
-    }
+    },
+    "failed": "Your message wasn't sent. Check your connection and try again."
   },
   "sent": {
     "title": "We got your message",
