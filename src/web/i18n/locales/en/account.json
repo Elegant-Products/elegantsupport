@@ -1,0 +1,11 @@
+{
+  "passwordRules": {
+    "label": "Password rules",
+    "length": "At least {{min}} characters",
+    "number": "A number",
+    "letter": "A letter",
+    "met": "(done)",
+    "notMet": "(not yet)",
+    "error": "Your password needs at least {{min}} characters, a letter and a number."
+  }
+}
