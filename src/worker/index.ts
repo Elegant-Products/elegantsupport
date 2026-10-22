@@ -1,22 +1,33 @@
 import { Hono, type Context } from "hono";
 import { csrf } from "hono/csrf";
 import { HTTPException } from "hono/http-exception";
+import { HELP_CENTRE_ROUTE } from "../shared/help-centre";
 import { readApiKey } from "./auth/api-key-auth";
 import { requireMember } from "./auth/middleware";
 import { openDb } from "./db/client";
 import { receiveEmail } from "./email/receive-email";
 import type { AppEnv } from "./env";
+import { helpCentreApp } from "./help-centre/app";
 import { jobHandlers } from "./jobs/handlers";
 import { runDueJobs } from "./jobs/run-jobs";
 import { RequestError } from "./lib/errors";
 import { closeStalePendingTicketsEverywhere } from "./domain/auto-close";
-import { authRoutes } from "./routes/auth";
+import { accountRoutes } from "./routes/account";
+import { accountLinkRoutes } from "./routes/account-links";
+import { aiSettingsRoutes } from "./routes/ai-settings";
 import { apiKeyRoutes } from "./routes/api-keys";
+import { authRoutes } from "./routes/auth";
 import { automationRoutes } from "./routes/automations";
+import { knowledgeBaseRoutes } from "./routes/knowledge-base";
+import { peopleRoutes } from "./routes/people";
+import { devOutboxRoutes } from "./routes/dev-outbox";
+import { fileRoutes, imageRoutes } from "./routes/files";
+import { mailboxRoutes } from "./routes/mailboxes";
 import { ratingPageRoutes } from "./routes/rating-pages";
 import { satisfactionRoutes } from "./routes/satisfaction";
 import { webhookRoutes } from "./routes/webhooks";
 import { ticketRoutes } from "./routes/tickets";
+import { widgetSettingsRoutes } from "./routes/widget-settings";
 // ---------- Tickets area: tags, saved replies, search and Trash ----------
 import { purgeExpiredTrash } from "./domain/trash";
 import { trashKinds } from "./domain/trash-kinds";
@@ -27,10 +38,11 @@ import { trashRoutes } from "./routes/trash";
 import { workspaceRoutes } from "./routes/workspace";
 
 /**
- * The Worker: the JSON API under /api, the cron that runs background jobs, and
- * inbound email. Everything else (the dashboard) is static assets: wrangler.jsonc
- * sends only /api/* here, and serves index.html for any other path the assets don't
- * have, so the React router handles it. Conventions: src/worker/README.md.
+ * The Worker: the JSON API under /api, the public help centre's pages under /help
+ * (help-centre/app.tsx), the cron that runs background jobs, and inbound email.
+ * Everything else (the dashboard) is static assets: wrangler.jsonc sends only
+ * /api/* and /help here, and serves index.html for any other path the assets
+ * don't have, so the React router handles it. Conventions: src/worker/README.md.
  */
 
 const app = new Hono<AppEnv>().basePath("/api");
@@ -56,6 +68,9 @@ app.use(async (context, next) => {
 
 // Before the membership check: nobody is signed in yet.
 app.route("/", authRoutes);
+app.route("/", accountLinkRoutes);
+// Public images: articles, logos and images in replies, shown in the help centre and in email.
+app.route("/", imageRoutes);
 // The rating email's links: the customer has no account; the link's token is the key.
 app.route("/", ratingPageRoutes);
 
@@ -68,6 +83,17 @@ memberRoutes.route("/", tagRoutes);
 memberRoutes.route("/", savedReplyRoutes);
 memberRoutes.route("/", searchRoutes);
 memberRoutes.route("/", trashRoutes);
+memberRoutes.route("/", peopleRoutes);
+memberRoutes.route("/", accountRoutes);
+// Knowledge base, help centre, widget and AI settings.
+memberRoutes.route("/", knowledgeBaseRoutes);
+memberRoutes.route("/", widgetSettingsRoutes);
+memberRoutes.route("/", aiSettingsRoutes);
+// Email: mailboxes, uploads and attachments, and the dev outbox.
+memberRoutes.route("/", mailboxRoutes);
+memberRoutes.route("/", fileRoutes);
+memberRoutes.route("/", devOutboxRoutes);
+// Automations, satisfaction ratings, webhooks and API keys.
 memberRoutes.route("/", automationRoutes);
 memberRoutes.route("/", satisfactionRoutes);
 memberRoutes.route("/", webhookRoutes);
@@ -103,8 +129,18 @@ const DAILY_CRON = "0 3 * * *";
 /** The hourly cron in wrangler.jsonc: closes tickets left in Pending (auto-close). */
 const HOURLY_CRON = "0 * * * *";
 
+/** /help and the pages under it, not an address that only starts the same, like /helpful. */
+function isHelpCentrePath(pathname: string): boolean {
+  return pathname === HELP_CENTRE_ROUTE || pathname.startsWith(`${HELP_CENTRE_ROUTE}/`);
+}
+
 export default {
-  fetch: app.fetch,
+  fetch(request, env, executionContext) {
+    if (isHelpCentrePath(new URL(request.url).pathname)) {
+      return helpCentreApp.fetch(request, env, executionContext);
+    }
+    return app.fetch(request, env, executionContext);
+  },
   async scheduled(controller, env) {
     const db = openDb(env.DB);
     const now = new Date();
@@ -118,7 +154,7 @@ export default {
     }
     await runDueJobs(db, env, jobHandlers, now);
   },
-  async email(message) {
-    await receiveEmail(message);
+  async email(message, env) {
+    await receiveEmail(message, env);
   },
 } satisfies ExportedHandler<Env>;

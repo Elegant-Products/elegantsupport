@@ -15,7 +15,7 @@ interface ErrorBody {
   message?: string;
 }
 
-async function errorFrom(response: Response): Promise<ApiError> {
+export async function errorFrom(response: Response): Promise<ApiError> {
   let body: ErrorBody = {};
   try {
     body = (await response.json()) as ErrorBody;
@@ -36,7 +36,10 @@ function goToSignIn(): void {
 export async function requestJson<Result>(method: Method, path: string, body?: unknown): Promise<Result> {
   const headers: Record<string, string> = { Accept: "application/json" };
   const init: RequestInit = { method, credentials: "same-origin", headers };
-  if (body !== undefined) {
+  // A form (an upload) sets its own multipart Content-Type; anything else goes as JSON.
+  if (body instanceof FormData) {
+    init.body = body;
+  } else if (body !== undefined) {
     headers["Content-Type"] = "application/json";
     init.body = JSON.stringify(body);
   }

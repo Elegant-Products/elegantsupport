@@ -1,0 +1,43 @@
+{
+  "inbound": {
+    "what": "Inbound email set-up",
+    "title": "How to receive email at {{domain}}",
+    "step1": "In the Cloudflare dashboard, open the domain {{domain}} belongs to, go to Email → Email Routing and turn it on for {{domain}}. Cloudflare adds the MX records it needs.",
+    "step2": "Under Routing rules, set the catch-all address of {{domain}} to Send to a Worker, and choose this ElegantSupport Worker.",
+    "step3": "Send a test email to a mailbox's forwarding address. It arrives in the inbox, and the mailbox's forwarding shows as verified."
+  },
+  "senderDomain": {
+    "what": "Domain authentication",
+    "title": "Domain authentication",
+    "description": "Add these records at the DNS host of {{domain}}, so replies sent from it reach your customers' inboxes.",
+    "purpose": {
+      "dkim": "DKIM",
+      "returnPath": "Return-Path"
+    },
+    "found": "Found",
+    "notFound": "Not found yet",
+    "host": "Host",
+    "value": "Value",
+    "check": "Check DNS records",
+    "dnsDelay": "New records can take a few hours to show.",
+    "checkFailed": "We couldn't check the records. Try again in a moment.",
+    "allFound": "Every record is in place. Replies go out from {{domain}}."
+  },
+  "outbox": {
+    "title": "Outbox",
+    "description": "Email the server kept instead of sending, because no Postmark token is set. Development only.",
+    "refresh": "Refresh",
+    "from": "From",
+    "to": "To",
+    "replyTo": "Reply-To",
+    "html": "HTML",
+    "text": "Plain text",
+    "headers": "Headers",
+    "noHeaders": "No extra headers.",
+    "attachments": "Attachments",
+    "empty": {
+      "title": "No email yet",
+      "body": "Replies on email tickets, password resets and invites show up here while no Postmark token is set."
+    }
+  }
+}

@@ -2,7 +2,7 @@ import { dayRangeProblems, minutesOfDay, WEEKDAYS } from "../../shared/business-
 import type { BusinessHours, TimeRange, Workspace } from "../../shared/types";
 import type { Db } from "../db/client";
 import { RequestError } from "../lib/errors";
-import { readSettings, writeSettings } from "./workspace-settings";
+import { readSettingsDocument, writeSettingsDocument } from "./workspace-settings";
 
 /**
  * When the team answers. The "business hours" condition and the out-of-hours reply
@@ -34,8 +34,9 @@ function defaultBusinessHours(workspace: Workspace): BusinessHours {
   };
 }
 
-export function getBusinessHours(db: Db, workspace: Workspace): Promise<BusinessHours> {
-  return readSettings(db, workspace.id, "businessHours", defaultBusinessHours(workspace));
+export async function getBusinessHours(db: Db, workspace: Workspace): Promise<BusinessHours> {
+  const saved = await readSettingsDocument<BusinessHours>(db, workspace.id, "businessHours");
+  return saved ?? defaultBusinessHours(workspace);
 }
 
 function invalid(message: string): never {
@@ -85,5 +86,6 @@ export async function saveBusinessHours(db: Db, workspace: Workspace, hours: Bus
   if (saved.awayReply.enabled && saved.awayReply.body.trim() === "") {
     invalid("Write the out-of-hours reply, or turn it off.");
   }
-  return writeSettings(db, workspace.id, "businessHours", saved, now);
+  await writeSettingsDocument(db, workspace.id, "businessHours", saved, now);
+  return saved;
 }

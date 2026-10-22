@@ -1,0 +1,83 @@
+{
+  "site": {
+    "previewTitle": "Preview: your help centre is off",
+    "previewBody": "Customers can't see it. Turn it on in Settings → Help centre when it's ready.",
+    "offTitle": "This help centre isn't available",
+    "offBody": "{{name}} has turned its help centre off for now."
+  },
+  "home": {
+    "heading": "How can we help?",
+    "description": "Answers and guides from {{name}}.",
+    "collections": "Browse by topic",
+    "emptyTitle": "No articles yet",
+    "emptyBody": "Answers will appear here soon. In the meantime, you can write to us."
+  },
+  "search": {
+    "label": "Search the help centre",
+    "placeholder": "Search articles",
+    "submit": "Search",
+    "crumb": "Search results",
+    "pageTitle": "Search: {{query}}",
+    "pageDescription": "Search results from {{name}}.",
+    "tooShortTitle": "Type what you're looking for",
+    "tooShortBody": "Enter at least 2 characters in the search box above.",
+    "resultsTitle_one": "{{count}} result for “{{query}}”",
+    "resultsTitle_other": "{{count}} results for “{{query}}”",
+    "noResultsTitle": "No results for “{{query}}”",
+    "noResultsBody": "Try different or fewer words, or browse the topics. If you still can't find it, write to us.",
+    "browse": "Browse topics"
+  },
+  "collection": {
+    "count_one": "{{count}} article",
+    "count_other": "{{count}} articles",
+    "emptyTitle": "No articles here yet",
+    "emptyBody": "Articles in this collection will show here once they're published."
+  },
+  "article": {
+    "updated": "Updated",
+    "contents": "On this page",
+    "related": "Related articles",
+    "openImage": "Open image: {{alt}}",
+    "openUntitledImage": "Open image"
+  },
+  "vote": {
+    "question": "Was this helpful?",
+    "yes": "Yes",
+    "no": "No",
+    "thanks": "Thanks for letting us know.",
+    "sorry": "Thanks for telling us. Sorry this didn't answer your question."
+  },
+  "contact": {
+    "open": "Contact us",
+    "pageTitle": "Contact us",
+    "description": "Send a message to {{name}}. We'll reply by email.",
+    "crumb": "Contact us",
+    "notSetUp": "{{name}} can't take messages here yet. Try again later.",
+    "back": "Back to the help centre"
+  },
+  "notFound": {
+    "title": "We couldn't find that page",
+    "body": "It may have moved or been removed. Search for it above, or go back to the help centre's home page.",
+    "action": "Go to the home page"
+  },
+  "breadcrumbs": "Breadcrumb",
+  "viewer": {
+    "label": "Image viewer",
+    "image": "Image",
+    "close": "Close",
+    "previous": "Previous image",
+    "next": "Next image",
+    "counter": "{{current}} of {{total}}",
+    "failed": "This image couldn't be loaded.",
+    "failedHint": "Check your connection, then close the viewer and open the image again."
+  },
+  "error": {
+    "title": "This page didn't load",
+    "body": "Something went wrong on our side. Try again in a moment.",
+    "action": "Try again"
+  },
+  "missing": {
+    "title": "There's no help centre here yet",
+    "body": "Check the address, or come back once it's set up."
+  }
+}

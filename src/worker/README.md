@@ -14,8 +14,12 @@ domain/<area>.ts    The rules, testable without HTTP. Takes (db, member, input, 
 routes/<area>.ts    HTTP only: validate the request, call the domain, return JSON.
 lib/                errors.ts (RequestError), validation.ts (zod), ids.ts, time.ts.
 jobs/               Background jobs: run-jobs.ts (the cron's loop), handlers.ts (one handler per kind).
-email/              Inbound email (Email Routing → receiveEmail). A stub that refuses mail for now.
+email/              Email in (Email Routing → receive-email.ts) and out (send.ts: Postmark, or the dev outbox).
+extensions.ts       The Worker's extension points, for a host like the cloud edition.
 realtime/           The per-workspace Durable Object (REALTIME). A stub for now.
+help-centre/        The public help centre at /help: server-rendered Hono JSX pages, their stylesheet
+                    (help-centre.css, built by Vite and linked with ?url) and strings (locales/helpCentreSite).
+                    public/help-centre/viewer.js is its only script, the article image viewer.
 ```
 
 ## Conventions
@@ -36,11 +40,15 @@ realtime/           The per-workspace Durable Object (REALTIME). A stub for now.
 
 **Times** are ISO strings in UTC from `isoTime(now)`; take `now: Date` as a parameter so tests can fix it. Never use SQLite's `CURRENT_TIMESTAMP` (it's a different format and sorts wrong against ISO strings).
 
-**Permissions.** `requirePermission("workTickets")` on the route. One role per person; `hasPermission(member, permission)` reads the role's own list. Built-in and custom roles are rows in `roles`.
+**Permissions.** `requirePermission("workTickets")` on the route. One role per person; `hasPermission(member, permission)` reads the role's own list. Built-in and custom roles are rows in `roles`. The permissions the server knows live in `auth/permissions.ts`: the open app's (from `shared/roles.ts`), plus any an extension adds with `registerPermission({ permission, grantedTo })` after adding it to `RolePermissions` in `shared/types.ts`. `toRole` gives built-in roles their permissions from that registry and drops any stored permission nobody registered.
 
 **Schema changes** are a new file `migrations/000N_<what>.sql` plus the same change in `db/schema.ts`. Never edit a migration that has run. Run `npm run db:migrate:local`; tests apply migrations by themselves.
 
 **Tests** run in the Workers runtime (`@cloudflare/vitest-plugin`, the renamed `vitest-pool-workers`) against a local D1. Build data with `tests/support/world.ts` (fresh ids every time) and call the Worker with `callApi`. `npm test`.
+
+**Account links** (invites, password resets, email-change confirmations) carry a 256-bit random token; D1 keeps only its SHA-256, like sessions. Their pages are public routes (`routes/account-links.ts`), mounted before the membership check, and the emails go out through `sendSystemEmail` (`domain/account-emails.ts` writes them). A password-reset request answers 204 at once and does its work in `waitUntil`, so neither the answer nor its timing says whether the email has an account.
+
+**First-run setup.** While the database has no workspace, `POST /api/install` creates one (`domain/new-workspace.ts`: the built-in roles, the owner, one knowledge base category) and signs the owner in. Once a workspace exists it answers 409 for good.
 
 ## Auth
 
@@ -116,12 +124,22 @@ A rating is a `rated` event in the ticket's thread (`domain/satisfaction.ts`), s
 | Piece                                       | Where it plugs in                                                                                                                                                        |
 | ------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | Realtime (live events, presence, live chat) | `realtime/workspace-realtime.ts` (binding `REALTIME`). Browser SSE → Worker → the Durable Object's hibernating WebSockets.                                               |
-| Inbound email                               | `email/receive-email.ts`, called by `email()` in `index.ts`. Add an Email Routing rule that sends the support addresses to this Worker.                                  |
+| Email                                       | Built: see "Email" below.                                                                                                                                                |
 | Background jobs                             | Add a handler to `jobs/handlers.ts`; queue work with `enqueueJob(db, workspaceId, kind, payload, runAt)`. The cron (`* * * * *`) runs `runDueJobs`.                      |
 | Satisfaction ratings, automation rules      | Already called: `domain/ticket-effects.ts` runs the hooks after every ticket change (rating on close, "status changed" rules, webhooks). Fill in the hook bodies.        |
-| Files (attachments, images)                 | Binding `FILES` (R2). The demo's seeded attachments point at `public/demo-files`.                                                                                        |
+| Files (attachments, images)                 | Built: `domain/files.ts`, keys in `lib/storage-keys.ts`. The seed copies `public/demo-files` into the local bucket.                                                      |
 | Workspace settings                          | `workspace_settings`: one JSON row per kind (`helpCentre`, `widget`, `ai`, `satisfaction`, `businessHours`, `autoClose`), read and written by that area's domain module. |
-| Secrets (outbound email key, …)             | `wrangler secret put NAME`; document each in this file and in a `.dev.vars.example`. None exist yet.                                                                     |
+| Secrets (outbound email key, …)             | `wrangler secret put NAME`; list each under `secrets.required` in `wrangler.jsonc` and document it below and in `.dev.vars.example`.                                     |
+
+## Secrets
+
+Local development reads them from `.dev.vars` (copy `.dev.vars.example`); production sets each with `npx wrangler secret put NAME`. The tests set their own in `vitest.config.ts`.
+
+| Secret                    | What it's for                                                                                                                                                                                                                                                                               |
+| ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `SETTINGS_ENCRYPTION_KEY` | 32 random bytes, base64 (`openssl rand -base64 32`). `lib/secret-box.ts` encrypts the secrets D1 keeps with it, like the AI teammate's provider key: AES-256-GCM, a fresh IV per value, bound to its workspace and field as additional data. Changing it makes every stored key unreadable. |
+| `POSTMARK_SERVER_TOKEN`   | Optional. Sends every email through Postmark. Unset, mail is kept in the outbox (`/dev/outbox` under the dev server). See "Email" below.                                                                                                                                                    |
+| `POSTMARK_ACCOUNT_TOKEN`  | Optional. Lets the Mailboxes settings show and check each support address's DKIM and Return-Path records. See "Email" below.                                                                                                                                                                |
 
 ## Tickets: what other areas call
 
@@ -130,6 +148,32 @@ A rating is a `rated` event in the ticket's thread (`domain/satisfaction.ts`), s
 - **Files on a message:** upload first (an `attachments` row with no `message_id`), then pass the ids; `findUploadedFiles` and `addThreadMessage` in `domain/thread.ts` link them.
 - **Trash:** one entry per kind in `domain/trash-kinds.ts` (table, permission, what follows the record in and out). The daily cron (`0 3 * * *`) deletes for good what has been in Trash for 30 days.
 - **Snooze:** setting `snoozedUntil` queues a `snooze.end` job (`domain/snooze.ts`); the job ignores itself if the ticket was snoozed again or woken early.
+
+## Email
+
+**Sending.** Everything goes through `email/send.ts`. With the secret `POSTMARK_SERVER_TOKEN` it goes out through Postmark's HTTP API; without it, it lands in the `outbox` table, which the dashboard shows at `/dev/outbox` under the dev server (the deployed build answers that route with a 404). Other areas call the hooks, which only queue a job, so no request waits on Postmark:
+
+- `sendReplyEmail(env, db, workspaceId, ticketId, messageId)` after saving a reply. It sends only a `reply` on a ticket that goes by email (`replyGoesByEmail`): From is the author's name at the mailbox's support address, then the reply and its saved signature, `Message-ID`/`In-Reply-To`/`References`, a `Reply-To` of the mailbox's inbound address with the ticket's id as its +tag, and the attachments from R2. A reply whose author is `"automation"` or an automation rule's id comes from the workspace's name with `Auto-Submitted: auto-replied`: **automatic replies (out of hours) are saved as a reply and sent with `sendReplyEmail`**, so they thread like any other.
+- `sendSystemEmail(env, { workspaceId, to, subject, text, html? })` for account email and notifications, from `SYSTEM_EMAIL_FROM`.
+
+The `email.reply` and `email.system` jobs retry when Postmark can't be reached; a 422 (Postmark refused the email itself) is logged and not retried. Under the dev server the cron doesn't run by itself: `curl "http://localhost:<port>/cdn-cgi/handler/scheduled?cron=*+*+*+*+*"` sends what's queued.
+
+**Receiving.** Cloudflare Email Routing hands mail to `email()` in `index.ts` → `email/receive-email.ts` (postal-mime) → `domain/inbound-email.ts`. The mailbox is found by its inbound address (a `+tag` stripped), or by its support address when only one mailbox has it. A reply finds its ticket by `In-Reply-To`/`References` (`email_messages` keeps every Message-ID in and out), then by the reply address's `+tag`; otherwise a new ticket starts. The message goes in through `addCustomerMessage`. Quoted history and signatures are cut where it's reliable (`email/reply-text.ts`); the email as it arrived is kept in R2. Mail with `Auto-Submitted` (other than `no`), `Precedence: bulk/junk/auto_reply`, an empty envelope sender, our own address, or a Message-ID already seen is dropped without a bounce. Mail for an unknown address bounces. Try it locally (the local simulator wants the message's `To` header to match `to`, and a `+` written as `%2B`):
+
+```bash
+curl -X POST "http://localhost:<port>/cdn-cgi/handler/email?from=ava@example.com&to=support@inbound.lumenplugins.com" --data-binary @message.eml
+```
+
+**Mailboxes.** A new mailbox's inbound address is its support address's name on `INBOUND_EMAIL_DOMAIN` (`support@acme.com` → `support@inbound.acme.com`), with `-2`, `-3`… when taken. The Mailboxes page shows the Email Routing steps for that domain. A host that runs the inbound domain itself (the cloud's managed address) replaces this with `setInboundAddressPlan` from `extensions.ts` (imported as `elegantsupport/worker/extensions`): its `setup()` returns `{ domain, managed: true }`, which hides the steps, and `localPart()` names the address.
+
+**Self-hosting set-up.**
+
+1. `INBOUND_EMAIL_DOMAIN` in `wrangler.jsonc`: a domain (or subdomain) on Cloudflare. Turn on Email Routing for it and set its catch-all to "Send to a Worker" → this Worker.
+2. `SYSTEM_EMAIL_FROM` in `wrangler.jsonc`: who password resets and invites come from.
+3. At Postmark: a server, and a verified sender domain (DKIM and Return-Path) for each support address's domain and for `SYSTEM_EMAIL_FROM`'s. `wrangler secret put POSTMARK_SERVER_TOKEN` with the server's API token.
+4. Optional: `wrangler secret put POSTMARK_ACCOUNT_TOKEN` with an account API token. The Mailboxes page then adds each support domain at Postmark and shows its DKIM and Return-Path records, with a button to check them.
+
+**Files.** Uploads are multipart with one `file` field. `POST /api/attachments` (the composer's rules from `shared/attachments.ts`, again on the server) and `GET /api/attachments/:id` for signed-in members of the workspace, always as a download (`Content-Disposition: attachment`, `nosniff`, a sandboxing CSP). `POST /api/images` takes only a real PNG, JPEG, GIF or WebP (checked by its bytes, so no SVG) and returns a public, unguessable `/api/images/<workspace>/<name>` address for articles, logos and email.
 
 ## What isn't built yet
 

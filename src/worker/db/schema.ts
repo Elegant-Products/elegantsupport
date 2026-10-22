@@ -12,7 +12,7 @@ import type {
   Mailbox,
   MessageKind,
   NotificationKind,
-  Permission,
+  OutboxEmail,
   SatisfactionScore,
   TagColor,
   TicketChannel,
@@ -77,7 +77,8 @@ export const roles = sqliteTable(
     id: text("id").notNull(),
     name: text("name").notNull(),
     description: text("description").notNull(),
-    permissions: text("permissions", { mode: "json" }).$type<Permission[]>().notNull(),
+    /** Read through toRole (domain/workspace.ts), which drops any permission the server doesn't know. Built-in roles take theirs from auth/permissions.ts. */
+    permissions: text("permissions", { mode: "json" }).$type<string[]>().notNull(),
     builtIn: integer("built_in", { mode: "boolean" }).notNull(),
     trashedAt: text("trashed_at"),
   },
@@ -593,4 +594,56 @@ export const jobs = sqliteTable(
     leaseUntil: text("lease_until"),
   },
   (table) => [index("jobs_due").on(table.status, table.runAt), index("jobs_lease").on(table.status, table.leaseUntil)],
+);
+
+// ---------- Email in and out ----------
+
+/**
+ * Every email that belongs to a ticket, by its Message-ID header: customer mail that
+ * came in (with the original kept in R2) and replies that went out. A customer's reply
+ * names earlier Message-IDs in In-Reply-To and References, which is how it finds its ticket.
+ */
+export const emailMessages = sqliteTable(
+  "email_messages",
+  {
+    id: text("id").primaryKey(),
+    workspaceId: workspaceId(),
+    ticketId: text("ticket_id")
+      .notNull()
+      .references(() => tickets.id, { onDelete: "cascade" }),
+    messageId: text("message_id").references(() => messages.id, { onDelete: "cascade" }),
+    direction: text("direction").$type<"inbound" | "outbound">().notNull(),
+    /** Without the angle brackets. */
+    headerMessageId: text("header_message_id").notNull(),
+    /** Inbound only: the email as it arrived, in the FILES bucket. */
+    originalStorageKey: text("original_storage_key"),
+    createdAt: text("created_at").notNull(),
+  },
+  (table) => [
+    uniqueIndex("email_messages_header").on(table.workspaceId, table.headerMessageId),
+    index("email_messages_ticket").on(table.ticketId, table.createdAt),
+    index("email_messages_message").on(table.messageId),
+  ],
+);
+
+/**
+ * Mail kept instead of sent while no Postmark server token is set: local development
+ * and tests (email/send.ts). Account email has no workspace.
+ */
+export const outbox = sqliteTable(
+  "outbox",
+  {
+    id: text("id").primaryKey(),
+    workspaceId: text("workspace_id").references(() => workspaces.id, { onDelete: "cascade" }),
+    fromAddress: text("from_address").notNull(),
+    toAddress: text("to_address").notNull(),
+    replyTo: text("reply_to"),
+    subject: text("subject").notNull(),
+    textBody: text("text_body").notNull(),
+    htmlBody: text("html_body"),
+    headers: text("headers", { mode: "json" }).$type<Record<string, string>>().notNull(),
+    attachments: text("attachments", { mode: "json" }).$type<OutboxEmail["attachments"]>().notNull(),
+    createdAt: text("created_at").notNull(),
+  },
+  (table) => [index("outbox_created").on(table.createdAt)],
 );

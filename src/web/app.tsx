@@ -18,14 +18,16 @@ import { SignInPage } from "./screens/auth/sign-in";
 import { ForgotPasswordPage } from "./screens/auth/forgot-password";
 import { ResetPasswordPage } from "./screens/auth/reset-password";
 import { AcceptInvitePage } from "./screens/auth/accept-invite";
+import { ConfirmEmailPage } from "./screens/auth/confirm-email";
+import { InstallPage } from "./screens/auth/install";
 import { AccountScreensPage } from "./screens/gallery/account-screens-page";
 import { ComponentsPage } from "./screens/gallery/components-page";
 import { WidgetDemoPage } from "./screens/gallery/widget-demo";
+import { OutboxPage } from "./screens/gallery/outbox-page";
 import { NotFoundPage } from "./screens/not-found";
 import { getExtraRoutes, getSettingsSections, getTrashKinds } from "./extensions";
 import { TrashLayout } from "./trash/trash-layout";
 import { TrashKindPage } from "./trash/trash-kind-page";
-import { helpCentreRoute } from "./help-centre/routes";
 
 function buildRoutes(): RouteObject[] {
   const extraRoutes = getExtraRoutes();
@@ -72,6 +74,8 @@ function buildRoutes(): RouteObject[] {
     { path: "dev/components", element: <ComponentsPage /> },
     { path: "dev/widget", element: <WidgetDemoPage /> },
     { path: "dev/account", element: <AccountScreensPage /> },
+    // The Worker's dev outbox exists only under the dev server, so the page does too.
+    ...(import.meta.env.DEV ? [{ path: "dev/outbox", element: <OutboxPage /> }] : []),
     ...extraRoutes.filter((route) => route.insideShell).map((route) => ({ path: route.path, element: route.element })),
     { path: "*", element: <NotFoundPage /> },
   ];
@@ -81,8 +85,8 @@ function buildRoutes(): RouteObject[] {
     { path: "/forgot-password", element: <ForgotPasswordPage /> },
     { path: "/reset-password/:token", element: <ResetPasswordPage /> },
     { path: "/invite/:token", element: <AcceptInvitePage /> },
-    // The public help centre: customer-facing, no agent shell.
-    helpCentreRoute,
+    { path: "/confirm-email/:token", element: <ConfirmEmailPage /> },
+    { path: "/install", element: <InstallPage /> },
     ...extraRoutes.filter((route) => !route.insideShell).map((route) => ({ path: route.path, element: route.element })),
     { path: "/", element: <AppShell />, children: shellChildren },
   ];

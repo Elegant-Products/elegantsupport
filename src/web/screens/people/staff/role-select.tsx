@@ -5,7 +5,8 @@ import { useUpdateAgentRole } from "../../../api/queries";
 import { Select, type SelectOption } from "../../../components/select";
 import { useToast } from "../../../components/toast";
 import { errorMessage } from "../../../lib/validation";
-import { assignableRoleOptions, OWNER_ROLE_ID, roleOption } from "./roles";
+import { OWNER_ROLE_ID } from "../../../../shared/roles";
+import { assignableRoleOptions, roleOption } from "./roles";
 
 /** The owner's role can't change, so the owner's dropdown holds only Owner. Everyone else gets the roles you can give. */
 function optionsFor(agent: Agent, roles: Role[], t: TFunction): SelectOption[] {

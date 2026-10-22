@@ -1,6 +1,5 @@
-import type { Agent, Workspace } from "../../../shared/types";
+import type { Agent, AgentPreferences, SetupChecklist, Workspace } from "../../../shared/types";
 import type { ApiClient } from "../client";
-import { notBuilt } from "./not-built";
 import { requestJson } from "./request";
 
 /** Signing in and out, the workspace, the signed-in agent and their own settings. */
@@ -20,11 +19,11 @@ export const workspaceApi: Pick<
   signIn: (input) => requestJson<Agent>("POST", "/auth/sign-in", input),
   signOut: () => requestJson<void>("POST", "/auth/sign-out"),
   getWorkspace: () => requestJson<Workspace>("GET", "/workspace"),
-  updateWorkspace: () => notBuilt("updateWorkspace"),
+  updateWorkspace: (patch) => requestJson<Workspace>("PATCH", "/workspace", patch),
   getCurrentAgent: () => requestJson<Agent>("GET", "/me"),
-  setAvailability: () => notBuilt("setAvailability"),
-  getPreferences: () => notBuilt("getPreferences"),
-  savePreferences: () => notBuilt("savePreferences"),
-  getSetupChecklist: () => notBuilt("getSetupChecklist"),
-  setSetupChecklistDismissed: () => notBuilt("setSetupChecklistDismissed"),
+  setAvailability: (availability) => requestJson<Agent>("PUT", "/me/availability", { availability }),
+  getPreferences: () => requestJson<AgentPreferences>("GET", "/me/preferences"),
+  savePreferences: (preferences) => requestJson<AgentPreferences>("PUT", "/me/preferences", preferences),
+  getSetupChecklist: () => requestJson<SetupChecklist>("GET", "/me/setup-checklist"),
+  setSetupChecklistDismissed: (dismissed) => requestJson<SetupChecklist>("PUT", "/me/setup-checklist", { dismissed }),
 };

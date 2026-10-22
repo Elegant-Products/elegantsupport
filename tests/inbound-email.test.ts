@@ -1,0 +1,176 @@
+import { env } from "cloudflare:workers";
+import { and, asc, eq, sql } from "drizzle-orm";
+import { describe, expect, it } from "vitest";
+import { attachments, customers, emailMessages, mailboxes, messages, tickets } from "../src/worker/db/schema";
+import { withoutQuotedHistory } from "../src/worker/email/reply-text";
+import { addMailbox, customerWrites, deliver, rawEmail, ticketRow, ticketsOf, TINY_PNG_BASE64 } from "./support/email-world";
+import { addWorkspace, db } from "./support/world";
+
+async function threadOf(ticketId: string) {
+  return db
+    .select()
+    .from(messages)
+    .where(eq(messages.ticketId, ticketId))
+    .orderBy(asc(messages.createdAt), asc(sql`${messages}.rowid`));
+}
+
+describe("an email to a mailbox", () => {
+  it("starts a ticket from a new customer and verifies the mailbox's forwarding", async () => {
+    const workspaceId = await addWorkspace();
+    const mailbox = await addMailbox(workspaceId);
+    const result = await customerWrites(mailbox, {
+      from: "Marco Rossi <Marco@Example.com>",
+      messageId: "first@mail.example.com",
+      body: "The button stays grey.\n\nSent from my iPhone",
+    });
+    expect(result.rejectedWith).toBeNull();
+
+    const [ticket] = await ticketsOf(workspaceId);
+    expect(ticket).toMatchObject({ subject: "Checkout button stays greyed out", status: "open", channel: "email", unread: true, messageCount: 1 });
+    expect(ticket.number).toBe(1);
+    expect(ticket.preview).toBe("The button stays grey.");
+    const [customer] = await db.select().from(customers).where(eq(customers.workspaceId, workspaceId));
+    expect(customer).toMatchObject({ name: "Marco Rossi", email: "marco@example.com" });
+    const [message] = await threadOf(ticket.id);
+    expect(message).toMatchObject({ kind: "customer", authorId: customer.id, body: "The button stays grey." });
+
+    const [record] = await db.select().from(emailMessages).where(eq(emailMessages.ticketId, ticket.id));
+    expect(record).toMatchObject({ direction: "inbound", headerMessageId: "first@mail.example.com", messageId: message.id });
+    const original = await env.FILES.get(record.originalStorageKey ?? "");
+    expect(await original?.text()).toContain("Sent from my iPhone");
+
+    const [box] = await db.select().from(mailboxes).where(eq(mailboxes.id, mailbox.mailboxId));
+    expect(box.forwardingVerified).toBe(true);
+  });
+
+  it("is refused at an address no mailbox has", async () => {
+    const result = await deliver(rawEmail({ from: "a@example.com", to: "nobody@inbound.example.com" }), {
+      from: "a@example.com",
+      to: "nobody@inbound.example.com",
+    });
+    expect(result.rejectedWith).toBe("There's no mailbox at this address.");
+  });
+
+  it("keeps its attachments, but not programs", async () => {
+    const workspaceId = await addWorkspace();
+    const mailbox = await addMailbox(workspaceId);
+    await customerWrites(mailbox, { from: "a@example.com", attachment: { fileName: "screenshot.png", contentType: "image/png", base64: TINY_PNG_BASE64 } });
+    await customerWrites(mailbox, {
+      from: "b@example.com",
+      attachment: { fileName: "setup.exe", contentType: "application/octet-stream", base64: "TVqQAAMAAAAEAAAA" },
+    });
+
+    const stored = await db.select().from(attachments).where(eq(attachments.workspaceId, workspaceId));
+    expect(stored).toHaveLength(1);
+    expect(stored[0]).toMatchObject({ fileName: "screenshot.png", contentType: "image/png", width: 1, height: 1 });
+    expect(stored[0].storageKey.startsWith(`${workspaceId}/attachments/`)).toBe(true);
+    expect(await env.FILES.get(stored[0].storageKey)).not.toBeNull();
+  });
+});
+
+describe("a customer's reply", () => {
+  it("finds its ticket by In-Reply-To, reopens it when closed, and ends a snooze", async () => {
+    const workspaceId = await addWorkspace();
+    const mailbox = await addMailbox(workspaceId);
+    await customerWrites(mailbox, { from: "marco@example.com", messageId: "one@example.com" });
+    const [ticket] = await ticketsOf(workspaceId);
+    await db.update(tickets).set({ status: "closed", unread: false }).where(eq(tickets.id, ticket.id));
+
+    await customerWrites(mailbox, {
+      from: "marco@example.com",
+      messageId: "two@example.com",
+      inReplyTo: "one@example.com",
+      body: "Still broken.\n\nOn Tue, Sara wrote:\n> Try again",
+    });
+    let row = await ticketRow(workspaceId, ticket.id);
+    expect(row).toMatchObject({ status: "open", unread: true, preview: "Still broken." });
+    let thread = await threadOf(ticket.id);
+    expect(thread.map((message) => message.event ?? message.kind)).toEqual(["customer", "customer", "reopened"]);
+    expect(thread[1].body).toBe("Still broken.");
+
+    await db.update(tickets).set({ snoozedUntil: "2099-01-01T00:00:00.000Z" }).where(eq(tickets.id, ticket.id));
+    await customerWrites(mailbox, { from: "marco@example.com", messageId: "three@example.com", references: "<one@example.com> <two@example.com>" });
+    row = await ticketRow(workspaceId, ticket.id);
+    expect(row.snoozedUntil).toBeNull();
+    thread = await threadOf(ticket.id);
+    expect(thread.at(-1)?.event).toBe("snoozeEnded");
+    expect(await ticketsOf(workspaceId)).toHaveLength(1);
+  });
+
+  it("finds its ticket by the reply address's +tag when the headers are gone", async () => {
+    const workspaceId = await addWorkspace();
+    const mailbox = await addMailbox(workspaceId);
+    await customerWrites(mailbox, { from: "marco@example.com" });
+    const [ticket] = await ticketsOf(workspaceId);
+    const replyAddress = mailbox.inboundAddress.replace("@", `+${ticket.id}@`);
+    await deliver(rawEmail({ from: "marco@example.com", to: replyAddress, subject: "Re: help" }), { from: "marco@example.com", to: replyAddress });
+    expect(await ticketsOf(workspaceId)).toHaveLength(1);
+    expect((await ticketRow(workspaceId, ticket.id)).messageCount).toBe(2);
+  });
+
+  it("goes on in the ticket its ticket was merged into", async () => {
+    const workspaceId = await addWorkspace();
+    const mailbox = await addMailbox(workspaceId);
+    await customerWrites(mailbox, { from: "marco@example.com", messageId: "old@example.com", subject: "Old" });
+    await customerWrites(mailbox, { from: "marco@example.com", messageId: "new@example.com", subject: "New" });
+    const all = await ticketsOf(workspaceId);
+    const old = all.find((ticket) => ticket.subject === "Old");
+    const target = all.find((ticket) => ticket.subject === "New");
+    if (!old || !target) {
+      throw new Error("Both tickets should exist.");
+    }
+    await db.update(tickets).set({ mergedIntoTicketId: target.id, status: "closed" }).where(eq(tickets.id, old.id));
+    await customerWrites(mailbox, { from: "marco@example.com", inReplyTo: "old@example.com" });
+    expect((await ticketRow(workspaceId, target.id)).messageCount).toBe(2);
+    expect((await ticketRow(workspaceId, old.id)).messageCount).toBe(1);
+  });
+});
+
+describe("loop and duplicate protection", () => {
+  it("drops auto-replies, bulk mail, bounces, our own mail and repeats, without a bounce", async () => {
+    const workspaceId = await addWorkspace();
+    const mailbox = await addMailbox(workspaceId);
+    const autoReply = await customerWrites(mailbox, { from: "a@example.com", headers: ["Auto-Submitted: auto-replied"] });
+    await customerWrites(mailbox, { from: "b@example.com", headers: ["Precedence: bulk"] });
+    await deliver(rawEmail({ from: "mailer-daemon@example.com", to: mailbox.supportAddress }), { from: "", to: mailbox.inboundAddress });
+    await customerWrites(mailbox, { from: mailbox.supportAddress });
+    expect(autoReply.rejectedWith).toBeNull();
+    expect(await ticketsOf(workspaceId)).toHaveLength(0);
+
+    await customerWrites(mailbox, { from: "c@example.com", headers: ["Auto-Submitted: no"], messageId: "same@example.com" });
+    await customerWrites(mailbox, { from: "c@example.com", messageId: "same@example.com" });
+    expect(await ticketsOf(workspaceId)).toHaveLength(1);
+  });
+});
+
+describe("workspace isolation", () => {
+  it("never threads into another workspace's ticket", async () => {
+    const theirs = await addWorkspace();
+    const theirMailbox = await addMailbox(theirs);
+    await customerWrites(theirMailbox, { from: "marco@example.com", messageId: "private@example.com" });
+    const [theirTicket] = await ticketsOf(theirs);
+
+    const mine = await addWorkspace();
+    const myMailbox = await addMailbox(mine);
+    await customerWrites(myMailbox, { from: "marco@example.com", inReplyTo: "private@example.com" });
+    const tagged = myMailbox.inboundAddress.replace("@", `+${theirTicket.id}@`);
+    await deliver(rawEmail({ from: "marco@example.com", to: tagged }), { from: "marco@example.com", to: tagged });
+
+    expect(await ticketsOf(mine)).toHaveLength(2);
+    expect((await ticketRow(theirs, theirTicket.id)).messageCount).toBe(1);
+    const theirCustomers = await db
+      .select()
+      .from(customers)
+      .where(and(eq(customers.workspaceId, theirs), eq(customers.email, "marco@example.com")));
+    expect(theirCustomers).toHaveLength(1);
+  });
+});
+
+describe("cutting quoted history", () => {
+  it("keeps the customer's words and drops the quote and signature", () => {
+    expect(withoutQuotedHistory("Thanks!\n\nOn Tue, 3 Mar 2026 at 10:02, Sara <sara@acme.com>\nwrote:\n> Hi")).toBe("Thanks!");
+    expect(withoutQuotedHistory("Works now.\n-- \nMarco Rossi\nAcme")).toBe("Works now.");
+    expect(withoutQuotedHistory("Yes\n\n-----Original Message-----\nFrom: Sara")).toBe("Yes");
+    expect(withoutQuotedHistory("> only a quote")).toBe("> only a quote");
+  });
+});

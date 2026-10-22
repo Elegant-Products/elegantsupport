@@ -1,108 +1,12 @@
 @import "tailwindcss";
 @import "@fontsource-variable/inter";
 @import "./tokens.css";
-
-/* Tailwind reads the design tokens. Use these utilities (bg-surface, text-muted,
-   border-line, h-control...) instead of Tailwind's default palette. */
-@theme inline {
-  --color-brand-50: var(--es-brand-50);
-  --color-brand-100: var(--es-brand-100);
-  --color-brand-500: var(--es-brand-500);
-  --color-brand-700: var(--es-brand-700);
-  --color-brand-ink: var(--es-brand-ink);
-  --color-deep: var(--es-deep);
-
-  --color-ink: var(--es-ink);
-  --color-text: var(--es-text);
-  --color-muted: var(--es-muted);
-  --color-faint: var(--es-faint);
-  --color-paper: var(--es-paper);
-  --color-surface: var(--es-surface);
-  --color-sunken: var(--es-surface-sunken);
-  --color-line: var(--es-line);
-  --color-line-strong: var(--es-line-strong);
-  --color-inverse: var(--es-inverse-bg);
-  --color-inverse-text: var(--es-inverse-text);
-
-  --color-side-text: var(--es-side-text);
-  --color-side-muted: var(--es-side-muted);
-  --color-side-hover: var(--es-side-hover);
-  --color-side-active: var(--es-side-active);
-  --color-side-track: var(--es-side-track);
-
-  --color-success: var(--es-success);
-  --color-success-bg: var(--es-success-bg);
-  --color-warn: var(--es-warn);
-  --color-warn-bg: var(--es-warn-bg);
-  --color-danger: var(--es-danger);
-  --color-danger-bg: var(--es-danger-bg);
-  --color-info: var(--es-info);
-  --color-info-bg: var(--es-info-bg);
-  --color-violet: var(--es-violet);
-  --color-slate: var(--es-slate);
-  --color-note-bg: var(--es-note-bg);
-  --color-note-line: var(--es-note-line);
-  --color-backdrop: var(--es-backdrop);
-  --color-viewer-backdrop: var(--es-viewer-backdrop);
-  --color-widget-bg: var(--es-widget-bg);
-  --color-widget-text: var(--es-widget-text);
-  --color-widget-muted: var(--es-widget-muted);
-  --color-widget-line: var(--es-widget-line);
-  --color-widget-sunken: var(--es-widget-sunken);
-  --color-widget-page: var(--es-widget-page);
-
-  --font-sans: var(--es-font-sans);
-  --font-mono: var(--es-font-mono);
-
-  --spacing-control: var(--es-control-height);
-  --spacing-control-sm: var(--es-control-height-compact);
-
-  --radius-control: var(--es-radius-control);
-  --radius-panel: var(--es-radius-panel);
-
-  --shadow-menu: var(--es-shadow-menu);
-  --shadow-modal: var(--es-shadow-modal);
-  --shadow-focus: var(--es-focus-ring);
-}
+@import "./design-base.css";
 
 /* rail: styles for when the agent collapses the main sidebar to a rail of
    icons with their titles under them (data-sidebar="rail" on the sidebar).
    Below md the sidebar is a drawer instead, which is never a rail. */
 @custom-variant rail (&:where([data-sidebar="rail"], [data-sidebar="rail"] *));
-
-html,
-body,
-#root {
-  height: 100%;
-}
-
-body {
-  margin: 0;
-  background: var(--es-paper);
-  color: var(--es-text);
-  font-family: var(--es-font-sans);
-  font-size: 14px;
-  line-height: 1.5;
-  -webkit-font-smoothing: antialiased;
-}
-
-h1,
-h2,
-h3,
-h4 {
-  color: var(--es-ink);
-  text-wrap: balance;
-}
-
-/* In the base layer, so a component can turn the ring off where it doesn't
-   belong (e.g. the search box inside a dropdown, which already sits in a
-   focused menu). Unlayered, it would beat every utility class. */
-@layer base {
-  :focus-visible {
-    outline: none;
-    box-shadow: var(--es-focus-ring);
-  }
-}
 
 @keyframes es-shimmer {
   from {
@@ -110,15 +14,6 @@ h4 {
   }
   to {
     background-position: calc(200px + 100%) 0;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
-    animation-duration: 0.01ms !important;
-    transition-duration: 0.01ms !important;
   }
 }
 
@@ -150,103 +45,4 @@ h4 {
     animation: none;
     opacity: 0.6;
   }
-}
-
-/* Formatted text: the article editor now, the help centre and replies later.
-   Only used inside components (RichTextEditor); pages never restyle it. */
-.es-prose {
-  color: var(--es-text);
-  font-size: 15px;
-  line-height: 1.65;
-}
-.es-prose > * + * {
-  margin-top: 0.75em;
-}
-.es-prose h2 {
-  margin-top: 1.4em;
-  font-size: 1.3em;
-  font-weight: 650;
-  line-height: 1.3;
-  color: var(--es-ink);
-}
-.es-prose h3 {
-  margin-top: 1.2em;
-  font-size: 1.1em;
-  font-weight: 650;
-  line-height: 1.35;
-  color: var(--es-ink);
-}
-.es-prose > :first-child {
-  margin-top: 0;
-}
-.es-prose ul,
-.es-prose ol {
-  padding-left: 1.4em;
-}
-.es-prose ul {
-  list-style: disc;
-}
-.es-prose ol {
-  list-style: decimal;
-}
-.es-prose li + li {
-  margin-top: 0.25em;
-}
-.es-prose li > p {
-  margin: 0;
-}
-.es-prose strong {
-  font-weight: 650;
-  color: var(--es-ink);
-}
-.es-prose a {
-  color: var(--es-brand-ink);
-  text-decoration: underline;
-  text-underline-offset: 2px;
-}
-.es-prose code {
-  border-radius: 4px;
-  background: var(--es-surface-sunken);
-  padding: 0.1em 0.35em;
-  font-family: var(--es-font-mono);
-  font-size: 0.88em;
-  color: var(--es-ink);
-}
-.es-prose pre {
-  overflow-x: auto;
-  border-radius: var(--es-radius-control);
-  background: var(--es-surface-sunken);
-  padding: 0.85em 1em;
-  font-family: var(--es-font-mono);
-  font-size: 13px;
-  line-height: 1.55;
-}
-.es-prose pre code {
-  background: none;
-  padding: 0;
-}
-/* A quotation rule, the standard for quoted text, not a card accent. */
-.es-prose blockquote {
-  border-left: 3px solid var(--es-line-strong);
-  padding-left: 1em;
-  color: var(--es-muted);
-}
-.es-prose img {
-  max-width: 100%;
-  border-radius: var(--es-radius-control);
-  border: 1px solid var(--es-line);
-}
-.es-prose img.ProseMirror-selectednode {
-  box-shadow: var(--es-focus-ring);
-}
-.es-prose hr {
-  border: none;
-  border-top: 1px solid var(--es-line);
-}
-.es-prose p.is-editor-empty:first-child::before {
-  content: attr(data-placeholder);
-  float: left;
-  height: 0;
-  pointer-events: none;
-  color: var(--es-faint);
 }

@@ -1,3 +1,4 @@
+import { BUILT_IN_ROLES } from "../../src/shared/roles";
 import type { Agent, Message, Ticket } from "../../src/shared/types";
 import * as data from "../../src/web/api/mock/fixtures";
 import { autoClose, automationRules, businessHours, lastRoundRobinAgents } from "../../src/web/api/mock/automation-fixtures";
@@ -5,12 +6,18 @@ import { satisfactionSettings } from "../../src/web/api/mock/rating-fixtures";
 import { hashPassword } from "../../src/worker/auth/passwords";
 import { hashToken, randomToken } from "../../src/worker/auth/tokens";
 import * as schema from "../../src/worker/db/schema";
+import { attachmentStorageKey } from "../../src/worker/lib/storage-keys";
 
 /**
  * The mock's "Lumen Plugins" example data as database rows, so the real backend shows
  * the same demo as the mock. Times stay relative to now, like the mock's.
  *
- * Webhooks are seeded by webhook-rows.ts. Not seeded yet: the mock's demo invitee.
+ * The account links use the mock's readable demo tokens, so /dev/account opens the
+ * same states on the real backend: Jonas's invite (inv_jonas), Leo's used one
+ * (inv_used), Sara's reset link (rst_demo, for an hour after seeding) and Daniel's
+ * expired one (rst_expired). Priya's invite needs a second workspace, so it stays mock-only.
+ *
+ * Webhooks are seeded by webhook-rows.ts.
  * Whoever builds that area moves its fixtures where this file can read them.
  */
 
@@ -38,6 +45,8 @@ export interface DemoRows {
   automationRules: Insert<typeof schema.automationRules>[];
   automationRoundRobin: Insert<typeof schema.automationRoundRobin>[];
   apiKeys: Insert<typeof schema.apiKeys>[];
+  invites: Insert<typeof schema.invites>[];
+  passwordResets: Insert<typeof schema.passwordResets>[];
   mcpConnections: Insert<typeof schema.mcpConnections>[];
 }
 
@@ -160,8 +169,8 @@ function conversations(): Pick<DemoRows, "tickets" | "ticketTags" | "messages" |
           contentType: file.contentType,
           width: file.width,
           height: file.height,
-          // The demo's files are in public/demo-files, not R2.
-          storageKey: `demo-files/${file.fileName}`,
+          // seed-local.ts puts the file from public/demo-files here.
+          storageKey: attachmentStorageKey(workspaceId, file.id),
           createdAt: message.createdAt,
         });
       }
@@ -195,8 +204,8 @@ function knowledgeBase(): Pick<DemoRows, "kbCategories" | "kbArticles"> {
       status: article.status,
       authorAgentId: agentIdByName(article.authorName),
       views: article.views,
-      helpfulCount: 0,
-      notHelpfulCount: 0,
+      helpfulCount: article.helpfulVotes.helpful,
+      notHelpfulCount: article.helpfulVotes.notHelpful,
       updatedAt: article.updatedAt,
       trashedAt: article.trashedAt,
     });
@@ -208,7 +217,8 @@ function settings(): DemoRows["workspaceSettings"] {
   const documents: Record<string, unknown> = {
     helpCentre: data.helpCentreSettings,
     widget: data.widgetSettings,
-    ai: data.aiSettings,
+    // The demo shows a saved key's last four characters but holds no real key.
+    ai: { ...data.aiSettings, encryptedApiKey: null },
     satisfaction: satisfactionSettings,
     businessHours,
     autoClose,
@@ -241,11 +251,46 @@ async function developerAccess(): Promise<Pick<DemoRows, "apiKeys" | "mcpConnect
   return { apiKeys, mcpConnections };
 }
 
+const HOUR_MS = 60 * 60_000;
+
+function inFromNow(ms: number): string {
+  return new Date(Date.now() + ms).toISOString();
+}
+
+async function accountLinks(): Promise<Pick<DemoRows, "invites" | "passwordResets">> {
+  const invites: DemoRows["invites"] = [
+    {
+      tokenHash: await hashToken("inv_jonas"),
+      workspaceId,
+      agentId: "ag_jonas",
+      inviterAgentId: data.currentAgentId,
+      createdAt: seededAt,
+      expiresAt: inFromNow(7 * 24 * HOUR_MS),
+      acceptedAt: null,
+    },
+    {
+      tokenHash: await hashToken("inv_used"),
+      workspaceId,
+      agentId: "ag_leo",
+      inviterAgentId: data.currentAgentId,
+      createdAt: seededAt,
+      expiresAt: inFromNow(7 * 24 * HOUR_MS),
+      acceptedAt: seededAt,
+    },
+  ];
+  const passwordResets: DemoRows["passwordResets"] = [
+    { tokenHash: await hashToken("rst_demo"), userId: "us_sara", createdAt: seededAt, expiresAt: inFromNow(HOUR_MS), usedAt: null },
+    { tokenHash: await hashToken("rst_expired"), userId: "us_daniel", createdAt: seededAt, expiresAt: inFromNow(-HOUR_MS), usedAt: null },
+  ];
+  return { invites, passwordResets };
+}
+
 export async function demoRows(): Promise<DemoRows> {
   const { users, agents } = await people();
   const { tickets, ticketTags, messages, attachments } = conversations();
   const { kbCategories, kbArticles } = knowledgeBase();
   const { apiKeys, mcpConnections } = await developerAccess();
+  const { invites, passwordResets } = await accountLinks();
 
   const teamMembers: DemoRows["teamMembers"] = [];
   for (const team of data.teams) {
@@ -256,7 +301,7 @@ export async function demoRows(): Promise<DemoRows> {
 
   return {
     workspaces: [{ ...data.workspace, createdAt: seededAt }],
-    roles: data.roles.map((role) => ({ ...role, workspaceId })),
+    roles: BUILT_IN_ROLES.map((role) => ({ ...role, workspaceId, builtIn: true, trashedAt: null })),
     users,
     agents,
     teams: data.teams.map((team) => ({
@@ -294,5 +339,7 @@ export async function demoRows(): Promise<DemoRows> {
     automationRoundRobin: Object.entries(lastRoundRobinAgents).map(([teamId, lastAgentId]) => ({ workspaceId, teamId, lastAgentId })),
     apiKeys,
     mcpConnections,
+    invites,
+    passwordResets,
   };
 }

@@ -70,7 +70,7 @@ describe("adding a message", () => {
   });
 
   it("needs a role that works tickets", async () => {
-    const { workspaceId, cookie } = await signedInAs("reports_only");
+    const { workspaceId, cookie } = await signedInAs("writers");
     const ticketId = await addTicket(workspaceId);
     expect((await post(`/tickets/${ticketId}/messages`, reply("Hi"), cookie)).status).toBe(403);
   });

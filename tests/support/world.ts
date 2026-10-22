@@ -1,5 +1,7 @@
 import { env, exports } from "cloudflare:workers";
-import type { BuiltInRoleId, Id, LiveChat, Permission, TicketPriority, TicketStatus } from "../../src/shared/types";
+import { DEFAULT_AGENT_PREFERENCES } from "../../src/shared/agent-preferences";
+import { BUILT_IN_ROLES } from "../../src/shared/roles";
+import type { Id, LiveChat, TicketPriority, TicketStatus } from "../../src/shared/types";
 import { hashPassword } from "../../src/worker/auth/passwords";
 import { openDb } from "../../src/worker/db/client";
 import { agents, customers, mailboxes, messages, roles, tags, tickets, ticketTags, users, workspaces } from "../../src/worker/db/schema";
@@ -15,22 +17,16 @@ export const PASSWORD = "correct-horse-42";
 
 const NOW = new Date().toISOString();
 
-const ROLE_PERMISSIONS: Record<BuiltInRoleId, Permission[]> = {
-  owner: ["manageBilling", "manageTeam", "manageSettings", "editKnowledgeBase", "viewReports", "workTickets", "deleteTickets"],
-  admin: ["manageTeam", "manageSettings", "editKnowledgeBase", "viewReports", "workTickets", "deleteTickets"],
-  agent: ["viewReports", "workTickets"],
-};
-
-/** A workspace with the three built-in roles and one cloud-style custom role that can only see reports. */
+/** A workspace with the three built-in roles and one custom role that can only edit the knowledge base. */
 export async function addWorkspace(name = "Test workspace"): Promise<Id> {
   const workspaceId = newId("ws");
   await db.insert(workspaces).values({ id: workspaceId, name, defaultLanguage: "en", timezone: "Europe/London", brandColor: "#2563a8", createdAt: NOW });
-  for (const [roleId, permissions] of Object.entries(ROLE_PERMISSIONS)) {
-    await db.insert(roles).values({ workspaceId, id: roleId, name: roleId, description: "", permissions, builtIn: true, trashedAt: null });
+  for (const role of BUILT_IN_ROLES) {
+    await db.insert(roles).values({ ...role, workspaceId, builtIn: true, trashedAt: null });
   }
   await db
     .insert(roles)
-    .values({ workspaceId, id: "reports_only", name: "Reports only", description: "", permissions: ["viewReports"], builtIn: false, trashedAt: null });
+    .values({ workspaceId, id: "writers", name: "Writers", description: "", permissions: ["editKnowledgeBase"], builtIn: false, trashedAt: null });
   return workspaceId;
 }
 
@@ -63,13 +59,7 @@ export async function addAgent(workspaceId: Id, options: AgentOptions = {}): Pro
     status: "active",
     availability: "online",
     signature: "",
-    preferences: {
-      accent: "claret",
-      scheme: "system",
-      shortcuts: {},
-      sidebarCollapsed: false,
-      notifications: { kinds: {}, sound: true, onlyWhenOnline: true },
-    },
+    preferences: DEFAULT_AGENT_PREFERENCES,
     setupChecklistDismissed: false,
     createdAt: NOW,
     trashedAt: options.trashed ? NOW : null,

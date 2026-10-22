@@ -88,6 +88,13 @@ export const customerTrash: TrashKindDisplay<"customer"> = {
   ],
   nameOf: (customer) => customer.name,
   openPath: (customer) => `/people/customers/${customer.id}`,
+  // Their conversations go with them, so the confirmation says how many.
+  deleteForeverWarning: (customer) => {
+    if (customer.conversationCount === 0) {
+      return null;
+    }
+    return { key: "trash:deleteForever.customerBody", values: { count: customer.conversationCount } };
+  },
   order: 40,
 };
 

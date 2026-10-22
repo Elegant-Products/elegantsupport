@@ -1,5 +1,5 @@
 import type { Id, Team } from "../../../shared/types";
-import type { TeamInput } from "../client";
+import type { TeamInput } from "../../../shared/types";
 import { newId, notFound, store } from "./store";
 import { isTrashed } from "./trash";
 import { checkNameIsFree } from "./names";

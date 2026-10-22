@@ -1,0 +1,11 @@
+/* The help centre's stylesheet: the dashboard's design system, built from only
+   the classes the help centre's pages use. The Worker links it from every page
+   (layout.tsx imports its built address with ?url). */
+@import "tailwindcss" source(none);
+@source "./";
+@source "../../web/components/button-classes.ts";
+@source "../../web/components/field-classes.ts";
+@source "../../web/components/tap-area.ts";
+@import "@fontsource-variable/inter";
+@import "../../web/styles/tokens.css";
+@import "../../web/styles/design-base.css";

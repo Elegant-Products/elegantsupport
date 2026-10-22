@@ -9,7 +9,7 @@ import { AUTOMATION_AUTHOR_ID } from "./automation-engine";
 import { addEvent } from "./thread";
 import type { TicketChanger } from "./ticket-effects";
 import { changeTicket } from "./tickets";
-import { readSettings, writeSettings } from "./workspace-settings";
+import { readSettingsDocument, writeSettingsDocument } from "./workspace-settings";
 
 /**
  * Auto-close: a ticket left in Pending, with nothing written on it for the set days,
@@ -24,8 +24,9 @@ const DAY_MS = 24 * 60 * 60_000;
 const MAX_DAYS = 365;
 const DEFAULT_AUTO_CLOSE: AutoCloseSettings = { enabled: false, days: 7 };
 
-export function getAutoClose(db: Db, workspaceId: Id): Promise<AutoCloseSettings> {
-  return readSettings(db, workspaceId, "autoClose", DEFAULT_AUTO_CLOSE);
+export async function getAutoClose(db: Db, workspaceId: Id): Promise<AutoCloseSettings> {
+  const saved = await readSettingsDocument<AutoCloseSettings>(db, workspaceId, "autoClose");
+  return saved ?? DEFAULT_AUTO_CLOSE;
 }
 
 export async function saveAutoClose(env: Env, db: Db, workspaceId: Id, settings: AutoCloseSettings, now: Date): Promise<AutoCloseSettings> {
@@ -33,7 +34,8 @@ export async function saveAutoClose(env: Env, db: Db, workspaceId: Id, settings:
   if (!wholeDays) {
     throw new RequestError(422, `Auto-close needs a whole number of days from 1 to ${MAX_DAYS}.`);
   }
-  const saved = await writeSettings(db, workspaceId, "autoClose", { enabled: settings.enabled, days: settings.days }, now);
+  const saved: AutoCloseSettings = { enabled: settings.enabled, days: settings.days };
+  await writeSettingsDocument(db, workspaceId, "autoClose", saved, now);
   if (saved.enabled) {
     await closeStalePendingTickets(env, db, workspaceId, saved.days, now);
   }

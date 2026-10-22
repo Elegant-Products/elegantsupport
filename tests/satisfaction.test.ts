@@ -3,7 +3,7 @@ import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import type { CustomerRating, SatisfactionSettings } from "../src/shared/types";
 import { hashToken } from "../src/worker/auth/tokens";
-import { jobs, messages, ratingRequests, tickets } from "../src/worker/db/schema";
+import { customers, jobs, messages, ratingRequests, tickets } from "../src/worker/db/schema";
 import { ratingEmail } from "../src/worker/domain/rating-email";
 import { badRatingNotification } from "../src/worker/domain/satisfaction";
 import { getFullTicket } from "../src/worker/domain/ticket-records";
@@ -83,7 +83,20 @@ describe("asking for a rating", () => {
     expect(Math.round(delay / HOUR_MS)).toBe(24);
 
     await runDueJobs(db, env, jobHandlers, new Date(Date.parse(job.runAt) + 1000));
-    // The email itself goes through the email area's sendSystemEmail; its link is the rating request.
+    // The email goes out through the email area's queue, to the customer, with links that open the rating page.
+    const [emailJob] = await db
+      .select()
+      .from(jobs)
+      .where(and(eq(jobs.workspaceId, workspaceId), eq(jobs.kind, "email.system")));
+    const email = emailJob.payload as { to: string; subject: string; text: string };
+    const ticket = await getFullTicket(db, workspaceId, ticketId);
+    const customer = await db.query.customers.findFirst({ where: eq(customers.id, ticket.customerId) });
+    expect(email.to).toBe(customer?.email);
+    expect(email.subject).toBe(`How did we do? [#${ticket.number}]`);
+    expect(email.text).toContain("Export stops at 1,000 rows");
+    const token = /\/api\/rate\/([0-9a-f]{64})\?score=good/.exec(email.text)?.[1] ?? "";
+    expect((await callApi(`/rate/${token}?score=good`)).status).toBe(200);
+
     const [request] = await db.select().from(ratingRequests).where(eq(ratingRequests.ticketId, ticketId));
     expect(request.id).toBe(job.id);
     expect(Date.parse(request.expiresAt) - Date.parse(request.createdAt)).toBe(30 * 24 * HOUR_MS);
@@ -229,8 +242,8 @@ describe("a customer's ratings", () => {
   it("need Work tickets, and stay in their own workspace", async () => {
     const { workspaceId } = await workspaceWithAdmin();
     const ticket = await getFullTicket(db, workspaceId, await addTicket(workspaceId));
-    const reportsOnly = await addAgent(workspaceId, { roleId: "reports_only" });
-    expect((await ratingsOf(await signInAs(reportsOnly), ticket.customerId)).status).toBe(403);
+    const writer = await addAgent(workspaceId, { roleId: "writers" });
+    expect((await ratingsOf(await signInAs(writer), ticket.customerId)).status).toBe(403);
 
     const otherWorkspace = await addWorkspace();
     const outsider = await addAgent(otherWorkspace);

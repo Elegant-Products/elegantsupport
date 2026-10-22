@@ -3,6 +3,7 @@ import { useBlocker, useNavigate } from "react-router";
 import { useTranslation } from "react-i18next";
 import { useQueryClient } from "@tanstack/react-query";
 import { Trash2 } from "lucide-react";
+import { ARTICLE_TITLE_MAX_LENGTH } from "../../../shared/knowledge-base";
 import type { ArticleStatus, KbArticle, KbCategory } from "../../../shared/types";
 import { keys, useSaveKbArticle } from "../../api/queries";
 import { Button } from "../../components/button";
@@ -19,17 +20,7 @@ import { errorMessage, focusFirstError, hasErrors } from "../../lib/validation";
 import { useTrashActions } from "../../trash/use-trash-actions";
 import { ArticleStatusBadge } from "./article-status-badge";
 import { ViewArticleOnHelpCentre } from "../../help-centre/view-article-link";
-import {
-  TITLE_MAX_LENGTH,
-  fieldIds,
-  noErrors,
-  validateAll,
-  validateField,
-  type ArticleFields,
-  type FieldErrors,
-  type FieldName,
-  type SaveIntent,
-} from "./article-validation";
+import { fieldIds, noErrors, validateAll, validateField, type ArticleFields, type FieldErrors, type FieldName, type SaveIntent } from "./article-validation";
 
 function fieldsFromArticle(article: KbArticle | null): ArticleFields {
   if (!article) {
@@ -195,7 +186,7 @@ export function ArticleForm({ article, categories }: ArticleFormProps) {
           label={t("editor.titleLabel")}
           placeholder={t("editor.titlePlaceholder")}
           required
-          maxLength={TITLE_MAX_LENGTH}
+          maxLength={ARTICLE_TITLE_MAX_LENGTH}
           value={fields.title}
           error={errors.title}
           onChange={(event) => changeField("title", event.target.value)}

@@ -1,6 +1,7 @@
 import type { ApiClient } from "../client";
 import { accountApi } from "./account";
 import { developersApi } from "./developers";
+import { emailApi } from "./email";
 import { filesApi } from "./files";
 import { inboxApi } from "./inbox";
 import { knowledgeBaseApi } from "./knowledge-base";
@@ -23,6 +24,7 @@ export function createHttpApi(): ApiClient {
     ...inboxApi,
     ...liveApi,
     ...filesApi,
+    ...emailApi,
     ...knowledgeBaseApi,
     ...settingsApi,
     ...developersApi,

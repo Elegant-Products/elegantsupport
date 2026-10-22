@@ -8,7 +8,7 @@ import { notFound, RequestError } from "../lib/errors";
 import { addEvent } from "./thread";
 import { emitConversationEvent } from "./ticket-effects";
 import { getTicketSummary } from "./ticket-records";
-import { readSettings, writeSettings } from "./workspace-settings";
+import { readSettingsDocument, writeSettingsDocument } from "./workspace-settings";
 
 /**
  * Satisfaction ratings. A rating is a "rated" event in its ticket's thread, as in the
@@ -26,8 +26,9 @@ const DEFAULT_SATISFACTION: SatisfactionSettings = {
   delayHours: 24,
 };
 
-export function getSatisfactionSettings(db: Db, workspaceId: Id): Promise<SatisfactionSettings> {
-  return readSettings(db, workspaceId, "satisfaction", DEFAULT_SATISFACTION);
+export async function getSatisfactionSettings(db: Db, workspaceId: Id): Promise<SatisfactionSettings> {
+  const saved = await readSettingsDocument<SatisfactionSettings>(db, workspaceId, "satisfaction");
+  return saved ?? DEFAULT_SATISFACTION;
 }
 
 export async function saveSatisfactionSettings(db: Db, workspaceId: Id, input: SatisfactionSettings, now: Date): Promise<SatisfactionSettings> {
@@ -42,7 +43,8 @@ export async function saveSatisfactionSettings(db: Db, workspaceId: Id, input: S
     throw new RequestError(400, "Pick when the email goes out from the list.");
   }
   const settings: SatisfactionSettings = { enabled: input.enabled, question, askForComment: input.askForComment, delayHours: input.delayHours };
-  return writeSettings(db, workspaceId, "satisfaction", settings, now);
+  await writeSettingsDocument(db, workspaceId, "satisfaction", settings, now);
+  return settings;
 }
 
 // ---------- Reading ratings ----------

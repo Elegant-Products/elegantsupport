@@ -11,10 +11,12 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { drizzle } from "drizzle-orm/sqlite-proxy";
 import * as schema from "../src/worker/db/schema";
 import * as fixtures from "../src/web/api/mock/fixtures";
-import { DEMO_PASSWORD, demoRows } from "./seed/demo-rows";
+import { DEMO_PASSWORD, demoRows, type DemoRows } from "./seed/demo-rows";
 import { webhookRows } from "./seed/webhook-rows";
 
 const SQL_FILE = ".wrangler/seed.sql";
+/** wrangler.jsonc → r2_buckets. */
+const BUCKET = "elegantsupport-files";
 
 function sqlLiteral(value: unknown): string {
   if (value === null || value === undefined) {
@@ -58,14 +60,22 @@ function run(command: string, args: string[]): void {
   }
 }
 
+/** The demo's attachments go into the local R2 bucket from public/demo-files, where the mock reads them. */
+function putDemoFiles(attachments: DemoRows["attachments"]): void {
+  for (const file of attachments) {
+    const object = `${BUCKET}/${file.storageKey}`;
+    run("npx", ["wrangler", "r2", "object", "put", object, "--local", `--file=public/demo-files/${file.fileName}`, `--content-type=${file.contentType}`]);
+  }
+}
+
 async function main(): Promise<void> {
   const rows = await demoRows();
 
   // A fresh demo: deleting the workspace removes every row that belongs to it, and the
-  // teammates' accounts go with their emails.
+  // teammates' accounts go by id (their email may have been changed since) or email.
   statements.push(`DELETE FROM workspaces WHERE id = ${sqlLiteral(fixtures.workspace.id)};`);
   for (const user of rows.users) {
-    statements.push(`DELETE FROM users WHERE email = ${sqlLiteral(user.email)};`);
+    statements.push(`DELETE FROM users WHERE id = ${sqlLiteral(user.id)} OR email = ${sqlLiteral(user.email)};`);
   }
 
   // Parents before children, so every reference already exists.
@@ -91,6 +101,8 @@ async function main(): Promise<void> {
   await capture.insert(schema.automationRoundRobin).values(rows.automationRoundRobin);
   await capture.insert(schema.apiKeys).values(rows.apiKeys);
   await capture.insert(schema.mcpConnections).values(rows.mcpConnections);
+  await capture.insert(schema.invites).values(rows.invites);
+  await capture.insert(schema.passwordResets).values(rows.passwordResets);
   const webhooks = webhookRows();
   await capture.insert(schema.webhookEndpoints).values(webhooks.webhookEndpoints);
   await capture.insert(schema.webhookDeliveries).values(webhooks.webhookDeliveries);
@@ -100,6 +112,7 @@ async function main(): Promise<void> {
 
   run("npx", ["wrangler", "d1", "migrations", "apply", "DB", "--local"]);
   run("npx", ["wrangler", "d1", "execute", "DB", "--local", `--file=${SQL_FILE}`]);
+  putDemoFiles(rows.attachments);
   console.log(`Seeded ${rows.tickets.length} tickets for ${fixtures.workspace.name}. Sign in as ${rows.users[0].email} with the password "${DEMO_PASSWORD}".`);
 }
 

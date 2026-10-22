@@ -79,7 +79,7 @@ export const sendRatingEmail: JobHandler = async (db, env, job) => {
     question: settings.question,
     askForComment: settings.askForComment,
   });
-  await sendSystemEmail(env, { to: row.customer.email, ...email });
+  await sendSystemEmail(env, { workspaceId, to: row.customer.email, ...email });
 };
 
 export interface RatingRequest {

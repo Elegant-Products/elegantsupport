@@ -1,4 +1,4 @@
-import type { BulkTicketResult, InboxCounts, Message, SavedReply, SearchResults, Tag, Ticket, TicketSummary } from "../../../shared/types";
+import type { BulkTicketResult, InboxCounts, Mailbox, Message, SavedReply, SearchResults, Tag, Ticket, TicketSummary } from "../../../shared/types";
 import type { ApiClient } from "../client";
 import { notBuilt } from "./not-built";
 import { queryString, requestJson } from "./request";
@@ -40,8 +40,8 @@ export const inboxApi: Pick<
   startConversation: (input) => requestJson<Ticket>("POST", "/tickets", input),
   acceptChat: () => notBuilt("acceptChat"),
   endChat: () => notBuilt("endChat"),
-  listMailboxes: () => notBuilt("listMailboxes"),
-  createMailbox: () => notBuilt("createMailbox"),
+  listMailboxes: () => requestJson<Mailbox[]>("GET", "/mailboxes"),
+  createMailbox: (input) => requestJson<Mailbox>("POST", "/mailboxes", input),
   listTags: () => requestJson<Tag[]>("GET", "/tags"),
   createTag: (input) => requestJson<Tag>("POST", "/tags", input),
   listSavedReplies: () => requestJson<SavedReply[]>("GET", "/saved-replies"),
