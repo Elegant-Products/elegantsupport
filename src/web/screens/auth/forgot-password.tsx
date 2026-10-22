@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from "react";
 import { Link, useLocation } from "react-router";
 import { useTranslation } from "react-i18next";
+import { usesMockApi } from "../../api";
 import { useRequestPasswordReset } from "../../api/queries";
 import { Button } from "../../components/button";
 import { TextInput } from "../../components/fields";
@@ -101,12 +102,14 @@ function LinkSentCard({ email }: { email: string }) {
         </Button>
         {sendAgain.isError ? <InlineMessage tone="error">{errorMessage(sendAgain.error, t("forgot.failed"))}</InlineMessage> : null}
       </div>
-      <p className="text-center text-[13px] text-muted">
-        {t("forgot.demoHint")}{" "}
-        <Link to={DEMO_RESET_PATH} className="font-medium text-brand-ink hover:underline">
-          {t("forgot.demoLink")}
-        </Link>
-      </p>
+      {usesMockApi ? (
+        <p className="text-center text-[13px] text-muted">
+          {t("forgot.demoHint")}{" "}
+          <Link to={DEMO_RESET_PATH} className="font-medium text-brand-ink hover:underline">
+            {t("forgot.demoLink")}
+          </Link>
+        </p>
+      ) : null}
       <BackToSignIn />
     </AuthCard>
   );

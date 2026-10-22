@@ -18,6 +18,8 @@ import { SignInPage } from "./screens/auth/sign-in";
 import { ForgotPasswordPage } from "./screens/auth/forgot-password";
 import { ResetPasswordPage } from "./screens/auth/reset-password";
 import { AcceptInvitePage } from "./screens/auth/accept-invite";
+import { ConfirmEmailPage } from "./screens/auth/confirm-email";
+import { InstallPage } from "./screens/auth/install";
 import { AccountScreensPage } from "./screens/gallery/account-screens-page";
 import { ComponentsPage } from "./screens/gallery/components-page";
 import { WidgetDemoPage } from "./screens/gallery/widget-demo";
@@ -81,6 +83,8 @@ function buildRoutes(): RouteObject[] {
     { path: "/forgot-password", element: <ForgotPasswordPage /> },
     { path: "/reset-password/:token", element: <ResetPasswordPage /> },
     { path: "/invite/:token", element: <AcceptInvitePage /> },
+    { path: "/confirm-email/:token", element: <ConfirmEmailPage /> },
+    { path: "/install", element: <InstallPage /> },
     // The public help centre: customer-facing, no agent shell.
     helpCentreRoute,
     ...extraRoutes.filter((route) => !route.insideShell).map((route) => ({ path: route.path, element: route.element })),
