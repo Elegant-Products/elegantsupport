@@ -40,7 +40,7 @@ function RoleCards() {
     return <LoadingCard rows={6} />;
   }
   return (
-    <div className="grid gap-4 lg:grid-cols-3">
+    <div className="grid gap-4 @xl:grid-cols-2 @3xl:grid-cols-3">
       {roles.data.map((role) => (
         <RoleCard key={role.id} role={role} members={agentsWithRole(agents.data, role.id)} />
       ))}

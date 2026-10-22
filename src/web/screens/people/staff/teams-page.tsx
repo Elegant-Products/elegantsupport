@@ -90,7 +90,7 @@ interface TeamGridProps {
 
 function TeamGrid({ teams, agents, onEdit, onTrash }: TeamGridProps) {
   return (
-    <div className="grid gap-4 md:grid-cols-2">
+    <div className="grid gap-4 @xl:grid-cols-2">
       {teams.map((team) => (
         <TeamCard key={team.id} team={team} agents={agents} onEdit={() => onEdit(team)} onTrash={() => onTrash(team)} />
       ))}

@@ -29,7 +29,7 @@ export function CustomerPage() {
     <div className="flex flex-col gap-6">
       {customer.data && customer.data.trashedAt !== null ? <TrashedCustomerNotice customer={customer.data} trashedAt={customer.data.trashedAt} /> : null}
       <CustomerHeader customerId={customerId} />
-      <div className="grid items-start gap-6 xl:grid-cols-2">
+      <div className="grid items-start gap-6 @3xl:grid-cols-2">
         <DetailsPanel customerId={customerId} />
         <LicencePanel customerId={customerId} />
       </div>
