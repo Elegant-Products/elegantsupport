@@ -307,8 +307,8 @@ export type PresenceActivity = "viewing" | "replying";
 
 /**
  * A teammate on a ticket right now, from the presence feed. The feed never
- * includes the signed-in agent. The Worker will keep it in a Durable Object
- * and push it over the same WebSocket as the live events.
+ * includes the signed-in agent. The Worker keeps it in the workspace's Durable
+ * Object and pushes it over the same event stream as the live events.
  */
 export interface TicketPresence {
   ticketId: Id;
@@ -317,11 +317,13 @@ export interface TicketPresence {
   activity: PresenceActivity;
 }
 
-/** Pushed to the dashboard as things happen. The Worker will send these over a WebSocket. */
+/** Pushed to the dashboard as things happen, over the Worker's event stream (Server-Sent Events). */
 export type LiveEvent =
   | { type: "ticket_changed"; ticketId: Id }
   | { type: "chat_arrived"; ticketId: Id; customerName: string }
-  | { type: "notification_created"; notification: Notification; delivery: NotificationDelivery };
+  | { type: "notification_created"; notification: Notification; delivery: NotificationDelivery }
+  /** The connection was down longer than the server keeps events, so some were missed: fetch everything again. */
+  | { type: "resync" };
 
 // ---------- Notifications ----------
 
@@ -773,6 +775,11 @@ export interface WidgetSettings {
   /** Ask for the customer's email before a chat starts. */
   chatEmail: Exclude<WidgetFieldRule, "hidden">;
 }
+
+// ---------- Website widget: live chat ----------
+
+/** Pushed to the widget's open chat over its event stream. On "changed" the widget fetches the chat again. */
+export type WidgetChatEvent = { type: "changed" } | { type: "agent_typing"; agentName: string | null };
 
 // ---------- Setup checklist ----------
 
