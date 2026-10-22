@@ -141,7 +141,7 @@ function FieldsSection() {
   const [role, setRole] = useState<"agent" | "admin">("agent");
   return (
     <Specimen title={t("sections.fields")}>
-      <div className="grid grid-cols-2 gap-4 max-md:grid-cols-1">
+      <div className="grid grid-cols-1 gap-4 @2xl:grid-cols-2">
         <TextInput label={t("sample.workspaceName")} required value={name} onChange={(event) => setName(event.target.value)} maxLength={40} />
         <TextInput label={t("sample.email")} value="not-an-email" onChange={() => undefined} error={t("sample.emailError")} />
         <TextInput label={t("sample.withHint")} hint={t("sample.hint")} placeholder={t("sample.placeholder")} />
@@ -555,7 +555,7 @@ function DropdownsSection() {
   const timezones = ["Europe/London", "Europe/Berlin", "America/New_York", "America/Los_Angeles", "Asia/Karachi", "Asia/Tokyo", "Australia/Sydney"];
   return (
     <Specimen title={t("sections.dropdowns")}>
-      <div className="grid grid-cols-2 gap-4 max-md:grid-cols-1">
+      <div className="grid grid-cols-1 gap-4 @2xl:grid-cols-2">
         <Select
           label={t("sample.assignTo")}
           value={assignee}
