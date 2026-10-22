@@ -8,6 +8,7 @@ import type {
   Customer,
   Id,
   InboxCounts,
+  Invite,
   KbArticle,
   LiveEvent,
   KbCategory,
@@ -15,6 +16,7 @@ import type {
   McpConnection,
   Message,
   Notification,
+  PasswordResetLink,
   PresenceActivity,
   Role,
   SavedReply,
@@ -162,7 +164,22 @@ export interface ApiClient {
   getMcpServerUrl(): Promise<string>;
   listMcpConnections(): Promise<McpConnection[]>;
   revokeMcpConnection(connectionId: Id): Promise<void>;
+
+  // Account: password reset and invites. Their pages sit outside the app frame, before anyone is signed in.
+  /** Emails a reset link when the address has an account. It answers the same either way, so nobody can find out who has one. */
+  requestPasswordReset(email: string): Promise<void>;
+  /** Whether a reset link still works, and whose it is. An unknown link is a 404. */
+  getPasswordResetLink(token: string): Promise<PasswordResetLink>;
+  /** Sets a new password from a reset link. The link stops working after that. */
+  resetPassword(input: { token: string; password: string }): Promise<void>;
+  /** An invite as its link shows it. An unknown link is a 404. */
+  getInvite(token: string): Promise<Invite>;
+  /** Joins the workspace the invite is for, by creating the account or signing in to the one the email already has. */
+  acceptInvite(token: string, input: AcceptInviteInput): Promise<Agent>;
 }
+
+/** A new account sets its name and password; an existing one signs in with its password. */
+export type AcceptInviteInput = { kind: "newAccount"; name: string; password: string } | { kind: "existingAccount"; password: string };
 
 export interface TicketPatch {
   status?: TicketStatus;

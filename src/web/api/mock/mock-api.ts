@@ -16,6 +16,7 @@ import { checkNameIsFree } from "./names";
 import { startConversation } from "./conversations";
 import { reportTicketPresence, subscribeTicketPresence } from "./presence";
 import { readAttachment, uploadAttachment, uploadedAttachments } from "./attachments";
+import { acceptInvite, addDemoInvitees, getInvite, getPasswordResetLink, requestPasswordReset, resetPassword } from "./account";
 
 /**
  * In-memory ApiClient for the dummy frontend. Each call waits a little like
@@ -67,6 +68,7 @@ function endLiveChat(ticket: Ticket, chat: LiveChat): void {
 
 export function createMockApi(): ApiClient {
   registerCoreTrashKinds();
+  addDemoInvitees();
   return {
     // ---------- Workspace and team ----------
     getWorkspace: () => respond("getWorkspace", () => store.workspace),
@@ -401,5 +403,12 @@ export function createMockApi(): ApiClient {
       respond("revokeMcpConnection", () => {
         store.mcpConnections = store.mcpConnections.filter((connection) => connection.id !== connectionId);
       }),
+
+    // ---------- Account: password reset and invites ----------
+    requestPasswordReset: (email) => respond("requestPasswordReset", () => requestPasswordReset(email)),
+    getPasswordResetLink: (token) => respond("getPasswordResetLink", () => getPasswordResetLink(token)),
+    resetPassword: ({ token, password }) => respond("resetPassword", () => resetPassword(token, password)),
+    getInvite: (token) => respond("getInvite", () => getInvite(token)),
+    acceptInvite: (token, input) => respond("acceptInvite", () => acceptInvite(token, input)),
   };
 }

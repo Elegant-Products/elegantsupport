@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useMutation, useQueries, useQuery, useQueryClient, type QueryClient, type QueryKey } from "@tanstack/react-query";
 import type { Agent, AgentPreferences, Attachment, Id, LiveEvent, Message, Notification, Ticket, TicketFilter, TrashKind } from "../../shared/types";
-import { api, type TicketPatch } from "./index";
+import { api, type AcceptInviteInput, type TicketPatch } from "./index";
 
 /**
  * Every screen reads and writes data through these hooks. Each section of a
@@ -40,6 +40,8 @@ export const keys = {
   search: (query: string) => ["search", query] as QueryKey,
   notifications: ["notifications"] as QueryKey,
   trashList: (kind: TrashKind) => ["trash", kind] as QueryKey,
+  passwordResetLink: (token: string) => ["password-reset-link", token] as QueryKey,
+  invite: (token: string) => ["invite", token] as QueryKey,
 };
 
 // ---------- Reads ----------
@@ -453,3 +455,12 @@ function useTrashMutation<TInput>(mutationFn: (input: TInput) => Promise<void>) 
 export const useRestoreFromTrash = () => useTrashMutation((item: TrashItemRef) => api.restoreFromTrash(item.kind, item.id));
 export const useDeleteForever = () => useTrashMutation((item: TrashItemRef) => api.deleteForever(item.kind, item.id));
 export const useRestoreAllFromTrash = () => useTrashMutation((kind: TrashKind) => api.restoreAllFromTrash(kind));
+
+// ---------- Account: password reset and invites ----------
+
+export const useRequestPasswordReset = () => useMutation({ mutationFn: api.requestPasswordReset });
+export const usePasswordResetLink = (token: string) => useQuery({ queryKey: keys.passwordResetLink(token), queryFn: () => api.getPasswordResetLink(token) });
+export const useResetPassword = () => useMutation({ mutationFn: api.resetPassword });
+export const useInvite = (token: string) => useQuery({ queryKey: keys.invite(token), queryFn: () => api.getInvite(token) });
+export const useAcceptInvite = () =>
+  useApiMutation((input: { token: string; details: AcceptInviteInput }) => api.acceptInvite(input.token, input.details), [keys.agents]);

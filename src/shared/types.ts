@@ -384,6 +384,24 @@ export type TrashKind = keyof TrashRecords;
 /** A record as listTrash returns it: in Trash, so its trashedAt is always set. */
 export type InTrash<Item> = Item & { trashedAt: string };
 
+// ---------- Account: password reset and invites ----------
+
+/** A password reset link from the email. It works once, for an hour. */
+export type PasswordResetLink = { status: "valid"; email: string } | { status: "expired" };
+
+/** "pending" can still be accepted; "accepted" has been used. */
+export type InviteStatus = "pending" | "expired" | "accepted";
+
+/** An invite to join a workspace, as its link shows it before anyone signs in. */
+export interface Invite {
+  workspaceName: string;
+  inviterName: string;
+  email: string;
+  status: InviteStatus;
+  /** The email already has an account, so the person signs in to join instead of creating one. */
+  hasAccount: boolean;
+}
+
 // ---------- AI teammate ----------
 
 export type AiProvider = "openai" | "anthropic";
