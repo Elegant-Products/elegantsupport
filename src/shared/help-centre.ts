@@ -27,6 +27,9 @@ export const HELP_CENTRE_ROUTE = "/help";
 /** A preview link's token, as in /help?preview=<token>: opens the help centre even while it's off (Settings → Help centre → Preview). */
 export const PREVIEW_PARAM = "preview";
 
+/** How long a help-centre preview link works. The server sets the expiry from it; Settings says it. */
+export const PREVIEW_LINK_MINUTES = 10;
+
 /** Articles with at least this many headings get a table of contents. */
 export const MIN_HEADINGS_FOR_CONTENTS = 3;
 

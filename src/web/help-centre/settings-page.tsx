@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
-import { HELP_CENTRE_INTRO_MAX_LENGTH, HELP_CENTRE_TITLE_MAX_LENGTH } from "../../shared/help-centre";
+import { HELP_CENTRE_INTRO_MAX_LENGTH, HELP_CENTRE_TITLE_MAX_LENGTH, PREVIEW_LINK_MINUTES } from "../../shared/help-centre";
 import type { HelpCentreSettings, Id } from "../../shared/types";
 import type { HelpCentreSettingsInput } from "../api";
 import { useKbCategories } from "../api/queries";
@@ -97,7 +97,7 @@ function HelpCentreForm({ saved }: { saved: HelpCentreSettings }) {
         </div>
         <div className="flex flex-wrap items-center gap-3">
           <HelpCentrePreviewButton />
-          <p className="text-[13px] text-muted">{t("settings.site.previewHint")}</p>
+          <p className="text-[13px] text-muted">{t("settings.site.previewHint", { minutes: PREVIEW_LINK_MINUTES })}</p>
         </div>
       </Panel>
 

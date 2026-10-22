@@ -1,5 +1,5 @@
 import { and, eq, gt, lte } from "drizzle-orm";
-import { PREVIEW_PARAM } from "../../shared/help-centre";
+import { PREVIEW_LINK_MINUTES, PREVIEW_PARAM } from "../../shared/help-centre";
 import type { HelpCentrePreview, Id } from "../../shared/types";
 import { hashToken, randomToken } from "../auth/tokens";
 import type { Db } from "../db/client";
@@ -16,8 +16,6 @@ import { isoTime, minutesFrom } from "../lib/time";
  * 256 random bits can't be guessed, so no secret is needed.
  */
 
-const PREVIEW_MINUTES = 10;
-
 /** A new preview link for the workspace's help centre at `address`. */
 export async function createHelpCentrePreview(db: Db, workspaceId: Id, address: string, now: Date): Promise<HelpCentrePreview> {
   const token = randomToken();
@@ -25,7 +23,7 @@ export async function createHelpCentrePreview(db: Db, workspaceId: Id, address: 
     tokenHash: await hashToken(token),
     workspaceId,
     createdAt: isoTime(now),
-    expiresAt: isoTime(minutesFrom(now, PREVIEW_MINUTES)),
+    expiresAt: isoTime(minutesFrom(now, PREVIEW_LINK_MINUTES)),
   });
   const url = new URL(address);
   url.searchParams.set(PREVIEW_PARAM, token);
