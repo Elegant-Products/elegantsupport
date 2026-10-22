@@ -209,14 +209,6 @@
     "name": "Your name",
     "email": "Work email",
     "password": "Password",
-    "passwordRules": {
-      "label": "Password rules",
-      "length": "At least {{min}} characters",
-      "number": "A number",
-      "letter": "A letter",
-      "met": "(done)",
-      "notMet": "(not yet)"
-    },
     "workspaceName": "Workspace name",
     "workspaceNameHint": "Usually your company or product name.",
     "region": {

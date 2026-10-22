@@ -6,6 +6,7 @@ import { Button, ButtonLink, IconButton } from "../../components/button";
 import { Callout } from "../../components/callout";
 import { ChoiceGroup } from "../../components/choice-group";
 import { Textarea, TextInput } from "../../components/fields";
+import { PasswordRules } from "../../components/password-rules";
 import { PropertyList, PropertyRow, PropertyTextRow } from "../../components/property-list";
 import { SidebarCard, SidebarCardFootnote } from "../../components/sidebar-card";
 import { MultiSelect, Select } from "../../components/select";
@@ -142,6 +143,7 @@ function FieldsSection() {
   const [name, setName] = useState("Lumen Plugins");
   const [message, setMessage] = useState("");
   const [role, setRole] = useState<"agent" | "admin">("agent");
+  const [password, setPassword] = useState("lumen2026");
   return (
     <Specimen title={t("sections.fields")}>
       <div className="grid grid-cols-1 gap-4 @2xl:grid-cols-2">
@@ -170,6 +172,12 @@ function FieldsSection() {
           ]}
         />
         <Button size="small">{t("sample.secondary")}</Button>
+      </Row>
+      <Row label={t("labels.passwordRules")}>
+        <div className="flex w-full max-w-sm flex-col gap-2">
+          <TextInput type="password" label={t("sample.newPassword")} value={password} onChange={(event) => setPassword(event.target.value)} />
+          <PasswordRules password={password} />
+        </div>
       </Row>
     </Specimen>
   );
