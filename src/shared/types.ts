@@ -606,3 +606,12 @@ export interface AutomationRule {
   /** When it was moved to Trash; null while it isn't in Trash. */
   trashedAt: string | null;
 }
+
+// ---------- Auto-close ----------
+
+/** Closes tickets left in Pending: no reply from anyone for `days` days. The thread then reads "Closed automatically after 7 days in Pending". */
+export interface AutoCloseSettings {
+  enabled: boolean;
+  /** 1 to 365. */
+  days: number;
+}

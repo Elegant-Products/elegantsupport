@@ -1,17 +1,22 @@
 import { useMutation, useQuery, useQueryClient, type QueryKey } from "@tanstack/react-query";
 import type { AutomationRule, Id } from "../../shared/types";
 import { api } from "./index";
-import { useApiMutation } from "./queries";
+import { keys, useApiMutation } from "./queries";
 
 /** Business hours and automations: the hooks their settings, the widget preview and the inbox read through. */
 
 export const automationKeys = {
   businessHours: ["business-hours"] as QueryKey,
   rules: ["automation-rules"] as QueryKey,
+  autoClose: ["auto-close"] as QueryKey,
 };
 
 export const useBusinessHours = () => useQuery({ queryKey: automationKeys.businessHours, queryFn: api.getBusinessHours });
 export const useSaveBusinessHours = () => useApiMutation(api.saveBusinessHours, [automationKeys.businessHours]);
+
+export const useAutoClose = () => useQuery({ queryKey: automationKeys.autoClose, queryFn: api.getAutoClose });
+/** Saving can close tickets straight away, so the ticket lists and counts refresh too. */
+export const useSaveAutoClose = () => useApiMutation(api.saveAutoClose, [automationKeys.autoClose, keys.tickets, keys.inboxCounts]);
 
 export const useAutomationRules = () => useQuery({ queryKey: automationKeys.rules, queryFn: api.listAutomationRules });
 export const useSaveAutomationRule = () => useApiMutation(api.saveAutomationRule, [automationKeys.rules]);

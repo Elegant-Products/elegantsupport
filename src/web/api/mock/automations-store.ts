@@ -4,6 +4,7 @@ import * as data from "./automation-fixtures";
 export const automationStore = {
   businessHours: structuredClone(data.businessHours),
   rules: structuredClone(data.automationRules),
+  autoClose: { ...data.autoClose },
   /** Which member of each team got the last round-robin conversation, by team id. */
   lastRoundRobinAgent: new Map<string, string>([["tm_billing", "ag_sara"]]),
 };

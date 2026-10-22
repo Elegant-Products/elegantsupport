@@ -32,6 +32,7 @@ import type {
   TrashKind,
   TrashRecords,
   Assignee,
+  AutoCloseSettings,
   AutomationRule,
   BusinessHours,
   WidgetSettings,
@@ -147,6 +148,9 @@ export interface ApiClient {
   saveAutomationRule(input: AutomationRuleInput): Promise<AutomationRule>;
   /** Puts the rules in this order. `ruleIds` lists every rule that isn't in Trash. */
   reorderAutomationRules(ruleIds: Id[]): Promise<AutomationRule[]>;
+  getAutoClose(): Promise<AutoCloseSettings>;
+  /** Refuses days outside 1 to 365. Closes any ticket already past the new limit straight away. */
+  saveAutoClose(settings: AutoCloseSettings): Promise<AutoCloseSettings>;
 
   // AI teammate
   getAiSettings(): Promise<AiSettings>;

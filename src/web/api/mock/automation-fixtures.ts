@@ -1,4 +1,4 @@
-import type { AutomationRule, BusinessHours, TimeRange } from "../../../shared/types";
+import type { AutoCloseSettings, AutomationRule, BusinessHours, TimeRange } from "../../../shared/types";
 
 const HOUR = 60 * 60_000;
 const DAY = 24 * HOUR;
@@ -76,3 +76,5 @@ export const automationRules: AutomationRule[] = [
     trashedAt: null,
   },
 ];
+
+export const autoClose: AutoCloseSettings = { enabled: true, days: 7 };

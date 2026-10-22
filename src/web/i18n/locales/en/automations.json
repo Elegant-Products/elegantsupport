@@ -135,6 +135,17 @@
     "runs_one": "Ran once",
     "runs_other": "Ran {{count}} times"
   },
+  "autoClose": {
+    "title": "Auto-close",
+    "description": "Tickets waiting on a customer who never answers close themselves, so Pending only holds conversations that are still alive.",
+    "enabled": "Close tickets left in Pending",
+    "enabledHint_one": "When nobody has written on a Pending ticket for {{count}} day, it closes and its thread says so.",
+    "enabledHint_other": "When nobody has written on a Pending ticket for {{count}} days, it closes and its thread says so.",
+    "days": "Days in Pending",
+    "daysHint": "A customer's reply reopens a closed ticket, so nothing is lost.",
+    "daysInvalid": "Enter a whole number of days from 1 to {{max}}.",
+    "saved": "Auto-close saved"
+  },
   "hours": {
     "title": "Business hours",
     "description": "When your team answers. Rules can check it, the website widget says when you'll be back, and customers who write while you're closed get the out-of-hours reply.",

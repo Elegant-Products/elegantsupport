@@ -20,6 +20,7 @@ import { automationStore } from "./automations-store";
 import { saveBusinessHours } from "./business-hours";
 import { listRules, registerAutomationRuleTrashKind, reorderRules, saveRule } from "./automation-rules";
 import { runAutomations } from "./automation-engine";
+import { closeStalePendingTickets, saveAutoClose } from "./auto-close";
 
 /**
  * In-memory ApiClient for the dummy frontend. Each call waits a little like
@@ -72,6 +73,7 @@ function endLiveChat(ticket: Ticket, chat: LiveChat): void {
 export function createMockApi(): ApiClient {
   registerCoreTrashKinds();
   registerAutomationRuleTrashKind();
+  closeStalePendingTickets();
   return {
     // ---------- Workspace and team ----------
     getWorkspace: () => respond("getWorkspace", () => store.workspace),
@@ -365,6 +367,8 @@ export function createMockApi(): ApiClient {
     listAutomationRules: () => respond("listAutomationRules", listRules),
     saveAutomationRule: (input) => respond("saveAutomationRule", () => saveRule(input)),
     reorderAutomationRules: (ruleIds) => respond("reorderAutomationRules", () => reorderRules(ruleIds)),
+    getAutoClose: () => respond("getAutoClose", () => automationStore.autoClose),
+    saveAutoClose: (settings) => respond("saveAutoClose", () => saveAutoClose(settings)),
 
     // ---------- AI teammate ----------
     getAiSettings: () => respond("getAiSettings", () => store.aiSettings),
