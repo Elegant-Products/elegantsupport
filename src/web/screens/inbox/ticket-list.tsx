@@ -4,7 +4,7 @@ import { useTranslation } from "react-i18next";
 import { PartyPopper, SearchX, X } from "lucide-react";
 import type { Tag, TicketFilter, TicketSummary } from "../../../shared/types";
 import { useTags, useTickets } from "../../api/queries";
-import { Avatar, PriorityBadge, TagChip } from "../../components/badges";
+import { PriorityBadge, TagChip } from "../../components/badges";
 import { TextInput } from "../../components/fields";
 import { IconButton } from "../../components/button";
 import { EmptyState, SectionError, SkeletonRows } from "../../components/states";
@@ -13,7 +13,7 @@ import { cx } from "../../lib/cx";
 import { ChannelIcon } from "./channel-badge";
 import { waitingSince } from "../../lib/live-chat";
 import { WaitingChip } from "./chat-status";
-import { PresenceDot } from "../../components/presence";
+import { PresenceAvatar } from "../../components/presence";
 import { inboxPath } from "./links";
 import { useShortcut } from "../../shortcuts/handlers";
 
@@ -174,6 +174,9 @@ function TicketRow({ ticket, tags, selected, to }: { ticket: TicketSummary; tags
   const ticketTags = tags.filter((tag) => ticket.tagIds.includes(tag.id));
   const since = waitingSince(ticket);
   const customerOnline = ticket.chat?.customerOnline ?? false;
+  // Only a customer on a live chat right now gets a presence dot.
+  const presence = customerOnline ? { online: true, label: t("chat.presence.online") } : null;
+  const unreadLabel = ticket.unread ? t("list.unread") : undefined;
   const loudPriority = ticket.priority === "high" || ticket.priority === "urgent";
   const showBadges = ticketTags.length > 0 || loudPriority || since !== null;
 
@@ -183,16 +186,8 @@ function TicketRow({ ticket, tags, selected, to }: { ticket: TicketSummary; tags
       aria-current={selected ? "true" : undefined}
       className={cx("flex gap-3 border-b border-line px-4 py-3 transition-colors", selected ? "bg-brand-50 hover:bg-brand-100" : "hover:bg-paper")}
     >
-      <div className="relative self-start">
-        <Avatar name={ticket.customerName} size={32} />
-        {ticket.unread ? (
-          <span className="absolute -top-0.5 -right-0.5 size-2.5 rounded-full border-2 border-surface bg-brand-500" aria-label={t("list.unread")} />
-        ) : null}
-        {customerOnline ? (
-          <span className="absolute -right-0.5 -bottom-0.5 flex">
-            <PresenceDot online outlined label={t("chat.presence.online")} />
-          </span>
-        ) : null}
+      <div className="self-start">
+        <PresenceAvatar name={ticket.customerName} presence={presence} unreadLabel={unreadLabel} />
       </div>
       <div className="flex min-w-0 flex-1 flex-col gap-0.5">
         <div className="flex items-baseline justify-between gap-2">

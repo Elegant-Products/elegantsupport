@@ -58,11 +58,11 @@ export function AgentRow({ agent, isYou, roles, teamNames, onRemove }: AgentRowP
 function AgentIdentity({ agent, isYou }: { agent: Agent; isYou: boolean }) {
   const { t } = useTranslation("people");
   const displayName = isYou ? t("common:assignee.you", { name: agent.name }) : agent.name;
-  const isOnline = agent.availability === "online";
+  const presence = { online: agent.availability === "online", label: t(`common:availability.${agent.availability}`) };
 
   return (
     <div className="flex items-center gap-3">
-      <PresenceAvatar name={agent.name} online={isOnline} label={t(`common:availability.${agent.availability}`)} />
+      <PresenceAvatar name={agent.name} presence={presence} />
       <div className="flex min-w-0 flex-col">
         <span className="truncate font-medium text-ink">{displayName}</span>
         <span className="truncate text-[13px] text-muted">{agent.email}</span>

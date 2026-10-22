@@ -23,14 +23,27 @@ export function PresenceDot({ online, outlined = false, label }: { online: boole
   return <span aria-hidden="true" className={cx("inline-block shrink-0 rounded-full", colour, shape)} />;
 }
 
-/** An avatar with a presence dot on its corner. The label says the status to screen readers. */
-export function PresenceAvatar({ name, online, label }: { name: string; online: boolean; label: string }) {
+interface PresenceAvatarProps {
+  name: string;
+  /** The dot on the bottom corner; its label says the status to screen readers. Null shows no dot. */
+  presence: { online: boolean; label: string } | null;
+  /** When given, a brand dot on the top corner marks the person's ticket unread, with this screen-reader label. */
+  unreadLabel?: string;
+}
+
+/** An avatar with a presence dot on its corner, and an unread dot when there's something new from them. */
+export function PresenceAvatar({ name, presence, unreadLabel }: PresenceAvatarProps) {
   return (
     <span className="relative inline-flex shrink-0">
       <Avatar name={name} size={32} />
-      <span className="absolute -right-0.5 -bottom-0.5 flex">
-        <PresenceDot online={online} outlined label={label} />
-      </span>
+      {unreadLabel ? (
+        <span role="img" aria-label={unreadLabel} className="absolute -top-0.5 -right-0.5 size-2.5 rounded-full border-2 border-surface bg-brand-500" />
+      ) : null}
+      {presence ? (
+        <span className="absolute -right-0.5 -bottom-0.5 flex">
+          <PresenceDot online={presence.online} outlined label={presence.label} />
+        </span>
+      ) : null}
     </span>
   );
 }

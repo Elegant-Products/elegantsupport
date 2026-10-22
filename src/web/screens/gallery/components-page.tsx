@@ -323,8 +323,9 @@ function PresenceSection() {
       <Row label={t("labels.presenceDots")}>
         <PresenceDot online />
         <PresenceDot online={false} />
-        <PresenceAvatar name="Priya Nair" online label={t("common:availability.online")} />
-        <PresenceAvatar name="Mei Tanaka" online={false} label={t("common:availability.away")} />
+        <PresenceAvatar name="Priya Nair" presence={{ online: true, label: t("common:availability.online") }} />
+        <PresenceAvatar name="Mei Tanaka" presence={{ online: false, label: t("common:availability.away") }} />
+        <PresenceAvatar name="Kwame Mensah" presence={null} unreadLabel={t("inbox:list.unread")} />
       </Row>
       <Row label={t("labels.typing")}>
         <TypingIndicator label={t("sample.typing")} />
