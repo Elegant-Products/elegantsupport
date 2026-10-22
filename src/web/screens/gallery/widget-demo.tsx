@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useKbArticles, useWidgetSettings, useWorkspace } from "../../api/queries";
 import { ButtonLink } from "../../components/button";
-import { PageHeader } from "../../components/layout";
+import { PageFrame, PageHeader } from "../../components/layout";
 import { SectionError, Skeleton } from "../../components/states";
 import { Segmented } from "../../components/toggles";
 import { WidgetPreview } from "../../widget/widget-preview";
@@ -22,7 +22,7 @@ export function WidgetDemoPage() {
   const failed = widget.isError || workspace.isError;
 
   return (
-    <div className="mx-auto flex max-w-6xl flex-col gap-6 px-6 py-6 max-md:px-4">
+    <PageFrame width="wide">
       <PageHeader
         title={t("widgetDemo.title")}
         description={t("widgetDemo.description")}
@@ -61,7 +61,7 @@ export function WidgetDemoPage() {
           </div>
         </div>
       ) : null}
-    </div>
+    </PageFrame>
   );
 }
 

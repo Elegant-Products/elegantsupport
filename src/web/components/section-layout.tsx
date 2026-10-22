@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { NavLink } from "react-router";
 import { cx } from "../lib/cx";
-import { PageHeader } from "./layout";
+import { PageFrame, PageHeader } from "./layout";
 
 /**
  * A page split into sections: the page title and a grouped list of section
@@ -32,15 +32,17 @@ export function SectionLayout({ title, groups, children }: SectionLayoutProps) {
   const groupsWithLinks = groups.filter((group) => group.links.length > 0);
 
   return (
-    <div className="mx-auto flex max-w-6xl gap-8 px-6 py-6 max-md:flex-col max-md:gap-4 max-md:px-4">
-      <nav aria-label={title} className="flex w-52 shrink-0 flex-col gap-4 max-md:w-full">
-        <h1 className="text-xl font-semibold tracking-tight">{title}</h1>
-        {groupsWithLinks.map((group) => (
-          <SectionLinkGroup key={group.label} group={group} />
-        ))}
-      </nav>
-      <div className="min-w-0 flex-1">{children}</div>
-    </div>
+    <PageFrame width="wide">
+      <div className="flex gap-8 max-md:flex-col max-md:gap-4">
+        <nav aria-label={title} className="flex w-52 shrink-0 flex-col gap-4 max-md:w-full">
+          <h1 className="text-xl font-semibold tracking-tight">{title}</h1>
+          {groupsWithLinks.map((group) => (
+            <SectionLinkGroup key={group.label} group={group} />
+          ))}
+        </nav>
+        <div className="min-w-0 flex-1">{children}</div>
+      </div>
+    </PageFrame>
   );
 }
 

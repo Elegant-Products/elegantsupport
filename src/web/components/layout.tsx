@@ -2,9 +2,27 @@ import { useId, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Check, Copy } from "lucide-react";
 import { copyText } from "../lib/clipboard";
+import { cx } from "../lib/cx";
 import { Button } from "./button";
 import { EmptyState, SkeletonRows } from "./states";
 import { useToast } from "./toast";
+
+/** How wide a page's content may grow. Forms are narrow; wide pages hold a side menu or a large preview. */
+type PageWidth = "narrow" | "standard" | "wide";
+
+const pageWidthClass: Record<PageWidth, string> = {
+  narrow: "max-w-3xl",
+  standard: "max-w-5xl",
+  wide: "max-w-6xl",
+};
+
+/**
+ * The frame every page sits in: centred at its width, with the page padding
+ * (narrower on phones) and the gap between the page's blocks.
+ */
+export function PageFrame({ width = "standard", children }: { width?: PageWidth; children: ReactNode }) {
+  return <div className={cx("mx-auto flex flex-col gap-6 px-6 py-6 max-md:px-4", pageWidthClass[width])}>{children}</div>;
+}
 
 /** The title row of a page: heading, one-line description, and the page's actions. */
 export function PageHeader({ title, description, actions }: { title: string; description?: ReactNode; actions?: ReactNode }) {

@@ -4,7 +4,7 @@ import { BookOpen, ExternalLink, FolderOpen, Plus } from "lucide-react";
 import type { ArticleStatus, KbArticle } from "../../../shared/types";
 import { useKbArticles, useKbCategories, useWorkspace } from "../../api/queries";
 import { Button, ButtonLink } from "../../components/button";
-import { EmptyCard, LoadingCard, PageHeader } from "../../components/layout";
+import { EmptyCard, LoadingCard, PageFrame, PageHeader } from "../../components/layout";
 import { InlineMessage, SectionError, Skeleton } from "../../components/states";
 import { RowLink, Table, TableBody, TableHeader, TableRow, Td, Th } from "../../components/table";
 import { Segmented } from "../../components/toggles";
@@ -56,7 +56,7 @@ export function KnowledgeBasePage() {
   const status = readStatusFilter(searchParams.get("status"));
 
   return (
-    <div className="mx-auto flex max-w-5xl flex-col gap-6 p-6 max-md:px-4">
+    <PageFrame>
       <PageHeader
         title={t("common:nav.knowledgeBase")}
         description={t("page.description")}
@@ -74,7 +74,7 @@ export function KnowledgeBasePage() {
         <CategoryList selectedCategoryId={categoryId} status={status} />
         <ArticleSection categoryId={categoryId} status={status} />
       </div>
-    </div>
+    </PageFrame>
   );
 }
 

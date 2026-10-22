@@ -11,7 +11,7 @@ import { Checkbox, Segmented, Switch } from "../../components/toggles";
 import { Avatar, Badge, PriorityBadge, StatusBadge, TagChip } from "../../components/badges";
 import { ConfirmDialog, Modal } from "../../components/modal";
 import { Menu, MenuDivider, MenuItem, MenuLabel } from "../../components/menu";
-import { CopyField, DetailList, PageHeader, Panel } from "../../components/layout";
+import { CopyField, DetailList, PageFrame, PageHeader, Panel } from "../../components/layout";
 import { EmptyState, InlineMessage, SectionError, Skeleton, SkeletonRows, Spinner } from "../../components/states";
 import { useToast } from "../../components/toast";
 import { RichTextEditor } from "../../components/rich-text-editor";
@@ -29,7 +29,7 @@ import { commandPalette } from "../../search/palette-state";
 export function ComponentsPage() {
   const { t } = useTranslation("gallery");
   return (
-    <div className="mx-auto flex max-w-5xl flex-col gap-8 px-6 py-6 max-md:px-4">
+    <PageFrame>
       <PageHeader title={t("title")} description={t("description")} />
       <ButtonsSection />
       <FieldsSection />
@@ -44,7 +44,7 @@ export function ComponentsPage() {
       <KeyboardSection />
       <StatesSection />
       <LayoutSection />
-    </div>
+    </PageFrame>
   );
 }
 

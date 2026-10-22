@@ -4,7 +4,7 @@ import { useTranslation } from "react-i18next";
 import { BarChart3 } from "lucide-react";
 import type { ReportSummary } from "../../shared/types";
 import { Segmented } from "../components/toggles";
-import { PageHeader, Panel } from "../components/layout";
+import { PageFrame, PageHeader, Panel } from "../components/layout";
 import { EmptyState, SectionError, Skeleton } from "../components/states";
 import { formatDuration, formatNumber } from "../lib/format";
 import type { ReportRange } from "./api";
@@ -23,7 +23,7 @@ export function ReportsPage() {
   ];
 
   return (
-    <div className="mx-auto flex max-w-5xl flex-col gap-6 px-6 py-6 max-md:px-4">
+    <PageFrame>
       <PageHeader
         title={t("reports.title")}
         description={t("reports.description")}
@@ -32,7 +32,7 @@ export function ReportsPage() {
         }
       />
       <ReportBody rangeDays={rangeDays} />
-    </div>
+    </PageFrame>
   );
 }
 
