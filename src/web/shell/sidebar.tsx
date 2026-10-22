@@ -6,6 +6,7 @@ import { getNavItems, getSidebarHeader, type NavItem } from "../extensions";
 import { useInboxCounts, useWorkspace } from "../api/queries";
 import { cx } from "../lib/cx";
 import { ShortcutHint } from "../shortcuts/shortcut-hint";
+import { SetupSidebarLink } from "../setup/setup-sidebar-link";
 import { BrandMark } from "./brand-mark";
 import { footerRowClasses, itemTitleClasses, navItemClasses } from "./sidebar-classes";
 import { useSidebarCollapsed } from "./use-sidebar";
@@ -49,6 +50,7 @@ export function SidebarContent({ headerAction }: { headerAction?: ReactNode }) {
       </div>
 
       <nav aria-label={t("nav.mainNavigation")} className="flex min-h-0 flex-1 flex-col gap-0.5 overflow-y-auto px-2 pt-2 rail:gap-1 rail:px-0.5">
+        <SetupSidebarLink />
         {navItems.map((item) => (
           <SidebarItem key={item.id} item={item} />
         ))}

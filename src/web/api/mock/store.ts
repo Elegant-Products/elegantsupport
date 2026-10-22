@@ -69,6 +69,9 @@ export const store = {
   apiKeys: [...data.apiKeys],
   mcpConnections: [...data.mcpConnections],
   notifications: structuredClone(data.notifications),
+  // ---------- Setup checklist ----------
+  profilesSetUp: [...data.profilesSetUp],
+  setupChecklistHiddenBy: [...data.setupChecklistHiddenBy],
 };
 
 let idCounter = 1;

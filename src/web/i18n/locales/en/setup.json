@@ -1,0 +1,50 @@
+{
+  "card": {
+    "title": "Set up your workspace",
+    "progress": "{{done}} of {{total}} steps done. Each step ticks itself once it's done.",
+    "doneTitle": "You're all set",
+    "doneBody": "Every step is done. Your workspace is ready for customers.",
+    "what": "The setup checklist",
+    "ringLabel": "{{done}} of {{total}} steps done",
+    "stepDone": "Done",
+    "hide": "Hide checklist",
+    "hideFailed": "We couldn't hide the checklist. Check your connection and try again."
+  },
+  "hidden": {
+    "toast": "Checklist hidden. Reopen it from your account menu.",
+    "undo": "Undo"
+  },
+  "sidebar": {
+    "title": "Setup",
+    "progress": "{{done}} of {{total}} setup steps done"
+  },
+  "menu": {
+    "reopen": "Setup checklist"
+  },
+  "steps": {
+    "connectEmail": {
+      "title": "Connect your email",
+      "description": "Forward your support address so customer emails arrive as tickets."
+    },
+    "installWidget": {
+      "title": "Install the widget",
+      "description": "Add your site and paste the snippet, so customers can ask for help on any page."
+    },
+    "inviteTeam": {
+      "title": "Invite your team",
+      "description": "Bring in the people who answer customers. You can change their roles any time."
+    },
+    "publishArticle": {
+      "title": "Publish your first help article",
+      "description": "Answer a common question once. The widget suggests it while customers type."
+    },
+    "setUpProfile": {
+      "title": "Set up your profile and signature",
+      "description": "Add your photo and a signature that goes under every reply you send."
+    },
+    "sendFirstReply": {
+      "title": "Send your first reply",
+      "description": "Answer a customer, or email one first to start a conversation."
+    }
+  }
+}

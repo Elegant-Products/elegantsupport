@@ -1,6 +1,18 @@
 import { useEffect, useRef, useState } from "react";
 import { useMutation, useQueries, useQuery, useQueryClient, type QueryClient, type QueryKey } from "@tanstack/react-query";
-import type { Agent, AgentPreferences, Attachment, Id, LiveEvent, Message, Notification, Ticket, TicketFilter, TrashKind } from "../../shared/types";
+import type {
+  Agent,
+  AgentPreferences,
+  Attachment,
+  CoreSetupStepId,
+  Id,
+  LiveEvent,
+  Message,
+  Notification,
+  Ticket,
+  TicketFilter,
+  TrashKind,
+} from "../../shared/types";
 import { api, type TicketPatch } from "./index";
 
 /**
@@ -40,6 +52,7 @@ export const keys = {
   search: (query: string) => ["search", query] as QueryKey,
   notifications: ["notifications"] as QueryKey,
   trashList: (kind: TrashKind) => ["trash", kind] as QueryKey,
+  setupChecklist: ["setup-checklist"] as QueryKey,
 };
 
 // ---------- Reads ----------
@@ -453,3 +466,35 @@ function useTrashMutation<TInput>(mutationFn: (input: TInput) => Promise<void>) 
 export const useRestoreFromTrash = () => useTrashMutation((item: TrashItemRef) => api.restoreFromTrash(item.kind, item.id));
 export const useDeleteForever = () => useTrashMutation((item: TrashItemRef) => api.deleteForever(item.kind, item.id));
 export const useRestoreAllFromTrash = () => useTrashMutation((kind: TrashKind) => api.restoreAllFromTrash(kind));
+
+// ---------- Setup checklist ----------
+
+export const useSetupChecklist = () => useQuery({ queryKey: keys.setupChecklist, queryFn: api.getSetupChecklist });
+
+/** Whether one of the open app's setup steps is done. Every step reads the same cached checklist, so all six share one request. */
+export function useCoreSetupStepDone(stepId: CoreSetupStepId) {
+  return useQuery({
+    queryKey: keys.setupChecklist,
+    queryFn: api.getSetupChecklist,
+    select: (checklist) => checklist.completedSteps.includes(stepId),
+  });
+}
+
+export const useSetSetupChecklistDismissed = () => useApiMutation(api.setSetupChecklistDismissed, [keys.setupChecklist]);
+
+/**
+ * Almost any write can finish a setup step (adding a mailbox, inviting a
+ * teammate, sending a reply), so the checklist refreshes after every write
+ * that succeeds, wherever it came from. The app shell mounts this once.
+ */
+export function useRefreshSetupChecklistOnWrites() {
+  const queryClient = useQueryClient();
+  useEffect(() => {
+    const mutationCache = queryClient.getMutationCache();
+    return mutationCache.subscribe((event) => {
+      if (event.type === "updated" && event.action.type === "success") {
+        void queryClient.invalidateQueries({ queryKey: keys.setupChecklist });
+      }
+    });
+  }, [queryClient]);
+}

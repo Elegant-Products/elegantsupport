@@ -18,6 +18,7 @@ import type {
   PresenceActivity,
   Role,
   SavedReply,
+  SetupChecklist,
   SearchResults,
   Tag,
   TagColor,
@@ -162,6 +163,12 @@ export interface ApiClient {
   getMcpServerUrl(): Promise<string>;
   listMcpConnections(): Promise<McpConnection[]>;
   revokeMcpConnection(connectionId: Id): Promise<void>;
+
+  // Setup checklist
+  /** Which first-run steps the workspace has done, and whether the signed-in agent hid the checklist. */
+  getSetupChecklist(): Promise<SetupChecklist>;
+  /** Hides the checklist for the signed-in agent, or shows it again. */
+  setSetupChecklistDismissed(dismissed: boolean): Promise<SetupChecklist>;
 }
 
 export interface TicketPatch {

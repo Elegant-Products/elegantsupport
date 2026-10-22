@@ -16,6 +16,7 @@ import { checkNameIsFree } from "./names";
 import { startConversation } from "./conversations";
 import { reportTicketPresence, subscribeTicketPresence } from "./presence";
 import { readAttachment, uploadAttachment, uploadedAttachments } from "./attachments";
+import { setSetupChecklistDismissed, setupChecklist } from "./setup-checklist";
 
 /**
  * In-memory ApiClient for the dummy frontend. Each call waits a little like
@@ -401,5 +402,9 @@ export function createMockApi(): ApiClient {
       respond("revokeMcpConnection", () => {
         store.mcpConnections = store.mcpConnections.filter((connection) => connection.id !== connectionId);
       }),
+
+    // ---------- Setup checklist ----------
+    getSetupChecklist: () => respond("getSetupChecklist", setupChecklist),
+    setSetupChecklistDismissed: (dismissed) => respond("setSetupChecklistDismissed", () => setSetupChecklistDismissed(dismissed)),
   };
 }

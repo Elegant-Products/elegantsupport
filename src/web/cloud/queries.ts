@@ -33,6 +33,11 @@ export const useDataRegion = () => useQuery({ queryKey: cloudKeys.dataRegion, qu
 export const useWorkspaces = () => useQuery({ queryKey: cloudKeys.workspaces, queryFn: cloudApi.listWorkspaces });
 export const useTrialEligibility = () => useQuery({ queryKey: cloudKeys.trialEligibility, queryFn: cloudApi.getTrialEligibility });
 
+/** For the setup checklist: a plan is chosen once the workspace is past its free trial. */
+export function usePlanChosen() {
+  return useQuery({ queryKey: cloudKeys.billing, queryFn: cloudApi.getBilling, select: (billing) => billing.status !== "trialing" });
+}
+
 export function useReportSummary(rangeDays: ReportRange) {
   return useQuery({ queryKey: cloudKeys.report(rangeDays), queryFn: () => cloudApi.getReportSummary(rangeDays) });
 }

@@ -9,6 +9,7 @@ import {
   registerNavItem,
   registerRoute,
   registerSettingsSection,
+  registerSetupStep,
   registerShortcutAction,
   registerSlot,
   registerTrashKind,
@@ -24,6 +25,7 @@ import { ImportSettings } from "./import";
 import { IntegrationsSettings } from "./integrations";
 import { ReportsPage } from "./reports";
 import { SignUpPage } from "./sign-up";
+import { usePlanChosen } from "./queries";
 
 registerNavItem({ id: "reports", labelKey: "common:nav.reports", path: "/reports", icon: BarChart3, order: 40, shortcutId: "nav.reports" });
 registerShortcutAction({
@@ -122,4 +124,15 @@ registerCommand({
   icon: Globe,
   target: { kind: "navigate", path: "/settings/domain" },
   order: 330,
+});
+
+// The setup checklist's last step during the free trial.
+registerSetupStep({
+  id: "choosePlan",
+  titleKey: "cloud:setup.choosePlan.title",
+  descriptionKey: "cloud:setup.choosePlan.description",
+  path: "/settings/billing",
+  icon: CreditCard,
+  order: 70,
+  useDone: usePlanChosen,
 });

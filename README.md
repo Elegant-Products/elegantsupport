@@ -35,9 +35,10 @@ src/
     notifications/       The top bar's bell and notifications panel, how notifications about one ticket group, and marking them read when the ticket opens.
     trash/               Trash: moving to Trash with Undo, the Trash page and its tabs, and the notice on a trashed record.
     shortcuts/           Keyboard shortcuts: bindings, the Shift overlay, per-agent rebinding.
+    setup/               The first-run setup checklist: its card, the sidebar's progress ring, the /setup page and the open app's steps.
     theme/               Accent colour and light/dark mode for each agent.
     widget/              The website widget's design and preview (the production widget will be its own small bundle).
-    extensions.ts        Extension points: nav items, settings sections, routes, commands, shortcuts, notification kinds, Trash kinds, slots.
+    extensions.ts        Extension points: nav items, settings sections, routes, commands, shortcuts, notification kinds, Trash kinds, setup checklist steps, slots.
     core.tsx             Registers the open-source app's own nav, settings, commands and shortcuts.
     cloud/               Cloud-edition screens. Moves to the private repo before launch.
     i18n/locales/en/     Every user-facing string, one JSON file per area.

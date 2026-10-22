@@ -1,6 +1,6 @@
 import { cx } from "../lib/cx";
 
-/** The looks the sidebar's rows share: its nav items and the rows at the bottom. */
+/** The looks the sidebar's rows share: its nav items, the setup link above them and the rows at the bottom. */
 
 /** On the rail, an item stacks its icon over its title, centred, with 6px of padding each side so no title touches the edges. */
 const railItemClasses = "rail:h-auto rail:flex-col rail:gap-1 rail:px-1.5 rail:py-2 rail:text-[11px] rail:leading-tight";

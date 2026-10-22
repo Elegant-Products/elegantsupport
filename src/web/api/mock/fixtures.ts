@@ -1126,3 +1126,14 @@ export const widgetSettings: WidgetSettings = {
 };
 
 export const mcpServerUrl = "https://app.elegantsupport.ai/mcp";
+
+// ---------- Setup checklist ----------
+
+/**
+ * Teammates who have filled in their profile and signature. A stand-in
+ * until the Profile screen saves real profile data.
+ */
+export const profilesSetUp: string[] = [currentAgentId, "ag_daniel", "ag_mei"];
+
+/** Sara set the workspace up long ago and hid the setup checklist. */
+export const setupChecklistHiddenBy: string[] = [currentAgentId];

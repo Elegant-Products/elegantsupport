@@ -16,6 +16,7 @@ import { TicketHeader, TicketTitle } from "./ticket-header";
 import { Composer } from "./composer";
 import { ConversationEventLine } from "./chat-status";
 import { hiddenInOnePane } from "./inbox-layout";
+import { InboxSetupChecklist } from "../../setup/setup-page";
 
 export function Conversation({ ticketId }: { ticketId: string | undefined }) {
   const { t } = useTranslation("inbox");
@@ -25,7 +26,9 @@ export function Conversation({ ticketId }: { ticketId: string | undefined }) {
   if (!ticketId) {
     return (
       <div className={cx("flex min-w-0 flex-1 items-center justify-center bg-paper", hiddenInOnePane)}>
-        <EmptyState icon={<MessagesSquare className="size-5" />} title={t("empty.noTicket.title")} body={t("empty.noTicket.body")} />
+        <InboxSetupChecklist
+          placeholder={<EmptyState icon={<MessagesSquare className="size-5" />} title={t("empty.noTicket.title")} body={t("empty.noTicket.body")} />}
+        />
       </div>
     );
   }
