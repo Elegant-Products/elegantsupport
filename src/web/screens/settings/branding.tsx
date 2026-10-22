@@ -192,9 +192,9 @@ function BrandPreview({ colour, helpCentreName }: { colour: string; helpCentreNa
             </div>
           </div>
           <div className="flex items-end justify-between gap-4 px-6 py-5">
-            <div className="flex flex-col gap-2">
-              <span className="h-2.5 w-48 rounded bg-[var(--es-graphite)] opacity-15" />
-              <span className="h-2.5 w-36 rounded bg-[var(--es-graphite)] opacity-15" />
+            <div className="flex min-w-0 flex-col gap-2">
+              <span className="h-2.5 w-48 max-w-full rounded bg-[var(--es-graphite)] opacity-15" />
+              <span className="h-2.5 w-36 max-w-full rounded bg-[var(--es-graphite)] opacity-15" />
               <span className="mt-2 inline-flex h-8 w-fit items-center rounded-md px-3 text-[13px] font-medium text-white" style={brand}>
                 {t("branding.previewButton")}
               </span>

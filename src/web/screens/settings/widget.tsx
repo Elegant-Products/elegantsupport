@@ -64,7 +64,7 @@ function WidgetForm({ saved }: { saved: WidgetSettings }) {
   const snippet = `<script src="${WIDGET_SCRIPT_URL}" data-key="${saved.embedKey}" async></script>`;
 
   return (
-    <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_380px]">
+    <div className="grid grid-cols-1 items-start gap-6 @3xl:grid-cols-[minmax(0,1fr)_380px]">
       <form noValidate onSubmit={submit} className="flex min-w-0 flex-col gap-6">
         <Panel title={t("widget.install.title")} description={t("widget.install.description")}>
           <Switch
@@ -208,7 +208,7 @@ function ContactFormPanel({ settings, onChange }: { settings: EditableSettings; 
 
   return (
     <Panel title={t("widget.form.title")} description={t("widget.form.description")}>
-      <div className="grid gap-4 sm:grid-cols-2">
+      <div className="grid gap-4 @lg:grid-cols-2">
         <Select label={t("widget.form.name")} options={ruleOptions} value={settings.nameField} onChange={(value) => onChange("nameField", value)} />
         <Select label={t("widget.form.subject")} options={ruleOptions} value={settings.subjectField} onChange={(value) => onChange("subjectField", value)} />
       </div>
@@ -237,7 +237,7 @@ function LivePreview({ settings }: { settings: WidgetSettings }) {
   const [teamOnline, setTeamOnline] = useState(true);
 
   return (
-    <aside className="flex flex-col gap-3 xl:sticky xl:top-6">
+    <aside className="flex flex-col gap-3 @3xl:sticky @3xl:top-6">
       <div className="flex items-center justify-between gap-3">
         <h2 className="text-[15px] font-semibold">{t("widget.preview.title")}</h2>
         {settings.liveChat ? (

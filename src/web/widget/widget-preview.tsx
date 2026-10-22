@@ -66,7 +66,7 @@ export function WidgetPreview({
   }
 
   return (
-    <div className={cx("flex flex-col gap-3", placeOnLeft ? "items-start" : "items-end")}>
+    <div className={cx("flex max-w-full flex-col gap-3", placeOnLeft ? "items-start" : "items-end")}>
       {open ? (
         <div className="flex h-[520px] w-[360px] max-w-full flex-col overflow-hidden rounded-2xl border border-widget-line bg-widget-bg text-widget-text shadow-menu">
           <PanelHeader brandColor={brandColor} helpCentreName={helpCentreName} welcome={settings.welcomeMessage} onClose={() => setOpen(false)} />

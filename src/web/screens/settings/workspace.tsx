@@ -157,7 +157,7 @@ function WorkspaceForm({ workspace }: { workspace: Workspace }) {
           onChange={(event) => changeValue("helpCentreUrl", event.target.value)}
           onBlur={() => checkField("helpCentreUrl")}
         />
-        <div className="grid gap-4 sm:grid-cols-2">
+        <div className="grid gap-4 @lg:grid-cols-2">
           <Select
             id={FIELD_IDS.defaultLanguage}
             label={t("workspace.language")}
