@@ -28,12 +28,14 @@ const DEFAULT_MIN_WIDTH = 640;
 /**
  * A table inside a bordered card, scrolling sideways on narrow screens.
  * The card is a size container, so a column marked `hideWhenNarrow` drops out
- * when the table itself is narrow, whatever the window width.
+ * when the table itself is narrow, whatever the window width. It is
+ * relative, so absolutely placed pieces inside (screen-reader-only labels)
+ * scroll with the table instead of widening the page.
  */
 export function Table({ caption, busy = false, minWidth = DEFAULT_MIN_WIDTH, children }: TableProps) {
   return (
     <div
-      className={cx("@container overflow-x-auto rounded-panel border border-line bg-surface transition-opacity", busy && "opacity-60")}
+      className={cx("@container relative overflow-x-auto rounded-panel border border-line bg-surface transition-opacity", busy && "opacity-60")}
       aria-busy={busy || undefined}
     >
       <table className="w-full border-collapse text-left text-[13px]" style={{ minWidth }}>
