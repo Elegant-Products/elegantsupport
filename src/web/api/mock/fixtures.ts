@@ -25,6 +25,7 @@ import type {
   Workspace,
 } from "../../../shared/types";
 import { fillSignature } from "../../../shared/signature";
+import { firstLine } from "../../../shared/message-preview";
 import { ratingsByMessage } from "./rating-fixtures";
 import { automationRules } from "./automation-fixtures";
 
@@ -958,11 +959,6 @@ export function authorNameFor(authorId: string): string {
   }
   const customer = customers.find((c) => c.id === authorId);
   return customer ? customer.name : "Unknown";
-}
-
-export function firstLine(body: string): string {
-  const line = body.split("\n").find((l) => l.trim() !== "") ?? "";
-  return line.length > 140 ? `${line.slice(0, 140)}…` : line;
 }
 
 export const tickets: Ticket[] = ticketSeeds.map(buildTicket);

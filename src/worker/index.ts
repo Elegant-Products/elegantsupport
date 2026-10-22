@@ -15,6 +15,13 @@ import { authRoutes } from "./routes/auth";
 import { knowledgeBaseRoutes } from "./routes/knowledge-base";
 import { ticketRoutes } from "./routes/tickets";
 import { widgetSettingsRoutes } from "./routes/widget-settings";
+// ---------- Tickets area: tags, saved replies, search and Trash ----------
+import { purgeExpiredTrash } from "./domain/trash";
+import { trashKinds } from "./domain/trash-kinds";
+import { savedReplyRoutes } from "./routes/saved-replies";
+import { searchRoutes } from "./routes/search";
+import { tagRoutes } from "./routes/tags";
+import { trashRoutes } from "./routes/trash";
 import { workspaceRoutes } from "./routes/workspace";
 
 /**
@@ -45,6 +52,10 @@ const memberRoutes = new Hono<AppEnv>();
 memberRoutes.use(requireMember);
 memberRoutes.route("/", workspaceRoutes);
 memberRoutes.route("/", ticketRoutes);
+memberRoutes.route("/", tagRoutes);
+memberRoutes.route("/", savedReplyRoutes);
+memberRoutes.route("/", searchRoutes);
+memberRoutes.route("/", trashRoutes);
 // Knowledge base, help centre, widget and AI settings.
 memberRoutes.route("/", knowledgeBaseRoutes);
 memberRoutes.route("/", widgetSettingsRoutes);
@@ -75,6 +86,9 @@ app.onError((error, context: Context<AppEnv>) => {
 
 export { WorkspaceRealtime } from "./realtime/workspace-realtime";
 
+/** The daily cron in wrangler.jsonc: deletes for good whatever has been in Trash for 30 days. */
+const DAILY_CRON = "0 3 * * *";
+
 /** /help and the pages under it, not an address that only starts the same, like /helpful. */
 function isHelpCentrePath(pathname: string): boolean {
   return pathname === HELP_CENTRE_ROUTE || pathname.startsWith(`${HELP_CENTRE_ROUTE}/`);
@@ -87,7 +101,11 @@ export default {
     }
     return app.fetch(request, env, executionContext);
   },
-  async scheduled(_controller, env) {
+  async scheduled(controller, env) {
+    if (controller.cron === DAILY_CRON) {
+      await purgeExpiredTrash(env, openDb(env.DB), trashKinds, new Date());
+      return;
+    }
     await runDueJobs(openDb(env.DB), env, jobHandlers, new Date());
   },
   async email(message) {

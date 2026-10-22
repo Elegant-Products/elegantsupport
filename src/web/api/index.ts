@@ -43,5 +43,5 @@ export function helpCentreHref(settings: HelpCentreSettings, path: string): stri
 }
 
 export { ApiError } from "./client";
-export type { ApiClient, AcceptInviteInput, BulkTicketChange, TeamInput, NewConversationInput, ConversationRecipient, ProfilePatch } from "./client";
+export type { ApiClient, AcceptInviteInput, TeamInput, ProfilePatch } from "./client";
 export type { KbArticleInput, AiSettingsInput, HelpCentreSettingsInput } from "../../shared/types";
