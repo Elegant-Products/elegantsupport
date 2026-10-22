@@ -45,6 +45,16 @@ function chatOf(ticket: Ticket): LiveChat {
   return ticket.chat;
 }
 
+/** Ends a waiting or active chat the way End chat does: the customer goes offline and sees "Chat ended" in the thread. */
+function endLiveChat(ticket: Ticket, chat: LiveChat): void {
+  const me = currentAgent();
+  chat.status = "ended";
+  chat.waitingSince = null;
+  chat.customerOnline = false;
+  chat.customerTyping = false;
+  appendMessage(ticket, { kind: "event", authorId: me.id, authorName: me.name, body: "", event: "ended" });
+}
+
 export function createMockApi(): ApiClient {
   registerCoreTrashKinds();
   return {
@@ -169,6 +179,11 @@ export function createMockApi(): ApiClient {
     updateTicket: (ticketId, patch) =>
       respond("updateTicket", () => {
         const ticket = findTicket(ticketId);
+        // However the ticket is closed (header, Overview, shortcut, palette), a chat that is still live ends first.
+        const chat = ticket.chat;
+        if (patch.status === "closed" && chat && chat.status !== "ended") {
+          endLiveChat(ticket, chat);
+        }
         applyTicketPatch(ticket, patch);
         return presentTicket(ticket);
       }),
@@ -214,12 +229,7 @@ export function createMockApi(): ApiClient {
         if (chat.status === "ended") {
           throw new ApiError("This chat has already ended.", 409);
         }
-        const me = currentAgent();
-        chat.status = "ended";
-        chat.waitingSince = null;
-        chat.customerOnline = false;
-        chat.customerTyping = false;
-        appendMessage(ticket, { kind: "event", authorId: me.id, authorName: me.name, body: "", event: "ended" });
+        endLiveChat(ticket, chat);
         return presentTicket(ticket);
       }),
     subscribeToLiveEvents: subscribe,
