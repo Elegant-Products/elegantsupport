@@ -18,14 +18,25 @@ interface TableProps {
   caption: string;
   /** Dims the table while fresh results load, so the old rows stay visible. */
   busy?: boolean;
+  /** Below this width the table scrolls sideways instead of squeezing its columns. */
+  minWidth?: number;
   children: ReactNode;
 }
 
-/** A table inside a bordered card, scrolling sideways on narrow screens. */
-export function Table({ caption, busy = false, children }: TableProps) {
+const DEFAULT_MIN_WIDTH = 640;
+
+/**
+ * A table inside a bordered card, scrolling sideways on narrow screens.
+ * The card is a size container, so a column marked `hideWhenNarrow` drops out
+ * when the table itself is narrow, whatever the window width.
+ */
+export function Table({ caption, busy = false, minWidth = DEFAULT_MIN_WIDTH, children }: TableProps) {
   return (
-    <div className={cx("overflow-x-auto rounded-panel border border-line bg-surface transition-opacity", busy && "opacity-60")} aria-busy={busy || undefined}>
-      <table className="w-full min-w-[640px] border-collapse text-left text-[13px]">
+    <div
+      className={cx("@container overflow-x-auto rounded-panel border border-line bg-surface transition-opacity", busy && "opacity-60")}
+      aria-busy={busy || undefined}
+    >
+      <table className="w-full border-collapse text-left text-[13px]" style={{ minWidth }}>
         <caption className="sr-only">{caption}</caption>
         {children}
       </table>
@@ -50,9 +61,18 @@ type Align = "left" | "right";
 const alignClasses: Record<Align, string> = { left: "text-left", right: "text-right" };
 
 /** A column heading. For a column with only buttons, put a screen-reader-only label inside. */
-export function Th({ align = "left", children }: { align?: Align; children: ReactNode }) {
+/** Hides a secondary column while the table is narrower than 36rem. Give the column's Th and every Td the same flag. */
+const narrowHiddenClass = "@max-xl:hidden";
+
+interface ThProps {
+  align?: Align;
+  hideWhenNarrow?: boolean;
+  children: ReactNode;
+}
+
+export function Th({ align = "left", hideWhenNarrow = false, children }: ThProps) {
   return (
-    <th scope="col" className={cx("bg-sunken px-4 py-2.5 text-xs font-medium text-muted", alignClasses[align])}>
+    <th scope="col" className={cx("bg-sunken px-4 py-2.5 text-xs font-medium text-muted", alignClasses[align], hideWhenNarrow && narrowHiddenClass)}>
       {children}
     </th>
   );
@@ -66,15 +86,25 @@ interface TdProps {
   nowrap?: boolean;
   /** Digits of equal width, so numbers line up. */
   numeric?: boolean;
+  /** Drops the cell while the table is narrow; see Th. */
+  hideWhenNarrow?: boolean;
   /** For placing the cell only, such as a width that lets a long title truncate. */
   className?: string;
   children?: ReactNode;
 }
 
-export function Td({ align = "left", muted = false, nowrap = false, numeric = false, className, children }: TdProps) {
+export function Td({ align = "left", muted = false, nowrap = false, numeric = false, hideWhenNarrow = false, className, children }: TdProps) {
   return (
     <td
-      className={cx("px-4 py-3 align-middle", alignClasses[align], muted && "text-muted", nowrap && "whitespace-nowrap", numeric && "tabular-nums", className)}
+      className={cx(
+        "px-4 py-3 align-middle",
+        alignClasses[align],
+        muted && "text-muted",
+        nowrap && "whitespace-nowrap",
+        numeric && "tabular-nums",
+        hideWhenNarrow && narrowHiddenClass,
+        className,
+      )}
     >
       {children}
     </td>

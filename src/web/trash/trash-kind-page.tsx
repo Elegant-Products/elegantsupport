@@ -70,15 +70,18 @@ function TrashKindSection({ display }: { display: TrashKindDisplay }) {
   );
 }
 
+/** Narrower than the default: with "Trashed on" hidden, Trash fits a 1024px window with the sidebar open. */
+const TRASH_TABLE_MIN_WIDTH = 480;
+
 function TrashTable({ display, records }: { display: TrashKindDisplay; records: Array<InTrash<TrashRecords[TrashKind]>> }) {
   const { t } = useTranslation("trash");
   return (
-    <Table caption={t("tableLabel", { label: t(display.labelKey) })}>
+    <Table caption={t("tableLabel", { label: t(display.labelKey) })} minWidth={TRASH_TABLE_MIN_WIDTH}>
       <TableHeader>
         {display.columns.map((column) => (
           <Th key={column.labelKey}>{t(column.labelKey)}</Th>
         ))}
-        <Th>{t("columns.trashedOn")}</Th>
+        <Th hideWhenNarrow>{t("columns.trashedOn")}</Th>
         <Th>{t("columns.deletedIn")}</Th>
         <Th>
           <span className="sr-only">{t("columns.actions")}</span>

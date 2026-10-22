@@ -73,7 +73,7 @@ export function TrashRow({ display, record }: TrashRowProps) {
           {column.render(record)}
         </Td>
       ))}
-      <Td muted nowrap>
+      <Td muted nowrap hideWhenNarrow>
         {formatDate(record.trashedAt)}
       </Td>
       <Td nowrap>
