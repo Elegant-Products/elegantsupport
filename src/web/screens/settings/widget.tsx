@@ -264,6 +264,8 @@ function LivePreview({ settings }: { settings: WidgetSettings }) {
             settings={settings}
             satisfaction={satisfaction.data}
             brandColor={workspace.data.brandColor}
+            workspaceName={workspace.data.name}
+            logoUrl={workspace.data.logoUrl}
             helpCentreName={helpCentre.data?.title ?? ""}
             articles={articles.data ?? []}
             teamOnline={teamOnline}

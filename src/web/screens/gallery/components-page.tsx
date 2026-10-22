@@ -15,6 +15,9 @@ import { Avatar, Badge, PriorityBadge, StatusBadge, TagChip } from "../../compon
 import { RatingBadge } from "../../components/rating-badge";
 import { ConfirmDialog, Modal } from "../../components/modal";
 import { AttachmentList, AttachmentUpload } from "../../components/attachment";
+import { ImageUpload } from "../../components/image-upload";
+import { WorkspaceLogo } from "../../components/workspace-logo";
+import { tokenColor } from "../../lib/color";
 import { Menu, MenuDivider, MenuItem, MenuLabel } from "../../components/menu";
 import { CopyField, DetailList, PageFrame, PageHeader, Panel } from "../../components/layout";
 import { CopyButton } from "../../components/copy";
@@ -56,6 +59,34 @@ export function ComponentsPage() {
       <StatesSection />
       <LayoutSection />
     </PageFrame>
+  );
+}
+
+/** The workspace logo on a brand-coloured strip, as the help centre's header shows it. */
+function GalleryWorkspaceLogo({ logoUrl }: { logoUrl: string | null }) {
+  const brandColor = tokenColor("ocean") ?? "";
+  return (
+    <span className="flex rounded-control p-3" style={{ backgroundColor: brandColor }}>
+      <WorkspaceLogo name="Lumen Plugins" logoUrl={logoUrl} brandColor={brandColor} />
+    </span>
+  );
+}
+
+/** An image upload that keeps what it uploaded in the page, to try the control. */
+function GalleryImageUpload() {
+  const [photoUrl, setPhotoUrl] = useState<string | null>(null);
+  return (
+    <ImageUpload
+      preview={<Avatar name="Sara Malik" photoUrl={photoUrl} square size={56} standalone />}
+      hasImage={photoUrl !== null}
+      types={["image/png", "image/jpeg", "image/webp"]}
+      maxBytes={2 * 1024 * 1024}
+      textKey="profile:photo"
+      saving={false}
+      saveError={null}
+      onUploaded={setPhotoUrl}
+      onRemove={() => setPhotoUrl(null)}
+    />
   );
 }
 
@@ -161,6 +192,9 @@ function FieldsSection() {
           placeholder={t("sample.placeholder")}
         />
       </div>
+      <Row label={t("labels.imageUpload")}>
+        <GalleryImageUpload />
+      </Row>
       <Row label={t("labels.rowError")}>
         <div className="flex flex-col gap-1">
           <div className="flex items-center gap-2">
@@ -395,6 +429,10 @@ function BadgesSection() {
         <Avatar name="Daniel Ortiz" photoUrl="/demo-files/missing-photo.jpg" size={40} standalone />
         <Avatar name="Sara Malik" square size={56} standalone />
         <Avatar name="Mei Tanaka" photoUrl="/demo-files/avatars/mei-tanaka.png" square size={56} standalone />
+      </Row>
+      <Row label={t("labels.workspaceLogos")}>
+        <GalleryWorkspaceLogo logoUrl={null} />
+        <GalleryWorkspaceLogo logoUrl="/favicon.svg" />
       </Row>
     </Specimen>
   );

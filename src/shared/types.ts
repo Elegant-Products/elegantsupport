@@ -15,6 +15,8 @@ export interface Workspace {
   timezone: string;
   /** The customer-facing colour for the help centre, portal and widget, as #rrggbb. */
   brandColor: string;
+  /** The logo on the help centre's and the widget's headers (PNG, JPG or WebP). Null shows the workspace's initials instead. */
+  logoUrl: string | null;
 }
 
 /** The roles every workspace has. Self-hosted installs have only these; the cloud edition adds custom roles. */
@@ -551,6 +553,8 @@ export interface HelpCentreSite {
   workspaceName: string;
   /** The workspace's brand colour, as #rrggbb. */
   brandColor: string;
+  /** The workspace's logo; null shows its initials. */
+  logoUrl: string | null;
   /** Public collections with at least one published article, in the knowledge base's order. */
   collections: HelpCentreCollection[];
 }

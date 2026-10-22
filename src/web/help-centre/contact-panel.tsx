@@ -14,6 +14,8 @@ interface ContactPanelProps {
   /** The message the form starts with, e.g. what the customer searched for. */
   initialMessage: string;
   helpCentreTitle: string;
+  workspaceName: string;
+  logoUrl: string | null;
   brandColor: string;
   onClose: () => void;
 }
@@ -24,7 +26,7 @@ interface ContactPanelProps {
  * and subject fields, attachments, spam protection). Like the widget preview,
  * nothing is sent yet.
  */
-export function ContactPanel({ open, initialMessage, helpCentreTitle, brandColor, onClose }: ContactPanelProps) {
+export function ContactPanel({ open, initialMessage, helpCentreTitle, workspaceName, logoUrl, brandColor, onClose }: ContactPanelProps) {
   const { t } = useTranslation("helpCentre");
   const widget = useWidgetSettings();
   const awayUntil = useAwayUntil();
@@ -79,6 +81,8 @@ export function ContactPanel({ open, initialMessage, helpCentreTitle, brandColor
         <div ref={panelRef}>
           <WidgetPanel
             brandColor={brandColor}
+            workspaceName={workspaceName}
+            logoUrl={logoUrl}
             helpCentreName={helpCentreTitle}
             welcome={widget.data?.welcomeMessage ?? ""}
             awayUntil={awayUntil}

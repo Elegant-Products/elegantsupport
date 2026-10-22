@@ -25,6 +25,9 @@ interface WidgetPreviewProps {
   /** Whether a chat's "Chat ended" screen asks for a rating, and how. */
   satisfaction: SatisfactionSettings;
   brandColor: string;
+  workspaceName: string;
+  /** The workspace's logo; null shows its initials. */
+  logoUrl: string | null;
   helpCentreName: string;
   articles: KbArticle[];
   /** Start with the panel open (the settings page) or closed (the demo page). */
@@ -41,6 +44,8 @@ export function WidgetPreview({
   settings,
   satisfaction,
   brandColor,
+  workspaceName,
+  logoUrl,
   helpCentreName,
   articles,
   startOpen = true,
@@ -77,6 +82,8 @@ export function WidgetPreview({
       {open ? (
         <WidgetPanel
           brandColor={brandColor}
+          workspaceName={workspaceName}
+          logoUrl={logoUrl}
           helpCentreName={helpCentreName}
           welcome={settings.welcomeMessage}
           awayUntil={awayUntil}

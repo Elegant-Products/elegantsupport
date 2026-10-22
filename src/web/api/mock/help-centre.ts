@@ -199,6 +199,7 @@ export function helpCentreSite(): HelpCentreSite {
     url: settings.url,
     workspaceName: store.workspace.name,
     brandColor: store.workspace.brandColor,
+    logoUrl: store.workspace.logoUrl,
     collections,
   };
 }

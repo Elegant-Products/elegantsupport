@@ -57,6 +57,8 @@ export const workspace: Workspace = {
   defaultLanguage: "en",
   timezone: "Europe/London",
   brandColor: "#2563a8",
+  // No logo yet, so the help centre and widget show the initials until one is uploaded in Settings → Branding.
+  logoUrl: null,
 };
 
 /** Agent stats are made-up numbers until the backend counts real replies. */

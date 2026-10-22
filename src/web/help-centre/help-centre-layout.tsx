@@ -7,7 +7,7 @@ import { Button } from "../components/button";
 import { Callout } from "../components/callout";
 import { Card, PageFrame } from "../components/layout";
 import { EmptyState, SectionError, Skeleton } from "../components/states";
-import { initials } from "../lib/format";
+import { WorkspaceLogo } from "../components/workspace-logo";
 import { ContactPanel } from "./contact-panel";
 import { useDocumentTitle } from "./page-meta";
 import type { HelpCentreContext } from "./help-centre-context";
@@ -90,7 +90,7 @@ function OpenHelpCentre({ site, previewingWhileOff }: { site: HelpCentreSite; pr
       <header className="bg-brand-500 text-white">
         <div className="mx-auto flex max-w-5xl items-center justify-between gap-4 px-6 py-4 max-md:px-4">
           <Link to={helpCentreLink(helpCentrePaths.home)} className="flex min-w-0 items-center gap-3 rounded-control">
-            <WorkspaceLogo name={site.workspaceName} />
+            <WorkspaceLogo name={site.workspaceName} logoUrl={site.logoUrl} brandColor={site.brandColor} />
             <span className="truncate text-[15px] font-semibold">{site.title}</span>
           </Link>
           {site.contactUs ? (
@@ -107,22 +107,12 @@ function OpenHelpCentre({ site, previewingWhileOff }: { site: HelpCentreSite; pr
         open={contact.open}
         initialMessage={contact.message}
         helpCentreTitle={site.title}
+        workspaceName={site.workspaceName}
+        logoUrl={site.logoUrl}
         brandColor={site.brandColor}
         onClose={() => setContact({ open: false, message: "" })}
       />
     </CustomerFacing>
-  );
-}
-
-/**
- * The workspace's mark: its initials on a white tile in the brand colour.
- * Workspaces don't have a logo upload yet; when they do, the logo goes here.
- */
-function WorkspaceLogo({ name }: { name: string }) {
-  return (
-    <span className="flex size-8 shrink-0 items-center justify-center rounded-control bg-white text-[13px] font-bold text-brand-ink" aria-hidden="true">
-      {initials(name)}
-    </span>
   );
 }
 

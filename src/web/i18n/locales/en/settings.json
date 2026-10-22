@@ -244,7 +244,7 @@
     }
   },
   "branding": {
-    "description": "The colour your customers see on your help centre, customer portal and website widget.",
+    "description": "The logo and colour your customers see on your help centre, customer portal and website widget.",
     "palette": "Brand colour",
     "hexLabel": "Hex colour",
     "hexHint": "From your brand guide, for example #2563A8.",
@@ -258,7 +258,20 @@
     "previewButton": "Contact support",
     "previewHint": "Your help centre and chat widget use this colour. Your team's dashboard keeps each agent's own theme.",
     "saved": "Brand colour saved",
-    "customSwatch": "Exact brand colour"
+    "customSwatch": "Exact brand colour",
+    "logo": {
+      "title": "Logo",
+      "description": "Shown on your help centre's header and your website widget. Without one, your workspace's initials show.",
+      "upload": "Upload logo",
+      "replace": "Change logo",
+      "remove": "Remove logo",
+      "hint": "A square or wide PNG, JPG or WebP up to {{limit}}.",
+      "wrongType": "{{name}} isn't a PNG, JPG or WebP image. SVG logos aren't accepted, as they can carry scripts. Choose another file.",
+      "tooLarge": "{{name}} is over the {{limit}} limit. Choose a smaller image.",
+      "uploadFailed": "The logo didn't upload. Check your connection and try again.",
+      "updated": "Logo updated",
+      "removed": "Logo removed"
+    }
   },
   "widget": {
     "description": "Put a help button on your website. Customers find answers, ask the AI teammate, chat with your team or send a message, all without leaving your site.",

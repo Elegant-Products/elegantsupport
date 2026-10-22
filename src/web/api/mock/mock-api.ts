@@ -45,6 +45,9 @@ import { closeStalePendingTickets, saveAutoClose } from "./auto-close";
  * screen's loading and error states can be seen and checked.
  */
 
+/** What uploadImage stores: photos and logos. */
+const UPLOADABLE_IMAGE_TYPES = ["image/png", "image/jpeg", "image/gif", "image/webp"];
+
 function readAsDataUrl(file: File): Promise<string> {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
@@ -356,8 +359,9 @@ export function createMockApi(): ApiClient {
       // The mock keeps the image in the page as a data URL; the Worker will store it in R2.
       const url = await readAsDataUrl(file);
       return respond("uploadImage", () => {
-        if (!file.type.startsWith("image/")) {
-          throw new ApiError("That file isn't an image. Upload a PNG, JPG, GIF or WebP.", 415);
+        // SVG is refused: it can carry a script, which would run wherever the image is shown.
+        if (!UPLOADABLE_IMAGE_TYPES.includes(file.type)) {
+          throw new ApiError("That file isn't an image we accept. Upload a PNG, JPG, GIF or WebP.", 415);
         }
         return { url };
       });

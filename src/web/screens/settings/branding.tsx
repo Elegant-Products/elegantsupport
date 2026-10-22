@@ -17,11 +17,13 @@ import { accentThemes } from "../../theme/theme";
 import { FormFooter } from "./settings-parts";
 import { SectionPage } from "../../components/section-layout";
 import { useHelpCentreSettings } from "../../help-centre/queries";
+import { BrandingLogo } from "./branding-logo";
 
 /**
- * Settings → Help centre & widget: the colour customers see on the help
- * centre, the customer portal and the chat widget. Pick from the palette, or
- * enter the exact brand colour; either way we check white text stays readable.
+ * Settings → Branding: the logo and colour customers see on the help
+ * centre, the customer portal and the chat widget. Pick the colour from the
+ * palette, or enter the exact brand colour; either way we check white text
+ * stays readable.
  */
 export function BrandingSettings() {
   const { t } = useTranslation("settings");
@@ -31,7 +33,12 @@ export function BrandingSettings() {
     <SectionPage title={t("nav.branding")} description={t("branding.description")}>
       {workspace.isPending ? <LoadingCard /> : null}
       {workspace.isError ? <SectionError what={t("nav.branding")} onRetry={() => void workspace.refetch()} retrying={workspace.isFetching} /> : null}
-      {workspace.data ? <BrandingForm workspace={workspace.data} /> : null}
+      {workspace.data ? (
+        <div className="flex flex-col gap-6">
+          <BrandingLogo workspace={workspace.data} />
+          <BrandingForm workspace={workspace.data} />
+        </div>
+      ) : null}
     </SectionPage>
   );
 }
