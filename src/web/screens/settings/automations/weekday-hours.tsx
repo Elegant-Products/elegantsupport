@@ -86,8 +86,27 @@ function DayRow({ day, ranges, onChange }: { day: Weekday; ranges: TimeRange[]; 
             onAdd={index === ranges.length - 1 ? addRange : null}
           />
         ))}
+        {ranges.length > 0 ? <NarrowAddButton dayName={dayName} onAdd={addRange} /> : null}
       </div>
     </li>
+  );
+}
+
+/** On narrow screens a range row has no room for its + button, so the day gets this one under its ranges instead. */
+function NarrowAddButton({ dayName, onAdd }: { dayName: string; onAdd: () => void }) {
+  const { t } = useTranslation("automations");
+  return (
+    <div className="hidden @max-md:block">
+      <Button
+        size="small"
+        variant="ghost"
+        icon={<Plus className="size-4" aria-hidden="true" />}
+        onClick={onAdd}
+        aria-label={t("hours.addHoursTo", { day: dayName })}
+      >
+        {t("hours.addHours")}
+      </Button>
+    </div>
   );
 }
 
@@ -154,7 +173,7 @@ function RangeRow({ day, index, range, problem, onChange, onRemove, onAdd }: Ran
           <X className="size-4" aria-hidden="true" />
         </IconButton>
         {onAdd ? (
-          <IconButton label={t("hours.addHoursTo", { day: dayName })} onClick={onAdd}>
+          <IconButton label={t("hours.addHoursTo", { day: dayName })} onClick={onAdd} className="@max-md:hidden">
             <Plus className="size-4" aria-hidden="true" />
           </IconButton>
         ) : null}
