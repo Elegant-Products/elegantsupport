@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
 import type { Permission, Role } from "../../shared/types";
-import { TextInput } from "../components/fields";
+import { Textarea, TextInput } from "../components/fields";
 import { FormModalFooter, Modal } from "../components/modal";
 import { InlineMessage } from "../components/states";
 import { useToast } from "../components/toast";
@@ -13,14 +13,16 @@ import { useSaveCustomRole } from "./queries";
 const NAME_FIELD_ID = "custom-role-name";
 const FORM_ID = "custom-role-form";
 const NAME_MAX_LENGTH = 40;
+const DESCRIPTION_MAX_LENGTH = 140;
 const NAME_TAKEN = 409;
 
-/** Creates a custom role, or edits one when `role` is given: a name and the permissions it grants. */
+/** Creates a custom role, or edits one when `role` is given: a name, an optional description and the permissions it grants. */
 export function CustomRoleModal({ role, onClose }: { role: Role | null; onClose: () => void }) {
   const { t } = useTranslation("cloud");
   const { showToast } = useToast();
   const saveCustomRole = useSaveCustomRole();
   const [name, setName] = useState(role?.name ?? "");
+  const [description, setDescription] = useState(role?.description ?? "");
   const [permissions, setPermissions] = useState<Permission[]>(role?.permissions ?? []);
   const [nameError, setNameError] = useState<string | undefined>(undefined);
   const [permissionsError, setPermissionsError] = useState<string | null>(null);
@@ -63,7 +65,7 @@ export function CustomRoleModal({ role, onClose }: { role: Role | null; onClose:
       return;
     }
     saveCustomRole.mutate(
-      { id: role?.id, name, permissions },
+      { id: role?.id, name, description, permissions },
       {
         onSuccess: () => {
           showToast(isEditing ? t("customRoles.modal.updated") : t("customRoles.modal.created"));
@@ -98,6 +100,14 @@ export function CustomRoleModal({ role, onClose }: { role: Role | null; onClose:
           error={nameFieldError}
           onChange={(event) => changeName(event.target.value)}
           onBlur={() => setNameError(findNameError(name))}
+        />
+        <Textarea
+          label={t("customRoles.modal.description")}
+          placeholder={t("customRoles.modal.descriptionPlaceholder")}
+          rows={3}
+          maxLength={DESCRIPTION_MAX_LENGTH}
+          value={description}
+          onChange={(event) => setDescription(event.target.value)}
         />
         <div className="flex flex-col gap-4">
           <p className="text-[13px] font-medium text-ink">{t("customRoles.modal.permissions")}</p>

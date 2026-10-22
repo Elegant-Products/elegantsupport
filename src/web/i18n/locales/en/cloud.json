@@ -296,6 +296,8 @@
       "name": "Name",
       "namePlaceholder": "Support lead",
       "nameRequired": "Enter a name for the role.",
+      "description": "Description",
+      "descriptionPlaceholder": "What people with this role do",
       "permissions": "What this role can do",
       "permissionsRequired": "Choose at least one permission.",
       "created": "Role created",

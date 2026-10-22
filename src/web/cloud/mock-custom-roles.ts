@@ -40,14 +40,16 @@ function checkRoleNameIsFree(name: string, roleId: string | undefined): void {
 
 export function saveCustomRole(input: CustomRoleInput): Role {
   const name = input.name.trim();
+  const description = input.description.trim();
   checkRoleNameIsFree(name, input.id);
   if (input.id) {
     const role = findCustomRole(input.id);
     role.name = name;
+    role.description = description;
     role.permissions = [...input.permissions];
     return role;
   }
-  const role: Role = { id: newId("cr"), name, description: "", permissions: [...input.permissions], builtIn: false };
+  const role: Role = { id: newId("cr"), name, description, permissions: [...input.permissions], builtIn: false };
   appStore.roles = [...appStore.roles, role];
   return role;
 }

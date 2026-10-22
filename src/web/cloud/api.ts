@@ -64,6 +64,8 @@ export interface CloudApiClient {
 export interface CustomRoleInput {
   id?: Id;
   name: string;
+  /** Optional; an empty string when there's none. */
+  description: string;
   permissions: Permission[];
 }
 

@@ -208,7 +208,7 @@ export const membershipsFixture: WorkspaceMembership[] = [
 export const supportLeadRole: Role = {
   id: "cr_support_lead",
   name: "Support lead",
-  description: "",
+  description: "Runs the queue: settings, the knowledge base, reports and deleting tickets, but not the team or billing.",
   permissions: ["manageSettings", "editKnowledgeBase", "viewReports", "workTickets", "deleteTickets"],
   builtIn: false,
 };
