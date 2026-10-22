@@ -1,6 +1,6 @@
 import { and, asc, eq, isNotNull, isNull, type SQL, sql } from "drizzle-orm";
 import { newestFirst } from "../../shared/inbox-views";
-import type { Customer, Id, TicketSummary } from "../../shared/types";
+import type { Customer, Id, TicketSummary, TrashedCustomer } from "../../shared/types";
 import type { Db } from "../db/client";
 import { customers, tickets } from "../db/schema";
 import type { SignedInMember } from "../env";
@@ -57,9 +57,22 @@ export async function listCustomers(db: Db, member: SignedInMember, search: stri
   return selectCustomers(db, member.workspace.id, and(isNull(customers.trashedAt), matchesSearch(search)));
 }
 
-/** Customers in Trash, for the Trash page. */
-export async function trashedCustomers(db: Db, workspaceId: Id): Promise<Customer[]> {
-  return selectCustomers(db, workspaceId, isNotNull(customers.trashedAt));
+/** Every conversation the customer has, Trash included: deleting them for good deletes all of these. */
+const conversationCountColumn = sql<number>`(
+  SELECT count(*) FROM tickets AS ticket
+   WHERE ticket.customer_id = customers.id AND ticket.workspace_id = customers.workspace_id)`;
+
+/** Customers in Trash, for the Trash page, with how many conversations deleting each for good would take with them. */
+export async function trashedCustomers(db: Db, workspaceId: Id): Promise<TrashedCustomer[]> {
+  const rows = await db
+    .select({ customer: customers, ticketCount: ticketCountColumn, conversationCount: conversationCountColumn })
+    .from(customers)
+    .where(and(eq(customers.workspaceId, workspaceId), isNotNull(customers.trashedAt)));
+  const list: TrashedCustomer[] = [];
+  for (const row of rows) {
+    list.push({ ...toCustomer(row.customer, row.ticketCount), conversationCount: row.conversationCount });
+  }
+  return list;
 }
 
 /** A customer in Trash still opens, so the screen can say so. */

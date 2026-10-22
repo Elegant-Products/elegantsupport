@@ -531,6 +531,15 @@ export interface Customer {
   trashedAt: string | null;
 }
 
+/**
+ * A customer as Trash lists them. Deleting a customer for good deletes every
+ * conversation they have, so the confirmation says how many.
+ */
+export interface TrashedCustomer extends Customer {
+  /** All their conversations, those in Trash included. */
+  conversationCount: number;
+}
+
 export interface CustomerLicence {
   source: "fluentcart" | "edd" | "freemius" | "stripe";
   product: string;
@@ -669,7 +678,7 @@ export interface TrashRecords {
   conversation: TicketSummary;
   article: KbArticle;
   savedReply: SavedReply;
-  customer: Customer;
+  customer: TrashedCustomer;
   tag: Tag;
   team: Team;
   agent: Agent;

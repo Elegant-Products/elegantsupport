@@ -152,8 +152,19 @@ export interface TrashKindDisplay<Kind extends TrashKind = TrashKind> {
   openPath(record: TrashRecords[Kind]): string;
   /** Replaces the usual "… restored" toast when restoring doesn't bring everything back, like an agent's conversations. Gets {{name}}. */
   restoredToastKey?: string;
+  /**
+   * Replaces the usual Delete forever warning when deleting the record takes more
+   * with it, like a customer's conversations. Null keeps the usual one.
+   */
+  deleteForeverWarning?(record: TrashRecords[Kind]): DeleteForeverWarning | null;
   /** Lower comes first. Core kinds use 10, 20, 30…; extensions fit between. */
   order: number;
+}
+
+/** An i18n key and the values it needs, like { key: "trash:deleteForever.customerBody", values: { count: 4 } }. */
+export interface DeleteForeverWarning {
+  key: string;
+  values: Record<string, string | number>;
 }
 
 /**

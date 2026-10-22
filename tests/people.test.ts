@@ -1,6 +1,6 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import type { Agent, Customer, Role, Team, TicketSummary } from "../src/shared/types";
+import type { Agent, Customer, Role, Team, TicketSummary, TrashedCustomer } from "../src/shared/types";
 import { agents, customers, invites, teams, tickets, users } from "../src/worker/db/schema";
 import { addInvite } from "./support/account-links";
 import { addAgent, addTicket, addWorkspace, callApi, db, jsonRequest, signInAs, withCookie } from "./support/world";
@@ -155,16 +155,14 @@ describe("teams", () => {
 
   it("need unique names, Trash included", async () => {
     const { workspaceId, cookie } = await signedIn();
-    await db
-      .insert(teams)
-      .values({
-        id: `tm_${crypto.randomUUID()}`,
-        workspaceId,
-        name: "Billing",
-        description: "",
-        createdAt: new Date().toISOString(),
-        trashedAt: new Date().toISOString(),
-      });
+    await db.insert(teams).values({
+      id: `tm_${crypto.randomUUID()}`,
+      workspaceId,
+      name: "Billing",
+      description: "",
+      createdAt: new Date().toISOString(),
+      trashedAt: new Date().toISOString(),
+    });
     const response = await callApi("/teams", jsonRequest("POST", { name: "billing", description: "", memberIds: [] }, cookie));
     expect(response.status).toBe(409);
     expect(await messageOf(response)).toBe("A team called Billing is in Trash. Restore it from Trash instead.");
@@ -223,5 +221,41 @@ describe("workspace isolation", () => {
     expect(roleChange.status).toBe(404);
     const team = await callApi("/teams", jsonRequest("POST", { name: "Mixed", description: "", memberIds: [theirAgent.agentId] }, cookie));
     expect(team.status).toBe(404);
+  });
+});
+
+describe("customers in Trash", () => {
+  it("say how many conversations deleting them for good takes with them, and take all of them", async () => {
+    const { workspaceId, cookie } = await signedIn();
+    const first = await addTicket(workspaceId);
+    const second = await addTicket(workspaceId);
+    const inTrash = await addTicket(workspaceId);
+    const [ticket] = await db.select().from(tickets).where(eq(tickets.id, first));
+    for (const ticketId of [second, inTrash]) {
+      await db.update(tickets).set({ customerId: ticket.customerId }).where(eq(tickets.id, ticketId));
+    }
+    await db.update(tickets).set({ trashedAt: new Date().toISOString() }).where(eq(tickets.id, inTrash));
+    await callApi(`/trash/customer/${ticket.customerId}`, jsonRequest("PUT", {}, cookie));
+
+    const [listed] = await getJson<TrashedCustomer[]>(cookie, "/trash/customer");
+    expect(listed).toMatchObject({ id: ticket.customerId, ticketCount: 2, conversationCount: 3 });
+
+    const deleted = await callApi(`/trash/customer/${ticket.customerId}`, jsonRequest("DELETE", {}, cookie));
+    expect(deleted.status).toBe(204);
+    const left = await db.select().from(tickets).where(eq(tickets.customerId, ticket.customerId));
+    expect(left).toEqual([]);
+  });
+
+  it("count and delete only their own workspace's conversations", async () => {
+    const theirs = await addWorkspace("Another company");
+    const theirTicket = await addTicket(theirs);
+    const [their] = await db.select().from(tickets).where(eq(tickets.id, theirTicket));
+    await db.update(customers).set({ trashedAt: new Date().toISOString() }).where(eq(customers.id, their.customerId));
+    const { cookie } = await signedIn();
+
+    expect(await getJson<TrashedCustomer[]>(cookie, "/trash/customer")).toEqual([]);
+    const refused = await callApi(`/trash/customer/${their.customerId}`, jsonRequest("DELETE", {}, cookie));
+    expect(refused.status).toBe(404);
+    expect(await db.select().from(tickets).where(eq(tickets.id, theirTicket))).toHaveLength(1);
   });
 });
