@@ -84,7 +84,12 @@
 
 /* ---------- Light (default) ---------- */
 
-:root {
+/* Customer-facing pages (the help centre) set data-customer-facing and their
+   own --es-accent, the workspace's brand colour. Redeclaring the light set
+   there mixes every tint from the brand colour and keeps the page light,
+   whatever the agent's theme in this browser. */
+:root,
+[data-customer-facing] {
   /* Neutral bases. The greys below are mixed from these and the accent. */
   --es-base-ink: #1f1c1d;
   --es-base-text: #433d3f;

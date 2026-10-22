@@ -1,17 +1,19 @@
 import { Link, useNavigate, useSearchParams } from "react-router";
 import { useTranslation } from "react-i18next";
-import { BookOpen, ExternalLink, FolderOpen, Plus } from "lucide-react";
+import { BookOpen, FolderOpen, Plus } from "lucide-react";
 import type { ArticleStatus, KbArticle } from "../../../shared/types";
-import { useKbArticles, useKbCategories, useWorkspace } from "../../api/queries";
-import { Button, ButtonLink } from "../../components/button";
+import { useKbArticles, useKbCategories } from "../../api/queries";
+import { ButtonLink } from "../../components/button";
 import { EmptyCard, LoadingCard, PageFrame, PageHeader } from "../../components/layout";
-import { InlineMessage, SectionError, Skeleton } from "../../components/states";
+import { SectionError, Skeleton } from "../../components/states";
 import { RowLink, Table, TableBody, TableHeader, TableRow, Td, Th } from "../../components/table";
 import { Segmented } from "../../components/toggles";
 import { cx } from "../../lib/cx";
 import { formatNumber, relativeTime } from "../../lib/format";
 import { ArticleStatusBadge } from "./article-status-badge";
 import { ShortcutHint } from "../../shortcuts/shortcut-hint";
+import { HelpCentreLink } from "../../help-centre/help-centre-link";
+import { helpCentrePaths } from "../../help-centre/paths";
 
 type StatusFilter = "all" | ArticleStatus;
 
@@ -62,7 +64,7 @@ export function KnowledgeBasePage() {
         description={t("page.description")}
         actions={
           <>
-            <HelpCentreButton />
+            <HelpCentreLink path={helpCentrePaths.home} label={t("page.viewHelpCentre")} />
             <ButtonLink variant="primary" to="/kb/articles/new" icon={<Plus className="size-4" aria-hidden="true" />}>
               {t("page.newArticle")}
               <ShortcutHint actionId="create.article" />
@@ -75,30 +77,6 @@ export function KnowledgeBasePage() {
         <ArticleSection categoryId={categoryId} status={status} />
       </div>
     </PageFrame>
-  );
-}
-
-/** Opens the public help centre in a new tab. */
-function HelpCentreButton() {
-  const { t } = useTranslation("kb");
-  const workspace = useWorkspace();
-  const icon = <ExternalLink className="size-4" aria-hidden="true" />;
-
-  // Until the workspace has loaded there is no address to open, so the button waits.
-  if (!workspace.data) {
-    return (
-      <>
-        {workspace.isError ? <InlineMessage tone="error">{t("page.helpCentreFailed")}</InlineMessage> : null}
-        <Button icon={icon} loading={workspace.isPending} disabled>
-          {t("page.viewHelpCentre")}
-        </Button>
-      </>
-    );
-  }
-  return (
-    <ButtonLink href={workspace.data.helpCentreUrl} icon={icon}>
-      {t("page.viewHelpCentre")}
-    </ButtonLink>
   );
 }
 

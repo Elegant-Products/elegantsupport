@@ -48,6 +48,7 @@ import { BrandingSettings } from "./screens/settings/branding";
 import { WidgetSettingsPage } from "./screens/settings/widget";
 import { KeyboardShortcutSettings } from "./screens/settings/keyboard-shortcuts";
 import { SatisfactionSettingsPage } from "./screens/settings/satisfaction";
+import { HelpCentreSettingsPage } from "./help-centre/settings-page";
 import { inboxViews } from "./screens/inbox/links";
 import { agentTrash, articleTrash, conversationTrash, customerTrash, savedReplyTrash, tagTrash, teamTrash } from "./trash/core-kinds";
 import { coreSetupSteps } from "./setup/core-steps";
@@ -76,6 +77,15 @@ registerSettingsSection({
   group: "workspace",
   element: <MailboxSettings />,
   order: 20,
+});
+// The public help centre's settings. The help centre itself is at /help (app.tsx).
+registerSettingsSection({
+  id: "help-centre",
+  labelKey: "helpCentre:settings.nav",
+  path: "help-centre",
+  group: "workspace",
+  element: <HelpCentreSettingsPage />,
+  order: 23,
 });
 registerSettingsSection({
   id: "widget",

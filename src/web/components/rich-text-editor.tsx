@@ -1,8 +1,6 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { EditorContent, useEditor, type Editor } from "@tiptap/react";
-import StarterKit from "@tiptap/starter-kit";
-import Image from "@tiptap/extension-image";
 import { Markdown } from "@tiptap/markdown";
 import { Placeholder } from "@tiptap/extensions";
 import { useUploadImage } from "../api/queries";
@@ -10,6 +8,7 @@ import { errorMessage } from "../lib/validation";
 import { cx } from "../lib/cx";
 import { RequiredMark } from "./fields";
 import { Toolbar } from "./rich-text-toolbar";
+import { articleExtensions } from "./article-extensions";
 
 /**
  * A rich-text editor that reads and writes Markdown, so stored articles stay
@@ -60,17 +59,7 @@ export function RichTextEditor({ label, value, onChange, onBlur, id, required = 
   }
 
   const editor = useEditor({
-    extensions: [
-      StarterKit.configure({
-        heading: { levels: [2, 3] },
-        // Markdown has no underline, so it would be lost on save.
-        underline: false,
-        link: { openOnClick: false, autolink: true, defaultProtocol: "https" },
-      }),
-      Image,
-      Markdown,
-      Placeholder.configure({ placeholder: placeholder ?? "" }),
-    ],
+    extensions: [...articleExtensions(), Markdown, Placeholder.configure({ placeholder: placeholder ?? "" })],
     content: value,
     contentType: "markdown",
     editorProps: {

@@ -16,6 +16,7 @@ import { usePaletteSwatches } from "../../theme/palette-swatches";
 import { accentThemes } from "../../theme/theme";
 import { FormFooter } from "./settings-parts";
 import { SectionPage } from "../../components/section-layout";
+import { useHelpCentreSettings } from "../../help-centre/queries";
 
 /**
  * Settings → Help centre & widget: the colour customers see on the help
@@ -143,7 +144,7 @@ function BrandingForm({ workspace }: { workspace: Workspace }) {
         </div>
       </Card>
 
-      <BrandPreview colour={colour} helpCentreName={workspace.helpCentreName} />
+      <BrandPreview colour={colour} />
 
       <FormFooter error={saveError}>
         <Button type="submit" variant="primary" loading={updateWorkspace.isPending}>
@@ -174,8 +175,10 @@ function useBrandSwatches(colour: string, usingExactColour: boolean): Swatch<Bra
  * A small picture of what customers will see: the help centre header, a
  * button and the chat launcher, in the chosen colour. Not interactive.
  */
-function BrandPreview({ colour, helpCentreName }: { colour: string; helpCentreName: string }) {
+function BrandPreview({ colour }: { colour: string }) {
   const { t } = useTranslation("settings");
+  // Decoration only: until the help centre's title loads, the header shows without it.
+  const helpCentre = useHelpCentreSettings();
   const brand = { backgroundColor: colour };
 
   return (
@@ -184,7 +187,7 @@ function BrandPreview({ colour, helpCentreName }: { colour: string; helpCentreNa
         <h2 className="text-[15px] font-semibold">{t("branding.preview")}</h2>
         <div className="relative overflow-hidden rounded-control border border-line bg-white" aria-hidden="true">
           <div className="flex flex-col gap-3 px-6 py-6 text-white" style={brand}>
-            <p className="text-xs font-semibold opacity-90">{helpCentreName}</p>
+            <p className="text-xs font-semibold opacity-90">{helpCentre.data?.title}</p>
             <p className="text-lg font-semibold">{t("branding.previewHeading")}</p>
             <div className="flex h-9 max-w-sm items-center gap-2 rounded-md bg-white px-3 text-[13px] text-[var(--es-graphite)]">
               <Search className="size-4" />

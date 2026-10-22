@@ -20,7 +20,7 @@ import { WorkspaceSwitcher } from "./workspace-switcher";
 import { BillingSettings } from "./billing";
 import { CreateRoleButton, CustomRoleActions } from "./custom-roles";
 import { customRoleTrash } from "./custom-role-trash";
-import { DomainSettings } from "./domain";
+import { DomainSettings, HelpCentreDomainLink } from "./domain";
 import { ImportSettings } from "./import";
 import { IntegrationsSettings } from "./integrations";
 import { ReportsPage } from "./reports";
@@ -82,6 +82,9 @@ registerRoute({ path: "/workspaces/new", element: <CreateWorkspacePage />, insid
 registerSlot("people.roles.actions", CreateRoleButton);
 registerSlot("people.customRole.actions", CustomRoleActions);
 registerTrashKind(customRoleTrash);
+
+// The help centre's address follows the custom domain, so Settings → Help centre points here to change it.
+registerSlot("settings.helpCentre.address", HelpCentreDomainLink);
 
 // Quick actions in the command palette.
 registerCommand({

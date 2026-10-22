@@ -23,6 +23,7 @@ import type {
   Workspace,
 } from "../../../shared/types";
 import { ratingsByMessage } from "./rating-fixtures";
+import type { HelpCentreSettingsInput } from "../client";
 
 /**
  * Example data for the dummy frontend: a small WordPress plugin company,
@@ -50,8 +51,6 @@ function agoOrNull(ms: number | null): string | null {
 export const workspace: Workspace = {
   id: "ws_lumen",
   name: "Lumen Plugins",
-  helpCentreName: "Lumen Help Centre",
-  helpCentreUrl: "https://help.lumenplugins.com",
   defaultLanguage: "en",
   timezone: "Europe/London",
   brandColor: "#2563a8",
@@ -1004,11 +1003,34 @@ export const savedReplies: SavedReply[] = [
   },
 ];
 
+/** "Beta features" isn't public on the help centre (see helpCentreSettings), so its article only shows to agents. */
 export const kbCategories: KbCategory[] = [
-  { id: "kc_start", name: "Getting started", description: "Install, activate and set up your first form or checkout.", articleCount: 0 },
-  { id: "kc_licence", name: "Licences and billing", description: "Activations, renewals, upgrades and refunds.", articleCount: 0 },
-  { id: "kc_forms", name: "Lumen Forms", description: "Building forms, notifications and entries.", articleCount: 0 },
-  { id: "kc_checkout", name: "Lumen Checkout", description: "Payment gateways, WooCommerce and checkout pages.", articleCount: 0 },
+  {
+    id: "kc_start",
+    name: "Getting started",
+    slug: "getting-started",
+    description: "Install, activate and set up your first form or checkout.",
+    icon: "rocket",
+    articleCount: 0,
+  },
+  {
+    id: "kc_licence",
+    name: "Licences and billing",
+    slug: "licences-and-billing",
+    description: "Activations, renewals, upgrades and refunds.",
+    icon: "key",
+    articleCount: 0,
+  },
+  { id: "kc_forms", name: "Lumen Forms", slug: "lumen-forms", description: "Building forms, notifications and entries.", icon: "form", articleCount: 0 },
+  {
+    id: "kc_checkout",
+    name: "Lumen Checkout",
+    slug: "lumen-checkout",
+    description: "Payment gateways, WooCommerce and checkout pages.",
+    icon: "cart",
+    articleCount: 0,
+  },
+  { id: "kc_beta", name: "Beta features", slug: "beta-features", description: "Early features for testers. Not public yet.", icon: "flask", articleCount: 0 },
 ];
 
 export const kbArticles: KbArticle[] = [
@@ -1120,6 +1142,54 @@ export const kbArticles: KbArticle[] = [
     authorName: "Mei Tanaka",
     trashedAt: ago(12 * DAY),
   },
+  {
+    id: "ka_emails",
+    categoryId: "kc_forms",
+    title: "Form notification emails aren't arriving",
+    slug: "notification-emails-not-arriving",
+    body: [
+      "Most missing notifications come down to how your site sends email, not to Lumen Forms. Work through these checks in order.",
+      "## Check the notification is turned on",
+      "Open the form and go to **Settings → Notifications**. Make sure the notification is switched on and that **Send to** holds the right address. If you use a field value like `{field:email}`, test with a real submission.",
+      "## Look in your spam folder",
+      "Notifications sent from your own domain without authentication often land in spam. Mark one as **Not spam** so future ones arrive, then fix sending with the steps below.",
+      "## Send through an SMTP plugin",
+      "WordPress sends email through your web host by default, and many hosts block or limit it. Install an SMTP plugin and connect it to a sending service such as Postmark, Mailgun or Amazon SES.\n\n1. Install and activate the SMTP plugin.\n2. Enter your sending service's details.\n3. Send a test email from the plugin's settings.",
+      "## Check the email log",
+      "Lumen Forms keeps a log of every notification it tries to send under **Lumen → Tools → Email log**. A **Failed** entry shows the error your server returned, which tells you what to fix.",
+      "## Still not arriving?",
+      "Send us the newest entry from the email log and the name of your SMTP plugin, and we'll look into it.",
+    ].join("\n\n"),
+    status: "published",
+    updatedAt: ago(2 * DAY),
+    views: 2140,
+    authorName: "Mei Tanaka",
+    trashedAt: null,
+  },
+  {
+    id: "ka_paypal",
+    categoryId: "kc_checkout",
+    title: "Accept PayPal payments",
+    slug: "accept-paypal-payments",
+    body: "Go to **Lumen Checkout → Payments → PayPal** and click **Connect PayPal**. Sign in to your PayPal business account and approve the connection. Test it in sandbox mode before you go live.",
+    status: "published",
+    updatedAt: ago(11 * DAY),
+    views: 870,
+    authorName: "Daniel Ortiz",
+    trashedAt: null,
+  },
+  {
+    id: "ka_ai_builder",
+    categoryId: "kc_beta",
+    title: "Try the AI form builder",
+    slug: "try-the-ai-form-builder",
+    body: "Describe the form you need and the AI form builder drafts its fields. Turn it on under **Lumen → Settings → Beta**.",
+    status: "published",
+    updatedAt: ago(6 * DAY),
+    views: 54,
+    authorName: "Sara Malik",
+    trashedAt: null,
+  },
 ];
 
 for (const category of kbCategories) {
@@ -1162,6 +1232,15 @@ export const widgetSettings: WidgetSettings = {
   liveChat: true,
   aiFirstResponder: true,
   chatEmail: "required",
+};
+
+/** The help centre's address isn't seeded: the mock works it out (see help-centre.ts). */
+export const helpCentreSettings: HelpCentreSettingsInput = {
+  enabled: true,
+  title: "Lumen Help Centre",
+  intro: "Guides and answers for Lumen Forms and Lumen Checkout, from the team that builds them.",
+  publicCategoryIds: ["kc_start", "kc_licence", "kc_forms", "kc_checkout"],
+  contactUs: true,
 };
 
 export const mcpServerUrl = "https://app.elegantsupport.ai/mcp";

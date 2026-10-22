@@ -4,7 +4,7 @@ import { SectionPage } from "../components/section-layout";
 import type { TFunction } from "i18next";
 import type { CustomDomain } from "../../shared/types";
 import { Badge, type BadgeTone } from "../components/badges";
-import { Button } from "../components/button";
+import { Button, ButtonLink } from "../components/button";
 import { TextInput } from "../components/fields";
 import { CopyField, DetailList, Panel } from "../components/layout";
 import { ConfirmDialog } from "../components/modal";
@@ -16,8 +16,13 @@ import { useCustomDomain, useDataRegion, useRemoveCustomDomain, useSetCustomDoma
 /** Settings > Help centre domain: where your data lives, and the address your help centre uses. */
 export function DomainSettings() {
   const { t } = useTranslation("cloud");
+  const helpCentreSettings = (
+    <ButtonLink to="/settings/help-centre" size="small">
+      {t("domain.helpCentreSettings")}
+    </ButtonLink>
+  );
   return (
-    <SectionPage title={t("domain.title")} description={t("domain.description")}>
+    <SectionPage title={t("domain.title")} description={t("domain.description")} actions={helpCentreSettings}>
       <RegionPanel />
       <CustomDomainPanel />
     </SectionPage>
@@ -181,5 +186,18 @@ function DomainDetails({ domain }: { domain: CustomDomain }) {
         error={removeError}
       />
     </div>
+  );
+}
+
+/** Under the help centre's address in Settings → Help centre: the address is changed here, with a custom domain. */
+export function HelpCentreDomainLink() {
+  const { t } = useTranslation("cloud");
+  return (
+    <p className="text-[13px] text-muted">
+      {t("domain.helpCentreAddress")}{" "}
+      <ButtonLink to="/settings/domain" size="small" variant="ghost">
+        {t("settings.domain")}
+      </ButtonLink>
+    </p>
   );
 }

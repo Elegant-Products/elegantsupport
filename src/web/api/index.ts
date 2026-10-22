@@ -15,6 +15,13 @@ export const api: ApiClient = createMockApi();
  */
 export { attachmentUrl } from "./mock/attachments";
 
+/**
+ * The address the dashboard opens for a page of the public help centre.
+ * Production links to the workspace's help-centre host; the dummy serves the
+ * help centre at /help in this app, so the mock links there.
+ */
+export { helpCentreHref } from "./mock/help-centre";
+
 export { ApiError } from "./client";
 export type {
   ApiClient,
@@ -25,4 +32,5 @@ export type {
   TeamInput,
   NewConversationInput,
   ConversationRecipient,
+  HelpCentreSettingsInput,
 } from "./client";

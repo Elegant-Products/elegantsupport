@@ -9,6 +9,7 @@ import { DoneStep } from "./done-step";
 import { FormStep } from "./form-step";
 import { HomeStep } from "./home-step";
 import { WidgetChat } from "./widget-chat";
+import { WidgetPanel } from "./widget-panel";
 
 /**
  * A working preview of the website widget: launcher → search with article
@@ -71,84 +72,66 @@ export function WidgetPreview({
   return (
     <div className={cx("flex max-w-full flex-col gap-3", placeOnLeft ? "items-start" : "items-end")}>
       {open ? (
-        <div className="flex h-[520px] w-[360px] max-w-full flex-col overflow-hidden rounded-2xl border border-widget-line bg-widget-bg text-widget-text shadow-menu">
-          <PanelHeader brandColor={brandColor} helpCentreName={helpCentreName} welcome={settings.welcomeMessage} onClose={() => setOpen(false)} />
-          <div className="min-h-0 flex-1 overflow-y-auto">
-            {step === "home" ? (
-              <HomeStep
-                settings={settings}
-                brandColor={brandColor}
-                articles={publishedArticles}
-                question={question}
-                onQuestionChange={setQuestion}
-                onOpenArticle={(article) => {
-                  setChosenArticle(article);
-                  setStep("article");
-                }}
-                onAsk={ask}
-                onContact={() => setStep("form")}
-                teamOnline={teamOnline}
-                onChat={() => setStep("chat")}
-              />
-            ) : null}
-            {step === "article" && chosenArticle ? (
-              <ArticleStep article={chosenArticle} brandColor={brandColor} onBack={restart} onStillNeedHelp={() => setStep("form")} />
-            ) : null}
-            {step === "answer" ? (
-              <AnswerStep
-                question={question}
-                articles={publishedArticles}
-                brandColor={brandColor}
-                onSolved={() => setStep("solved")}
-                onStillNeedHelp={() => setStep("form")}
-                onBack={restart}
-              />
-            ) : null}
-            {step === "form" ? (
-              <FormStep
-                settings={settings}
-                brandColor={brandColor}
-                initialMessage={question}
-                onBack={restart}
-                onSent={(email) => {
-                  setSentTo(email);
-                  setStep("sent");
-                }}
-              />
-            ) : null}
-            {step === "chat" ? (
-              <WidgetChat
-                brandColor={brandColor}
-                teamOnline={teamOnline}
-                aiFirstResponder={settings.aiFirstResponder}
-                emailRule={settings.chatEmail}
-                satisfaction={satisfaction}
-                teammateName={teammateName}
-                onBack={restart}
-                onLeaveMessage={() => setStep("form")}
-              />
-            ) : null}
-            {step === "sent" ? <DoneStep brandColor={brandColor} title={t("sent.title")} body={t("sent.body", { email: sentTo })} onBack={restart} /> : null}
-            {step === "solved" ? <DoneStep brandColor={brandColor} title={t("solved.title")} body={t("solved.body")} onBack={restart} /> : null}
-          </div>
-        </div>
+        <WidgetPanel brandColor={brandColor} helpCentreName={helpCentreName} welcome={settings.welcomeMessage} onClose={() => setOpen(false)}>
+          {step === "home" ? (
+            <HomeStep
+              settings={settings}
+              brandColor={brandColor}
+              articles={publishedArticles}
+              question={question}
+              onQuestionChange={setQuestion}
+              onOpenArticle={(article) => {
+                setChosenArticle(article);
+                setStep("article");
+              }}
+              onAsk={ask}
+              onContact={() => setStep("form")}
+              teamOnline={teamOnline}
+              onChat={() => setStep("chat")}
+            />
+          ) : null}
+          {step === "article" && chosenArticle ? (
+            <ArticleStep article={chosenArticle} brandColor={brandColor} onBack={restart} onStillNeedHelp={() => setStep("form")} />
+          ) : null}
+          {step === "answer" ? (
+            <AnswerStep
+              question={question}
+              articles={publishedArticles}
+              brandColor={brandColor}
+              onSolved={() => setStep("solved")}
+              onStillNeedHelp={() => setStep("form")}
+              onBack={restart}
+            />
+          ) : null}
+          {step === "form" ? (
+            <FormStep
+              settings={settings}
+              brandColor={brandColor}
+              initialMessage={question}
+              onBack={restart}
+              onSent={(email) => {
+                setSentTo(email);
+                setStep("sent");
+              }}
+            />
+          ) : null}
+          {step === "chat" ? (
+            <WidgetChat
+              brandColor={brandColor}
+              teamOnline={teamOnline}
+              aiFirstResponder={settings.aiFirstResponder}
+              emailRule={settings.chatEmail}
+              satisfaction={satisfaction}
+              teammateName={teammateName}
+              onBack={restart}
+              onLeaveMessage={() => setStep("form")}
+            />
+          ) : null}
+          {step === "sent" ? <DoneStep brandColor={brandColor} title={t("sent.title")} body={t("sent.body", { email: sentTo })} onBack={restart} /> : null}
+          {step === "solved" ? <DoneStep brandColor={brandColor} title={t("solved.title")} body={t("solved.body")} onBack={restart} /> : null}
+        </WidgetPanel>
       ) : null}
       <Launcher brandColor={brandColor} label={settings.launcherLabel} open={open} onToggle={() => setOpen((value) => !value)} />
-    </div>
-  );
-}
-
-function PanelHeader({ brandColor, helpCentreName, welcome, onClose }: { brandColor: string; helpCentreName: string; welcome: string; onClose: () => void }) {
-  const { t } = useTranslation("widget");
-  return (
-    <div className="flex items-start justify-between gap-3 px-5 pt-5 pb-6 text-white" style={{ backgroundColor: brandColor }}>
-      <div className="flex min-w-0 flex-col gap-1">
-        <p className="text-xs font-medium opacity-85">{helpCentreName}</p>
-        <p className="text-[15px] leading-snug font-semibold">{welcome}</p>
-      </div>
-      <button type="button" onClick={onClose} aria-label={t("close")} className="flex size-7 shrink-0 items-center justify-center rounded-md hover:bg-white/15">
-        <X className="size-4" aria-hidden="true" />
-      </button>
     </div>
   );
 }

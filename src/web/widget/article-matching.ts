@@ -1,6 +1,6 @@
 import type { KbArticle } from "../../shared/types";
 
-/** How the widget preview finds articles for a question and shows them as plain text. */
+/** How the widget preview finds articles for a question. */
 
 /** Words this short ("a", "is", "my") are left out when matching. */
 const MIN_WORD_LENGTH = 3;
@@ -24,9 +24,4 @@ export function matchArticles(articles: KbArticle[], question: string): KbArticl
     }
   }
   return matches.slice(0, MAX_MATCHES);
-}
-
-/** Article text without the Markdown symbols the preview can't show: bold, code and headings. */
-export function stripMarkdown(markdown: string): string {
-  return markdown.replace(/\*\*|`|#+ /g, "");
 }

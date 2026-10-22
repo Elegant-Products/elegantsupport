@@ -8,19 +8,17 @@ import { Select, type SelectOption } from "../../components/select";
 import { LoadingCard, Panel } from "../../components/layout";
 import { SectionError } from "../../components/states";
 import { useToast } from "../../components/toast";
-import { errorMessage, focusFirstError, hasErrors, isValidUrl } from "../../lib/validation";
+import { errorMessage, focusFirstError, hasErrors } from "../../lib/validation";
 import { FormFooter } from "./settings-parts";
 import { SectionPage } from "../../components/section-layout";
 
-type WorkspaceValues = Pick<Workspace, "name" | "helpCentreName" | "helpCentreUrl" | "defaultLanguage" | "timezone">;
+type WorkspaceValues = Pick<Workspace, "name" | "defaultLanguage" | "timezone">;
 type WorkspaceField = keyof WorkspaceValues;
 type WorkspaceErrors = Partial<Record<WorkspaceField, string>>;
 
 /** In the order the fields appear on screen, so the first error gets the focus. */
 const FIELD_IDS: Record<WorkspaceField, string> = {
   name: "workspace-name",
-  helpCentreName: "workspace-help-centre-name",
-  helpCentreUrl: "workspace-help-centre-url",
   defaultLanguage: "workspace-language",
   timezone: "workspace-timezone",
 };
@@ -66,8 +64,6 @@ function WorkspaceForm({ workspace }: { workspace: Workspace }) {
   const updateWorkspace = useUpdateWorkspace();
   const [values, setValues] = useState<WorkspaceValues>({
     name: workspace.name,
-    helpCentreName: workspace.helpCentreName,
-    helpCentreUrl: workspace.helpCentreUrl,
     defaultLanguage: workspace.defaultLanguage,
     timezone: workspace.timezone,
   });
@@ -76,9 +72,6 @@ function WorkspaceForm({ workspace }: { workspace: Workspace }) {
   function findError(field: WorkspaceField, value: string): string | undefined {
     if (field === "name" && value.trim() === "") {
       return t("workspace.nameRequired");
-    }
-    if (field === "helpCentreUrl" && value.trim() !== "" && !isValidUrl(value)) {
-      return t("workspace.helpCentreUrlInvalid");
     }
     return undefined;
   }
@@ -105,8 +98,6 @@ function WorkspaceForm({ workspace }: { workspace: Workspace }) {
     }
     const patch: WorkspaceValues = {
       name: values.name.trim(),
-      helpCentreName: values.helpCentreName.trim(),
-      helpCentreUrl: values.helpCentreUrl.trim(),
       defaultLanguage: values.defaultLanguage,
       timezone: values.timezone,
     };
@@ -138,24 +129,6 @@ function WorkspaceForm({ workspace }: { workspace: Workspace }) {
           error={errors.name}
           onChange={(event) => changeValue("name", event.target.value)}
           onBlur={() => checkField("name")}
-        />
-        <TextInput
-          id={FIELD_IDS.helpCentreName}
-          label={t("workspace.helpCentreName")}
-          hint={t("workspace.helpCentreNameHint")}
-          value={values.helpCentreName}
-          onChange={(event) => changeValue("helpCentreName", event.target.value)}
-        />
-        <TextInput
-          id={FIELD_IDS.helpCentreUrl}
-          type="url"
-          label={t("workspace.helpCentreUrl")}
-          hint={t("workspace.helpCentreUrlHint")}
-          placeholder={t("workspace.helpCentreUrlPlaceholder")}
-          value={values.helpCentreUrl}
-          error={errors.helpCentreUrl}
-          onChange={(event) => changeValue("helpCentreUrl", event.target.value)}
-          onBlur={() => checkField("helpCentreUrl")}
         />
         <div className="grid gap-4 @lg:grid-cols-2">
           <Select
