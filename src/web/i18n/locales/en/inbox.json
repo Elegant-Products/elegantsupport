@@ -202,5 +202,14 @@
       "subject": "Add a subject.",
       "body": "Write a message, or attach a file."
     }
+  },
+  "presence": {
+    "viewing_one": "{{names}} is viewing",
+    "viewing_other": "{{names}} are viewing",
+    "replying_one": "{{names}} is replying…",
+    "replying_other": "{{names}} are replying…",
+    "warningTitle_one": "{{names}} is replying to this ticket too",
+    "warningTitle_other": "{{names}} are replying to this ticket too",
+    "warningBody": "Check with them before you send, so the customer doesn't get two answers."
   }
 }

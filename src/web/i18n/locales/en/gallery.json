@@ -44,6 +44,7 @@
     "availabilityPill": "Availability pill, the menu trigger in the top bar",
     "presenceDots": "Presence dots, alone and on an avatar",
     "typing": "Typing indicator (the dots hold still when reduced motion is on)",
+    "teammatePresence": "Teammates on the same ticket, in its header: who is viewing, or who is replying with the typing dots",
     "sectionLayout": "Section layout: the page title and grouped links to its sections on the left, the chosen section on the right. Settings and People use it.",
     "copyButton": "Copy button, beside a value it copies",
     "attachments": "A message's attachments: images as thumbnails, then a chip per file. Images, PDFs, video, audio and text open the viewer (← and → move between them); anything else downloads. SVG and HTML always download.",

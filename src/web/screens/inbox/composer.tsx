@@ -19,6 +19,8 @@ import { SavedRepliesMenu, ToolbarAction } from "./composer-toolbar";
 import { useReplyInserter } from "./reply-insert";
 import { AttachButton, AttachmentTray, DropOverlay, useFileDrop } from "./attachment-picker";
 import { useMessageAttachments } from "./use-message-attachments";
+import { CollisionWarning } from "./ticket-presence";
+import { useReportTicketPresence } from "../../api/presence";
 import { useTicketChanges } from "./use-ticket-changes";
 
 /** A waiting chat shows the Accept bar; everything else gets the reply box. */
@@ -69,6 +71,9 @@ function ReplyComposer({ ticket }: { ticket: Ticket }) {
   }, [ticket.id, body, mode, attachments.files]);
 
   const hasContent = body.trim() !== "" || attachments.files.length > 0;
+  // Teammates see "Sara is replying…" while there's something in the box, and "viewing" otherwise.
+  const writing = body.trim() !== "";
+  useReportTicketPresence(ticket.id, writing ? "replying" : "viewing");
 
   function addFiles(files: File[]) {
     setFilesHeldSend(false);
@@ -261,6 +266,7 @@ function ReplyComposer({ ticket }: { ticket: Ticket }) {
     >
       <DropOverlay visible={fileDrop.dragging} />
       <div className="mx-auto flex max-w-3xl flex-col gap-3">
+        <CollisionWarning ticketId={ticket.id} writing={writing} />
         <div className="flex flex-wrap items-center justify-between gap-2">
           <Segmented
             label={t("composer.mode")}

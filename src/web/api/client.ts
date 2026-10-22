@@ -15,6 +15,7 @@ import type {
   McpConnection,
   Message,
   Notification,
+  PresenceActivity,
   Role,
   SavedReply,
   SearchResults,
@@ -23,6 +24,7 @@ import type {
   Team,
   Ticket,
   TicketFilter,
+  TicketPresence,
   TicketPriority,
   TicketStatus,
   TicketSummary,
@@ -85,6 +87,12 @@ export interface ApiClient {
   endChat(ticketId: Id): Promise<Ticket>;
   /** Calls `listener` for every live event until the returned function is called. */
   subscribeToLiveEvents(listener: (event: LiveEvent) => void): () => void;
+
+  // Presence: who else is on which ticket, so two agents don't answer the same customer
+  /** Calls `listener` with every teammate on every ticket right now, straight away and again whenever it changes, until the returned function is called. */
+  subscribeTicketPresence(listener: (presence: TicketPresence[]) => void): () => void;
+  /** Tells teammates what the signed-in agent is doing on a ticket; null when they leave it. */
+  reportTicketPresence(ticketId: Id, activity: PresenceActivity | null): Promise<void>;
 
   // Notifications
   /** The signed-in agent's notifications, newest first. */

@@ -14,6 +14,7 @@ import { registerCoreTrashKinds } from "./trash-kinds";
 import { countInView, newestFirst, ticketsMatching } from "./ticket-views";
 import { checkNameIsFree } from "./names";
 import { startConversation } from "./conversations";
+import { reportTicketPresence, subscribeTicketPresence } from "./presence";
 import { readAttachment, uploadAttachment, uploadedAttachments } from "./attachments";
 
 /**
@@ -250,6 +251,8 @@ export function createMockApi(): ApiClient {
         return presentTicket(ticket);
       }),
     subscribeToLiveEvents: subscribe,
+    subscribeTicketPresence,
+    reportTicketPresence,
 
     // ---------- Notifications ----------
     listNotifications: () => respond("listNotifications", notificationsNewestFirst),

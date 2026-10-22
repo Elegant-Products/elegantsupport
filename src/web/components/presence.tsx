@@ -48,16 +48,49 @@ export function PresenceAvatar({ name, presence, unreadLabel }: PresenceAvatarPr
   );
 }
 
+/** The three pulsing dots of someone writing. */
+function TypingDots() {
+  return (
+    <span className="inline-flex items-center gap-0.5" aria-hidden="true">
+      <span className="es-typing-dot size-1.5 rounded-full bg-muted" />
+      <span className="es-typing-dot size-1.5 rounded-full bg-muted" />
+      <span className="es-typing-dot size-1.5 rounded-full bg-muted" />
+    </span>
+  );
+}
+
 /** "Priya is typing…" after three pulsing dots. Pass the whole sentence as the label. */
 export function TypingIndicator({ label }: { label: string }) {
   return (
     <p role="status" className="flex items-center gap-2 text-xs text-muted">
-      <span className="inline-flex items-center gap-0.5" aria-hidden="true">
-        <span className="es-typing-dot size-1.5 rounded-full bg-muted" />
-        <span className="es-typing-dot size-1.5 rounded-full bg-muted" />
-        <span className="es-typing-dot size-1.5 rounded-full bg-muted" />
-      </span>
+      <TypingDots />
       {label}
+    </p>
+  );
+}
+
+interface TeammatePresenceProps {
+  /** The teammates, each shown as an avatar; they overlap a little. */
+  names: string[];
+  /** The whole sentence, like "Mei is viewing" or "Mei is replying…". */
+  label: string;
+  /** Someone is writing: the typing dots show before the sentence. */
+  writing: boolean;
+}
+
+/** Teammates on the same ticket as you: their avatars, then what they're doing. */
+export function TeammatePresence({ names, label, writing }: TeammatePresenceProps) {
+  return (
+    <p role="status" className="inline-flex min-w-0 items-center gap-1.5 text-xs text-muted">
+      <span className="flex shrink-0 -space-x-1.5">
+        {names.map((name) => (
+          <span key={name} className="flex rounded-full ring-2 ring-surface">
+            <Avatar name={name} size={20} />
+          </span>
+        ))}
+      </span>
+      {writing ? <TypingDots /> : null}
+      <span className="truncate">{label}</span>
     </p>
   );
 }

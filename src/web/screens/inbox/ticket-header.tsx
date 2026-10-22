@@ -14,6 +14,7 @@ import { ChannelBadge } from "./channel-badge";
 import { ChatPresence } from "./chat-status";
 import { pathAfterLeaving } from "./links";
 import { TicketProperties } from "./ticket-properties";
+import { TicketPresenceBadge } from "./ticket-presence";
 import { useInboxFilter } from "./use-inbox-filter";
 import { useTicketChanges } from "./use-ticket-changes";
 import { hiddenWhenWide } from "./inbox-layout";
@@ -68,6 +69,7 @@ export function TicketHeader({ ticket }: { ticket: Ticket }) {
           </div>
           <ChannelBadge channel={ticket.channel} />
           {ticket.chat ? <ChatPresence chat={ticket.chat} /> : null}
+          <TicketPresenceBadge ticketId={ticket.id} />
         </div>
         <div className="flex shrink-0 items-center gap-2">
           <CloseOrReopenButton closed={ticket.status === "closed"} onClick={closeOrReopen} />

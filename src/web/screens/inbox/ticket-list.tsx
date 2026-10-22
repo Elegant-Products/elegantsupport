@@ -11,6 +11,7 @@ import { EmptyState, SectionError, SkeletonRows } from "../../components/states"
 import { relativeTime } from "../../lib/format";
 import { cx } from "../../lib/cx";
 import { ChannelIcon } from "./channel-badge";
+import { ReplyingIndicator } from "./ticket-presence";
 import { waitingSince } from "../../lib/live-chat";
 import { WaitingChip } from "./chat-status";
 import { PresenceAvatar } from "../../components/presence";
@@ -202,6 +203,7 @@ function TicketRow({ ticket, tags, selected, to }: { ticket: TicketSummary; tags
           <span className="flex min-w-0 items-center gap-1.5">
             <span className={cx("truncate text-[13px]", ticket.unread ? "font-semibold text-ink" : "font-medium text-text")}>{ticket.customerName}</span>
             <ChannelIcon channel={ticket.channel} />
+            <ReplyingIndicator ticketId={ticket.id} />
           </span>
           <span className="shrink-0 text-xs text-muted">{relativeTime(ticket.lastMessageAt, t)}</span>
         </div>

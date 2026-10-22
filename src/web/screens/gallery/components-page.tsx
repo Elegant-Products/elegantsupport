@@ -22,7 +22,7 @@ import { useToast } from "../../components/toast";
 import { RichTextEditor } from "../../components/rich-text-editor";
 import { SwatchGroup } from "../../components/swatch-group";
 import { Keys } from "../../components/keys";
-import { AvailabilityPill, PresenceAvatar, PresenceDot, TypingIndicator } from "../../components/presence";
+import { AvailabilityPill, PresenceAvatar, PresenceDot, TeammatePresence, TypingIndicator } from "../../components/presence";
 import { SectionLayout } from "../../components/section-layout";
 import { ShortcutHint } from "../../shortcuts/shortcut-hint";
 import { commandPalette } from "../../search/palette-state";
@@ -335,7 +335,8 @@ function BadgesSection() {
 }
 
 function PresenceSection() {
-  const { t } = useTranslation("gallery");
+  const { t, i18n } = useTranslation("gallery");
+  const twoNames = new Intl.ListFormat(i18n.language, { type: "conjunction" }).format(["Mei", "Daniel"]);
   return (
     <Specimen title={t("sections.presence")}>
       <Row label={t("labels.availabilityPill")}>
@@ -351,6 +352,10 @@ function PresenceSection() {
       </Row>
       <Row label={t("labels.typing")}>
         <TypingIndicator label={t("sample.typing")} />
+      </Row>
+      <Row label={t("labels.teammatePresence")}>
+        <TeammatePresence names={["Mei Tanaka"]} label={t("inbox:presence.viewing", { count: 1, names: "Mei" })} writing={false} />
+        <TeammatePresence names={["Mei Tanaka", "Daniel Ortiz"]} label={t("inbox:presence.replying", { count: 2, names: twoNames })} writing />
       </Row>
     </Specimen>
   );

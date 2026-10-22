@@ -220,6 +220,21 @@ export interface InboxCounts {
   pending: number;
 }
 
+/** What a teammate is doing on a ticket right now. */
+export type PresenceActivity = "viewing" | "replying";
+
+/**
+ * A teammate on a ticket right now, from the presence feed. The feed never
+ * includes the signed-in agent. The Worker will keep it in a Durable Object
+ * and push it over the same WebSocket as the live events.
+ */
+export interface TicketPresence {
+  ticketId: Id;
+  agentId: Id;
+  agentName: string;
+  activity: PresenceActivity;
+}
+
 /** Pushed to the dashboard as things happen. The Worker will send these over a WebSocket. */
 export type LiveEvent =
   | { type: "ticket_changed"; ticketId: Id }
