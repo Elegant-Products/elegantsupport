@@ -1,0 +1,141 @@
+import { describe, expect, it } from "vitest";
+import type { KbArticle, KbCategory } from "../src/shared/types";
+import { addKbArticle, addKbCategory } from "./support/knowledge-base-world";
+import { addAgent, addWorkspace, callApi, jsonRequest, signInAs, withCookie } from "./support/world";
+
+async function signedInWorkspace(roleId = "admin") {
+  const workspaceId = await addWorkspace();
+  const me = await addAgent(workspaceId, { roleId });
+  const cookie = await signInAs(me);
+  return { workspaceId, me, cookie };
+}
+
+async function getJson<Result>(cookie: string, path: string): Promise<Result> {
+  const response = await callApi(path, withCookie(cookie));
+  expect(response.status).toBe(200);
+  return (await response.json()) as Result;
+}
+
+function saveArticle(cookie: string, body: unknown): Promise<Response> {
+  return callApi("/kb/articles", jsonRequest("POST", body, cookie));
+}
+
+describe("knowledge base lists", () => {
+  it("count each category's articles, drafts included and Trash left out, in the knowledge base's order", async () => {
+    const { workspaceId, cookie } = await signedInWorkspace();
+    const second = await addKbCategory(workspaceId, { name: "Billing", position: 1 });
+    const first = await addKbCategory(workspaceId, { name: "Start", position: 0 });
+    await addKbArticle(workspaceId, first.id);
+    await addKbArticle(workspaceId, first.id, { status: "draft" });
+    await addKbArticle(workspaceId, first.id, { trashed: true });
+
+    const categories = await getJson<KbCategory[]>(cookie, "/kb/categories");
+    expect(categories.map((category) => [category.name, category.articleCount])).toEqual([
+      ["Start", 2],
+      ["Billing", 0],
+    ]);
+    expect(categories[1].id).toBe(second.id);
+  });
+
+  it("list articles newest first, by category, without Trash", async () => {
+    const { workspaceId, me, cookie } = await signedInWorkspace();
+    const start = await addKbCategory(workspaceId);
+    const billing = await addKbCategory(workspaceId);
+    const older = await addKbArticle(workspaceId, start.id, { updatedAt: "2026-01-01T00:00:00.000Z", authorAgentId: me.agentId });
+    const newer = await addKbArticle(workspaceId, start.id, { updatedAt: "2026-02-01T00:00:00.000Z" });
+    const elsewhere = await addKbArticle(workspaceId, billing.id);
+    await addKbArticle(workspaceId, start.id, { trashed: true });
+
+    const all = await getJson<KbArticle[]>(cookie, "/kb/articles");
+    expect(all.map((article) => article.id)).toEqual([elsewhere.id, newer.id, older.id]);
+    const inStart = await getJson<KbArticle[]>(cookie, `/kb/articles?categoryId=${start.id}`);
+    expect(inStart.map((article) => article.id)).toEqual([newer.id, older.id]);
+    expect(inStart[1].authorName).toBe(me.name);
+    expect(inStart[0].helpfulVotes).toEqual({ helpful: 0, notHelpful: 0 });
+  });
+
+  it("open an article in Trash, so the editor can offer to restore it", async () => {
+    const { workspaceId, cookie } = await signedInWorkspace();
+    const category = await addKbCategory(workspaceId);
+    const trashed = await addKbArticle(workspaceId, category.id, { trashed: true });
+    const article = await getJson<KbArticle>(cookie, `/kb/articles/${trashed.id}`);
+    expect(article.trashedAt).not.toBeNull();
+  });
+
+  it("are open to every member, including agents who can't edit them", async () => {
+    const { workspaceId, cookie } = await signedInWorkspace("agent");
+    const category = await addKbCategory(workspaceId);
+    await addKbArticle(workspaceId, category.id);
+    expect((await callApi("/kb/articles", withCookie(cookie))).status).toBe(200);
+  });
+});
+
+describe("saving an article", () => {
+  it("creates it with a slug from its title, written by the agent saving it", async () => {
+    const { workspaceId, me, cookie } = await signedInWorkspace();
+    const category = await addKbCategory(workspaceId);
+    const response = await saveArticle(cookie, {
+      categoryId: category.id,
+      title: "  Send through SMTP!  ",
+      body: "## Set up\n\nOpen **Settings**.",
+      status: "published",
+    });
+    expect(response.status).toBe(200);
+    const article = (await response.json()) as KbArticle;
+    expect(article).toMatchObject({ title: "Send through SMTP!", slug: "send-through-smtp", status: "published", views: 0, authorName: me.name });
+    expect(article.body).toBe("## Set up\n\nOpen **Settings**.");
+  });
+
+  it("gives a second article with the same title its own address", async () => {
+    const { workspaceId, cookie } = await signedInWorkspace();
+    const category = await addKbCategory(workspaceId);
+    const input = { categoryId: category.id, title: "Refunds", body: "Ask us.", status: "published" };
+    const first = (await (await saveArticle(cookie, input)).json()) as KbArticle;
+    const second = (await (await saveArticle(cookie, input)).json()) as KbArticle;
+    expect([first.slug, second.slug]).toEqual(["refunds", "refunds-2"]);
+  });
+
+  it("updates title, body, status and category, keeping its author, views and votes", async () => {
+    const { workspaceId, me, cookie } = await signedInWorkspace();
+    const author = await addAgent(workspaceId);
+    const start = await addKbCategory(workspaceId);
+    const billing = await addKbCategory(workspaceId);
+    const existing = await addKbArticle(workspaceId, start.id, { views: 40, authorAgentId: author.agentId });
+    const response = await saveArticle(cookie, { id: existing.id, categoryId: billing.id, title: "Renew a licence", body: "Go to Account.", status: "draft" });
+    const article = (await response.json()) as KbArticle;
+    expect(article).toMatchObject({ id: existing.id, categoryId: billing.id, slug: "renew-a-licence", status: "draft", views: 40, authorName: author.name });
+    expect(article.authorName).not.toBe(me.name);
+  });
+
+  it("refuses to publish an empty article, and a title that's missing or too long", async () => {
+    const { workspaceId, cookie } = await signedInWorkspace();
+    const category = await addKbCategory(workspaceId);
+    expect((await saveArticle(cookie, { categoryId: category.id, title: "Empty", body: "  ", status: "published" })).status).toBe(422);
+    expect((await saveArticle(cookie, { categoryId: category.id, title: "Empty draft", body: "", status: "draft" })).status).toBe(200);
+    expect((await saveArticle(cookie, { categoryId: category.id, title: "   ", body: "Text", status: "draft" })).status).toBe(400);
+    expect((await saveArticle(cookie, { categoryId: category.id, title: "x".repeat(121), body: "Text", status: "draft" })).status).toBe(400);
+  });
+
+  it("needs editKnowledgeBase", async () => {
+    const { workspaceId, cookie } = await signedInWorkspace("agent");
+    const category = await addKbCategory(workspaceId);
+    const response = await saveArticle(cookie, { categoryId: category.id, title: "Mine", body: "Text", status: "draft" });
+    expect(response.status).toBe(403);
+  });
+});
+
+describe("knowledge base workspace isolation", () => {
+  it("never lists, opens or changes another workspace's articles, or saves into its categories", async () => {
+    const theirs = await addWorkspace("Another company");
+    const theirCategory = await addKbCategory(theirs);
+    const theirArticle = await addKbArticle(theirs, theirCategory.id);
+    const { workspaceId, cookie } = await signedInWorkspace();
+    const ourCategory = await addKbCategory(workspaceId);
+
+    expect(await getJson<KbArticle[]>(cookie, "/kb/articles")).toEqual([]);
+    expect((await getJson<KbCategory[]>(cookie, "/kb/categories")).map((category) => category.id)).toEqual([ourCategory.id]);
+    expect((await callApi(`/kb/articles/${theirArticle.id}`, withCookie(cookie))).status).toBe(404);
+    expect((await saveArticle(cookie, { id: theirArticle.id, categoryId: ourCategory.id, title: "Mine now", body: "x", status: "draft" })).status).toBe(404);
+    expect((await saveArticle(cookie, { categoryId: theirCategory.id, title: "In theirs", body: "x", status: "draft" })).status).toBe(404);
+  });
+});

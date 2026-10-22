@@ -6,6 +6,7 @@ import type {
   ApiKey,
   ConversationEvent,
   Customer,
+  HelpCentreSettingsInput,
   KbArticle,
   KbCategory,
   LiveChat,
@@ -24,9 +25,10 @@ import type {
   Workspace,
 } from "../../../shared/types";
 import { fillSignature } from "../../../shared/signature";
+import { BUILT_IN_ROLES } from "../../../shared/roles";
+import { DEFAULT_AGENT_PREFERENCES } from "../../../shared/agent-preferences";
 import { firstLine } from "../../../shared/message-preview";
 import { ratingsByMessage } from "./rating-fixtures";
-import type { HelpCentreSettingsInput } from "../client";
 import { automationRules } from "./automation-fixtures";
 
 /**
@@ -131,33 +133,8 @@ export const agents: Agent[] = [
   },
 ];
 
-/** Owner, Admin and Agent. An extension's mock adds its own roles to the same list. */
-export const roles: Role[] = [
-  {
-    id: "owner",
-    name: "Owner",
-    description: "Everything, including billing and the workspace itself.",
-    permissions: ["manageBilling", "manageTeam", "manageSettings", "editKnowledgeBase", "viewReports", "workTickets", "deleteTickets"],
-    builtIn: true,
-    trashedAt: null,
-  },
-  {
-    id: "admin",
-    name: "Admin",
-    description: "Everything except billing: the team, settings and the knowledge base.",
-    permissions: ["manageTeam", "manageSettings", "editKnowledgeBase", "viewReports", "workTickets", "deleteTickets"],
-    builtIn: true,
-    trashedAt: null,
-  },
-  {
-    id: "agent",
-    name: "Agent",
-    description: "Answers tickets and chats, and can see reports.",
-    permissions: ["viewReports", "workTickets"],
-    builtIn: true,
-    trashedAt: null,
-  },
-];
+/** Owner, Admin and Agent (shared/roles.ts). An extension's mock adds its own roles to the same list. */
+export const roles: Role[] = BUILT_IN_ROLES.map((role) => ({ ...role, builtIn: true, trashedAt: null }));
 
 export const teams: Team[] = [
   {
@@ -183,14 +160,7 @@ export const teams: Team[] = [
   },
 ];
 
-export const preferences: AgentPreferences = {
-  accent: "claret",
-  scheme: "system",
-  shortcuts: {},
-  sidebarCollapsed: false,
-  // New chats are answered live, so their email copy is off.
-  notifications: { kinds: { chat_started: { inApp: true, email: false, desktop: false } }, sound: true, onlyWhenOnline: true },
-};
+export const preferences: AgentPreferences = DEFAULT_AGENT_PREFERENCES;
 
 /** The signed-in agent. */
 export const currentAgentId = "ag_sara";

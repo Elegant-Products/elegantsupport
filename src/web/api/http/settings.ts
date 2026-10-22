@@ -1,5 +1,7 @@
+import type { AiSettings, WidgetSettings } from "../../../shared/types";
 import type { ApiClient } from "../client";
 import { notBuilt } from "./not-built";
+import { requestJson } from "./request";
 
 /** Workspace settings: the widget, satisfaction ratings, business hours, automations, auto-close and the AI teammate. */
 export const settingsApi: Pick<
@@ -19,8 +21,8 @@ export const settingsApi: Pick<
   | "getAiSettings"
   | "saveAiSettings"
 > = {
-  getWidgetSettings: () => notBuilt("getWidgetSettings"),
-  saveWidgetSettings: () => notBuilt("saveWidgetSettings"),
+  getWidgetSettings: () => requestJson<WidgetSettings>("GET", "/settings/widget"),
+  saveWidgetSettings: (settings) => requestJson<WidgetSettings>("PUT", "/settings/widget", settings),
   getSatisfactionSettings: () => notBuilt("getSatisfactionSettings"),
   saveSatisfactionSettings: () => notBuilt("saveSatisfactionSettings"),
   listCustomerRatings: () => notBuilt("listCustomerRatings"),
@@ -31,6 +33,6 @@ export const settingsApi: Pick<
   reorderAutomationRules: () => notBuilt("reorderAutomationRules"),
   getAutoClose: () => notBuilt("getAutoClose"),
   saveAutoClose: () => notBuilt("saveAutoClose"),
-  getAiSettings: () => notBuilt("getAiSettings"),
-  saveAiSettings: () => notBuilt("saveAiSettings"),
+  getAiSettings: () => requestJson<AiSettings>("GET", "/settings/ai"),
+  saveAiSettings: (input) => requestJson<AiSettings>("PUT", "/settings/ai", input),
 };

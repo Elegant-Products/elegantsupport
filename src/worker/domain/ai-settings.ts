@@ -1,0 +1,104 @@
+import type { AiSettings, AiSettingsInput, Id } from "../../shared/types";
+import type { Db } from "../db/client";
+import { RequestError } from "../lib/errors";
+import { encryptSecret } from "../lib/secret-box";
+import { readSettingsDocument, writeSettingsDocument } from "./workspace-settings";
+
+/**
+ * Settings → AI teammate, with the workspace's own provider API key. The key
+ * is stored encrypted (lib/secret-box.ts) next to the settings and never comes
+ * back from the API: agents only ever see its last four characters.
+ */
+
+/** What the workspace_settings row holds: the settings and the encrypted key, or null when there is none. */
+export interface StoredAiSettings extends AiSettings {
+  encryptedApiKey: string | null;
+}
+
+const KEY_HINT_LENGTH = 4;
+
+/** A workspace that never saved these settings: off, with no key, drafting only. */
+function defaultSettings(): StoredAiSettings {
+  return {
+    enabled: false,
+    provider: "anthropic",
+    keyHint: null,
+    model: "",
+    mode: "draft_only",
+    useKnowledgeBase: true,
+    handoffMessage: "",
+    encryptedApiKey: null,
+  };
+}
+
+/** What the encrypted key is bound to, so it can't be moved to another workspace. The AI module decrypts with the same. */
+export function apiKeyContext(workspaceId: Id): string {
+  return `${workspaceId}:ai`;
+}
+
+export async function readAiSettings(db: Db, workspaceId: Id): Promise<StoredAiSettings> {
+  const saved = await readSettingsDocument<StoredAiSettings>(db, workspaceId, "ai");
+  return saved ?? defaultSettings();
+}
+
+/** The settings as agents see them: everything but the key itself. */
+function withoutKey(stored: StoredAiSettings): AiSettings {
+  return {
+    enabled: stored.enabled,
+    provider: stored.provider,
+    keyHint: stored.keyHint,
+    model: stored.model,
+    mode: stored.mode,
+    useKnowledgeBase: stored.useKnowledgeBase,
+    handoffMessage: stored.handoffMessage,
+  };
+}
+
+export async function getAiSettings(db: Db, workspaceId: Id): Promise<AiSettings> {
+  return withoutKey(await readAiSettings(db, workspaceId));
+}
+
+interface SavedKey {
+  encryptedApiKey: string | null;
+  keyHint: string | null;
+}
+
+/** A new key replaces the old one. A key only works for its own provider, so switching providers without a new key drops it. */
+async function keyToStore(encryptionKey: string, workspaceId: Id, current: StoredAiSettings, input: AiSettingsInput): Promise<SavedKey> {
+  if (input.apiKey) {
+    const encryptedApiKey = await encryptSecret(encryptionKey, input.apiKey, apiKeyContext(workspaceId));
+    return { encryptedApiKey, keyHint: input.apiKey.slice(-KEY_HINT_LENGTH) };
+  }
+  if (input.provider !== current.provider) {
+    return { encryptedApiKey: null, keyHint: null };
+  }
+  return { encryptedApiKey: current.encryptedApiKey, keyHint: current.keyHint };
+}
+
+/** The settings screen asks for these before it saves; the server holds the same line. */
+function checkComplete(input: AiSettingsInput, key: SavedKey): void {
+  if (input.enabled && key.keyHint === null) {
+    throw new RequestError(422, "Enter an API key to turn on the AI teammate.");
+  }
+  if (input.mode === "resolve_simple" && input.handoffMessage === "") {
+    throw new RequestError(422, "Enter a handoff message.");
+  }
+}
+
+export async function saveAiSettings(db: Db, encryptionKey: string, workspaceId: Id, input: AiSettingsInput, now: Date): Promise<AiSettings> {
+  const current = await readAiSettings(db, workspaceId);
+  const key = await keyToStore(encryptionKey, workspaceId, current, input);
+  checkComplete(input, key);
+  const stored: StoredAiSettings = {
+    enabled: input.enabled,
+    provider: input.provider,
+    keyHint: key.keyHint,
+    model: input.model,
+    mode: input.mode,
+    useKnowledgeBase: input.useKnowledgeBase,
+    handoffMessage: input.handoffMessage,
+    encryptedApiKey: key.encryptedApiKey,
+  };
+  await writeSettingsDocument(db, workspaceId, "ai", stored, now);
+  return withoutKey(stored);
+}

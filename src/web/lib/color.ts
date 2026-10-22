@@ -1,4 +1,4 @@
-/** Colour helpers for the customer-facing brand colour (#rrggbb). */
+/** Colour helpers for the customer-facing brand colour (#rrggbb). No DOM here, so the Worker's help centre uses them too. */
 
 const HEX_PATTERN = /^#[0-9a-f]{6}$/;
 const SHORT_HEX_PATTERN = /^#([0-9a-f])([0-9a-f])([0-9a-f])$/;
@@ -62,10 +62,4 @@ export function readableShade(hex: string): string {
     shade = darken(hex, amount);
   }
   return shade;
-}
-
-/** The hex value of a palette colour from tokens.css, e.g. tokenColor("ocean") → "#1f5fa8". */
-export function tokenColor(name: string): string | null {
-  const value = getComputedStyle(document.documentElement).getPropertyValue(`--es-${name}`);
-  return normaliseHex(value);
 }

@@ -129,7 +129,7 @@ describe("presence", () => {
 
   it("is only for roles that work tickets", async () => {
     const workspaceId = await addWorkspace();
-    const viewer = await addAgent(workspaceId, { roleId: "reports_only" });
+    const viewer = await addAgent(workspaceId, { roleId: "writers" });
     const response = await report(await signInAs(viewer), { ticketId: "tk_1", activity: "viewing" });
     expect(response.status).toBe(403);
   });

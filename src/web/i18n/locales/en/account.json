@@ -84,6 +84,27 @@
     "inviteExpiredDetail": "An invite older than 7 days.",
     "inviteUsed": "Accept invite: already used",
     "inviteUsedDetail": "Leo accepted this invite already.",
-    "errors": "To see a loading error, add ?fail=getPasswordResetLink or ?fail=getInvite to a link; ?fail= on its own clears it."
+    "confirmEmail": "Confirm new email",
+    "confirmEmailDetail": "Confirms the email change waiting on your profile. Start one in Settings → Profile first, or it shows as expired.",
+    "confirmEmailExpired": "Confirm new email: expired link",
+    "confirmEmailExpiredDetail": "A confirmation link older than 24 hours.",
+    "install": "First-run setup",
+    "installDetail": "A brand-new self-hosted install creates its workspace and owner. Opens as a new install.",
+    "installDone": "First-run setup: already set up",
+    "installDoneDetail": "Once a workspace exists, setup is closed for good.",
+    "errors": "To see a loading error, add ?fail=getPasswordResetLink, ?fail=getInvite, ?fail=getEmailChangeLink or ?fail=getInstallStatus to a link; ?fail= on its own clears it."
+  },
+  "confirmEmail": {
+    "title": "Confirm your new email",
+    "what": "Your confirmation link",
+    "description": "Use {{email}} to sign in and get email from ElegantSupport from now on.",
+    "submit": "Confirm email",
+    "failed": "We couldn't confirm your email. Check your connection and try again.",
+    "doneTitle": "Email confirmed",
+    "doneDescription": "Sign in with {{email}} from now on.",
+    "expiredTitle": "This link has expired",
+    "expiredDescription": "Confirmation links work for 24 hours. Change your email again from your profile to get a new one.",
+    "invalidTitle": "This link doesn't work",
+    "invalidDescription": "Check that you opened the whole link from the email. If you cancelled the change, it no longer works."
   }
 }

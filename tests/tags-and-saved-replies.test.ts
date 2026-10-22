@@ -40,8 +40,8 @@ describe("tags", () => {
     const { cookie } = await signedInAs();
     expect((await post("/tags", { name: " ", color: "amber" }, cookie)).status).toBe(400);
     expect((await post("/tags", { name: "VIP", color: "pink" }, cookie)).status).toBe(400);
-    const { cookie: reportsOnly } = await signedInAs("reports_only");
-    expect((await callApi("/tags", withCookie(reportsOnly))).status).toBe(403);
+    const { cookie: writer } = await signedInAs("writers");
+    expect((await callApi("/tags", withCookie(writer))).status).toBe(403);
   });
 
   it("never list another workspace's tags or clash with their names", async () => {

@@ -48,7 +48,7 @@ describe("accepting a chat", () => {
 
   it("is only for roles that work tickets", async () => {
     const workspaceId = await addWorkspace();
-    const viewer = await signInAs(await addAgent(workspaceId, { roleId: "reports_only" }));
+    const viewer = await signInAs(await addAgent(workspaceId, { roleId: "writers" }));
     const ticketId = await addTicket(workspaceId, { chat: "waiting" });
     expect((await accept(viewer, ticketId)).status).toBe(403);
   });

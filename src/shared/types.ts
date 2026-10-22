@@ -71,10 +71,21 @@ export interface Team {
 }
 
 /**
- * What a role lets its people do. Owner, Admin and Agent each have a fixed
- * set; roles an extension adds pick their own.
+ * Every permission a role can hold in the open app. An extension adds its own by
+ * augmenting this interface (the value is unused), then registers each one: on the
+ * dashboard with registerPermission (web/extensions.ts), and on the server with
+ * registerPermission (worker/auth/permissions.ts) so roles keep it and checks see it.
  */
-export type Permission = "manageBilling" | "manageTeam" | "manageSettings" | "editKnowledgeBase" | "viewReports" | "workTickets" | "deleteTickets";
+export interface RolePermissions {
+  manageTeam: true;
+  manageSettings: true;
+  editKnowledgeBase: true;
+  workTickets: true;
+  deleteTickets: true;
+}
+
+/** What a role lets its people do. Owner, Admin and Agent each have a fixed set; custom roles pick their own. */
+export type Permission = keyof RolePermissions;
 
 /**
  * Whether an agent is taking live chats right now. Away agents aren't offered
@@ -527,6 +538,15 @@ export interface Customer {
   trashedAt: string | null;
 }
 
+/**
+ * A customer as Trash lists them. Deleting a customer for good deletes every
+ * conversation they have, so the confirmation says how many.
+ */
+export interface TrashedCustomer extends Customer {
+  /** All their conversations, those in Trash included. */
+  conversationCount: number;
+}
+
 export interface CustomerLicence {
   source: "fluentcart" | "edd" | "freemius" | "stripe";
   product: string;
@@ -577,6 +597,15 @@ export interface HelpfulVotes {
   notHelpful: number;
 }
 
+/** What the article editor saves: a new article, or `id`'s changes. The slug follows the title. */
+export interface KbArticleInput {
+  id?: Id;
+  categoryId: Id;
+  title: string;
+  body: string;
+  status: KbArticle["status"];
+}
+
 // ---------- Help centre ----------
 
 /** The public help centre's settings: Settings → Help centre. */
@@ -598,6 +627,9 @@ export interface HelpCentreSettings {
    */
   url: string;
 }
+
+/** Settings → Help centre saves everything but the address, which the install (or an extension's custom domain) decides. */
+export type HelpCentreSettingsInput = Omit<HelpCentreSettings, "url">;
 
 /**
  * What the public help centre shows. It comes from a public endpoint, so it
@@ -665,7 +697,7 @@ export interface TrashRecords {
   conversation: TicketSummary;
   article: KbArticle;
   savedReply: SavedReply;
-  customer: Customer;
+  customer: TrashedCustomer;
   tag: Tag;
   team: Team;
   agent: Agent;
@@ -710,6 +742,11 @@ export interface AiSettings {
   mode: "draft_only" | "resolve_simple";
   useKnowledgeBase: boolean;
   handoffMessage: string;
+}
+
+export interface AiSettingsInput extends Omit<AiSettings, "keyHint"> {
+  /** Only sent when the agent pastes a new key. */
+  apiKey?: string;
 }
 
 // ---------- API keys and MCP ----------
@@ -814,6 +851,9 @@ export interface WidgetSettings {
   /** Ask for the customer's email before a chat starts. */
   chatEmail: Exclude<WidgetFieldRule, "hidden">;
 }
+
+/** What Settings → Website widget saves: everything but the embed key, which never changes. */
+export type WidgetSettingsInput = Omit<WidgetSettings, "embedKey">;
 
 // ---------- Website widget: live chat (public API) ----------
 // The widget runs on the customer's website, so it calls the Worker without a
@@ -958,4 +998,40 @@ export interface AutoCloseSettings {
   enabled: boolean;
   /** 1 to 365. */
   days: number;
+}
+
+// ---------- People, the workspace and accounts: request inputs ----------
+
+/** The workspace fields updateWorkspace saves; any left out stay as they are. */
+export type WorkspacePatch = Partial<Omit<Workspace, "id">>;
+
+/** The profile fields updateProfile saves; any left out stay as they are. */
+export type ProfilePatch = Partial<Pick<Profile, "name" | "jobTitle" | "avatarUrl" | "signature">>;
+
+export interface TeamInput {
+  id?: Id;
+  name: string;
+  description: string;
+  memberIds: Id[];
+}
+
+/** A new account sets its name and password; an existing one signs in with its password. */
+export type AcceptInviteInput = { kind: "newAccount"; name: string; password: string } | { kind: "existingAccount"; password: string };
+
+/** A link that confirms a new email address. It works once, for 24 hours. */
+export type EmailChangeLink = { status: "valid"; newEmail: string } | { status: "expired" };
+
+/** Whether this install still needs its first workspace. A self-hosted install has one; once it exists, setup is closed for good. */
+export interface InstallStatus {
+  needsSetup: boolean;
+}
+
+/** The first-run setup of a self-hosted install: the workspace and its owner's account. */
+export interface InstallSetupInput {
+  workspaceName: string;
+  name: string;
+  email: string;
+  password: string;
+  /** The IANA timezone the owner's browser is in, like "Europe/London". */
+  timezone: string;
 }

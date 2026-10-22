@@ -4,6 +4,8 @@ import { hashToken, randomToken } from "../auth/tokens";
 import type { Db, Statement } from "../db/client";
 import { widgetChatSessions, workspaceSettings } from "../db/schema";
 import { RequestError } from "../lib/errors";
+import { readWidgetSettings } from "./widget-settings";
+import { readSettingsDocument } from "./workspace-settings";
 import { isoTime } from "../lib/time";
 
 /**
@@ -19,41 +21,23 @@ export interface WidgetOwner {
   settings: WidgetSettings;
 }
 
-const WIDGET_NOT_FOUND = "This chat isn't available. Check the widget's install snippet.";
-
-/** The workspace whose widget has this embed key. The widget settings are owned by the settings area; this only reads them. */
-export async function findWidgetByEmbedKey(db: Db, embedKey: string): Promise<WidgetOwner> {
+/** The workspace whose widget has this embed key, and its widget settings (read through widget-settings.ts, which owns them). */
+export async function findWidgetByEmbedKey(db: Db, embedKey: string, now: Date): Promise<WidgetOwner> {
   const rows = await db
-    .select({ workspaceId: workspaceSettings.workspaceId, value: workspaceSettings.value })
+    .select({ workspaceId: workspaceSettings.workspaceId })
     .from(workspaceSettings)
     .where(and(eq(workspaceSettings.kind, "widget"), sql`json_extract(${workspaceSettings.value}, '$.embedKey') = ${embedKey}`))
     .limit(1);
   const row = rows[0];
   if (!row) {
-    throw new RequestError(404, WIDGET_NOT_FOUND);
+    throw new RequestError(404, "This chat isn't available. Check the widget's install snippet.");
   }
-  return { workspaceId: row.workspaceId, settings: row.value as WidgetSettings };
-}
-
-export async function findWidgetSettings(db: Db, workspaceId: Id): Promise<WidgetSettings> {
-  const row = await db.query.workspaceSettings.findFirst({
-    where: and(eq(workspaceSettings.workspaceId, workspaceId), eq(workspaceSettings.kind, "widget")),
-  });
-  if (!row) {
-    throw new RequestError(404, WIDGET_NOT_FOUND);
-  }
-  return row.value as WidgetSettings;
+  return { workspaceId: row.workspaceId, settings: await readWidgetSettings(db, row.workspaceId, now) };
 }
 
 /** Ratings are off until the workspace has saved its satisfaction settings. Owned by the automations area; this only reads them. */
 export async function findSatisfactionSettings(db: Db, workspaceId: Id): Promise<SatisfactionSettings | null> {
-  const row = await db.query.workspaceSettings.findFirst({
-    where: and(eq(workspaceSettings.workspaceId, workspaceId), eq(workspaceSettings.kind, "satisfaction")),
-  });
-  if (!row) {
-    return null;
-  }
-  return row.value as SatisfactionSettings;
+  return readSettingsDocument<SatisfactionSettings>(db, workspaceId, "satisfaction");
 }
 
 // ---------- Allowed websites ----------

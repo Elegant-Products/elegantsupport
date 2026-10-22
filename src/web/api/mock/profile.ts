@@ -1,8 +1,9 @@
 import { isStrongPassword } from "../../../shared/passwords";
 import { fillSignature, replyGoesByEmail } from "../../../shared/signature";
-import type { Profile, Ticket } from "../../../shared/types";
+import type { EmailChangeLink, Profile, Ticket } from "../../../shared/types";
 import { isValidEmail } from "../../lib/validation";
-import { ApiError, type ProfilePatch } from "../client";
+import type { ProfilePatch } from "../../../shared/types";
+import { ApiError } from "../client";
 import { currentAgent, store } from "./store";
 
 /**
@@ -117,4 +118,35 @@ export function signatureForMessage(ticket: Ticket, kind: "reply" | "note"): str
     return null;
   }
   return fillSignature(signature, { agentName: currentAgent().name, jobTitle: currentAgent().jobTitle, workspaceName: store.workspace.name });
+}
+
+/**
+ * The confirmation link the email-change email carries. The mock's demo links:
+ * /confirm-email/eml_demo confirms whatever change is waiting (and has expired when
+ * none is), and /confirm-email/eml_expired has expired.
+ */
+const EMAIL_CHANGE_DEMO_TOKENS = ["eml_demo", "eml_expired"];
+
+function checkKnownEmailLink(token: string): void {
+  if (!EMAIL_CHANGE_DEMO_TOKENS.includes(token)) {
+    throw new ApiError("This link doesn't exist or was deleted.", 404);
+  }
+}
+
+export function getEmailChangeLink(token: string): EmailChangeLink {
+  checkKnownEmailLink(token);
+  const newEmail = store.profile.pendingEmail;
+  if (token === "eml_expired" || newEmail === null) {
+    return { status: "expired" };
+  }
+  return { status: "valid", newEmail };
+}
+
+export function confirmEmailChange(token: string): void {
+  const link = getEmailChangeLink(token);
+  if (link.status === "expired") {
+    throw new ApiError("This link has expired. Change your email again from your profile to get a new one.", 410);
+  }
+  currentAgent().email = link.newEmail;
+  store.profile.pendingEmail = null;
 }

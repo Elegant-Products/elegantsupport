@@ -3,7 +3,8 @@ import { cors } from "hono/cors";
 import { createMiddleware } from "hono/factory";
 import { z } from "zod";
 import type { WidgetChatRating, WidgetChatStart } from "../../shared/types";
-import { checkOrigin, findChatSession, findWidgetSettings, type ChatSession } from "../domain/widget-access";
+import { checkOrigin, findChatSession, type ChatSession } from "../domain/widget-access";
+import { readWidgetSettings } from "../domain/widget-settings";
 import { endWidgetChat, getWidgetChat, rateWidgetChat, sendWidgetMessage, setCustomerOnline, setWidgetTyping } from "../domain/widget-chat";
 import { startWidgetChat } from "../domain/widget-chat-start";
 import type { AppEnv } from "../env";
@@ -53,7 +54,7 @@ const requireChatSession = createMiddleware<WidgetEnv>(async (context, next) => 
     throw tooMany();
   }
   const session = await findChatSession(context.var.db, token, new Date());
-  const settings = await findWidgetSettings(context.var.db, session.workspaceId);
+  const settings = await readWidgetSettings(context.var.db, session.workspaceId, new Date());
   checkOrigin(context.req.header("Origin"), appOrigin(context), settings);
   context.set("chatSession", session);
   await next();

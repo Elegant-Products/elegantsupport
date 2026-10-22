@@ -3,19 +3,18 @@ import type {
   AgentAvailability,
   AgentPreferences,
   AiSettings,
+  AiSettingsInput,
   ApiKey,
   Attachment,
   Customer,
   CustomerRating,
-  HelpCentreArticle,
-  HelpCentreArticleSummary,
-  HelpCentreCollectionPage,
   HelpCentreSettings,
-  HelpCentreSite,
+  HelpCentreSettingsInput,
   Id,
   InboxCounts,
   Invite,
   KbArticle,
+  KbArticleInput,
   LiveEvent,
   KbCategory,
   Mailbox,
@@ -52,7 +51,15 @@ import type {
   NewMessageInput,
   NewConversationInput,
   WidgetSettings,
+  WidgetSettingsInput,
   Workspace,
+  WorkspacePatch,
+  ProfilePatch,
+  TeamInput,
+  AcceptInviteInput,
+  EmailChangeLink,
+  InstallStatus,
+  InstallSetupInput,
 } from "../../shared/types";
 
 /**
@@ -64,7 +71,7 @@ import type {
 export interface ApiClient {
   // Workspace and team
   getWorkspace(): Promise<Workspace>;
-  updateWorkspace(patch: Partial<Omit<Workspace, "id">>): Promise<Workspace>;
+  updateWorkspace(patch: WorkspacePatch): Promise<Workspace>;
   getCurrentAgent(): Promise<Agent>;
   /** Sets the signed-in agent's live chat availability. */
   setAvailability(availability: AgentAvailability): Promise<Agent>;
@@ -88,6 +95,10 @@ export interface ApiClient {
   /** Sends the confirmation link for the waiting change again. */
   resendEmailChange(): Promise<Profile>;
   cancelEmailChange(): Promise<Profile>;
+  /** Whether a confirmation link from the email-change email still works, and the address it confirms. An unknown link is a 404. Works signed out. */
+  getEmailChangeLink(token: string): Promise<EmailChangeLink>;
+  /** Makes the new address the account's email. The link stops working after that. Works signed out. */
+  confirmEmailChange(token: string): Promise<void>;
   /** Fails with 403 when the current password is wrong. The new one has to meet the rules in shared/password.ts. */
   changePassword(input: { currentPassword: string; newPassword: string }): Promise<void>;
 
@@ -173,20 +184,9 @@ export interface ApiClient {
   /** Saves everything but the address, which the install (or an extension's custom domain) decides. */
   saveHelpCentreSettings(input: HelpCentreSettingsInput): Promise<HelpCentreSettings>;
 
-  // The public help centre. Production answers these without signing in, and
-  // only ever with published articles in public collections.
-  getHelpCentreSite(): Promise<HelpCentreSite>;
-  getHelpCentreCollection(slug: string): Promise<HelpCentreCollectionPage>;
-  /** Counts a view, like the knowledge base's view count. */
-  getHelpCentreArticle(slug: string): Promise<HelpCentreArticle>;
-  /** Articles that contain every word of the query, best match first. Needs at least 2 characters. */
-  searchHelpCentre(query: string): Promise<HelpCentreArticleSummary[]>;
-  /** A reader's answer to "Was this helpful?". */
-  rateHelpCentreArticle(articleId: Id, helpful: boolean): Promise<void>;
-
   // Website widget
   getWidgetSettings(): Promise<WidgetSettings>;
-  saveWidgetSettings(settings: Omit<WidgetSettings, "embedKey">): Promise<WidgetSettings>;
+  saveWidgetSettings(settings: WidgetSettingsInput): Promise<WidgetSettings>;
 
   // Satisfaction ratings
   getSatisfactionSettings(): Promise<SatisfactionSettings>;
@@ -247,6 +247,11 @@ export interface ApiClient {
   /** Joins the workspace the invite is for, by creating the account or signing in to the one the email already has. */
   acceptInvite(token: string, input: AcceptInviteInput): Promise<Agent>;
 
+  // First-run setup of a self-hosted install, before anyone can sign in.
+  getInstallStatus(): Promise<InstallStatus>;
+  /** Creates the workspace and its owner, and signs the owner in. Refused with a 409 once the install has a workspace. */
+  setUpInstall(input: InstallSetupInput): Promise<Agent>;
+
   // Webhooks. An endpoint goes to Trash through the Trash calls, as the kind "webhookEndpoint".
   listWebhookEndpoints(): Promise<WebhookEndpoint[]>;
   /** Returns the signing secret once; afterwards only its last four characters come back. */
@@ -269,11 +274,6 @@ export interface ApiClient {
   setSetupChecklistDismissed(dismissed: boolean): Promise<SetupChecklist>;
 }
 
-/** The profile fields updateProfile saves; any left out stay as they are. */
-export type ProfilePatch = Partial<Pick<Profile, "name" | "jobTitle" | "avatarUrl" | "signature">>;
-/** A new account sets its name and password; an existing one signs in with its password. */
-export type AcceptInviteInput = { kind: "newAccount"; name: string; password: string } | { kind: "existingAccount"; password: string };
-
 export interface AutomationRuleInput {
   id?: Id;
   name: string;
@@ -281,28 +281,6 @@ export interface AutomationRuleInput {
   trigger: AutomationRule["trigger"];
   conditions: AutomationRule["conditions"];
   actions: AutomationRule["actions"];
-}
-
-export interface TeamInput {
-  id?: Id;
-  name: string;
-  description: string;
-  memberIds: Id[];
-}
-
-export interface KbArticleInput {
-  id?: Id;
-  categoryId: Id;
-  title: string;
-  body: string;
-  status: KbArticle["status"];
-}
-
-export type HelpCentreSettingsInput = Omit<HelpCentreSettings, "url">;
-
-export interface AiSettingsInput extends Omit<AiSettings, "keyHint"> {
-  /** Only sent when the agent pastes a new key. */
-  apiKey?: string;
 }
 
 /** An error the screens can show as-is: what happened and what to do. */

@@ -16,6 +16,9 @@ lib/                errors.ts (RequestError), validation.ts (zod), ids.ts, time.
 jobs/               Background jobs: run-jobs.ts (the cron's loop), handlers.ts (one handler per kind).
 email/              Inbound email (Email Routing → receiveEmail). A stub that refuses mail for now.
 realtime/           The per-workspace Durable Object (REALTIME) and the SSE relay. See "Realtime" below.
+help-centre/        The public help centre at /help: server-rendered Hono JSX pages, their stylesheet
+                    (help-centre.css, built by Vite and linked with ?url) and strings (locales/helpCentreSite).
+                    public/help-centre/viewer.js is its only script, the article image viewer.
 ```
 
 ## Conventions
@@ -36,11 +39,15 @@ realtime/           The per-workspace Durable Object (REALTIME) and the SSE rela
 
 **Times** are ISO strings in UTC from `isoTime(now)`; take `now: Date` as a parameter so tests can fix it. Never use SQLite's `CURRENT_TIMESTAMP` (it's a different format and sorts wrong against ISO strings).
 
-**Permissions.** `requirePermission("workTickets")` on the route. One role per person; `hasPermission(member, permission)` reads the role's own list. Built-in and custom roles are rows in `roles`.
+**Permissions.** `requirePermission("workTickets")` on the route. One role per person; `hasPermission(member, permission)` reads the role's own list. Built-in and custom roles are rows in `roles`. The permissions the server knows live in `auth/permissions.ts`: the open app's (from `shared/roles.ts`), plus any an extension adds with `registerPermission({ permission, grantedTo })` after adding it to `RolePermissions` in `shared/types.ts`. `toRole` gives built-in roles their permissions from that registry and drops any stored permission nobody registered.
 
 **Schema changes** are a new file `migrations/000N_<what>.sql` plus the same change in `db/schema.ts`. Never edit a migration that has run. Run `npm run db:migrate:local`; tests apply migrations by themselves.
 
 **Tests** run in the Workers runtime (`@cloudflare/vitest-plugin`, the renamed `vitest-pool-workers`) against a local D1. Build data with `tests/support/world.ts` (fresh ids every time) and call the Worker with `callApi`. `npm test`.
+
+**Account links** (invites, password resets, email-change confirmations) carry a 256-bit random token; D1 keeps only its SHA-256, like sessions. Their pages are public routes (`routes/account-links.ts`), mounted before the membership check, and the emails go out through `sendSystemEmail` (`domain/account-emails.ts` writes them). A password-reset request answers 204 at once and does its work in `waitUntil`, so neither the answer nor its timing says whether the email has an account.
+
+**First-run setup.** While the database has no workspace, `POST /api/install` creates one (`domain/new-workspace.ts`: the built-in roles, the owner, one knowledge base category) and signs the owner in. Once a workspace exists it answers 409 for good.
 
 ## Auth
 
@@ -69,7 +76,15 @@ Why this and not a hosted auth service: self-hosting must work from a Deploy to 
 | Satisfaction ratings, automation rules | Already called: `domain/ticket-effects.ts` runs the hooks after every ticket change (rating on close, "status changed" rules, webhooks). Fill in the hook bodies.        |
 | Files (attachments, images)            | Binding `FILES` (R2). The demo's seeded attachments point at `public/demo-files`.                                                                                        |
 | Workspace settings                     | `workspace_settings`: one JSON row per kind (`helpCentre`, `widget`, `ai`, `satisfaction`, `businessHours`, `autoClose`), read and written by that area's domain module. |
-| Secrets (outbound email key, …)        | `wrangler secret put NAME`; document each in this file and in a `.dev.vars.example`. None exist yet.                                                                     |
+| Secrets (outbound email key, …)        | `wrangler secret put NAME`; list each under `secrets.required` in `wrangler.jsonc` and document it below and in `.dev.vars.example`.                                     |
+
+## Secrets
+
+Local development reads them from `.dev.vars` (copy `.dev.vars.example`); production sets each with `npx wrangler secret put NAME`. The tests set their own in `vitest.config.ts`.
+
+| Secret                    | What it's for                                                                                                                                                                                                                                                                               |
+| ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `SETTINGS_ENCRYPTION_KEY` | 32 random bytes, base64 (`openssl rand -base64 32`). `lib/secret-box.ts` encrypts the secrets D1 keeps with it, like the AI teammate's provider key: AES-256-GCM, a fresh IV per value, bound to its workspace and field as additional data. Changing it makes every stored key unreadable. |
 
 ## Tickets: what other areas call
 

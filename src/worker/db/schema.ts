@@ -12,7 +12,6 @@ import type {
   Mailbox,
   MessageKind,
   NotificationKind,
-  Permission,
   SatisfactionScore,
   TagColor,
   TicketChannel,
@@ -77,7 +76,8 @@ export const roles = sqliteTable(
     id: text("id").notNull(),
     name: text("name").notNull(),
     description: text("description").notNull(),
-    permissions: text("permissions", { mode: "json" }).$type<Permission[]>().notNull(),
+    /** Read through toRole (domain/workspace.ts), which drops any permission the server doesn't know. Built-in roles take theirs from auth/permissions.ts. */
+    permissions: text("permissions", { mode: "json" }).$type<string[]>().notNull(),
     builtIn: integer("built_in", { mode: "boolean" }).notNull(),
     trashedAt: text("trashed_at"),
   },

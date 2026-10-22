@@ -1,0 +1,7 @@
+# Secrets for local development. Copy this file to .dev.vars (which git ignores) and fill it in.
+# In production, set each one with `npx wrangler secret put NAME`.
+
+# Encrypts secrets the database keeps, like the AI teammate's provider API key.
+# 32 random bytes, base64. Make one with: openssl rand -base64 32
+# Keep it: changing it makes every stored key unreadable, so each workspace would paste its key again.
+SETTINGS_ENCRYPTION_KEY=

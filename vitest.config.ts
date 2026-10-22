@@ -9,7 +9,13 @@ export default defineConfig(async () => {
     plugins: [
       cloudflareTest({
         wrangler: { configPath: "./wrangler.jsonc" },
-        miniflare: { bindings: { TEST_MIGRATIONS: migrations } },
+        miniflare: {
+          bindings: {
+            TEST_MIGRATIONS: migrations,
+            // A fixed test key for lib/secret-box.ts; production sets its own secret.
+            SETTINGS_ENCRYPTION_KEY: "dGVzdC1vbmx5LWtleS1lbGVnYW50c3VwcG9ydC0zMmI=",
+          },
+        },
       }),
     ],
     test: {

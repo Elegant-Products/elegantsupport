@@ -1,0 +1,208 @@
+import { eq } from "drizzle-orm";
+import { env } from "cloudflare:workers";
+import { describe, expect, it } from "vitest";
+import type { Agent, EmailChangeLink, Invite, PasswordResetLink, Profile } from "../src/shared/types";
+import { verifyPassword } from "../src/worker/auth/passwords";
+import { agents, emailChanges, passwordResets, sessions, users } from "../src/worker/db/schema";
+import { requestPasswordReset } from "../src/worker/domain/password-reset";
+import { addEmailChange, addInvite, addResetLink } from "./support/account-links";
+import { addAgent, addWorkspace, callApi, db, jsonRequest, PASSWORD, sessionCookieFrom, signInAs, withCookie } from "./support/world";
+
+const NEW_PASSWORD = "a-new-password-7";
+
+async function signedIn() {
+  const workspaceId = await addWorkspace();
+  const me = await addAgent(workspaceId);
+  const cookie = await signInAs(me);
+  return { workspaceId, me, cookie };
+}
+
+async function messageOf(response: Response): Promise<string> {
+  return ((await response.json()) as { message: string }).message;
+}
+
+async function userRow(userId: string) {
+  const [user] = await db.select().from(users).where(eq(users.id, userId));
+  return user;
+}
+
+describe("profile", () => {
+  it("saves the name, job title, photo and signature", async () => {
+    const { cookie } = await signedIn();
+    const patch = { name: " Sara Malik ", jobTitle: "Support lead", avatarUrl: "/api/files/avatar.png", signature: "Sara" };
+    const response = await callApi("/me/profile", jsonRequest("PATCH", patch, cookie));
+    expect(response.status).toBe(200);
+    expect(await response.json()).toMatchObject({ name: "Sara Malik", jobTitle: "Support lead", avatarUrl: "/api/files/avatar.png", signature: "Sara" });
+    const me = (await (await callApi("/me", withCookie(cookie))).json()) as Agent;
+    expect(me.name).toBe("Sara Malik");
+  });
+
+  it("refuses an empty name and a script address for the photo", async () => {
+    const { cookie } = await signedIn();
+    expect((await callApi("/me/profile", jsonRequest("PATCH", { name: "  " }, cookie))).status).toBe(400);
+    expect((await callApi("/me/profile", jsonRequest("PATCH", { avatarUrl: "javascript:alert(1)" }, cookie))).status).toBe(400);
+  });
+
+  it("needs a session", async () => {
+    expect((await callApi("/me/profile")).status).toBe(401);
+  });
+});
+
+describe("changing the email address", () => {
+  it("waits for the new address's link, then switches", async () => {
+    const { me, cookie } = await signedIn();
+    const requested = await callApi("/me/email-change", jsonRequest("POST", { newEmail: "New@Example.com" }, cookie));
+    expect(((await requested.json()) as Profile).pendingEmail).toBe("new@example.com");
+    const [link] = await db.select().from(emailChanges).where(eq(emailChanges.userId, me.userId));
+    expect(link.newEmail).toBe("new@example.com");
+
+    const token = await addEmailChange(me.userId, "new@example.com");
+    const opened = await callApi(`/account/email-change/${token}`);
+    expect((await opened.json()) as EmailChangeLink).toEqual({ status: "valid", newEmail: "new@example.com" });
+    expect((await callApi(`/account/email-change/${token}`, jsonRequest("POST", {}))).status).toBe(204);
+    const user = await userRow(me.userId);
+    expect(user.email).toBe("new@example.com");
+    expect(user.pendingEmail).toBeNull();
+    expect((await callApi(`/account/email-change/${token}`)).status).toBe(404);
+  });
+
+  it("refuses your own address and someone else's", async () => {
+    const { workspaceId, me, cookie } = await signedIn();
+    const teammate = await addAgent(workspaceId);
+    const own = await callApi("/me/email-change", jsonRequest("POST", { newEmail: me.email }, cookie));
+    expect(await messageOf(own)).toBe("That's already your email.");
+    const taken = await callApi("/me/email-change", jsonRequest("POST", { newEmail: teammate.email }, cookie));
+    expect(taken.status).toBe(409);
+  });
+
+  it("resends with a new link, and cancels", async () => {
+    const { me, cookie } = await signedIn();
+    expect((await callApi("/me/email-change/resend", jsonRequest("POST", {}, cookie))).status).toBe(409);
+    await callApi("/me/email-change", jsonRequest("POST", { newEmail: "later@example.com" }, cookie));
+    const [first] = await db.select().from(emailChanges).where(eq(emailChanges.userId, me.userId));
+    await callApi("/me/email-change/resend", jsonRequest("POST", {}, cookie));
+    const afterResend = await db.select().from(emailChanges).where(eq(emailChanges.userId, me.userId));
+    expect(afterResend).toHaveLength(1);
+    expect(afterResend[0].tokenHash).not.toBe(first.tokenHash);
+    const cancelled = await callApi("/me/email-change", jsonRequest("DELETE", {}, cookie));
+    expect(((await cancelled.json()) as Profile).pendingEmail).toBeNull();
+    expect(await db.select().from(emailChanges).where(eq(emailChanges.userId, me.userId))).toHaveLength(0);
+  });
+
+  it("says when a link has expired", async () => {
+    const { me } = await signedIn();
+    const token = await addEmailChange(me.userId, "old-link@example.com", -1);
+    expect(await (await callApi(`/account/email-change/${token}`)).json()).toEqual({ status: "expired" });
+    expect((await callApi(`/account/email-change/${token}`, jsonRequest("POST", {}))).status).toBe(410);
+  });
+});
+
+describe("changing the password", () => {
+  it("needs the current password, and signs out other browsers but not this one", async () => {
+    const { me, cookie } = await signedIn();
+    const otherBrowser = await signInAs(me);
+    const wrong = await callApi("/me/password", jsonRequest("POST", { currentPassword: "nope-nope-1", newPassword: NEW_PASSWORD }, cookie));
+    expect(wrong.status).toBe(403);
+    const weak = await callApi("/me/password", jsonRequest("POST", { currentPassword: PASSWORD, newPassword: "short" }, cookie));
+    expect(weak.status).toBe(400);
+    const changed = await callApi("/me/password", jsonRequest("POST", { currentPassword: PASSWORD, newPassword: NEW_PASSWORD }, cookie));
+    expect(changed.status).toBe(204);
+    expect(await verifyPassword(NEW_PASSWORD, (await userRow(me.userId)).passwordHash ?? "")).toBe(true);
+    expect((await callApi("/me", withCookie(cookie))).status).toBe(200);
+    expect((await callApi("/me", withCookie(otherBrowser))).status).toBe(401);
+  });
+});
+
+describe("password reset", () => {
+  it("answers the same whether or not the email has an account", async () => {
+    const { me } = await signedIn();
+    const known = await callApi("/account/password-reset", jsonRequest("POST", { email: me.email }));
+    const unknown = await callApi("/account/password-reset", jsonRequest("POST", { email: "nobody@example.com" }));
+    expect(known.status).toBe(204);
+    expect(unknown.status).toBe(204);
+  });
+
+  it("stores an hour-long link only for an account with a password, at most once a minute", async () => {
+    const { me } = await signedIn();
+    const now = new Date();
+    await requestPasswordReset(env, db, me.email.toUpperCase(), "https://help.example.com", now);
+    await requestPasswordReset(env, db, me.email, "https://help.example.com", now);
+    await requestPasswordReset(env, db, "nobody@example.com", "https://help.example.com", now);
+    const links = await db.select().from(passwordResets).where(eq(passwordResets.userId, me.userId));
+    expect(links).toHaveLength(1);
+    expect(Date.parse(links[0].expiresAt) - Date.parse(links[0].createdAt)).toBe(60 * 60_000);
+  });
+
+  it("sets the new password once, and signs the account out everywhere", async () => {
+    const { me, cookie } = await signedIn();
+    const token = await addResetLink(me.userId);
+    expect((await (await callApi(`/account/password-reset/${token}`)).json()) as PasswordResetLink).toEqual({ status: "valid", email: me.email });
+    const weak = await callApi(`/account/password-reset/${token}`, jsonRequest("POST", { password: "short" }));
+    expect(weak.status).toBe(400);
+    const reset = await callApi(`/account/password-reset/${token}`, jsonRequest("POST", { password: NEW_PASSWORD }));
+    expect(reset.status).toBe(204);
+    expect(await db.select().from(sessions).where(eq(sessions.userId, me.userId))).toHaveLength(0);
+    expect((await callApi("/me", withCookie(cookie))).status).toBe(401);
+    expect(await (await callApi(`/account/password-reset/${token}`)).json()).toEqual({ status: "expired" });
+    const again = await callApi(`/account/password-reset/${token}`, jsonRequest("POST", { password: NEW_PASSWORD }));
+    expect(again.status).toBe(410);
+  });
+
+  it("knows expired and unknown links", async () => {
+    const { me } = await signedIn();
+    const expired = await addResetLink(me.userId, -1);
+    expect(await (await callApi(`/account/password-reset/${expired}`)).json()).toEqual({ status: "expired" });
+    expect((await callApi("/account/password-reset/not-a-token")).status).toBe(404);
+  });
+});
+
+describe("invites", () => {
+  it("let someone new set their name and password, then sign them in", async () => {
+    const { workspaceId, me } = await signedIn();
+    const invited = await addInvite(workspaceId, { inviterAgentId: me.agentId });
+    const invite = (await (await callApi(`/invites/${invited.token}`)).json()) as Invite;
+    expect(invite).toEqual({ workspaceName: "Test workspace", inviterName: me.name, email: invited.email, status: "pending", hasAccount: false });
+
+    const weak = await callApi(`/invites/${invited.token}/accept`, jsonRequest("POST", { kind: "newAccount", name: "Jonas", password: "short" }));
+    expect(weak.status).toBe(400);
+    const accepted = await callApi(`/invites/${invited.token}/accept`, jsonRequest("POST", { kind: "newAccount", name: " Jonas ", password: NEW_PASSWORD }));
+    expect(accepted.status).toBe(200);
+    expect(((await accepted.json()) as Agent).status).toBe("active");
+    const cookie = sessionCookieFrom(accepted);
+    expect(((await (await callApi("/me", withCookie(cookie))).json()) as Agent).name).toBe("Jonas");
+
+    const used = await callApi(`/invites/${invited.token}/accept`, jsonRequest("POST", { kind: "newAccount", name: "Jonas", password: NEW_PASSWORD }));
+    expect(used.status).toBe(409);
+    expect(((await (await callApi(`/invites/${invited.token}`)).json()) as Invite).status).toBe("accepted");
+  });
+
+  it("let someone with an account join with their password", async () => {
+    const elsewhere = await addAgent(await addWorkspace("Another company"));
+    const { workspaceId, me } = await signedIn();
+    const invited = await addInvite(workspaceId, { inviterAgentId: me.agentId, existingUserId: elsewhere.userId });
+    expect(((await (await callApi(`/invites/${invited.token}`)).json()) as Invite).hasAccount).toBe(true);
+    const wrong = await callApi(`/invites/${invited.token}/accept`, jsonRequest("POST", { kind: "existingAccount", password: "wrong-password-1" }));
+    expect(wrong.status).toBe(403);
+    const newAccount = await callApi(`/invites/${invited.token}/accept`, jsonRequest("POST", { kind: "newAccount", name: "X", password: NEW_PASSWORD }));
+    expect(newAccount.status).toBe(409);
+    const joined = await callApi(`/invites/${invited.token}/accept`, jsonRequest("POST", { kind: "existingAccount", password: PASSWORD }));
+    expect(joined.status).toBe(200);
+    expect(((await joined.json()) as Agent).id).toBe(invited.agentId);
+  });
+
+  it("expire after 7 days, or when the teammate is moved to Trash", async () => {
+    const { workspaceId, me } = await signedIn();
+    const old = await addInvite(workspaceId, { inviterAgentId: me.agentId, expiresInHours: -1 });
+    expect(((await (await callApi(`/invites/${old.token}`)).json()) as Invite).status).toBe("expired");
+    const accept = await callApi(`/invites/${old.token}/accept`, jsonRequest("POST", { kind: "newAccount", name: "Ana", password: NEW_PASSWORD }));
+    expect(accept.status).toBe(410);
+
+    const trashed = await addInvite(workspaceId, { inviterAgentId: me.agentId });
+    await db.update(agents).set({ trashedAt: new Date().toISOString() }).where(eq(agents.id, trashed.agentId));
+    expect(((await (await callApi(`/invites/${trashed.token}`)).json()) as Invite).status).toBe("expired");
+  });
+
+  it("are a 404 when the link is unknown", async () => {
+    expect((await callApi("/invites/not-a-token")).status).toBe(404);
+  });
+});

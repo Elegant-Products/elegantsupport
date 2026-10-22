@@ -1,7 +1,5 @@
 import type { TFunction } from "i18next";
 
-export const TITLE_MAX_LENGTH = 120;
-
 export interface ArticleFields {
   title: string;
   categoryId: string;
