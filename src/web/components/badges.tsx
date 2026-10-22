@@ -102,16 +102,25 @@ function colorFor(name: string): string {
   return avatarColors[hash % avatarColors.length];
 }
 
+interface AvatarProps {
+  name: string;
+  size?: number;
+  ai?: boolean;
+  /**
+   * True when no visible name sits beside the avatar. Screen readers then hear
+   * the name. Otherwise the initials are hidden from them, so "SM Sara Malik"
+   * is read as just "Sara Malik".
+   */
+  standalone?: boolean;
+}
+
 /** Initials in a coloured circle. The AI teammate gets its own mark. */
-export function Avatar({ name, size = 28, ai = false }: { name: string; size?: number; ai?: boolean }) {
-  const fontSize = Math.round(size * 0.4);
+export function Avatar({ name, size = 28, ai = false, standalone = false }: AvatarProps) {
+  const style = { width: size, height: size, fontSize: Math.round(size * 0.4) };
+  const accessibility = avatarAccessibility(name, standalone);
   if (ai) {
     return (
-      <span
-        className="inline-flex shrink-0 items-center justify-center rounded-full bg-deep font-semibold text-white"
-        style={{ width: size, height: size, fontSize }}
-        aria-hidden="true"
-      >
+      <span className="inline-flex shrink-0 items-center justify-center rounded-full bg-deep font-semibold text-white" style={style} {...accessibility}>
         AI
       </span>
     );
@@ -119,10 +128,18 @@ export function Avatar({ name, size = 28, ai = false }: { name: string; size?: n
   return (
     <span
       className={cx("inline-flex shrink-0 items-center justify-center rounded-full font-semibold text-white", colorFor(name))}
-      style={{ width: size, height: size, fontSize }}
-      aria-hidden="true"
+      style={style}
+      {...accessibility}
     >
       {initials(name)}
     </span>
   );
+}
+
+/** A standalone avatar is an image named after the person; one beside their name is hidden from screen readers. */
+function avatarAccessibility(name: string, standalone: boolean) {
+  if (standalone) {
+    return { role: "img", "aria-label": name };
+  }
+  return { "aria-hidden": true };
 }

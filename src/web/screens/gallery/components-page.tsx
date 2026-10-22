@@ -320,10 +320,10 @@ function BadgesSection() {
         <TagChip name="Feature request" color="blue" onRemove={() => undefined} removeLabel={t("sample.removeTag")} />
       </Row>
       <Row label={t("labels.avatars")}>
-        <Avatar name="Sara Malik" />
-        <Avatar name="Daniel Ortiz" size={32} />
-        <Avatar name="Mei Tanaka" size={40} />
-        <Avatar name="AI" ai size={32} />
+        <Avatar name="Sara Malik" standalone />
+        <Avatar name="Daniel Ortiz" size={32} standalone />
+        <Avatar name="Mei Tanaka" size={40} standalone />
+        <Avatar name="AI" ai size={32} standalone />
       </Row>
     </Specimen>
   );
