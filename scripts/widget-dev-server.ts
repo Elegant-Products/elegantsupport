@@ -1,4 +1,5 @@
 import { readFile } from "node:fs/promises";
+import { fileURLToPath } from "node:url";
 import { build, type Plugin } from "vite";
 import { widgetSettings } from "../src/web/api/mock/fixtures";
 
@@ -11,9 +12,11 @@ import { widgetSettings } from "../src/web/api/mock/fixtures";
  */
 
 const EMBED_PAGE = new URL("./widget-embed-page.html", import.meta.url);
+/** Found from this file, so a host's dev server (the cloud edition) builds the same widget. */
+const WIDGET_CONFIG = fileURLToPath(new URL("../vite.widget.config.ts", import.meta.url));
 
 async function buildWidget(): Promise<string> {
-  const result = await build({ configFile: "vite.widget.config.ts", logLevel: "error", build: { write: false } });
+  const result = await build({ configFile: WIDGET_CONFIG, logLevel: "error", build: { write: false } });
   const outputs = Array.isArray(result) ? result : [result];
   for (const output of outputs) {
     if (!("output" in output)) {

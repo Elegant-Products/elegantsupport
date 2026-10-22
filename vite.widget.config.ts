@@ -1,3 +1,4 @@
+import { fileURLToPath } from "node:url";
 import { defineConfig } from "vite";
 import tailwindcss from "@tailwindcss/vite";
 
@@ -6,6 +7,8 @@ import tailwindcss from "@tailwindcss/vite";
 // so the widget is the dashboard's own widget components at a fraction of the size.
 // `npm run build` writes it into dist/client beside the dashboard, and the Worker
 // serves it as a static asset. Under the dev server, vite.config.ts builds it on request.
+// The entry is found from this file, and dist/client from where the build runs, so a host
+// that has this repo as a submodule (the cloud edition) builds widget.js into its own dist.
 export default defineConfig({
   plugins: [tailwindcss()],
   resolve: {
@@ -25,7 +28,7 @@ export default defineConfig({
     emptyOutDir: false,
     copyPublicDir: false,
     lib: {
-      entry: "src/web/widget/embed/main.tsx",
+      entry: fileURLToPath(new URL("./src/web/widget/embed/main.tsx", import.meta.url)),
       formats: ["iife"],
       name: "ElegantSupportWidget",
       fileName: () => "widget.js",
