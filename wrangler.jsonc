@@ -59,7 +59,16 @@
     "enabled": true,
   },
 
-  // Vars and secrets: none yet. Each feature that needs one adds it here (vars) or
-  // documents it in .dev.vars.example and src/worker/README.md (secrets, set with
-  // `wrangler secret put NAME`), for example the outbound email provider's API key.
+  // Vars and secrets: each feature that needs one adds it here (vars) or documents it
+  // in .dev.vars.example and src/worker/README.md (secrets, set with
+  // `wrangler secret put NAME`).
+  "vars": {
+    // Email. Change both before you deploy (src/worker/README.md, "Email").
+    // The domain whose Email Routing sends mail to this Worker; every mailbox's
+    // forwarding address is on it.
+    "INBOUND_EMAIL_DOMAIN": "inbound.example.com",
+    // Who account email (password resets, invites) comes from. Its domain must be
+    // verified at Postmark.
+    "SYSTEM_EMAIL_FROM": "ElegantSupport <no-reply@example.com>",
+  },
 }

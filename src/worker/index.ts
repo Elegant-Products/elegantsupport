@@ -9,6 +9,9 @@ import { jobHandlers } from "./jobs/handlers";
 import { runDueJobs } from "./jobs/run-jobs";
 import { RequestError } from "./lib/errors";
 import { authRoutes } from "./routes/auth";
+import { devOutboxRoutes } from "./routes/dev-outbox";
+import { fileRoutes, imageRoutes } from "./routes/files";
+import { mailboxRoutes } from "./routes/mailboxes";
 import { ticketRoutes } from "./routes/tickets";
 // ---------- Tickets area: tags, saved replies, search and Trash ----------
 import { purgeExpiredTrash } from "./domain/trash";
@@ -40,6 +43,8 @@ app.use(async (context, next) => {
 
 // Before the membership check: nobody is signed in yet.
 app.route("/", authRoutes);
+// Public images: articles, logos and images in replies, shown in the help centre and in email.
+app.route("/", imageRoutes);
 
 // Everything below needs a signed-in member of the workspace.
 const memberRoutes = new Hono<AppEnv>();
@@ -50,6 +55,10 @@ memberRoutes.route("/", tagRoutes);
 memberRoutes.route("/", savedReplyRoutes);
 memberRoutes.route("/", searchRoutes);
 memberRoutes.route("/", trashRoutes);
+// Email: mailboxes, uploads and attachments, and the dev outbox.
+memberRoutes.route("/", mailboxRoutes);
+memberRoutes.route("/", fileRoutes);
+memberRoutes.route("/", devOutboxRoutes);
 app.route("/", memberRoutes);
 
 app.notFound((context) => {
@@ -88,7 +97,7 @@ export default {
     }
     await runDueJobs(openDb(env.DB), env, jobHandlers, new Date());
   },
-  async email(message) {
-    await receiveEmail(message);
+  async email(message, env) {
+    await receiveEmail(message, env);
   },
 } satisfies ExportedHandler<Env>;

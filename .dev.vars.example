@@ -1,0 +1,15 @@
+# Secrets for local development. Copy this file to .dev.vars (git ignores it) and fill
+# in what you need; in production set each one with `wrangler secret put NAME`.
+
+# Postmark (https://postmarkapp.com) sends every email. Leave this unset and mail is
+# kept in the outbox instead, readable at http://localhost:<port>/dev/outbox.
+# Postmark → your server → API Tokens.
+# POSTMARK_SERVER_TOKEN=
+
+# Optional: lets the Mailboxes settings show each support address's DNS records
+# (DKIM and Return-Path) and check them. Postmark → Account → API Tokens.
+# POSTMARK_ACCOUNT_TOKEN=
+
+# Vars from wrangler.jsonc can be overridden here too. The seeded Lumen Plugins demo
+# receives on its own inbound domain, so new demo mailboxes match the seeded ones:
+# INBOUND_EMAIL_DOMAIN=inbound.lumenplugins.com

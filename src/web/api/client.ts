@@ -19,6 +19,9 @@ import type {
   LiveEvent,
   KbCategory,
   Mailbox,
+  InboundEmailSetup,
+  SenderDomain,
+  OutboxEmail,
   McpConnection,
   Message,
   Notification,
@@ -99,6 +102,14 @@ export interface ApiClient {
   // Mailboxes and tags
   listMailboxes(): Promise<Mailbox[]>;
   createMailbox(input: { name: string; supportAddress: string }): Promise<Mailbox>;
+  /** The domain mailboxes receive on, and whether its Email Routing still needs setting up. */
+  getInboundEmailSetup(): Promise<InboundEmailSetup>;
+  /** The DNS records that let replies go out from the mailbox's support address. Null when this install doesn't manage sending domains. */
+  getSenderDomain(mailboxId: Id): Promise<SenderDomain | null>;
+  /** Asks the email provider to look the records up now. Updates the mailbox's outboundStatus. */
+  verifySenderDomain(mailboxId: Id): Promise<SenderDomain>;
+  /** Development only: the email the server kept instead of sending, newest first. */
+  listOutbox(): Promise<OutboxEmail[]>;
   listTags(): Promise<Tag[]>;
   createTag(input: { name: string; color: TagColor }): Promise<Tag>;
 

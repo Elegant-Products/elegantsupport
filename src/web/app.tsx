@@ -21,6 +21,7 @@ import { AcceptInvitePage } from "./screens/auth/accept-invite";
 import { AccountScreensPage } from "./screens/gallery/account-screens-page";
 import { ComponentsPage } from "./screens/gallery/components-page";
 import { WidgetDemoPage } from "./screens/gallery/widget-demo";
+import { OutboxPage } from "./screens/gallery/outbox-page";
 import { NotFoundPage } from "./screens/not-found";
 import { getExtraRoutes, getSettingsSections, getTrashKinds } from "./extensions";
 import { TrashLayout } from "./trash/trash-layout";
@@ -72,6 +73,8 @@ function buildRoutes(): RouteObject[] {
     { path: "dev/components", element: <ComponentsPage /> },
     { path: "dev/widget", element: <WidgetDemoPage /> },
     { path: "dev/account", element: <AccountScreensPage /> },
+    // The Worker's dev outbox exists only under the dev server, so the page does too.
+    ...(import.meta.env.DEV ? [{ path: "dev/outbox", element: <OutboxPage /> }] : []),
     ...extraRoutes.filter((route) => route.insideShell).map((route) => ({ path: route.path, element: route.element })),
     { path: "*", element: <NotFoundPage /> },
   ];
