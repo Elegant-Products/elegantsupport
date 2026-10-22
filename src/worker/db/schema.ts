@@ -540,6 +540,8 @@ export const webhookEndpoints = sqliteTable(
     secret: text("secret").notNull(),
     createdAt: text("created_at").notNull(),
     trashedAt: text("trashed_at"),
+    /** Events in a row that failed after every retry. At 5 the endpoint is turned off. */
+    failedEventsInRow: integer("failed_events_in_row").notNull().default(0),
   },
   (table) => [index("webhook_endpoints_workspace").on(table.workspaceId)],
 );

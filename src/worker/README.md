@@ -75,6 +75,20 @@ A rating is a `rated` event in the ticket's thread (`domain/satisfaction.ts`), s
 - After a rating: `ticket_changed`, the `conversation.rated` webhook, and for Bad a `rating_bad` notification to the assignee.
 - **`APP_URL`** (a var in `wrangler.jsonc`) is the dashboard's public address, for the links in email a job sends. Set it to your own address when you deploy.
 
+## Webhooks
+
+`emitWebhookEvent(env, db, workspaceId, event, data)` takes the event's `data` (for a conversation, build it with `conversationEventData` in `domain/webhook-payloads.ts`) and queues one `webhook.deliver` job per enabled endpoint that subscribes to the event, so deliveries go out within a minute. The body every receiver gets:
+
+```json
+{ "id": "evt_…", "type": "conversation.created", "createdAt": "2026-10-22T09:30:00.000Z", "workspaceId": "ws_…", "test": false, "data": { "conversation": { … }, "customer": { … } } }
+```
+
+- **Headers:** `ElegantSupport-Event`, `ElegantSupport-Delivery` (the delivery's id in the log) and `ElegantSupport-Signature: t=<unix seconds>,v1=<hex HMAC-SHA256 of "<t>.<raw body>" keyed with the endpoint's secret>`. Receivers recompute `v1` over the raw body and refuse timestamps older than a few minutes, so a captured request can't be replayed. Each try is signed afresh.
+- **Retries:** a delivery that gets no 2xx within 10 seconds (redirects aren't followed) fails, and the job retries it on the job schedule above. **Auto-disable:** an endpoint whose events run out of retries 5 times in a row is turned off; a delivery that works, or turning it back on, resets the count (`failed_events_in_row`).
+- **Log:** every try, test event and resend is a row in `webhook_deliveries`; each endpoint keeps its newest 50.
+- **SSRF:** endpoints must be https on a public host: `localhost`, `*.localhost`, `*.local`, `*.internal`, private, loopback, link-local and CGNAT IPv4 addresses, IPv6 literals and URLs with credentials are refused when saved and again before each send (`lib/webhook-urls.ts`). A Worker's `fetch` leaves through Cloudflare's network, which can't reach a deployer's private network, so a public name that resolves to a private address gets nowhere either.
+- The secret is kept in plain text, because it signs every delivery; the API shows it once and then only its last four characters.
+
 ## Seams for the next pieces
 
 **Cross-area hooks** (`hooks/`): one file per owning area. The owner fills in the bodies; every other area only calls them.

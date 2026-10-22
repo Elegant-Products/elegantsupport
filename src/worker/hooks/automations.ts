@@ -2,6 +2,7 @@ import type { AutomationTrigger, Id, WebhookEvent } from "../../shared/types";
 import type { Db } from "../db/client";
 import { runAutomationRules } from "../domain/automation-engine";
 import { scheduleRatingEmail } from "../domain/rating-requests";
+import { emitEvent } from "../domain/webhooks";
 
 /**
  * Automations, webhooks and ratings, called by other areas. Owned by the
@@ -21,9 +22,18 @@ export async function runAutomations(env: Env, db: Db, workspaceId: Id, trigger:
   }
 }
 
-/** Queues a signed delivery of the event to every enabled endpoint that wants it. */
-export async function emitWebhookEvent(_env: Env, _db: Db, _workspaceId: Id, _event: WebhookEvent, _payload: unknown): Promise<void> {
-  // Filled in by the owning area.
+/**
+ * Queues a signed delivery of the event to every enabled endpoint that wants it
+ * (domain/webhooks.ts). `payload` is the event's `data`; for an event about a
+ * conversation, build it with conversationEventData (domain/webhook-payloads.ts) so
+ * every event has the same shape. Deliveries go out within a minute, by the job cron.
+ */
+export async function emitWebhookEvent(_env: Env, db: Db, workspaceId: Id, event: WebhookEvent, payload: unknown): Promise<void> {
+  try {
+    await emitEvent(db, workspaceId, event, payload, new Date());
+  } catch (error) {
+    console.error("ElegantSupport couldn't queue a webhook event", { workspaceId, event, error });
+  }
 }
 
 /**

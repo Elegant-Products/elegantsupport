@@ -1,4 +1,5 @@
 import { RATING_JOB_KIND, sendRatingEmail } from "../domain/rating-requests";
+import { deliverWebhookEvent, WEBHOOK_JOB_KIND } from "../domain/webhook-delivery";
 import type { JobHandler } from "./run-jobs";
 
 /**
@@ -9,4 +10,6 @@ import type { JobHandler } from "./run-jobs";
 export const jobHandlers: Record<string, JobHandler> = {
   // Satisfaction ratings: the rating email, after the workspace's delay.
   [RATING_JOB_KIND]: sendRatingEmail,
+  // Webhooks: one signed delivery of one event to one endpoint, retried with backoff.
+  [WEBHOOK_JOB_KIND]: deliverWebhookEvent,
 };

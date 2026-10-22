@@ -13,6 +13,7 @@ import { authRoutes } from "./routes/auth";
 import { automationRoutes } from "./routes/automations";
 import { ratingPageRoutes } from "./routes/rating-pages";
 import { satisfactionRoutes } from "./routes/satisfaction";
+import { webhookRoutes } from "./routes/webhooks";
 import { ticketRoutes } from "./routes/tickets";
 import { workspaceRoutes } from "./routes/workspace";
 
@@ -47,6 +48,7 @@ memberRoutes.route("/", workspaceRoutes);
 memberRoutes.route("/", ticketRoutes);
 memberRoutes.route("/", automationRoutes);
 memberRoutes.route("/", satisfactionRoutes);
+memberRoutes.route("/", webhookRoutes);
 app.route("/", memberRoutes);
 
 app.notFound((context) => {
