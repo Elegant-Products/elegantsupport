@@ -2,7 +2,7 @@
 
 An open-source, agent-first helpdesk for software and plugin companies. Email inbox, tickets, a public knowledge base, a REST API and an MCP server, so AI agents and people work the same queue.
 
-> **Status:** the frontend is complete on mock data. The Cloudflare backend (Hono on Workers, D1, R2, Durable Objects) is being built: sign-in, the workspace and the inbox's tickets work against it so far.
+> **Status:** the frontend is complete on mock data. The Cloudflare backend (Hono on Workers, D1, R2, Durable Objects) is being built: sign-in, the workspace, the inbox's tickets, live updates, presence, notifications and live chat (including the widget's public chat API) work against it so far.
 
 ## Run it
 
