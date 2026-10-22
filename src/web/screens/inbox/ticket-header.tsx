@@ -59,9 +59,12 @@ export function TicketHeader({ ticket }: { ticket: Ticket }) {
   return (
     <div className="flex flex-col gap-3 border-b border-line bg-surface px-6 py-3 max-sm:px-4">
       <div className="flex items-center gap-x-3 gap-y-2 max-sm:flex-wrap">
-        {/* On phones the title line takes the full width and the buttons wrap under it. */}
-        <div className="flex min-w-0 flex-1 items-center gap-2 max-sm:basis-full">
-          <TicketTitle ticket={ticket} />
+        {/* The title keeps at least 12rem; when the line is tighter than that, the badges wrap under it.
+            On phones the title line takes the full width and the buttons wrap under it. */}
+        <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-1 max-sm:basis-full">
+          <div className="min-w-0 grow basis-48">
+            <TicketTitle ticket={ticket} />
+          </div>
           <ChannelBadge channel={ticket.channel} />
           {ticket.chat ? <ChatPresence chat={ticket.chat} /> : null}
         </div>
