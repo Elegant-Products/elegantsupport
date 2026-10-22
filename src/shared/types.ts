@@ -287,6 +287,40 @@ export interface TicketPatch {
   snoozedUntil?: string | null;
 }
 
+/**
+ * One change to many tickets, from the ticket list's bulk actions. "removeTag"
+ * and "restore" are how Undo takes back "addTag" and "trash".
+ */
+export type BulkTicketChange =
+  | { kind: "assign"; assignee: Assignee }
+  | { kind: "status"; status: TicketStatus }
+  | { kind: "priority"; priority: TicketPriority }
+  | { kind: "addTag"; tagId: Id }
+  | { kind: "removeTag"; tagId: Id }
+  | { kind: "trash" }
+  | { kind: "restore" };
+
+export interface NewMessageInput {
+  kind: "reply" | "note";
+  body: string;
+  attachmentIds: Id[];
+}
+
+/** Who a new conversation goes to: an existing customer, or an email address that becomes a new customer. */
+export type ConversationRecipient = { kind: "customer"; customerId: Id } | { kind: "email"; email: string };
+
+export interface NewConversationInput {
+  to: ConversationRecipient;
+  mailboxId: Id;
+  subject: string;
+  body: string;
+  attachmentIds: Id[];
+  /** The ticket's status once the email is sent. */
+  status: TicketStatus;
+  assignee: Assignee;
+  tagIds: Id[];
+}
+
 export interface InboxCounts {
   unassigned: number;
   chats: number;
