@@ -26,6 +26,10 @@
   "system": "Match system",
   "systemHint": "Match system follows your computer's setting and switches when it does.",
   "saveFailed": "Your choice wasn't saved, so we switched back. Check your connection and try again.",
+  "switch": {
+    "toDark": "Switch to dark mode",
+    "toLight": "Switch to light mode"
+  },
   "menu": {
     "appearance": "Appearance",
     "theme": "Theme",

@@ -1,6 +1,6 @@
-import { useEffect } from "react";
+import { useEffect, useSyncExternalStore } from "react";
 import { useChangePreferences, usePreferences } from "../api/queries";
-import { applyAppearance, resolveScheme } from "./theme";
+import { applyAppearance, resolveScheme, subscribeToSystemScheme, systemPrefersDark } from "./theme";
 
 /**
  * The signed-in agent's appearance, and a way to change it. Changes show
@@ -18,13 +18,21 @@ export function useAppearance() {
     }
   }, [preferences.data]);
 
+  // Re-render when the operating system switches, so shownScheme stays right under "Match system".
+  useSyncExternalStore(subscribeToSystemScheme, systemPrefersDark);
+
+  /** Light or dark: what the dashboard shows now. Undefined until the preferences load. */
+  let shownScheme: "light" | "dark" | undefined;
+  if (preferences.data) {
+    shownScheme = resolveScheme(preferences.data.scheme);
+  }
+
   /** Light to dark and back. "Match system" switches to the opposite of what shows now. */
   function toggleScheme() {
-    if (!preferences.data) {
+    if (!shownScheme) {
       return;
     }
-    const showing = resolveScheme(preferences.data.scheme);
-    change({ scheme: showing === "dark" ? "light" : "dark" });
+    change({ scheme: shownScheme === "dark" ? "light" : "dark" });
   }
 
   return {
@@ -34,6 +42,7 @@ export function useAppearance() {
     isFetching: preferences.isFetching,
     retry: () => void preferences.refetch(),
     change,
+    shownScheme,
     toggleScheme,
     saveFailed,
   };

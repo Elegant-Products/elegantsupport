@@ -22,10 +22,21 @@ const STORAGE_KEY = "es-appearance";
 const darkQuery = window.matchMedia("(prefers-color-scheme: dark)");
 let current: Appearance = defaultAppearance;
 
+/** True when the operating system is in dark mode. */
+export function systemPrefersDark(): boolean {
+  return darkQuery.matches;
+}
+
+/** Calls `listener` whenever the operating system switches between light and dark. Returns the function that stops. */
+export function subscribeToSystemScheme(listener: () => void): () => void {
+  darkQuery.addEventListener("change", listener);
+  return () => darkQuery.removeEventListener("change", listener);
+}
+
 /** What "Match system" means right now: light or dark. */
 export function resolveScheme(scheme: ColorScheme): "light" | "dark" {
   if (scheme === "system") {
-    return darkQuery.matches ? "dark" : "light";
+    return systemPrefersDark() ? "dark" : "light";
   }
   return scheme;
 }
@@ -71,5 +82,5 @@ export function startTheme(): void {
   current = readStoredAppearance();
   paint();
   // "Match system" follows the operating system when it switches between light and dark.
-  darkQuery.addEventListener("change", paint);
+  subscribeToSystemScheme(paint);
 }
