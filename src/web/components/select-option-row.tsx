@@ -26,7 +26,7 @@ export function OptionRow<Value extends string>({ id, option, multiple, selected
       onMouseDown={(event) => event.preventDefault()}
       onClick={onPick}
       className={cx(
-        "flex min-h-9 cursor-pointer items-center gap-2.5 rounded-md px-2.5 py-1.5 text-[13px]",
+        "flex min-h-9 cursor-pointer items-center gap-2.5 rounded-md px-2.5 py-1.5 text-[13px] max-sm:min-h-10",
         active && "bg-sunken",
         option.disabled && "cursor-not-allowed opacity-50",
       )}

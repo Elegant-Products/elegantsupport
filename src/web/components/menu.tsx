@@ -1,12 +1,38 @@
-import { useEffect, useId, useRef, useState, type ReactNode } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { Check } from "lucide-react";
 import { cx } from "../lib/cx";
 
 /**
  * A dropdown anchored to its trigger: assign, change status, add a tag.
  * Closes on outside click, Escape, or picking an item. Arrow keys move
- * between items.
+ * between items. It never runs off the screen: it opens above the trigger
+ * when there isn't room below, is at most the window's width less a 16px
+ * gutter each side, and slides back in when its alignment would push it past
+ * an edge.
  */
+
+/** The menu never comes closer than this to the window's edges: the app's 16px phone gutter. */
+const SCREEN_GUTTER = 16;
+
+/** Opens above the trigger when it doesn't fit below and there is more room above, like Popover. */
+function opensAbove(trigger: HTMLElement, menuHeight: number): boolean {
+  const box = trigger.getBoundingClientRect();
+  const spaceBelow = window.innerHeight - box.bottom - SCREEN_GUTTER;
+  return menuHeight > spaceBelow && box.top > spaceBelow;
+}
+
+/** How far to slide the menu sideways so it stays inside the gutters. */
+function shiftIntoScreen(menu: HTMLElement): number {
+  const box = menu.getBoundingClientRect();
+  if (box.left < SCREEN_GUTTER) {
+    return SCREEN_GUTTER - box.left;
+  }
+  const rightEdge = window.innerWidth - SCREEN_GUTTER;
+  if (box.right > rightEdge) {
+    return rightEdge - box.right;
+  }
+  return 0;
+}
 
 interface MenuProps {
   /** Renders the trigger. Spread the props onto a Button or IconButton. */
@@ -18,8 +44,22 @@ interface MenuProps {
 
 export function Menu({ trigger, children, align = "start", width = 220 }: MenuProps) {
   const [open, setOpen] = useState(false);
+  const [above, setAbove] = useState(false);
   const wrapperRef = useRef<HTMLDivElement>(null);
+  const menuRef = useRef<HTMLDivElement>(null);
   const menuId = useId();
+
+  useLayoutEffect(() => {
+    const menu = menuRef.current;
+    const wrapper = wrapperRef.current;
+    if (!open || !menu || !wrapper) {
+      return;
+    }
+    setAbove(opensAbove(wrapper, menu.offsetHeight));
+    // Measured from its natural place, without the last shift.
+    menu.style.translate = "";
+    menu.style.translate = `${shiftIntoScreen(menu)}px 0`;
+  }, [open]);
 
   useEffect(() => {
     if (!open) {
@@ -62,6 +102,7 @@ export function Menu({ trigger, children, align = "start", width = 220 }: MenuPr
       {trigger({ onClick: () => setOpen((value) => !value), "aria-haspopup": "menu", "aria-expanded": open, "aria-controls": menuId })}
       {open ? (
         <div
+          ref={menuRef}
           id={menuId}
           role="menu"
           onKeyDown={moveFocus}
@@ -73,7 +114,8 @@ export function Menu({ trigger, children, align = "start", width = 220 }: MenuPr
           }}
           style={{ width }}
           className={cx(
-            "absolute top-full z-40 mt-1 flex max-h-80 flex-col overflow-y-auto rounded-control border border-line bg-surface p-1 shadow-menu",
+            "absolute z-40 flex max-h-80 max-w-[calc(100vw-2rem)] flex-col overflow-y-auto rounded-control border border-line bg-surface p-1 shadow-menu",
+            above ? "bottom-full mb-1" : "top-full mt-1",
             align === "end" ? "right-0" : "left-0",
           )}
         >
@@ -104,7 +146,7 @@ export function MenuItem({ onSelect, children, icon, selected, danger = false, h
       data-close-menu=""
       onClick={onSelect}
       className={cx(
-        "flex min-h-8 w-full items-center gap-2 rounded-md px-2 text-left text-[13px] hover:bg-sunken focus:bg-sunken focus:outline-none",
+        "flex min-h-8 w-full items-center gap-2 rounded-md px-2 text-left text-[13px] hover:bg-sunken focus:bg-sunken focus:outline-none max-sm:min-h-10",
         danger ? "text-danger" : "text-text",
       )}
     >

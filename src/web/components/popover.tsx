@@ -71,23 +71,23 @@ export function Popover({ anchorRef, open, onDismiss, children, width = MIN_WIDT
 
 /** Space between the anchor and the panel. */
 const GAP = 4;
-/** The panel never comes closer than this to the window's edges. */
-const VIEWPORT_MARGIN = 8;
+/** The panel never comes closer than this to the window's edges: the app's 16px phone gutter. */
+const SCREEN_GUTTER = 16;
 /** The panel is at least this wide, even under a narrow anchor, unless it asks for more. */
 const MIN_WIDTH = 220;
 
 function placeUnder(popover: HTMLElement, anchor: HTMLElement, requestedWidth: number): void {
   const anchorBox = anchor.getBoundingClientRect();
-  const widest = window.innerWidth - 2 * VIEWPORT_MARGIN;
+  const widest = window.innerWidth - 2 * SCREEN_GUTTER;
   const width = Math.min(Math.max(anchorBox.width, requestedWidth), widest);
   popover.style.width = `${width}px`;
 
   const panelHeight = popover.offsetHeight;
-  const spaceBelow = window.innerHeight - anchorBox.bottom - VIEWPORT_MARGIN;
+  const spaceBelow = window.innerHeight - anchorBox.bottom - SCREEN_GUTTER;
   const opensAbove = panelHeight > spaceBelow && anchorBox.top > spaceBelow;
   const top = opensAbove ? anchorBox.top - panelHeight - GAP : anchorBox.bottom + GAP;
-  const left = Math.min(anchorBox.left, window.innerWidth - width - VIEWPORT_MARGIN);
+  const left = Math.min(anchorBox.left, window.innerWidth - width - SCREEN_GUTTER);
 
-  popover.style.top = `${Math.max(VIEWPORT_MARGIN, top)}px`;
-  popover.style.left = `${Math.max(VIEWPORT_MARGIN, left)}px`;
+  popover.style.top = `${Math.max(SCREEN_GUTTER, top)}px`;
+  popover.style.left = `${Math.max(SCREEN_GUTTER, left)}px`;
 }
