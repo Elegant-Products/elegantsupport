@@ -37,7 +37,9 @@
     }
   },
   "agent": {
-    "linkFailed": "The help centre's address didn't load."
+    "linkFailed": "The help centre's address didn't load.",
+    "viewArticle": "View on help centre",
+    "privateCategory": "Not on the help centre: its category isn't public."
   },
   "site": {
     "what": "The help centre",

@@ -17,6 +17,7 @@ import { relativeTime } from "../../lib/format";
 import { errorMessage, focusFirstError, hasErrors } from "../../lib/validation";
 import { useTrashActions } from "../../trash/use-trash-actions";
 import { ArticleStatusBadge } from "./article-status-badge";
+import { ViewArticleOnHelpCentre } from "../../help-centre/view-article-link";
 import {
   TITLE_MAX_LENGTH,
   fieldIds,
@@ -157,7 +158,14 @@ export function ArticleForm({ article, categories }: ArticleFormProps) {
       <PageHeader
         title={savedArticle ? t("editor.editTitle") : t("editor.newTitle")}
         description={description}
-        actions={savedArticle ? <ArticleStatusBadge status={savedArticle.status} /> : null}
+        actions={
+          savedArticle ? (
+            <>
+              <ViewArticleOnHelpCentre article={savedArticle} />
+              <ArticleStatusBadge status={savedArticle.status} />
+            </>
+          ) : null
+        }
       />
       <form
         noValidate
