@@ -31,6 +31,7 @@
     "avatars": "Avatars",
     "overlays": "Open each one",
     "loading": "Spinner and skeleton",
+    "progressRing": "Progress ring: none, some and all done, and on the sidebar",
     "inline": "Inline messages",
     "buttonLinks": "Links that look like buttons (inside the app, and to another site)",
     "callouts": "Callouts",
@@ -51,6 +52,7 @@
     "attachmentUploads": "A file on a message that hasn't been sent: uploading with its progress, failed with Try again, and uploaded. × takes it off the message."
   },
   "sample": {
+    "ringLabel": "{{done}} of {{total}} done",
     "typing": "Priya is typing…",
     "updates": "3 updates",
     "primary": "Send reply",
