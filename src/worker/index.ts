@@ -14,6 +14,7 @@ import { RequestError } from "./lib/errors";
 import { closeStalePendingTicketsEverywhere } from "./domain/auto-close";
 import { accountRoutes } from "./routes/account";
 import { accountLinkRoutes } from "./routes/account-links";
+import { aiRoutes } from "./routes/ai";
 import { aiSettingsRoutes } from "./routes/ai-settings";
 import { apiKeyRoutes } from "./routes/api-keys";
 import { authRoutes } from "./routes/auth";
@@ -101,6 +102,8 @@ memberRoutes.route("/", accountRoutes);
 memberRoutes.route("/", knowledgeBaseRoutes);
 memberRoutes.route("/", widgetSettingsRoutes);
 memberRoutes.route("/", aiSettingsRoutes);
+// The AI teammate: drafting replies.
+memberRoutes.route("/", aiRoutes);
 // Email: mailboxes, uploads and attachments, and the dev outbox.
 memberRoutes.route("/", mailboxRoutes);
 memberRoutes.route("/", fileRoutes);

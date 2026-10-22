@@ -791,6 +791,11 @@ export interface AiSettingsInput extends Omit<AiSettings, "keyHint"> {
   apiKey?: string;
 }
 
+/** A reply the AI teammate drafted for the composer. The agent edits and sends it. */
+export interface AiDraft {
+  draft: string;
+}
+
 // ---------- API keys and MCP ----------
 
 export interface ApiKey {

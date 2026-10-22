@@ -667,3 +667,22 @@ export const outbox = sqliteTable(
   },
   (table) => [index("outbox_created").on(table.createdAt)],
 );
+
+// ---------- The AI teammate ----------
+
+/** One call to the AI teammate's model, with the tokens it used. The cloud meters AI use from these rows. */
+export const aiUsage = sqliteTable(
+  "ai_usage",
+  {
+    id: text("id").primaryKey(),
+    workspaceId: workspaceId(),
+    feature: text("feature").$type<"draft_reply" | "widget_answer" | "first_answer">().notNull(),
+    /** "openai", "anthropic", or a host's managed provider. */
+    provider: text("provider").notNull(),
+    model: text("model").notNull(),
+    inputTokens: integer("input_tokens").notNull(),
+    outputTokens: integer("output_tokens").notNull(),
+    createdAt: text("created_at").notNull(),
+  },
+  (table) => [index("ai_usage_workspace_created").on(table.workspaceId, table.createdAt)],
+);
