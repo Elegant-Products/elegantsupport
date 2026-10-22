@@ -4,6 +4,7 @@ import type {
   AgentPreferences,
   AiSettings,
   ApiKey,
+  Attachment,
   Customer,
   Id,
   InboxCounts,
@@ -104,6 +105,14 @@ export interface ApiClient {
   saveKbArticle(input: KbArticleInput): Promise<KbArticle>;
   /** Stores an image for an article or reply and returns its public URL (R2 in production). */
   uploadImage(file: File): Promise<{ url: string }>;
+
+  // Attachments
+  /**
+   * A file's contents, for the viewer's text and PDF previews. Fetching the
+   * file first gives those previews a loading and an error state, which an
+   * <iframe> pointed at the address can't report.
+   */
+  readAttachment(attachment: Attachment): Promise<Blob>;
 
   // Website widget
   getWidgetSettings(): Promise<WidgetSettings>;

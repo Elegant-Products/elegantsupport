@@ -42,6 +42,7 @@
   --color-note-bg: var(--es-note-bg);
   --color-note-line: var(--es-note-line);
   --color-backdrop: var(--es-backdrop);
+  --color-viewer-backdrop: var(--es-viewer-backdrop);
   --color-widget-bg: var(--es-widget-bg);
   --color-widget-text: var(--es-widget-text);
   --color-widget-muted: var(--es-widget-muted);

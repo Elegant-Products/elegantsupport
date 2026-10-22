@@ -113,6 +113,24 @@ export function ButtonLink({ variant = "secondary", size = "default", icon, clas
   );
 }
 
+interface DownloadLinkProps extends ButtonLinkLook {
+  href: string;
+  /** The name the file is saved under. */
+  fileName: string;
+  /** Read by screen readers instead of the visible text, e.g. "Download report.zip, 12 KB". */
+  label?: string;
+}
+
+/** Looks like a Button but downloads a file. */
+export function DownloadLink({ variant = "secondary", size = "default", icon, className, children, href, fileName, label }: DownloadLinkProps) {
+  return (
+    <a href={href} download={fileName} aria-label={label} className={buttonClasses(variant, size, className)}>
+      {icon}
+      {children}
+    </a>
+  );
+}
+
 interface IconButtonProps extends ComponentProps<"button"> {
   /** Read by screen readers and shown as a tooltip. */
   label: string;

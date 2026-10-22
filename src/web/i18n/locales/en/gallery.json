@@ -14,7 +14,8 @@
     "editor": "Rich text and colour swatches",
     "dropdowns": "Dropdowns",
     "keyboard": "Keyboard shortcuts and search",
-    "presence": "Presence and live chat"
+    "presence": "Presence and live chat",
+    "attachments": "Attachments and the file viewer"
   },
   "labels": {
     "variants": "Variants",
@@ -44,7 +45,8 @@
     "presenceDots": "Presence dots, alone and on an avatar",
     "typing": "Typing indicator (the dots hold still when reduced motion is on)",
     "sectionLayout": "Section layout: the page title and grouped links to its sections on the left, the chosen section on the right. Settings and People use it.",
-    "copyButton": "Copy button, beside a value it copies"
+    "copyButton": "Copy button, beside a value it copies",
+    "attachments": "A message's attachments: images as thumbnails, then a chip per file. Images, PDFs, video, audio and text open the viewer (← and → move between them); anything else downloads. SVG and HTML always download."
   },
   "sample": {
     "typing": "Priya is typing…",

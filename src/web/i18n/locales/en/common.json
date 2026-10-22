@@ -124,5 +124,16 @@
       "away": "You're away"
     },
     "changeFailed": "Your status didn't change. Check your connection and try again."
+  },
+  "attachments": {
+    "list": "Attachments",
+    "open": "Open {{name}}, {{size}}",
+    "download": "Download {{name}}, {{size}}",
+    "downloadButton": "Download",
+    "counter": "{{current}} of {{total}}",
+    "previous": "Previous file",
+    "next": "Next file",
+    "loadFailed": "This file couldn't be loaded.",
+    "loadFailedHint": "Download it to open it on your device."
   }
 }

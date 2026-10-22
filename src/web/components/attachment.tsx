@@ -1,0 +1,152 @@
+import { useState } from "react";
+import { useTranslation } from "react-i18next";
+import { Download, File, FileCode, FileImage, FileMusic, FileText, FileVideoCamera, type LucideIcon } from "lucide-react";
+import type { Attachment as AttachmentFile } from "../../shared/types";
+import { attachmentUrl } from "../api";
+import { previewKind, previewableAttachments, type PreviewKind } from "../lib/attachment-kind";
+import { formatBytes } from "../lib/format";
+import { AttachmentViewer } from "./attachment-viewer";
+import { Button, DownloadLink } from "./button";
+
+const ICON_BY_KIND: Record<PreviewKind, LucideIcon> = {
+  image: FileImage,
+  pdf: FileText,
+  video: FileVideoCamera,
+  audio: FileMusic,
+  text: FileCode,
+  none: File,
+};
+
+/** The icon beside a file's name, by how the file previews. */
+export function FileTypeIcon({ kind }: { kind: PreviewKind }) {
+  const Icon = ICON_BY_KIND[kind];
+  return <Icon className="size-4 text-muted" aria-hidden="true" />;
+}
+
+interface AttachmentProps {
+  attachment: AttachmentFile;
+  /** Opens the viewer on this file. A file that only downloads never calls it. */
+  onOpen: () => void;
+}
+
+/**
+ * One attached file. An image shows as a thumbnail; a PDF, video, audio or
+ * text file as a chip; both open the viewer. Anything else is a chip that
+ * downloads the file.
+ */
+export function Attachment({ attachment, onOpen }: AttachmentProps) {
+  const kind = previewKind(attachment);
+  if (kind === "image") {
+    return <AttachmentThumbnail attachment={attachment} onOpen={onOpen} />;
+  }
+  if (kind === "none") {
+    return <AttachmentDownloadChip attachment={attachment} />;
+  }
+  return <AttachmentOpenChip attachment={attachment} kind={kind} onOpen={onOpen} />;
+}
+
+/** The file name, cut short when the chip runs out of room, and the size beside it. */
+function NameAndSize({ attachment }: { attachment: AttachmentFile }) {
+  return (
+    <>
+      <span className="min-w-0 truncate">{attachment.fileName}</span>
+      <span className="shrink-0 text-xs text-muted">{formatBytes(attachment.sizeBytes)}</span>
+    </>
+  );
+}
+
+/** About 240px wide, never wider than the message. If the image fails to load, the chip takes its place. */
+function AttachmentThumbnail({ attachment, onOpen }: AttachmentProps) {
+  const { t } = useTranslation();
+  const [failed, setFailed] = useState(false);
+  if (failed) {
+    return <AttachmentOpenChip attachment={attachment} kind="image" onOpen={onOpen} />;
+  }
+  const label = t("attachments.open", { name: attachment.fileName, size: formatBytes(attachment.sizeBytes) });
+  return (
+    <button type="button" onClick={onOpen} aria-label={label} className="group flex w-60 max-w-full flex-col gap-1.5 rounded-control text-left">
+      <img
+        src={attachmentUrl(attachment)}
+        alt=""
+        width={attachment.width ?? undefined}
+        height={attachment.height ?? undefined}
+        loading="lazy"
+        onError={() => setFailed(true)}
+        className="h-auto max-h-60 w-full rounded-control border border-line bg-sunken object-cover transition-colors group-hover:border-line-strong"
+      />
+      <span className="flex min-w-0 items-baseline gap-2 text-[13px] text-text">
+        <NameAndSize attachment={attachment} />
+      </span>
+    </button>
+  );
+}
+
+function AttachmentOpenChip({ attachment, kind, onOpen }: AttachmentProps & { kind: PreviewKind }) {
+  const { t } = useTranslation();
+  const label = t("attachments.open", { name: attachment.fileName, size: formatBytes(attachment.sizeBytes) });
+  return (
+    <Button size="small" icon={<FileTypeIcon kind={kind} />} onClick={onOpen} aria-label={label} className="max-w-full">
+      <NameAndSize attachment={attachment} />
+    </Button>
+  );
+}
+
+function AttachmentDownloadChip({ attachment }: { attachment: AttachmentFile }) {
+  const { t } = useTranslation();
+  const label = t("attachments.download", { name: attachment.fileName, size: formatBytes(attachment.sizeBytes) });
+  return (
+    <DownloadLink
+      size="small"
+      href={attachmentUrl(attachment)}
+      fileName={attachment.fileName}
+      label={label}
+      icon={<FileTypeIcon kind="none" />}
+      className="max-w-full"
+    >
+      <NameAndSize attachment={attachment} />
+      <Download className="size-3.5 shrink-0 text-muted" aria-hidden="true" />
+    </DownloadLink>
+  );
+}
+
+/** Images first, as thumbnails; then every other file, as chips. */
+function splitImagesFromFiles(attachments: AttachmentFile[]): { images: AttachmentFile[]; files: AttachmentFile[] } {
+  const images: AttachmentFile[] = [];
+  const files: AttachmentFile[] = [];
+  for (const attachment of attachments) {
+    if (previewKind(attachment) === "image") {
+      images.push(attachment);
+    } else {
+      files.push(attachment);
+    }
+  }
+  return { images, files };
+}
+
+/**
+ * A message's attachments: images side by side as thumbnails (wrapping when
+ * the column is narrow), then the other files as chips. It owns the viewer,
+ * which moves through the files that preview in the order they show here.
+ */
+export function AttachmentList({ attachments }: { attachments: AttachmentFile[] }) {
+  const { t } = useTranslation();
+  const [openIndex, setOpenIndex] = useState<number | null>(null);
+  const { images, files } = splitImagesFromFiles(attachments);
+  const previewable = previewableAttachments([...images, ...files]);
+
+  function renderItem(attachment: AttachmentFile) {
+    return (
+      <li key={attachment.id} className="max-w-full min-w-0">
+        <Attachment attachment={attachment} onOpen={() => setOpenIndex(previewable.indexOf(attachment))} />
+      </li>
+    );
+  }
+
+  return (
+    <div role="group" aria-label={t("attachments.list")} className="flex flex-col gap-3">
+      {images.length > 0 ? <ul className="flex flex-wrap gap-3">{images.map(renderItem)}</ul> : null}
+      {files.length > 0 ? <ul className="flex flex-wrap gap-2">{files.map(renderItem)}</ul> : null}
+      <AttachmentViewer attachments={previewable} index={openIndex} onIndexChange={setOpenIndex} onClose={() => setOpenIndex(null)} />
+    </div>
+  );
+}

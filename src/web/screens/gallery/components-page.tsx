@@ -1,4 +1,5 @@
 import { useState, type ReactNode } from "react";
+import type { Attachment } from "../../../shared/types";
 import { useTranslation } from "react-i18next";
 import { Bot, ChevronDown, Globe, Inbox, Info, Plus, Settings, ShieldCheck, Sparkles, Trash2, User, Users } from "lucide-react";
 import { Button, ButtonLink, IconButton } from "../../components/button";
@@ -12,6 +13,7 @@ import { RowLink, Table, TableBody, TableHeader, TableRow, Td, Th } from "../../
 import { Checkbox, Segmented, Switch } from "../../components/toggles";
 import { Avatar, Badge, PriorityBadge, StatusBadge, TagChip } from "../../components/badges";
 import { ConfirmDialog, Modal } from "../../components/modal";
+import { AttachmentList } from "../../components/attachment";
 import { Menu, MenuDivider, MenuItem, MenuLabel } from "../../components/menu";
 import { CopyField, DetailList, PageFrame, PageHeader, Panel } from "../../components/layout";
 import { CopyButton } from "../../components/copy";
@@ -44,6 +46,7 @@ export function ComponentsPage() {
       <BadgesSection />
       <PresenceSection />
       <OverlaysSection />
+      <AttachmentsSection />
       <KeyboardSection />
       <StatesSection />
       <LayoutSection />
@@ -411,6 +414,27 @@ function OverlaysSection() {
         confirmLabel={t("common:actions.delete")}
         danger
       />
+    </Specimen>
+  );
+}
+
+/** The bundled demo files, one of each kind the viewer handles. */
+const sampleAttachments: Attachment[] = [
+  { id: "gal_1", fileName: "checkout-greyed-out.jpg", sizeBytes: 76_891, contentType: "image/jpeg", width: 1200, height: 650 },
+  { id: "gal_2", fileName: "checkout-console.png", sizeBytes: 73_877, contentType: "image/png", width: 1200, height: 300 },
+  { id: "gal_3", fileName: "invoice-LP-2026-0412.pdf", sizeBytes: 44_678, contentType: "application/pdf", width: null, height: null },
+  { id: "gal_4", fileName: "debug.log", sizeBytes: 2_857, contentType: "text/plain", width: null, height: null },
+  { id: "gal_5", fileName: "site-health-info.zip", sizeBytes: 509, contentType: "application/zip", width: null, height: null },
+];
+
+function AttachmentsSection() {
+  const { t } = useTranslation("gallery");
+  return (
+    <Specimen title={t("sections.attachments")}>
+      <div className="flex flex-col gap-2">
+        <p className="text-xs text-muted">{t("labels.attachments")}</p>
+        <AttachmentList attachments={sampleAttachments} />
+      </div>
     </Specimen>
   );
 }

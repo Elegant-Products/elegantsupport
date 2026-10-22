@@ -8,5 +8,12 @@ import { createMockApi } from "./mock/mock-api";
  */
 export const api: ApiClient = createMockApi();
 
+/**
+ * Where the browser loads an attachment's file from. Every thumbnail, preview
+ * and download takes its address from here. The backend will serve the file
+ * from our own R2-backed endpoint, never from a URL the customer sent.
+ */
+export { attachmentUrl } from "./mock/attachments";
+
 export { ApiError } from "./client";
 export type { ApiClient, TicketPatch, KbArticleInput, AiSettingsInput, TeamInput } from "./client";

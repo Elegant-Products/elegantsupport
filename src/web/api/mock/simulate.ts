@@ -49,10 +49,15 @@ function wait(): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
+/** True when ?fail=… names this method. */
+export function isFailing(method: string): boolean {
+  return failingMethods().has(method);
+}
+
 /** Waits like a network call, then fails if the method is in ?fail=… */
 export async function respond<T>(method: string, produce: () => T): Promise<T> {
   await wait();
-  if (failingMethods().has(method)) {
+  if (isFailing(method)) {
     throw new ApiError("We couldn't reach the server. Check your connection and try again.", 503);
   }
   // Copy so screens never mutate the store by accident.

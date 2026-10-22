@@ -13,6 +13,7 @@ import { deleteForever, listTrash, moveToTrash, notTrashed, restoreAllFromTrash,
 import { registerCoreTrashKinds } from "./trash-kinds";
 import { countInView, newestFirst, ticketsMatching } from "./ticket-views";
 import { checkNameIsFree } from "./names";
+import { readAttachment } from "./attachments";
 
 /**
  * In-memory ApiClient for the dummy frontend. Each call waits a little like
@@ -301,6 +302,9 @@ export function createMockApi(): ApiClient {
         return { url };
       });
     },
+
+    // ---------- Attachments ----------
+    readAttachment,
 
     // ---------- Website widget ----------
     getWidgetSettings: () => respond("getWidgetSettings", () => store.widgetSettings),

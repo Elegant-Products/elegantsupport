@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { useMutation, useQueries, useQuery, useQueryClient, type QueryClient, type QueryKey } from "@tanstack/react-query";
-import type { Agent, AgentPreferences, Id, LiveEvent, Message, Notification, Ticket, TicketFilter, TrashKind } from "../../shared/types";
+import type { Agent, AgentPreferences, Attachment, Id, LiveEvent, Message, Notification, Ticket, TicketFilter, TrashKind } from "../../shared/types";
 import { api, type TicketPatch } from "./index";
 
 /**
@@ -30,6 +30,8 @@ export const keys = {
   kbCategories: ["kb", "categories"] as QueryKey,
   kbArticles: (categoryId: Id | null) => ["kb", "articles", categoryId] as QueryKey,
   kbArticle: (articleId: Id) => ["kb", "article", articleId] as QueryKey,
+  attachmentFile: (attachmentId: Id) => ["attachments", "file", attachmentId] as QueryKey,
+  attachmentText: (attachmentId: Id) => ["attachments", "text", attachmentId] as QueryKey,
   aiSettings: ["ai-settings"] as QueryKey,
   widgetSettings: ["widget-settings"] as QueryKey,
   apiKeys: ["api-keys"] as QueryKey,
@@ -347,6 +349,21 @@ export const useSaveSavedReply = () => useApiMutation(api.saveSavedReply, [keys.
 
 export const useSaveKbArticle = () => useApiMutation(api.saveKbArticle, [keys.kb]);
 export const useUploadImage = () => useMutation({ mutationFn: api.uploadImage });
+
+/** An attachment's contents, loaded when the viewer shows it. */
+export function useAttachmentFile(attachment: Attachment) {
+  return useQuery({ queryKey: keys.attachmentFile(attachment.id), queryFn: () => api.readAttachment(attachment) });
+}
+
+async function readAttachmentText(attachment: Attachment): Promise<string> {
+  const file = await api.readAttachment(attachment);
+  return file.text();
+}
+
+/** A text attachment's contents, loaded when the viewer shows it. */
+export function useAttachmentText(attachment: Attachment) {
+  return useQuery({ queryKey: keys.attachmentText(attachment.id), queryFn: () => readAttachmentText(attachment) });
+}
 
 export const useSaveWidgetSettings = () => useApiMutation(api.saveWidgetSettings, [keys.widgetSettings]);
 export const useSaveAiSettings = () => useApiMutation(api.saveAiSettings, [keys.aiSettings]);

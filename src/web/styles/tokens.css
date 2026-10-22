@@ -165,6 +165,7 @@
   --es-shadow-modal: 0 1.5rem 4rem rgb(20 14 16 / 0.22);
   --es-focus-ring: 0 0 0 3px color-mix(in oklab, var(--es-accent) 30%, transparent);
   --es-backdrop: rgb(20 14 16 / 0.4); /* behind modals */
+  --es-viewer-backdrop: rgb(20 14 16 / 0.88); /* behind a file opened in the viewer: dark, so the file stands out */
 
   /* ---- Motion ---- */
   --es-ease: cubic-bezier(0.165, 0.84, 0.44, 1);
@@ -220,6 +221,7 @@
   --es-shadow-menu: 0 0.75rem 2rem rgb(0 0 0 / 0.5), 0 0 0 1px rgb(255 255 255 / 0.06);
   --es-shadow-modal: 0 1.5rem 4rem rgb(0 0 0 / 0.6);
   --es-backdrop: rgb(0 0 0 / 0.6);
+  --es-viewer-backdrop: rgb(0 0 0 / 0.88);
 
   color-scheme: dark;
 }
