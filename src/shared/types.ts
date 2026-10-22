@@ -274,7 +274,7 @@ export type LiveEvent =
  * - "ticket_reopened": a customer replied to a closed ticket assigned to you, which reopened it.
  * - "snooze_ended": a ticket assigned to you came back from Snoozed.
  */
-export type NotificationKind = "chat_started" | "customer_message" | "ticket_assigned" | "mention" | "ticket_reopened" | "snooze_ended";
+export type NotificationKind = "chat_started" | "customer_message" | "ticket_assigned" | "mention" | "ticket_reopened" | "snooze_ended" | "rating_bad";
 
 /** Something the signed-in agent should know about, always about one ticket. Title and body are written by the server. */
 export interface Notification {

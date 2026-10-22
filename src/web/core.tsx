@@ -1,5 +1,6 @@
 import {
   AlarmClock,
+  Frown,
   AtSign,
   BookOpen,
   Headset,
@@ -233,6 +234,7 @@ registerNotificationKind({ kind: "ticket_assigned", icon: UserCheck });
 registerNotificationKind({ kind: "mention", icon: AtSign });
 registerNotificationKind({ kind: "ticket_reopened", icon: RotateCcw });
 registerNotificationKind({ kind: "snooze_ended", icon: AlarmClock });
+registerNotificationKind({ kind: "rating_bad", icon: Frown });
 
 // ---------- Trash ----------
 // The cloud edition registers its own kinds, like custom roles.

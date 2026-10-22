@@ -30,7 +30,7 @@ export function publishChange(ticket: Ticket): void {
 }
 
 /** Adds a notification and tells the dashboard, so the bell ticks. */
-function notify(kind: NotificationKind, ticket: Ticket, title: string, body: string): void {
+export function notify(kind: NotificationKind, ticket: Ticket, title: string, body: string): void {
   const notification = addNotification(kind, ticket, title, body);
   publish({ type: "notification_created", notificationId: notification.id });
 }
@@ -47,7 +47,7 @@ export function subscribe(listener: Listener): () => void {
 
 // ---------- Every customer message ----------
 
-function isAssignedToMe(ticket: Ticket): boolean {
+export function isAssignedToMe(ticket: Ticket): boolean {
   return ticket.assignee.kind === "agent" && ticket.assignee.agentId === currentAgent().id;
 }
 

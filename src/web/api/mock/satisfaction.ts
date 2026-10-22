@@ -2,7 +2,7 @@ import type { CustomerRating, SatisfactionScore, SatisfactionSettings, Ticket } 
 import { ratingOf, SATISFACTION_DELAY_HOURS } from "../../../shared/satisfaction";
 import { ApiError } from "../client";
 import { demoRatings, satisfactionSettings } from "./rating-fixtures";
-import { publishChange } from "./live-chat";
+import { isAssignedToMe, notify, publishChange } from "./live-chat";
 import { appendMessage, store } from "./store";
 import { notTrashed } from "./trash";
 
@@ -104,6 +104,21 @@ function answerRatingEmail(ticket: Ticket): void {
   const message = appendMessage(ticket, { kind: "event", authorId: ticket.customerId, authorName: ticket.customerName, body: "", event: "rated" });
   message.rating = { score: demo.score, comment };
   publishChange(ticket);
+  if (demo.score === "bad") {
+    tellAssigneeAboutBadRating(ticket, comment);
+  }
+}
+
+/** A Bad rating is worth a look, so the assignee hears about it. The mock only holds the signed-in agent's notifications. */
+function tellAssigneeAboutBadRating(ticket: Ticket, comment: string): void {
+  if (!isAssignedToMe(ticket)) {
+    return;
+  }
+  let body = ticket.subject;
+  if (comment !== "") {
+    body = comment;
+  }
+  notify("rating_bad", ticket, `${ticket.customerName} rated the conversation Bad`, body);
 }
 
 /**
