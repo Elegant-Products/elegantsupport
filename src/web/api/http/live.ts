@@ -1,21 +1,17 @@
+import type { Notification } from "../../../shared/types";
 import type { ApiClient } from "../client";
-import { notBuilt } from "./not-built";
+import { reportTicketPresence, subscribeTicketPresence, subscribeToLiveEvents } from "./live-stream";
+import { requestJson } from "./request";
 
 /** Live updates, presence and notifications. */
-
-/** Until realtime is built nothing arrives; there is nothing to stop. */
-function noLiveUpdates(): () => void {
-  return () => {};
-}
-
 export const liveApi: Pick<
   ApiClient,
   "subscribeToLiveEvents" | "subscribeTicketPresence" | "reportTicketPresence" | "listNotifications" | "markNotificationsRead" | "markAllNotificationsRead"
 > = {
-  subscribeToLiveEvents: noLiveUpdates,
-  subscribeTicketPresence: noLiveUpdates,
-  reportTicketPresence: () => notBuilt("reportTicketPresence"),
-  listNotifications: () => notBuilt("listNotifications"),
-  markNotificationsRead: () => notBuilt("markNotificationsRead"),
-  markAllNotificationsRead: () => notBuilt("markAllNotificationsRead"),
+  subscribeToLiveEvents,
+  subscribeTicketPresence,
+  reportTicketPresence,
+  listNotifications: () => requestJson<Notification[]>("GET", "/notifications"),
+  markNotificationsRead: (notificationIds) => requestJson<void>("POST", "/notifications/read", { notificationIds }),
+  markAllNotificationsRead: () => requestJson<void>("POST", "/notifications/read-all", {}),
 };

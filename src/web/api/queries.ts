@@ -418,7 +418,10 @@ export function useLiveEvents(onEvent: (event: LiveEvent) => void) {
 
   useEffect(() => {
     return api.subscribeToLiveEvents((event) => {
-      if (event.type === "notification_created") {
+      if (event.type === "resync") {
+        // Events were missed while the connection was down: everything on screen may be out of date.
+        void queryClient.invalidateQueries();
+      } else if (event.type === "notification_created") {
         // A notification the agent turned off in the app never joins the bell's list.
         if (event.delivery.inApp) {
           void queryClient.invalidateQueries({ queryKey: keys.notifications });
