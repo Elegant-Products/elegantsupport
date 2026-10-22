@@ -1,4 +1,4 @@
-import type { InboxCounts, Ticket, TicketSummary } from "../../../shared/types";
+import type { BulkTicketResult, InboxCounts, Message, SavedReply, SearchResults, Tag, Ticket, TicketSummary } from "../../../shared/types";
 import type { ApiClient } from "../client";
 import { notBuilt } from "./not-built";
 import { queryString, requestJson } from "./request";
@@ -33,18 +33,23 @@ export const inboxApi: Pick<
     ),
   getTicket: (ticketId) => requestJson<Ticket>("GET", `/tickets/${encodeURIComponent(ticketId)}`),
   updateTicket: (ticketId, patch) => requestJson<Ticket>("PATCH", `/tickets/${encodeURIComponent(ticketId)}`, patch),
-  mergeTicket: () => notBuilt("mergeTicket"),
-  bulkUpdateTickets: () => notBuilt("bulkUpdateTickets"),
-  addMessage: () => notBuilt("addMessage"),
+  mergeTicket: (sourceId, targetId) => requestJson<Ticket>("POST", `/tickets/${encodeURIComponent(sourceId)}/merge`, { targetId }),
+  bulkUpdateTickets: (ticketIds, change) => requestJson<BulkTicketResult>("POST", "/tickets/bulk", { ticketIds, change }),
+  addMessage: (ticketId, input) => requestJson<Message>("POST", `/tickets/${encodeURIComponent(ticketId)}/messages`, input),
   draftAiReply: () => notBuilt("draftAiReply"),
-  startConversation: () => notBuilt("startConversation"),
+  startConversation: (input) => requestJson<Ticket>("POST", "/tickets", input),
   acceptChat: (ticketId) => requestJson<Ticket>("POST", `/tickets/${encodeURIComponent(ticketId)}/chat/accept`, {}),
   endChat: (ticketId) => requestJson<Ticket>("POST", `/tickets/${encodeURIComponent(ticketId)}/chat/end`, {}),
   listMailboxes: () => notBuilt("listMailboxes"),
   createMailbox: () => notBuilt("createMailbox"),
-  listTags: () => notBuilt("listTags"),
-  createTag: () => notBuilt("createTag"),
-  listSavedReplies: () => notBuilt("listSavedReplies"),
-  saveSavedReply: () => notBuilt("saveSavedReply"),
-  search: () => notBuilt("search"),
+  listTags: () => requestJson<Tag[]>("GET", "/tags"),
+  createTag: (input) => requestJson<Tag>("POST", "/tags", input),
+  listSavedReplies: () => requestJson<SavedReply[]>("GET", "/saved-replies"),
+  saveSavedReply: ({ id, name, body }) => {
+    if (id) {
+      return requestJson<SavedReply>("PUT", `/saved-replies/${encodeURIComponent(id)}`, { name, body });
+    }
+    return requestJson<SavedReply>("POST", "/saved-replies", { name, body });
+  },
+  search: (query) => requestJson<SearchResults>("GET", `/search${queryString({ q: query })}`),
 };

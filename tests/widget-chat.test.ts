@@ -58,7 +58,7 @@ describe("starting a chat from the widget", () => {
     expect(ticket.channel).toBe("chat");
     expect(ticket.chat?.status).toBe("waiting");
     expect(ticket.subject).toBe("Hi! The contact form stopped sending emails.");
-    expect(ticket.number).toBe(1001);
+    expect(ticket.number).toBe(1);
 
     const notified = await callApi("/notifications", withCookie(cookie));
     expect(((await notified.json()) as Array<{ kind: string }>).map((notification) => notification.kind)).toEqual(["chat_started"]);

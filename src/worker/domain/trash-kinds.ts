@@ -1,0 +1,206 @@
+import { and, eq, inArray, isNotNull } from "drizzle-orm";
+import type { Id } from "../../shared/types";
+import type { Db, Statement } from "../db/client";
+import {
+  agents,
+  attachments,
+  automationRules,
+  customers,
+  kbArticles,
+  messages,
+  savedReplies,
+  tags,
+  teams,
+  tickets,
+  users,
+  webhookEndpoints,
+} from "../db/schema";
+import { publishLiveEvent } from "../hooks/realtime";
+import type { SignedInMember } from "../env";
+import { RequestError } from "../lib/errors";
+import { presentAgents } from "./agents";
+import { scheduleSnoozeEnd } from "./snooze";
+import { toSavedReply } from "./saved-replies";
+import { toTag } from "./tags";
+import { selectTicketSummaries } from "./ticket-records";
+import type { TrashKinds } from "./trash";
+import { trashedArticles, trashedAutomationRules, trashedCustomers, trashedTeams, trashedWebhookEndpoints } from "./trash-records";
+
+/** Every kind of record that can go to Trash, and what follows each one in and out. */
+
+async function announceTicket(env: Env, workspaceId: Id, ticketId: Id): Promise<void> {
+  await publishLiveEvent(env, workspaceId, { type: "ticket_changed", ticketId });
+}
+
+/** The files on the given tickets' messages. */
+async function filesOfTickets(db: Db, workspaceId: Id, ticketIds: Id[]): Promise<string[]> {
+  if (ticketIds.length === 0) {
+    return [];
+  }
+  const rows = await db
+    .select({ key: attachments.storageKey })
+    .from(attachments)
+    .innerJoin(messages, eq(messages.id, attachments.messageId))
+    .where(and(eq(attachments.workspaceId, workspaceId), inArray(messages.ticketId, ticketIds)));
+  const keys: string[] = [];
+  for (const row of rows) {
+    keys.push(row.key);
+  }
+  return keys;
+}
+
+/** A restored ticket that was snoozed gets its wake-up back; one whose time passed while it was in Trash wakes straight away. */
+async function rescheduleSnooze(db: Db, workspaceId: Id, ticketId: Id, now: Date): Promise<void> {
+  const [ticket] = await db
+    .select({ snoozedUntil: tickets.snoozedUntil })
+    .from(tickets)
+    .where(and(eq(tickets.workspaceId, workspaceId), eq(tickets.id, ticketId)));
+  if (ticket && ticket.snoozedUntil !== null) {
+    await scheduleSnoozeEnd(db, workspaceId, ticketId, ticket.snoozedUntil, now);
+  }
+}
+
+/** Tickets merged into a deleted ticket keep their history but no longer point at it. Messages, tags and notifications go with it. */
+function deleteTicket(db: Db, workspaceId: Id, ticketId: Id): Statement[] {
+  const unlinkMerged = db
+    .update(tickets)
+    .set({ mergedIntoTicketId: null })
+    .where(and(eq(tickets.workspaceId, workspaceId), eq(tickets.mergedIntoTicketId, ticketId)));
+  const remove = db.delete(tickets).where(and(eq(tickets.workspaceId, workspaceId), eq(tickets.id, ticketId)));
+  return [unlinkMerged, remove];
+}
+
+async function ticketIdsOfCustomer(db: Db, workspaceId: Id, customerId: Id): Promise<Id[]> {
+  const rows = await db
+    .select({ id: tickets.id })
+    .from(tickets)
+    .where(and(eq(tickets.workspaceId, workspaceId), eq(tickets.customerId, customerId)));
+  const ids: Id[] = [];
+  for (const row of rows) {
+    ids.push(row.id);
+  }
+  return ids;
+}
+
+/** The Owner can't be trashed, and nobody can trash themselves. */
+async function checkAgentCanBeTrashed(db: Db, member: SignedInMember, agentId: Id): Promise<void> {
+  const [agent] = await db
+    .select({ roleId: agents.roleId, name: users.name })
+    .from(agents)
+    .innerJoin(users, eq(users.id, agents.userId))
+    .where(and(eq(agents.workspaceId, member.workspace.id), eq(agents.id, agentId)));
+  if (agent && agent.roleId === "owner") {
+    throw new RequestError(409, `${agent.name} owns this workspace and can't be moved to Trash.`);
+  }
+  if (agentId === member.agent.id) {
+    throw new RequestError(409, "You can't move yourself to Trash.");
+  }
+}
+
+/** Conversations assigned to a trashed agent become unassigned, and stay that way if the agent is restored. */
+function unassignConversationsOf(db: Db, workspaceId: Id, agentId: Id): Statement[] {
+  return [
+    db
+      .update(tickets)
+      .set({ assigneeKind: "none", assigneeAgentId: null })
+      .where(and(eq(tickets.workspaceId, workspaceId), eq(tickets.assigneeAgentId, agentId))),
+  ];
+}
+
+export const trashKinds: TrashKinds = {
+  conversation: {
+    table: tickets,
+    permission: "deleteTickets",
+    listTrashed: (db, workspaceId) => selectTicketSummaries(db, workspaceId, isNotNull(tickets.trashedAt)),
+    afterRestore: rescheduleSnooze,
+    storedFiles: (db, workspaceId, ticketId) => filesOfTickets(db, workspaceId, [ticketId]),
+    deleteForever: deleteTicket,
+    announce: announceTicket,
+  },
+
+  article: {
+    table: kbArticles,
+    permission: "editKnowledgeBase",
+    listTrashed: trashedArticles,
+    deleteForever: (db, workspaceId, id) => [db.delete(kbArticles).where(and(eq(kbArticles.workspaceId, workspaceId), eq(kbArticles.id, id)))],
+  },
+
+  savedReply: {
+    table: savedReplies,
+    permission: "workTickets",
+    listTrashed: async (db, workspaceId) => {
+      const rows = await db
+        .select()
+        .from(savedReplies)
+        .where(and(eq(savedReplies.workspaceId, workspaceId), isNotNull(savedReplies.trashedAt)));
+      return rows.map(toSavedReply);
+    },
+    deleteForever: (db, workspaceId, id) => [db.delete(savedReplies).where(and(eq(savedReplies.workspaceId, workspaceId), eq(savedReplies.id, id)))],
+  },
+
+  // A customer in Trash keeps their conversations. Deleting the customer for good deletes those conversations too.
+  customer: {
+    table: customers,
+    permission: "deleteTickets",
+    listTrashed: trashedCustomers,
+    storedFiles: async (db, workspaceId, customerId) => filesOfTickets(db, workspaceId, await ticketIdsOfCustomer(db, workspaceId, customerId)),
+    deleteForever: (db, workspaceId, id) => [
+      db.delete(tickets).where(and(eq(tickets.workspaceId, workspaceId), eq(tickets.customerId, id))),
+      db.delete(customers).where(and(eq(customers.workspaceId, workspaceId), eq(customers.id, id))),
+    ],
+  },
+
+  // Tickets keep their links to a tag in Trash, so it comes back on them when restored. Deleting it for good removes the links.
+  tag: {
+    table: tags,
+    permission: "manageSettings",
+    listTrashed: async (db, workspaceId) => {
+      const rows = await db
+        .select()
+        .from(tags)
+        .where(and(eq(tags.workspaceId, workspaceId), isNotNull(tags.trashedAt)));
+      return rows.map(toTag);
+    },
+    deleteForever: (db, workspaceId, id) => [db.delete(tags).where(and(eq(tags.workspaceId, workspaceId), eq(tags.id, id)))],
+  },
+
+  // A team in Trash keeps its members; they show on it again when it is restored.
+  team: {
+    table: teams,
+    permission: "manageTeam",
+    listTrashed: trashedTeams,
+    deleteForever: (db, workspaceId, id) => [db.delete(teams).where(and(eq(teams.workspaceId, workspaceId), eq(teams.id, id)))],
+  },
+
+  agent: {
+    table: agents,
+    permission: "manageTeam",
+    listTrashed: async (db, workspaceId) => {
+      const rows = await db
+        .select({ agent: agents, user: users })
+        .from(agents)
+        .innerJoin(users, eq(users.id, agents.userId))
+        .where(and(eq(agents.workspaceId, workspaceId), isNotNull(agents.trashedAt)));
+      return presentAgents(db, workspaceId, rows, new Date());
+    },
+    checkCanTrash: checkAgentCanBeTrashed,
+    afterTrash: unassignConversationsOf,
+    deleteForever: (db, workspaceId, id) => [db.delete(agents).where(and(eq(agents.workspaceId, workspaceId), eq(agents.id, id)))],
+  },
+
+  webhookEndpoint: {
+    table: webhookEndpoints,
+    permission: "manageSettings",
+    listTrashed: trashedWebhookEndpoints,
+    deleteForever: (db, workspaceId, id) => [
+      db.delete(webhookEndpoints).where(and(eq(webhookEndpoints.workspaceId, workspaceId), eq(webhookEndpoints.id, id))),
+    ],
+  },
+
+  automationRule: {
+    table: automationRules,
+    permission: "manageSettings",
+    listTrashed: trashedAutomationRules,
+    deleteForever: (db, workspaceId, id) => [db.delete(automationRules).where(and(eq(automationRules.workspaceId, workspaceId), eq(automationRules.id, id)))],
+  },
+};

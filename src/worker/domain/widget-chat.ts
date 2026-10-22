@@ -2,11 +2,12 @@ import { and, asc, eq } from "drizzle-orm";
 import type { Id, WidgetChat, WidgetChatLine, WidgetChatRating } from "../../shared/types";
 import { runTogether, type Db } from "../db/client";
 import { customers, messages, tickets } from "../db/schema";
-import { emitWebhookEvent, runAutomations } from "../hooks/automations";
 import { notifyAgent, publishLiveEvent } from "../hooks/realtime";
 import { RequestError } from "../lib/errors";
-import { addCustomerMessage, addEvent, addRatingEvent, firstLine } from "./thread";
-import { getFullTicket } from "./ticket-records";
+import { addCustomerMessage } from "./customer-messages";
+import { addEvent, addRatingEvent } from "./thread";
+import { emitConversationEvent } from "./ticket-effects";
+import { getTicketSummary } from "./ticket-records";
 import { findSatisfactionSettings, type ChatSession } from "./widget-access";
 
 /**
@@ -106,25 +107,13 @@ function checkMessage(body: string): string {
   return trimmed;
 }
 
-/** The customer writes in the chat: the inbox updates, "customer replied" rules run, and the assignee hears about it. */
+/** The customer writes in the chat. Like every customer message it goes through addCustomerMessage: the inbox updates, rules run and the assignee hears about it. */
 export async function sendWidgetMessage(env: Env, db: Db, session: ChatSession, body: string, now: Date): Promise<WidgetChat> {
   const ticket = await loadChatTicket(db, session);
   if (hasEnded(ticket)) {
     throw new RequestError(409, "This chat has ended. Start a new one to keep talking.");
   }
-  const text = checkMessage(body);
-  const { workspaceId } = session;
-  await runTogether(
-    db,
-    addCustomerMessage(db, workspaceId, { ticketId: ticket.id, customerId: ticket.customerId, customerName: ticket.customerName, body: text }, now),
-  );
-  await publishLiveEvent(env, workspaceId, { type: "ticket_changed", ticketId: ticket.id });
-  await runAutomations(env, db, workspaceId, "customer_replied", ticket.id);
-  await emitWebhookEvent(env, db, workspaceId, "conversation.customer_replied", await getFullTicket(db, workspaceId, ticket.id));
-  if (ticket.assigneeAgentId !== null) {
-    const title = `${ticket.customerName} replied`;
-    await notifyAgent(env, db, workspaceId, { agentId: ticket.assigneeAgentId, kind: "customer_message", ticketId: ticket.id, title, body: firstLine(text) });
-  }
+  await addCustomerMessage(env, db, session.workspaceId, ticket.id, { body: checkMessage(body), attachmentIds: [] }, now);
   return getWidgetChat(db, session);
 }
 
@@ -209,7 +198,9 @@ export async function rateWidgetChat(env: Env, db: Db, session: ChatSession, rat
   const ratingInput = { ticketId: ticket.id, customerId: ticket.customerId, customerName: ticket.customerName, score: rating.score, comment };
   await runTogether(db, addRatingEvent(db, workspaceId, ratingInput, now));
   await publishLiveEvent(env, workspaceId, { type: "ticket_changed", ticketId: ticket.id });
-  await emitWebhookEvent(env, db, workspaceId, "conversation.rated", await getFullTicket(db, workspaceId, ticket.id));
+  await emitConversationEvent(env, db, workspaceId, "conversation.rated", await getTicketSummary(db, workspaceId, ticket.id), {
+    rating: { score: rating.score, comment },
+  });
   if (rating.score === "bad" && ticket.assigneeAgentId !== null) {
     let body = ticket.subject;
     if (comment !== "") {

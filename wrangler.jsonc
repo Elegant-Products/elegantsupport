@@ -65,9 +65,10 @@
     },
   ],
 
-  // Background jobs: the jobs table is worked through once a minute.
+  // Background jobs: the jobs table is worked through once a minute. Once a day at
+  // 03:00 UTC, whatever has been in Trash for 30 days is deleted for good.
   "triggers": {
-    "crons": ["* * * * *"],
+    "crons": ["* * * * *", "0 3 * * *"],
   },
 
   "observability": {

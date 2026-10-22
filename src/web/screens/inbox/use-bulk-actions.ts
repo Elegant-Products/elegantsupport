@@ -1,7 +1,6 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import type { BulkTicketFailure, BulkTicketResult, Id, TicketSummary } from "../../../shared/types";
-import type { BulkTicketChange } from "../../api";
+import type { BulkTicketChange, BulkTicketFailure, BulkTicketResult, Id, TicketSummary } from "../../../shared/types";
 import { useBulkUpdateTickets } from "../../api/queries";
 import { useToast } from "../../components/toast";
 import { errorMessage } from "../../lib/validation";

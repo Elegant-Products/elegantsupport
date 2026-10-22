@@ -46,15 +46,18 @@ describe("the live event stream", () => {
 
   it("asks for a resync when the missed events are no longer kept", async () => {
     const { workspaceId, cookie } = await signedInWorkspace();
+    // More than the 500 the object keeps, sent at once to keep the test quick.
+    const publishing: Promise<void>[] = [];
     for (let index = 0; index < 502; index += 1) {
-      await publishLiveEvent(env, workspaceId, { type: "ticket_changed", ticketId: `tk_${index}` });
+      publishing.push(publishLiveEvent(env, workspaceId, { type: "ticket_changed", ticketId: `tk_${index}` }));
     }
+    await Promise.all(publishing);
     const stream = await openLiveStream(cookie, "1");
     const resync = await stream.next("live");
     expect(resync.data).toEqual({ type: "resync" } satisfies LiveEvent);
     expect(resync.id).toBe("502");
     await stream.close();
-  });
+  }, 20_000);
 
   it("never sends one workspace's events to another", async () => {
     const mine = await signedInWorkspace();

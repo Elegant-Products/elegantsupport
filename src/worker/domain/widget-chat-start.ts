@@ -7,8 +7,11 @@ import { notifyAgent, publishLiveEvent } from "../hooks/realtime";
 import { RequestError } from "../lib/errors";
 import { newId } from "../lib/ids";
 import { isoTime } from "../lib/time";
-import { addCustomerMessage, firstLine } from "./thread";
-import { getFullTicket } from "./ticket-records";
+import { firstLine } from "../../shared/message-preview";
+import { nextTicketNumber } from "./conversations";
+import { addThreadMessage } from "./thread";
+import { emitConversationEvent } from "./ticket-effects";
+import { getTicketSummary } from "./ticket-records";
 import { checkOrigin, createChatSession, findWidgetByEmbedKey } from "./widget-access";
 import { getWidgetChat, MAX_CHAT_MESSAGE_LENGTH } from "./widget-chat";
 
@@ -45,17 +48,22 @@ export async function startWidgetChat(
 
   const ticketId = newId("tk");
   const session = await createChatSession(db, workspaceId, ticketId, now);
-  const firstMessage = { ticketId, customerId: customer.id, customerName: customer.name, body: message };
+  const firstMessage = addThreadMessage(
+    db,
+    workspaceId,
+    { ticketId, kind: "customer", authorId: customer.id, authorName: customer.name, body: message, signature: null, files: [] },
+    now,
+  );
   await runTogether(db, [
     ...customer.statements,
     insertChatTicket(db, workspaceId, { ticketId, mailboxId, customerId: customer.id, subject: subjectFrom(message) }, now),
-    ...addCustomerMessage(db, workspaceId, firstMessage, now),
+    ...firstMessage.statements,
     session.statement,
   ]);
 
   await announceChat(env, db, workspaceId, ticketId, customer.name, subjectFrom(message));
   if (customer.isNew) {
-    await emitWebhookEvent(env, db, workspaceId, "customer.created", { id: customer.id, name: customer.name, email });
+    await emitWebhookEvent(env, db, workspaceId, "customer.created", { customer: { id: customer.id, name: customer.name, email } });
   }
   return { token: session.token, chat: await getWidgetChat(db, { workspaceId, ticketId }) };
 }
@@ -149,7 +157,7 @@ async function announceChat(env: Env, db: Db, workspaceId: Id, ticketId: Id, cus
     await notifyAgent(env, db, workspaceId, { agentId: agent.id, kind: "chat_started", ticketId, title: `${customerName} started a chat`, body: subject });
   }
   await runAutomations(env, db, workspaceId, "conversation_created", ticketId);
-  await emitWebhookEvent(env, db, workspaceId, "conversation.created", await getFullTicket(db, workspaceId, ticketId));
+  await emitConversationEvent(env, db, workspaceId, "conversation.created", await getTicketSummary(db, workspaceId, ticketId), {});
 }
 
 // ---------- The new rows ----------
@@ -205,14 +213,13 @@ interface NewChatTicket {
   subject: string;
 }
 
-/** Waiting for a teammate, unassigned, unread. The number is the workspace's next, worked out inside the insert so two chats can't take the same one. */
+/** Waiting for a teammate, unassigned, unread, with the workspace's next number. */
 function insertChatTicket(db: Db, workspaceId: Id, input: NewChatTicket, now: Date): Statement {
   const createdAt = isoTime(now);
-  const nextNumber = sql<number>`(SELECT COALESCE(MAX(number), 1000) + 1 FROM tickets WHERE workspace_id = ${workspaceId})`;
   return db.insert(tickets).values({
     id: input.ticketId,
     workspaceId,
-    number: nextNumber,
+    number: nextTicketNumber(workspaceId),
     subject: input.subject,
     status: "open",
     priority: "normal",
