@@ -149,15 +149,16 @@ function MessageBlock({ message }: { message: Message }) {
     >
       <header className="flex items-center gap-2.5">
         <Avatar name={message.authorName} size={28} ai={isAi} />
+        {/* The meta text sits beside the name, wraps under it when the card is narrow, and is cut short if even that line is too narrow. */}
         <div className="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-2">
-          <span className="font-semibold text-ink">{message.authorName}</span>
+          <span className="min-w-0 truncate font-semibold text-ink">{message.authorName}</span>
           {isNote ? (
             <span className="inline-flex items-center gap-1 text-xs font-medium text-warn">
               <StickyNote className="size-3.5" aria-hidden="true" />
               {t("thread.internalNote")}
             </span>
           ) : null}
-          {isAi && !isNote ? <span className="text-xs text-muted">{t("thread.aiReply")}</span> : null}
+          {isAi && !isNote ? <span className="min-w-0 truncate text-xs text-muted">{t("thread.aiReply")}</span> : null}
         </div>
         <time dateTime={message.createdAt} title={formatDateTime(message.createdAt)} className="shrink-0 text-xs text-muted">
           {relativeTime(message.createdAt, t)}
