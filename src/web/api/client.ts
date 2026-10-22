@@ -3,19 +3,18 @@ import type {
   AgentAvailability,
   AgentPreferences,
   AiSettings,
+  AiSettingsInput,
   ApiKey,
   Attachment,
   Customer,
   CustomerRating,
-  HelpCentreArticle,
-  HelpCentreArticleSummary,
-  HelpCentreCollectionPage,
   HelpCentreSettings,
-  HelpCentreSite,
+  HelpCentreSettingsInput,
   Id,
   InboxCounts,
   Invite,
   KbArticle,
+  KbArticleInput,
   LiveEvent,
   KbCategory,
   Mailbox,
@@ -52,6 +51,7 @@ import type {
   NewMessageInput,
   NewConversationInput,
   WidgetSettings,
+  WidgetSettingsInput,
   Workspace,
   WorkspacePatch,
   ProfilePatch,
@@ -184,20 +184,9 @@ export interface ApiClient {
   /** Saves everything but the address, which the install (or an extension's custom domain) decides. */
   saveHelpCentreSettings(input: HelpCentreSettingsInput): Promise<HelpCentreSettings>;
 
-  // The public help centre. Production answers these without signing in, and
-  // only ever with published articles in public collections.
-  getHelpCentreSite(): Promise<HelpCentreSite>;
-  getHelpCentreCollection(slug: string): Promise<HelpCentreCollectionPage>;
-  /** Counts a view, like the knowledge base's view count. */
-  getHelpCentreArticle(slug: string): Promise<HelpCentreArticle>;
-  /** Articles that contain every word of the query, best match first. Needs at least 2 characters. */
-  searchHelpCentre(query: string): Promise<HelpCentreArticleSummary[]>;
-  /** A reader's answer to "Was this helpful?". */
-  rateHelpCentreArticle(articleId: Id, helpful: boolean): Promise<void>;
-
   // Website widget
   getWidgetSettings(): Promise<WidgetSettings>;
-  saveWidgetSettings(settings: Omit<WidgetSettings, "embedKey">): Promise<WidgetSettings>;
+  saveWidgetSettings(settings: WidgetSettingsInput): Promise<WidgetSettings>;
 
   // Satisfaction ratings
   getSatisfactionSettings(): Promise<SatisfactionSettings>;
@@ -292,21 +281,6 @@ export interface AutomationRuleInput {
   trigger: AutomationRule["trigger"];
   conditions: AutomationRule["conditions"];
   actions: AutomationRule["actions"];
-}
-
-export interface KbArticleInput {
-  id?: Id;
-  categoryId: Id;
-  title: string;
-  body: string;
-  status: KbArticle["status"];
-}
-
-export type HelpCentreSettingsInput = Omit<HelpCentreSettings, "url">;
-
-export interface AiSettingsInput extends Omit<AiSettings, "keyHint"> {
-  /** Only sent when the agent pastes a new key. */
-  apiKey?: string;
 }
 
 /** An error the screens can show as-is: what happened and what to do. */

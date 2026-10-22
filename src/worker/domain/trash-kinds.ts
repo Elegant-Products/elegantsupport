@@ -25,7 +25,8 @@ import { toSavedReply } from "./saved-replies";
 import { toTag } from "./tags";
 import { selectTicketSummaries } from "./ticket-records";
 import type { TrashKinds } from "./trash";
-import { trashedArticles, trashedAutomationRules, trashedWebhookEndpoints } from "./trash-records";
+import { listTrashedKbArticles } from "./knowledge-base";
+import { trashedAutomationRules, trashedWebhookEndpoints } from "./trash-records";
 import { trashedCustomers } from "./customers";
 import { trashedTeams } from "./teams";
 
@@ -124,7 +125,7 @@ export const trashKinds: TrashKinds = {
   article: {
     table: kbArticles,
     permission: "editKnowledgeBase",
-    listTrashed: trashedArticles,
+    listTrashed: listTrashedKbArticles,
     deleteForever: (db, workspaceId, id) => [db.delete(kbArticles).where(and(eq(kbArticles.workspaceId, workspaceId), eq(kbArticles.id, id)))],
   },
 

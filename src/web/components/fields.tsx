@@ -2,20 +2,13 @@ import { useId, type ComponentProps, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Search } from "lucide-react";
 import { cx } from "../lib/cx";
+import { borderFor, controlBase } from "./field-classes";
 
 /**
  * Text fields and text areas (dropdowns live in select.tsx). Every field on
  * every page is one of these. Pass `compact` inside toolbars, filter bars and table rows; never
  * restyle a field's height, padding, border or background from a page.
  */
-
-export const controlBase =
-  "w-full rounded-control border bg-surface text-ink placeholder:text-faint transition-[border-color,box-shadow] duration-150 " +
-  "focus:border-brand-500 focus:shadow-focus focus:outline-none disabled:cursor-not-allowed disabled:bg-sunken disabled:text-faint";
-
-export function borderFor(hasError: boolean): string {
-  return hasError ? "border-danger" : "border-line-strong hover:border-muted";
-}
 
 /** The asterisk after a required field's label, plus the same words for screen readers. */
 export function RequiredMark() {

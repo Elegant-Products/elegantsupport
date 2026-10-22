@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
 import type { WidgetFieldRule, WidgetSettings } from "../../../shared/types";
+import { WIDGET_LAUNCHER_LABEL_MAX_LENGTH, WIDGET_WELCOME_MAX_LENGTH } from "../../../shared/widget";
 import { useAiSettings, useKbArticles, useSatisfactionSettings, useSaveWidgetSettings, useWidgetSettings, useWorkspace } from "../../api/queries";
 import { Button, ButtonLink } from "../../components/button";
 import { Callout } from "../../components/callout";
@@ -94,13 +95,13 @@ function WidgetForm({ saved }: { saved: WidgetSettings }) {
           </div>
           <TextInput
             label={t("widget.look.launcher")}
-            maxLength={24}
+            maxLength={WIDGET_LAUNCHER_LABEL_MAX_LENGTH}
             value={settings.launcherLabel}
             onChange={(event) => change("launcherLabel", event.target.value)}
           />
           <Textarea
             label={t("widget.look.welcome")}
-            maxLength={120}
+            maxLength={WIDGET_WELCOME_MAX_LENGTH}
             rows={2}
             value={settings.welcomeMessage}
             onChange={(event) => change("welcomeMessage", event.target.value)}

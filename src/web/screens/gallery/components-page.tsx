@@ -17,7 +17,7 @@ import { ConfirmDialog, Modal } from "../../components/modal";
 import { AttachmentList, AttachmentUpload } from "../../components/attachment";
 import { ImageUpload } from "../../components/image-upload";
 import { WorkspaceLogo } from "../../components/workspace-logo";
-import { tokenColor } from "../../lib/color";
+import { tokenColor } from "../../lib/token-color";
 import { Menu, MenuDivider, MenuItem, MenuLabel } from "../../components/menu";
 import { CopyField, DetailList, PageFrame, PageHeader, Panel } from "../../components/layout";
 import { CopyButton } from "../../components/copy";

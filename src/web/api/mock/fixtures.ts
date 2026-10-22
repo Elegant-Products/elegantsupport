@@ -6,6 +6,7 @@ import type {
   ApiKey,
   ConversationEvent,
   Customer,
+  HelpCentreSettingsInput,
   KbArticle,
   KbCategory,
   LiveChat,
@@ -28,7 +29,6 @@ import { BUILT_IN_ROLES } from "../../../shared/roles";
 import { DEFAULT_AGENT_PREFERENCES } from "../../../shared/agent-preferences";
 import { firstLine } from "../../../shared/message-preview";
 import { ratingsByMessage } from "./rating-fixtures";
-import type { HelpCentreSettingsInput } from "../client";
 import { automationRules } from "./automation-fixtures";
 
 /**

@@ -2,14 +2,10 @@ import { ApiError } from "../api/client";
 
 /** Checks and focus helpers that every form shares. */
 
-const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-
 /** A subdomain such as help.example.com: at least three labels, letters, digits and hyphens. */
 const HOSTNAME_PATTERN = /^(?=.{1,253}$)([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.){2,}[a-z]{2,}$/i;
 
-export function isValidEmail(value: string): boolean {
-  return EMAIL_PATTERN.test(value.trim());
-}
+export { isValidEmail } from "../../shared/email";
 
 export function isValidUrl(value: string): boolean {
   try {

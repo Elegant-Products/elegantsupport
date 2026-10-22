@@ -1,18 +1,23 @@
 import { Hono, type Context } from "hono";
 import { csrf } from "hono/csrf";
 import { HTTPException } from "hono/http-exception";
+import { HELP_CENTRE_ROUTE } from "../shared/help-centre";
 import { requireMember } from "./auth/middleware";
 import { openDb } from "./db/client";
 import { receiveEmail } from "./email/receive-email";
 import type { AppEnv } from "./env";
+import { helpCentreApp } from "./help-centre/app";
 import { jobHandlers } from "./jobs/handlers";
 import { runDueJobs } from "./jobs/run-jobs";
 import { RequestError } from "./lib/errors";
 import { accountRoutes } from "./routes/account";
 import { accountLinkRoutes } from "./routes/account-links";
+import { aiSettingsRoutes } from "./routes/ai-settings";
 import { authRoutes } from "./routes/auth";
+import { knowledgeBaseRoutes } from "./routes/knowledge-base";
 import { peopleRoutes } from "./routes/people";
 import { ticketRoutes } from "./routes/tickets";
+import { widgetSettingsRoutes } from "./routes/widget-settings";
 // ---------- Tickets area: tags, saved replies, search and Trash ----------
 import { purgeExpiredTrash } from "./domain/trash";
 import { trashKinds } from "./domain/trash-kinds";
@@ -23,10 +28,11 @@ import { trashRoutes } from "./routes/trash";
 import { workspaceRoutes } from "./routes/workspace";
 
 /**
- * The Worker: the JSON API under /api, the cron that runs background jobs, and
- * inbound email. Everything else (the dashboard) is static assets: wrangler.jsonc
- * sends only /api/* here, and serves index.html for any other path the assets don't
- * have, so the React router handles it. Conventions: src/worker/README.md.
+ * The Worker: the JSON API under /api, the public help centre's pages under /help
+ * (help-centre/app.tsx), the cron that runs background jobs, and inbound email.
+ * Everything else (the dashboard) is static assets: wrangler.jsonc sends only
+ * /api/* and /help here, and serves index.html for any other path the assets
+ * don't have, so the React router handles it. Conventions: src/worker/README.md.
  */
 
 const app = new Hono<AppEnv>().basePath("/api");
@@ -56,6 +62,10 @@ memberRoutes.route("/", searchRoutes);
 memberRoutes.route("/", trashRoutes);
 memberRoutes.route("/", peopleRoutes);
 memberRoutes.route("/", accountRoutes);
+// Knowledge base, help centre, widget and AI settings.
+memberRoutes.route("/", knowledgeBaseRoutes);
+memberRoutes.route("/", widgetSettingsRoutes);
+memberRoutes.route("/", aiSettingsRoutes);
 app.route("/", memberRoutes);
 
 app.notFound((context) => {
@@ -85,8 +95,18 @@ export { WorkspaceRealtime } from "./realtime/workspace-realtime";
 /** The daily cron in wrangler.jsonc: deletes for good whatever has been in Trash for 30 days. */
 const DAILY_CRON = "0 3 * * *";
 
+/** /help and the pages under it, not an address that only starts the same, like /helpful. */
+function isHelpCentrePath(pathname: string): boolean {
+  return pathname === HELP_CENTRE_ROUTE || pathname.startsWith(`${HELP_CENTRE_ROUTE}/`);
+}
+
 export default {
-  fetch: app.fetch,
+  fetch(request, env, executionContext) {
+    if (isHelpCentrePath(new URL(request.url).pathname)) {
+      return helpCentreApp.fetch(request, env, executionContext);
+    }
+    return app.fetch(request, env, executionContext);
+  },
   async scheduled(controller, env) {
     if (controller.cron === DAILY_CRON) {
       await purgeExpiredTrash(env, openDb(env.DB), trashKinds, new Date());

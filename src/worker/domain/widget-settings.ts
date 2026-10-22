@@ -1,0 +1,67 @@
+import type { Id, WidgetSettings, WidgetSettingsInput } from "../../shared/types";
+import type { Db } from "../db/client";
+import { newId } from "../lib/ids";
+import { readSettingsDocument, writeSettingsDocument } from "./workspace-settings";
+
+/**
+ * Settings → Website widget. The embed key ties the install snippet to the
+ * workspace, so it is made once, the first time the settings are read, and
+ * never changes when the settings are saved. The widget's public endpoints
+ * read the allowed sites from readWidgetSettings.
+ */
+
+/** A workspace that never saved these settings: on, no allowed sites yet, the contact form with an optional name. */
+function defaultSettings(): WidgetSettings {
+  return {
+    enabled: true,
+    embedKey: newId("wk"),
+    allowedDomains: [],
+    position: "right",
+    launcherLabel: "",
+    welcomeMessage: "",
+    articleSuggestions: true,
+    aiAnswers: false,
+    nameField: "optional",
+    subjectField: "hidden",
+    attachments: true,
+    spamProtection: true,
+    liveChat: false,
+    aiFirstResponder: false,
+    chatEmail: "required",
+  };
+}
+
+/** The saved settings; the first read stores the defaults, so the embed key stays the same from then on. */
+export async function readWidgetSettings(db: Db, workspaceId: Id, now: Date): Promise<WidgetSettings> {
+  const saved = await readSettingsDocument<WidgetSettings>(db, workspaceId, "widget");
+  if (saved) {
+    return saved;
+  }
+  const settings = defaultSettings();
+  await writeSettingsDocument(db, workspaceId, "widget", settings, now);
+  return settings;
+}
+
+/** Everything but the embed key. Allowed sites are kept once each, in the order they were added. */
+export async function saveWidgetSettings(db: Db, workspaceId: Id, input: WidgetSettingsInput, now: Date): Promise<WidgetSettings> {
+  const current = await readWidgetSettings(db, workspaceId, now);
+  const settings: WidgetSettings = {
+    enabled: input.enabled,
+    embedKey: current.embedKey,
+    allowedDomains: [...new Set(input.allowedDomains)],
+    position: input.position,
+    launcherLabel: input.launcherLabel,
+    welcomeMessage: input.welcomeMessage,
+    articleSuggestions: input.articleSuggestions,
+    aiAnswers: input.aiAnswers,
+    nameField: input.nameField,
+    subjectField: input.subjectField,
+    attachments: input.attachments,
+    spamProtection: input.spamProtection,
+    liveChat: input.liveChat,
+    aiFirstResponder: input.aiFirstResponder,
+    chatEmail: input.chatEmail,
+  };
+  await writeSettingsDocument(db, workspaceId, "widget", settings, now);
+  return settings;
+}

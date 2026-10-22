@@ -1,7 +1,7 @@
 import { useTranslation } from "react-i18next";
 import type { KbArticle } from "../../shared/types";
 import { HelpCentreLink } from "./help-centre-link";
-import { helpCentrePaths } from "./paths";
+import { helpCentrePaths } from "../../shared/help-centre";
 import { useHelpCentreSettings } from "./queries";
 
 /**

@@ -27,7 +27,6 @@ import { NotFoundPage } from "./screens/not-found";
 import { getExtraRoutes, getSettingsSections, getTrashKinds } from "./extensions";
 import { TrashLayout } from "./trash/trash-layout";
 import { TrashKindPage } from "./trash/trash-kind-page";
-import { helpCentreRoute } from "./help-centre/routes";
 
 function buildRoutes(): RouteObject[] {
   const extraRoutes = getExtraRoutes();
@@ -85,8 +84,6 @@ function buildRoutes(): RouteObject[] {
     { path: "/invite/:token", element: <AcceptInvitePage /> },
     { path: "/confirm-email/:token", element: <ConfirmEmailPage /> },
     { path: "/install", element: <InstallPage /> },
-    // The public help centre: customer-facing, no agent shell.
-    helpCentreRoute,
     ...extraRoutes.filter((route) => !route.insideShell).map((route) => ({ path: route.path, element: route.element })),
     { path: "/", element: <AppShell />, children: shellChildren },
   ];

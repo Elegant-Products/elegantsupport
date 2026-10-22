@@ -1,6 +1,6 @@
 import { useTranslation } from "react-i18next";
 import { Search } from "lucide-react";
-import { borderFor, controlBase } from "../components/fields";
+import { borderFor, controlBase } from "../components/field-classes";
 import { IconButton } from "../components/button";
 import { Keys } from "../components/keys";
 import { cx } from "../lib/cx";
