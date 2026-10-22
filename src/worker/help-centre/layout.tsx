@@ -92,12 +92,12 @@ function Header({ page }: { page: PageContext }) {
   return (
     <header class="bg-brand-500 text-white">
       <div class="mx-auto flex max-w-5xl items-center justify-between gap-4 px-6 py-4 max-md:px-4">
-        <a href={pageLink(page, helpCentrePaths.home)} class="flex min-w-0 items-center gap-3 rounded-control">
+        <a href={pageLink(helpCentrePaths.home)} class="flex min-w-0 items-center gap-3 rounded-control">
           <WorkspaceLogo name={site.workspaceName} logoUrl={site.logoUrl} brandColor={site.brandColor} />
           <span class="truncate text-[15px] font-semibold">{site.title}</span>
         </a>
         {site.contactUs ? (
-          <ButtonLink href={pageLink(page, helpCentrePaths.contact())} size="small" icon={<Icon icon={MessageCircle} className="size-4" />}>
+          <ButtonLink href={pageLink(helpCentrePaths.contact())} size="small" icon={<Icon icon={MessageCircle} className="size-4" />}>
             {t("contact.open")}
           </ButtonLink>
         ) : null}

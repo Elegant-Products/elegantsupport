@@ -2,6 +2,8 @@
   "site": {
     "previewTitle": "Preview: your help centre is off",
     "previewBody": "Customers can't see it. Turn it on in Settings → Help centre when it's ready.",
+    "previewExpiredTitle": "This preview link has expired",
+    "previewExpiredBody": "Open Preview again from Settings → Help centre.",
     "offTitle": "This help centre isn't available",
     "offBody": "{{name}} has turned its help centre off for now."
   },

@@ -3,12 +3,11 @@ import { csrf } from "hono/csrf";
 import { HTTPException } from "hono/http-exception";
 import type { Child } from "hono/jsx";
 import { HELP_CENTRE_ROUTE, helpCentrePaths, PREVIEW_PARAM } from "../../shared/help-centre";
-import type { Workspace } from "../../shared/types";
+import type { Id } from "../../shared/types";
 import type { ContactFormValues } from "../../shared/widget";
-import { readSessionToken } from "../auth/session-cookie";
-import { findSignedInMember } from "../auth/sessions";
 import { openDb, type Db } from "../db/client";
 import { receiveContactForm } from "../domain/contact-form";
+import { previewExpiry } from "../domain/help-centre-preview";
 import { helpCentreAddress } from "../domain/help-centre-settings";
 import { getHelpCentreHosting } from "../extensions";
 import {
@@ -30,8 +29,9 @@ import { checkContactForm, ContactPage, ContactSentPage, HONEYPOT_FIELD, TURNSTI
 import { HomePage } from "./home-page";
 import { helpCentreTranslator } from "./i18n";
 import { pageLink, type PageContext } from "./page-context";
+import { readPreviewToken, setPreviewCookie } from "./preview-cookie";
 import { SearchPage } from "./search-page";
-import { MessagePage, NotFoundPage, TurnedOffPage } from "./status-pages";
+import { MessagePage, NotFoundPage, PreviewExpiredPage, TurnedOffPage } from "./status-pages";
 import { readHelpfulAnswer, rememberHelpfulAnswer, type HelpfulAnswer } from "./votes-cookie";
 
 /**
@@ -52,7 +52,7 @@ interface HelpCentreEnv {
 
 type HelpCentreContext = Context<HelpCentreEnv>;
 
-type PageStatus = 200 | 403 | 404 | 409 | 422 | 500;
+type PageStatus = 200 | 403 | 404 | 409 | 410 | 422 | 500;
 
 /** A rendered page, as a standards-mode HTML document. */
 function sendPage(context: Context, page: Child, status: PageStatus = 200) {
@@ -64,17 +64,37 @@ export const helpCentreApp = new Hono<HelpCentreEnv>().basePath(HELP_CENTRE_ROUT
 // The vote and the contact form are plain form posts: refuse them from other sites.
 helpCentreApp.use(csrf());
 
-/** Previewing while it's off needs a signed-in agent of this workspace; for anyone else, it's just off. */
-async function canPreview(context: HelpCentreContext, db: Db, workspace: Workspace): Promise<boolean> {
-  if (context.req.query(PREVIEW_PARAM) === undefined) {
-    return false;
+/** A preview is for the agent who opened it: never cached on the way, never listed by search engines. */
+function keepPrivate(context: HelpCentreContext): void {
+  context.header("Cache-Control", "no-store");
+  context.header("X-Robots-Tag", "noindex");
+}
+
+/** The page a preview link opened, without the token in its address. */
+function addressWithoutToken(requestUrl: string): string {
+  const url = new URL(requestUrl);
+  url.searchParams.delete(PREVIEW_PARAM);
+  return `${url.pathname}${url.search}`;
+}
+
+/** A preview link: its token goes into the preview cookie, then the same page again without it. */
+async function openPreviewLink(context: HelpCentreContext, db: Db, workspaceId: Id, token: string, page: PageContext) {
+  keepPrivate(context);
+  const expiresAt = await previewExpiry(db, workspaceId, token, new Date());
+  if (!expiresAt) {
+    return sendPage(context, <PreviewExpiredPage page={page} />, 410);
   }
-  const token = readSessionToken(context);
+  setPreviewCookie(context, token, expiresAt);
+  return context.redirect(addressWithoutToken(context.req.url), 303);
+}
+
+/** This browser opened a preview link of this workspace's that still works. */
+async function hasPreviewCookie(context: HelpCentreContext, db: Db, workspaceId: Id): Promise<boolean> {
+  const token = readPreviewToken(context);
   if (!token) {
     return false;
   }
-  const member = await findSignedInMember(db, token, new Date());
-  return member !== null && member.workspace.id === workspace.id;
+  return (await previewExpiry(db, workspaceId, token, new Date())) !== null;
 }
 
 /** Every page: find the help centre, then show it, its preview, or the page saying it's off. */
@@ -88,10 +108,18 @@ helpCentreApp.use(async (context, next) => {
   const help = await loadPublicHelpCentre(db, workspace);
   const t = helpCentreTranslator(workspace.defaultLanguage);
   const site = presentSite(help, await helpCentreAddress(db, workspace.id, context.req.url));
-  const preview = !site.enabled && (await canPreview(context, db, workspace));
+  const linkToken = context.req.query(PREVIEW_PARAM);
+  if (linkToken !== undefined) {
+    return openPreviewLink(context, db, workspace.id, linkToken, { site, t, language: workspace.defaultLanguage, preview: false });
+  }
+  // Previewing only matters while it's off: customers see the same pages once it's on.
+  const preview = !site.enabled && (await hasPreviewCookie(context, db, workspace.id));
   const page: PageContext = { site, t, language: workspace.defaultLanguage, preview };
   if (!site.enabled && !preview) {
     return sendPage(context, <TurnedOffPage page={page} />);
+  }
+  if (preview) {
+    keepPrivate(context);
   }
   context.set("db", db);
   context.set("help", help);
@@ -148,7 +176,7 @@ helpCentreApp.post("/articles/:slug/vote", async (context) => {
   if (firstAnswer && !page.preview) {
     await recordHelpfulVote(db, help.workspace.id, article.id, answer === "yes");
   }
-  return context.redirect(`${pageLink(page, helpCentrePaths.article(article.slug))}#vote`, 303);
+  return context.redirect(`${pageLink(helpCentrePaths.article(article.slug))}#vote`, 303);
 });
 
 helpCentreApp.get("/search", (context) => {

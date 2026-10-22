@@ -11,7 +11,8 @@
       "address": "Address",
       "addressHint": "Customers find your help centre at this address.",
       "preview": "Preview",
-      "previewHint": "Opens your saved help centre in a new tab, even while it's off."
+      "previewHint": "Opens your saved help centre in a new tab, even while it's off.",
+      "previewFailed": "The preview didn't open. Try again."
     },
     "home": {
       "title": "Home page",

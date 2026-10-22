@@ -8,6 +8,7 @@ import type {
   Attachment,
   Customer,
   CustomerRating,
+  HelpCentrePreview,
   HelpCentreSettings,
   HelpCentreSettingsInput,
   Id,
@@ -197,6 +198,8 @@ export interface ApiClient {
   getHelpCentreSettings(): Promise<HelpCentreSettings>;
   /** Saves everything but the address, which the install (or an extension's custom domain) decides. */
   saveHelpCentreSettings(input: HelpCentreSettingsInput): Promise<HelpCentreSettings>;
+  /** A short-lived link that opens the help centre even while it's off, on whichever address it has. */
+  createHelpCentrePreview(): Promise<HelpCentrePreview>;
 
   // Website widget
   getWidgetSettings(): Promise<WidgetSettings>;

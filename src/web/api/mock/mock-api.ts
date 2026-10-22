@@ -38,7 +38,7 @@ import * as webhooks from "./webhooks";
 import * as mailboxes from "./mailboxes";
 import { acceptInvite, addDemoInvitees, getInvite, getPasswordResetLink, requestPasswordReset, resetPassword } from "./account";
 import { setSetupChecklistDismissed, setupChecklist } from "./setup-checklist";
-import { helpCentreSettings, saveHelpCentreSettings } from "./help-centre";
+import { helpCentrePreview, helpCentreSettings, saveHelpCentreSettings } from "./help-centre";
 import { withScriptUrl } from "./widget";
 import { automationStore } from "./automations-store";
 import { saveBusinessHours } from "./business-hours";
@@ -367,6 +367,7 @@ export function createMockApi(): ApiClient {
     // ---------- Help centre settings ----------
     getHelpCentreSettings: () => respond("getHelpCentreSettings", helpCentreSettings),
     saveHelpCentreSettings: (input) => respond("saveHelpCentreSettings", () => saveHelpCentreSettings(input)),
+    createHelpCentrePreview: () => respond("createHelpCentrePreview", helpCentrePreview),
 
     // ---------- Website widget ----------
     getWidgetSettings: () => respond("getWidgetSettings", () => withScriptUrl(store.widgetSettings)),

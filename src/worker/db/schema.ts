@@ -432,6 +432,21 @@ export const kbArticles = sqliteTable(
   (table) => [uniqueIndex("kb_articles_workspace_slug").on(table.workspaceId, table.slug), index("kb_articles_category").on(table.categoryId)],
 );
 
+/**
+ * A preview link for a help centre that's off (domain/help-centre-preview.ts). The link
+ * carries the random token; only its SHA-256 is stored. Short-lived, for one workspace.
+ */
+export const helpCentrePreviews = sqliteTable(
+  "help_centre_previews",
+  {
+    tokenHash: text("token_hash").primaryKey(),
+    workspaceId: workspaceId(),
+    createdAt: text("created_at").notNull(),
+    expiresAt: text("expires_at").notNull(),
+  },
+  (table) => [index("help_centre_previews_expires_at").on(table.expiresAt)],
+);
+
 // ---------- Settings ----------
 
 /**

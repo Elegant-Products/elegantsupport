@@ -673,6 +673,12 @@ export interface HelpCentreSettings {
 /** Settings → Help centre saves everything but the address, which the install (or an extension's custom domain) decides. */
 export type HelpCentreSettingsInput = Omit<HelpCentreSettings, "url">;
 
+/** Settings → Help centre → Preview: the help centre, even while it's off, for this browser only. */
+export interface HelpCentrePreview {
+  /** The help centre's address with a short-lived preview token, like https://support.example.com/help?preview=… */
+  url: string;
+}
+
 /**
  * What the public help centre shows. It comes from a public endpoint, so it
  * only ever holds published articles in public collections: drafts, articles

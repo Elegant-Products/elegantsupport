@@ -24,7 +24,7 @@ export const helpCentrePaths = {
 /** Where the Worker serves the help centre on the install's own address. */
 export const HELP_CENTRE_ROUTE = "/help";
 
-/** Opens the help centre even while it's turned off, for signed-in agents checking it before customers can see it. */
+/** A preview link's token, as in /help?preview=<token>: opens the help centre even while it's off (Settings → Help centre → Preview). */
 export const PREVIEW_PARAM = "preview";
 
 /** Articles with at least this many headings get a table of contents. */

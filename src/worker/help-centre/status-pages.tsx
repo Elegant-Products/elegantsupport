@@ -1,6 +1,6 @@
 import type { TFunction } from "i18next";
 import { helpCentrePaths } from "../../shared/help-centre";
-import { AlertTriangle, EyeOff, FileQuestion, Icon } from "./icons";
+import { AlertTriangle, Clock, EyeOff, FileQuestion, Icon } from "./icons";
 import { BareDocument, Document, HelpCentrePage } from "./layout";
 import { pageLink, type PageContext } from "./page-context";
 import { SearchBox } from "./parts";
@@ -21,7 +21,7 @@ export function NotFoundPage({ page }: { page: PageContext }) {
             icon={<Icon icon={FileQuestion} className="size-5" />}
             title={t("notFound.title")}
             body={t("notFound.body")}
-            action={<ButtonLink href={pageLink(page, helpCentrePaths.home)}>{t("notFound.action")}</ButtonLink>}
+            action={<ButtonLink href={pageLink(helpCentrePaths.home)}>{t("notFound.action")}</ButtonLink>}
           />
         </Card>
       </PageFrame>
@@ -41,6 +41,27 @@ export function TurnedOffPage({ page }: { page: PageContext }) {
             <h1 class="sr-only">{t("site.offTitle")}</h1>
             <Card>
               <EmptyState icon={<Icon icon={EyeOff} className="size-5" />} title={t("site.offTitle")} body={body} />
+            </Card>
+          </div>
+        </PageFrame>
+      </main>
+    </Document>
+  );
+}
+
+/** A preview link opened after its ten minutes, or one for another workspace's help centre. */
+export function PreviewExpiredPage({ page }: { page: PageContext }) {
+  const { t } = page;
+  const title = t("site.previewExpiredTitle");
+  const body = t("site.previewExpiredBody");
+  return (
+    <Document page={page} meta={{ title, description: body, path: helpCentrePaths.home, noIndex: true }}>
+      <main class="flex-1">
+        <PageFrame width="narrow">
+          <div class="pt-16">
+            <h1 class="sr-only">{title}</h1>
+            <Card>
+              <EmptyState icon={<Icon icon={Clock} className="size-5" />} title={title} body={body} />
             </Card>
           </div>
         </PageFrame>

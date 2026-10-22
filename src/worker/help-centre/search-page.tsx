@@ -55,7 +55,7 @@ function SearchResults({ page, query, results }: SearchPageProps) {
       <h2 id="help-centre-results" class="text-xl font-semibold tracking-tight text-ink">
         {t("search.resultsTitle", { count: results.length, query })}
       </h2>
-      <ArticleList page={page} articles={results} query={query} showCollection />
+      <ArticleList articles={results} query={query} showCollection />
     </section>
   );
 }
@@ -65,9 +65,9 @@ function NoResults({ page, query }: { page: PageContext; query: string }) {
   const { site, t } = page;
   const actions = (
     <div class="flex flex-wrap justify-center gap-2">
-      <ButtonLink href={pageLink(page, helpCentrePaths.home)}>{t("search.browse")}</ButtonLink>
+      <ButtonLink href={pageLink(helpCentrePaths.home)}>{t("search.browse")}</ButtonLink>
       {site.contactUs ? (
-        <ButtonLink href={pageLink(page, helpCentrePaths.contact(query))} variant="primary">
+        <ButtonLink href={pageLink(helpCentrePaths.contact(query))} variant="primary">
           {t("contact.open")}
         </ButtonLink>
       ) : null}

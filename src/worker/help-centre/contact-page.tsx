@@ -156,7 +156,7 @@ export function ContactPage({ page, settings, values, errors, formError, turnsti
         <p class="text-muted">{t("contact.description", { name: site.workspaceName })}</p>
       </div>
       <Card>
-        <form method="post" action={pageLink(page, helpCentrePaths.contact())} novalidate class="flex flex-col gap-4 p-5">
+        <form method="post" action={pageLink(helpCentrePaths.contact())} novalidate class="flex flex-col gap-4 p-5">
           {formError ? (
             <p role="alert" class="text-[13px] text-danger">
               {formError}
@@ -197,7 +197,7 @@ export function ContactSentPage({ page, email }: { page: PageContext; email: str
             <h1 class="text-[15px] font-semibold text-ink">{t("widget:sent.title")}</h1>
             <p class="text-muted">{t("widget:sent.body", { email })}</p>
           </div>
-          <ButtonLink href={pageLink(page, helpCentrePaths.home)}>{t("contact.back")}</ButtonLink>
+          <ButtonLink href={pageLink(helpCentrePaths.home)}>{t("contact.back")}</ButtonLink>
         </div>
       </Card>
     </ContactFrame>

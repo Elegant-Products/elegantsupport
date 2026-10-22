@@ -1,10 +1,13 @@
+import { exports } from "cloudflare:workers";
 import { and, eq } from "drizzle-orm";
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
-import type { HelpCentreSettingsInput, StoredWidgetSettings } from "../src/shared/types";
-import { customers, kbArticles, messages, tickets } from "../src/worker/db/schema";
+import type { HelpCentrePreview, HelpCentreSettingsInput, StoredWidgetSettings } from "../src/shared/types";
+import { hashToken } from "../src/worker/auth/tokens";
+import { customers, helpCentrePreviews, kbArticles, messages, tickets } from "../src/worker/db/schema";
+import { createHelpCentrePreview } from "../src/worker/domain/help-centre-preview";
 import { writeSettingsDocument } from "../src/worker/domain/workspace-settings";
 import { addHelpCentreWorkspace, addKbArticle, addKbCategory, addMailbox, callHelpCentre, postForm } from "./support/knowledge-base-world";
-import { addAgent, addWorkspace, db, signInAs } from "./support/world";
+import { addAgent, addWorkspace, callApi, db, jsonRequest, signInAs } from "./support/world";
 
 /**
  * The public help centre, rendered by the Worker at /help. Every test shares
@@ -160,20 +163,113 @@ describe("a help centre that's off", () => {
     expect(html).toContain("This help centre isn&#39;t available");
     expect(html).toContain('<meta name="robots" content="noindex"/>');
   });
+});
 
-  it("previews for a signed-in agent of this workspace only, with a banner, without counting views", async () => {
+describe("previewing a help centre that's off", () => {
+  async function mintPreview(cookie: string): Promise<Response> {
+    return callApi("/settings/help-centre/preview", jsonRequest("POST", {}, cookie));
+  }
+
+  async function previewUrl(cookie: string): Promise<URL> {
+    const { url } = (await (await mintPreview(cookie)).json()) as HelpCentrePreview;
+    return new URL(url);
+  }
+
+  /** Opens an address as the browser would, on whichever host it names, without following redirects. */
+  function open(url: string, cookie?: string): Promise<Response> {
+    const headers: Record<string, string> = {};
+    if (cookie) {
+      headers.Cookie = cookie;
+    }
+    return exports.default.fetch(new Request(url, { headers, redirect: "manual" }));
+  }
+
+  function previewCookieFrom(response: Response): string {
+    return (response.headers.get("Set-Cookie") ?? "").split(";")[0];
+  }
+
+  it("mints a ten-minute link for any signed-in member of the workspace, and keeps only the token's hash", async () => {
+    const agent = await addAgent(workspaceId, { roleId: "agent" });
+    const minted = await mintPreview(await signInAs(agent));
+    expect(minted.status).toBe(200);
+    const url = new URL(((await minted.json()) as HelpCentrePreview).url);
+    expect(`${url.origin}${url.pathname}`).toBe("https://helpdesk.example.com/help");
+    const token = url.searchParams.get("preview") ?? "";
+    expect(token).toMatch(/^[0-9a-f]{64}$/);
+    const row = await db.query.helpCentrePreviews.findFirst({ where: eq(helpCentrePreviews.tokenHash, await hashToken(token)) });
+    expect(row?.workspaceId).toBe(workspaceId);
+    const lifetime = Date.parse(row?.expiresAt ?? "") - Date.parse(row?.createdAt ?? "");
+    expect(lifetime).toBe(10 * 60_000);
+
+    expect((await callApi("/settings/help-centre/preview", jsonRequest("POST", {}))).status).toBe(401);
+  });
+
+  it("opens the help centre on any host serving it, then keeps the preview going with a cookie instead of the token", async () => {
     await useSettings({ enabled: false });
     const article = await addKbArticle(workspaceId, publicCategory.id);
-    const agent = await addAgent(workspaceId);
-    const cookie = await signInAs(agent);
-    const outsider = await signInAs(await addAgent(await addWorkspace("Another company")));
+    const url = await previewUrl(await signInAs(await addAgent(workspaceId)));
+    const token = url.searchParams.get("preview") ?? "";
 
-    const preview = await page(`/articles/${article.slug}?preview=1`, { headers: { Cookie: cookie } });
-    expect(preview.html).toContain("Preview: your help centre is off");
-    expect(preview.html).toContain(`href="/help/collections/${publicCategory.slug}?preview=1"`);
+    // The link works on another host, and the address drops the token.
+    const opened = await open(`https://help.elsewhere.example/help/articles/${article.slug}?preview=${token}&ref=settings`);
+    expect(opened.status).toBe(303);
+    expect(opened.headers.get("Location")).toBe(`/help/articles/${article.slug}?ref=settings`);
+    expect(opened.headers.get("Cache-Control")).toBe("no-store");
+    const cookie = previewCookieFrom(opened);
+    expect(cookie).toBe(`__Host-es_preview=${token}`);
+
+    const preview = await open(`${url.origin}/help/articles/${article.slug}`, cookie);
+    expect(preview.status).toBe(200);
+    expect(preview.headers.get("Cache-Control")).toBe("no-store");
+    expect(preview.headers.get("X-Robots-Tag")).toBe("noindex");
+    const html = await preview.text();
+    expect(html).toContain("Preview: your help centre is off");
+    expect(html).toContain('<meta name="robots" content="noindex"/>');
+    expect(html).toContain(`<link rel="canonical" href="https://helpdesk.example.com/help/articles/${article.slug}"/>`);
+    expect(html).toContain(`href="/help/collections/${publicCategory.slug}"`);
+    expect(html).not.toContain(token);
     expect((await articleRow(article.id)).views).toBe(0);
-    expect((await page("?preview=1")).html).toContain("This help centre isn&#39;t available");
-    expect((await page("?preview=1", { headers: { Cookie: outsider } })).html).toContain("This help centre isn&#39;t available");
+
+    // Without the cookie it's still off.
+    expect(await (await open(`${url.origin}/help/articles/${article.slug}`)).text()).toContain("This help centre isn&#39;t available");
+  });
+
+  it("says a link has expired after ten minutes, and the cookie stops previewing", async () => {
+    await useSettings({ enabled: false });
+    const elevenMinutesAgo = new Date(Date.now() - 11 * 60_000);
+    const old = await createHelpCentrePreview(db, workspaceId, "https://helpdesk.example.com/help", elevenMinutesAgo);
+    const token = new URL(old.url).searchParams.get("preview") ?? "";
+
+    const expired = await open(old.url);
+    expect(expired.status).toBe(410);
+    expect(expired.headers.get("Cache-Control")).toBe("no-store");
+    expect(expired.headers.get("Set-Cookie")).toBeNull();
+    const html = await expired.text();
+    expect(html).toContain("This preview link has expired");
+    expect(html).toContain("Open Preview again from Settings → Help centre.");
+    expect(html).toContain('<meta name="robots" content="noindex"/>');
+
+    expect(await (await open("https://helpdesk.example.com/help", `__Host-es_preview=${token}`)).text()).toContain("This help centre isn&#39;t available");
+  });
+
+  it("refuses another workspace's link and cookie", async () => {
+    await useSettings({ enabled: false });
+    const outsider = await signInAs(await addAgent(await addWorkspace("Another company")));
+    const url = await previewUrl(outsider);
+    const token = url.searchParams.get("preview") ?? "";
+
+    expect((await open(`https://helpdesk.example.com/help?preview=${token}`)).status).toBe(410);
+    expect(await (await open("https://helpdesk.example.com/help", `__Host-es_preview=${token}`)).text()).toContain("This help centre isn&#39;t available");
+  });
+
+  it("is only a preview while the help centre is off: once on, everyone sees the same pages", async () => {
+    const url = await previewUrl(await signInAs(await addAgent(workspaceId)));
+    const opened = await open(url.toString());
+    const page = await open("https://helpdesk.example.com/help", previewCookieFrom(opened));
+    expect(page.headers.get("Cache-Control")).toBeNull();
+    const html = await page.text();
+    expect(html).not.toContain("Preview: your help centre is off");
+    expect(html).not.toContain("noindex");
   });
 });
 

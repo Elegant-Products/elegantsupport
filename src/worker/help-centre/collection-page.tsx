@@ -37,7 +37,7 @@ export function CollectionPage({ page, content }: { page: PageContext; content: 
             <EmptyState icon={<Icon icon={BookOpen} className="size-5" />} title={t("collection.emptyTitle")} body={t("collection.emptyBody")} />
           </Card>
         ) : (
-          <ArticleList page={page} articles={content.articles} />
+          <ArticleList articles={content.articles} />
         )}
       </PageFrame>
     </HelpCentrePage>

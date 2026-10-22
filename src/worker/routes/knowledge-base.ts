@@ -3,6 +3,7 @@ import { z } from "zod";
 import { HELP_CENTRE_INTRO_MAX_LENGTH, HELP_CENTRE_TITLE_MAX_LENGTH } from "../../shared/help-centre";
 import type { HelpCentreSettingsInput, KbArticleInput } from "../../shared/types";
 import { requirePermission } from "../auth/middleware";
+import { createHelpCentrePreview } from "../domain/help-centre-preview";
 import { getHelpCentreSettings, helpCentreAddress, saveHelpCentreSettings } from "../domain/help-centre-settings";
 import { getKbArticle, listKbArticles, listKbCategories, saveKbArticle } from "../domain/knowledge-base";
 import type { AppEnv } from "../env";
@@ -11,8 +12,9 @@ import { articleInputSchema } from "../lib/schemas";
 import { jsonBody, queryParams } from "../lib/validation";
 
 /**
- * The knowledge base and Settings → Help centre. Every member reads them;
- * saving an article needs editKnowledgeBase, saving the help centre manageSettings.
+ * The knowledge base and Settings → Help centre. Every member reads them and can
+ * preview the help centre; saving an article needs editKnowledgeBase, saving the help
+ * centre manageSettings.
  */
 export const knowledgeBaseRoutes = new Hono<AppEnv>();
 
@@ -65,4 +67,11 @@ knowledgeBaseRoutes.put("/settings/help-centre", requirePermission("manageSettin
   const address = await helpCentreAddress(context.var.db, context.var.member.workspace.id, context.req.url);
   const input = context.req.valid("json");
   return context.json(await saveHelpCentreSettings(context.var.db, context.var.member.workspace, input, address, new Date()));
+});
+
+/** Preview: a short-lived link to the help centre that opens it even while it's off. */
+knowledgeBaseRoutes.post("/settings/help-centre/preview", async (context) => {
+  const { db, member } = context.var;
+  const address = await helpCentreAddress(db, member.workspace.id, context.req.url);
+  return context.json(await createHelpCentrePreview(db, member.workspace.id, address, new Date()));
 });

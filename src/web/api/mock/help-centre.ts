@@ -1,5 +1,5 @@
 import { HELP_CENTRE_ROUTE } from "../../../shared/help-centre";
-import type { HelpCentreSettings, HelpCentreSettingsInput } from "../../../shared/types";
+import type { HelpCentrePreview, HelpCentreSettings, HelpCentreSettingsInput } from "../../../shared/types";
 import * as data from "./fixtures";
 
 /**
@@ -27,4 +27,12 @@ export function saveHelpCentreSettings(input: HelpCentreSettingsInput): HelpCent
 /** For a host that gives each help centre its own hostname, like the cloud's subdomains and custom domains: /help on that host, as the Worker serves it. */
 export function setHelpCentreHost(hostname: string): void {
   settings = { ...settings, url: `https://${hostname}${HELP_CENTRE_ROUTE}` };
+}
+
+/**
+ * The mock makes no preview tokens: Preview opens the Worker's /help beside it, as
+ * "View help centre" does, which shows the local database's help centre.
+ */
+export function helpCentrePreview(): HelpCentrePreview {
+  return { url: defaultAddress() };
 }

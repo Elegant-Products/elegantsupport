@@ -41,7 +41,7 @@ function CollectionGrid({ page, collections }: { page: PageContext; collections:
       {collections.map((collection) => (
         <li>
           <a
-            href={pageLink(page, helpCentrePaths.collection(collection.slug))}
+            href={pageLink(helpCentrePaths.collection(collection.slug))}
             class="flex h-full flex-col gap-3 rounded-panel border border-line bg-surface p-5 transition-colors hover:border-brand-500"
           >
             <CollectionIcon icon={collection.icon} />
@@ -61,7 +61,7 @@ function NoCollections({ page }: { page: PageContext }) {
   const { site, t } = page;
   let contact = null;
   if (site.contactUs) {
-    contact = <ButtonLink href={pageLink(page, helpCentrePaths.contact())}>{t("contact.open")}</ButtonLink>;
+    contact = <ButtonLink href={pageLink(helpCentrePaths.contact())}>{t("contact.open")}</ButtonLink>;
   }
   return (
     <Card>
