@@ -8,7 +8,7 @@ import { cx } from "../lib/cx";
  */
 
 export function Subnav({ children }: { children: ReactNode }) {
-  return <div className="flex flex-col gap-4 pt-1 pb-2 pl-3 rail:hidden">{children}</div>;
+  return <div className="flex shrink-0 flex-col gap-4 pt-1 pb-2 pl-3 rail:hidden">{children}</div>;
 }
 
 /** Links under a small heading, like "Mailboxes" or "Tags". */
@@ -27,7 +27,7 @@ export function SubnavLink({ to, active, children }: { to: string; active: boole
       to={to}
       aria-current={active ? "page" : undefined}
       className={cx(
-        "flex h-7 items-center gap-2 rounded-md px-2.5 text-[13px] transition-colors",
+        "flex h-7 items-center gap-2 rounded-md px-2.5 text-[13px] transition-colors max-md:h-10",
         active ? "bg-side-active font-medium text-white" : "text-side-text hover:bg-side-hover",
       )}
     >

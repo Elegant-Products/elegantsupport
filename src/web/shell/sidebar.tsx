@@ -11,34 +11,47 @@ import { useSidebarCollapsed } from "./use-sidebar";
 import { WorkspaceTitle } from "./workspace-title";
 
 /**
- * The main sidebar. Full width, it shows each page's icon and name, and the
- * open page's subnav. Collapsed on a wider screen, it is a rail with each
- * page's title in small text under its icon (the `titled-rail:` classes).
- * Phones always show an icon-only rail (the `rail:` classes), where the
- * titles are read by screen readers only.
+ * The main navigation, drawn once by SidebarContent and shown in one of two
+ * containers: this sidebar from md up, and the NavDrawer below md, opened by
+ * the top bar's menu button.
+ *
+ * Full width, the sidebar shows each page's icon and name, and the open
+ * page's subnav. When the agent collapses it, it is a rail with each page's
+ * title in small text under its icon (the `rail:` classes). The drawer always
+ * shows the full layout.
  */
 export function Sidebar() {
-  const { t } = useTranslation();
   const { collapsed } = useSidebarCollapsed();
+
+  return (
+    <aside data-sidebar={collapsed ? "rail" : "full"} className="flex w-[216px] shrink-0 flex-col bg-deep text-side-text max-md:hidden rail:w-[84px]">
+      <SidebarContent />
+    </aside>
+  );
+}
+
+/** The workspace header, the nav items and the footer rows. Both the sidebar and the drawer show exactly this. */
+export function SidebarContent() {
+  const { t } = useTranslation();
   const navItems = getNavItems();
 
   return (
-    <aside data-sidebar={collapsed ? "rail" : "full"} className="flex w-[216px] shrink-0 flex-col bg-deep text-side-text rail:w-16 titled-rail:w-[84px]">
-      <div className="flex h-14 items-center px-2">
+    <>
+      <div className="flex h-14 shrink-0 items-center px-2">
         <SidebarHeader />
       </div>
 
-      <nav aria-label={t("nav.mainNavigation")} className="flex min-h-0 flex-1 flex-col gap-0.5 overflow-y-auto px-2 pt-2 titled-rail:gap-1 titled-rail:px-1.5">
+      <nav aria-label={t("nav.mainNavigation")} className="flex min-h-0 flex-1 flex-col gap-0.5 overflow-y-auto px-2 pt-2 rail:gap-1 rail:px-1.5">
         {navItems.map((item) => (
           <SidebarItem key={item.id} item={item} />
         ))}
       </nav>
 
-      <div className="flex flex-col gap-0.5 px-2 pb-3 titled-rail:gap-1 titled-rail:px-1.5">
+      <div className="flex flex-col gap-0.5 px-2 pb-3 rail:gap-1 rail:px-1.5">
         <ComponentsLink />
         <CollapseToggle />
       </div>
-    </aside>
+    </>
   );
 }
 
@@ -63,17 +76,16 @@ function WorkspaceName() {
   );
 }
 
-/** On the titled rail, an item stacks its icon over its title, centred. */
-const titledRailItemClasses =
-  "titled-rail:h-auto titled-rail:flex-col titled-rail:gap-1 titled-rail:px-0.5 titled-rail:py-2 titled-rail:text-[11px] titled-rail:leading-tight";
+/** On the rail, an item stacks its icon over its title, centred. */
+const railItemClasses = "rail:h-auto rail:flex-col rail:gap-1 rail:px-0.5 rail:py-2 rail:text-[11px] rail:leading-tight";
 
-/** The item's title: beside the icon full width, under it on the titled rail (wrapping to two lines, never cut short), screen readers only on phones. */
-const itemTitleClasses = "min-w-0 flex-1 truncate rail:sr-only titled-rail:not-sr-only titled-rail:flex-none titled-rail:text-center";
+/** The item's title: beside the icon full width, under it on the rail (wrapping to two lines, never cut short). */
+const itemTitleClasses = "min-w-0 flex-1 truncate rail:flex-none rail:text-center";
 
 function navItemClasses(isActive: boolean): string {
   return cx(
-    "relative flex h-9 items-center gap-2.5 rounded-md px-2.5 text-[13px] font-medium transition-colors rail:justify-center",
-    titledRailItemClasses,
+    "relative flex h-9 shrink-0 items-center gap-2.5 rounded-md px-2.5 text-[13px] font-medium transition-colors max-md:h-10",
+    railItemClasses,
     isActive ? "bg-side-active text-white" : "text-side-text hover:bg-side-hover",
   );
 }
@@ -109,12 +121,12 @@ function InlineCount({ count }: { count: number }) {
   return <span className="rounded-full bg-white px-1.5 text-[11px] leading-5 font-semibold text-deep tabular-nums rail:hidden">{count}</span>;
 }
 
-/** The same count on the icon's top-right corner, on the titled rail only. */
+/** The same count on the icon's top-right corner, on the rail only. */
 function IconCount({ count }: { count: number }) {
   return (
     <span
       aria-hidden="true"
-      className="absolute -top-1.5 -right-2.5 hidden h-4 min-w-4 items-center justify-center rounded-full bg-white px-1 text-[10px] leading-none font-semibold text-deep tabular-nums titled-rail:flex"
+      className="absolute -top-1.5 -right-2.5 hidden h-4 min-w-4 items-center justify-center rounded-full bg-white px-1 text-[10px] leading-none font-semibold text-deep tabular-nums rail:flex"
     >
       {count}
     </span>
@@ -124,8 +136,8 @@ function IconCount({ count }: { count: number }) {
 /** The rows at the bottom of the sidebar share one look. */
 function footerRowClasses(isActive: boolean): string {
   return cx(
-    "relative flex h-8 w-full items-center gap-2.5 rounded-md px-2.5 text-xs transition-colors rail:justify-center",
-    titledRailItemClasses,
+    "relative flex h-8 w-full items-center gap-2.5 rounded-md px-2.5 text-xs transition-colors max-md:h-10",
+    railItemClasses,
     isActive ? "bg-side-active text-white" : "text-side-muted hover:bg-side-hover",
   );
 }
@@ -140,7 +152,7 @@ function ComponentsLink() {
   );
 }
 
-/** Collapses the sidebar to the titled rail and back. Phones always show the rail, so it isn't there. */
+/** Collapses the sidebar to the rail and back. The drawer on phones has no rail, so it isn't there. */
 function CollapseToggle() {
   const { t } = useTranslation();
   const { collapsed, toggle } = useSidebarCollapsed();

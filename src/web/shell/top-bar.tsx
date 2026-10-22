@@ -15,27 +15,41 @@ import { useShortcutBindings } from "../shortcuts/use-shortcut-bindings";
 import { useAppearance } from "../theme/use-appearance";
 import { AvailabilityChoices, AvailabilityMenu, useAvailability } from "./availability";
 import { BackButton } from "./back-button";
+import { NavDrawerButton } from "./nav-drawer";
 import { ThemeSwitch } from "./theme-switch";
 
-/** Back and search on the left; status, shortcuts, notifications, the theme switch and the account menu on the right. */
+/**
+ * The menu button (phones only), Back and search on the left; status,
+ * shortcuts, notifications, the theme switch and the account menu on the
+ * right. The bar is a size container: when it is narrow, search becomes an
+ * icon, and the status, shortcuts and theme controls step back into the
+ * account menu, which has all three.
+ */
 export function TopBar() {
   const { t } = useTranslation();
   const { availability, change: changeAvailability } = useAvailability();
 
   return (
-    <header className="flex h-14 shrink-0 items-center gap-3 border-b border-line bg-surface px-4">
-      <BackButton />
-      <SearchTrigger />
-      <Badge tone="warn" className="max-xl:hidden">
-        {t("mock.banner")}
-      </Badge>
-      <div className="ml-auto flex shrink-0 items-center gap-2">
-        <AvailabilityMenu availability={availability} onChange={changeAvailability} />
-        <IconButton label={t("shortcuts:reference.menuItem")} size="small" className="max-sm:hidden" onClick={shortcutsReference.open}>
-          <Keyboard className="size-4" aria-hidden="true" />
-        </IconButton>
+    <header className="@container flex h-14 shrink-0 items-center gap-3 border-b border-line bg-surface px-4">
+      <div className="flex min-w-0 flex-1 items-center gap-3">
+        <NavDrawerButton />
+        <BackButton />
+        <SearchTrigger />
+        <Badge tone="warn" className="max-xl:hidden">
+          {t("mock.banner")}
+        </Badge>
+      </div>
+      <div className="flex shrink-0 items-center gap-2">
+        <div className="flex items-center gap-2 @max-lg:hidden">
+          <AvailabilityMenu availability={availability} onChange={changeAvailability} />
+          <IconButton label={t("shortcuts:reference.menuItem")} size="small" onClick={shortcutsReference.open}>
+            <Keyboard className="size-4" aria-hidden="true" />
+          </IconButton>
+        </div>
         <NotificationBell />
-        <ThemeSwitch />
+        <div className="flex @max-lg:hidden">
+          <ThemeSwitch />
+        </div>
         <AccountMenu />
       </div>
     </header>
@@ -67,7 +81,7 @@ function AccountMenu() {
           className="flex h-control-sm items-center gap-2 rounded-control px-1.5 hover:bg-sunken"
         >
           {agent.data ? <Avatar name={agent.data.name} size={26} /> : <Skeleton className="size-[26px] rounded-full" />}
-          <span className="text-[13px] font-medium text-ink max-sm:hidden">{agent.data?.name}</span>
+          <span className="text-[13px] font-medium text-ink @max-2xl:hidden">{agent.data?.name}</span>
           <ChevronDown className="size-4 text-muted" aria-hidden="true" />
         </button>
       )}

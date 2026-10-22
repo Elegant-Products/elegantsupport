@@ -9,7 +9,8 @@
     "trash": "Trash",
     "settings": "Settings",
     "components": "Components",
-    "mainNavigation": "Main navigation"
+    "mainNavigation": "Main navigation",
+    "openMenu": "Open menu"
   },
   "sidebar": {
     "collapse": "Collapse sidebar",

@@ -63,28 +63,10 @@
   --shadow-focus: var(--es-focus-ring);
 }
 
-/* rail: styles for when the main sidebar shows as an icon rail. It always
-   does at phone width, and on wider screens when the agent collapses it
-   (data-sidebar="rail" on the sidebar). */
-@custom-variant rail {
-  @media (width < 48rem) {
-    @slot;
-  }
-  &:where([data-sidebar="rail"], [data-sidebar="rail"] *) {
-    @slot;
-  }
-}
-
-/* titled-rail: the rail an agent collapses to on wider screens, where each
-   icon has its title under it. Phones keep the icon-only rail. Declared
-   after rail, so where both apply, titled-rail wins. */
-@custom-variant titled-rail {
-  @media (width >= 48rem) {
-    &:where([data-sidebar="rail"], [data-sidebar="rail"] *) {
-      @slot;
-    }
-  }
-}
+/* rail: styles for when the agent collapses the main sidebar to a rail of
+   icons with their titles under them (data-sidebar="rail" on the sidebar).
+   Below md the sidebar is a drawer instead, which is never a rail. */
+@custom-variant rail (&:where([data-sidebar="rail"], [data-sidebar="rail"] *));
 
 html,
 body,

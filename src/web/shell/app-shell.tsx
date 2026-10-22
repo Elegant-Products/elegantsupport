@@ -4,10 +4,11 @@ import { GlobalShortcuts } from "../shortcuts/global-shortcuts";
 import { ShortcutsModal } from "../shortcuts/shortcuts-modal";
 import { useRecordAppHistory } from "./app-history";
 import { LiveUpdates } from "./live-updates";
+import { NavDrawer } from "./nav-drawer";
 import { Sidebar } from "./sidebar";
 import { TopBar } from "./top-bar";
 
-/** The frame around every signed-in page: sidebar, top bar, and the page itself. */
+/** The frame around every signed-in page: sidebar (a drawer on phones), top bar, and the page itself. */
 export function AppShell() {
   useRecordAppHistory();
 
@@ -22,6 +23,7 @@ export function AppShell() {
       </div>
       <GlobalShortcuts />
       <LiveUpdates />
+      <NavDrawer />
       <CommandPalette />
       <ShortcutsModal />
     </div>
