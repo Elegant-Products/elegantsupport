@@ -193,6 +193,9 @@ function TogglesSection() {
     <Specimen title={t("sections.toggles")}>
       <Checkbox checked={checked} onChange={setChecked} label={t("sample.checkbox")} description={t("sample.checkboxHint")} />
       <Checkbox checked={false} onChange={() => undefined} label={t("sample.disabled")} disabled />
+      <Row label={t("labels.hiddenLabel")}>
+        <Checkbox checked={checked} onChange={setChecked} label={t("sample.checkbox")} hideLabel />
+      </Row>
       <Switch checked={enabled} onChange={setEnabled} label={t("sample.switch")} description={t("sample.switchHint")} />
       <Segmented
         label={t("sample.segmented")}

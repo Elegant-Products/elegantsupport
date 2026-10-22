@@ -318,7 +318,10 @@ export function useLiveEvents(onEvent: (event: LiveEvent) => void) {
   useEffect(() => {
     return api.subscribeToLiveEvents((event) => {
       if (event.type === "notification_created") {
-        void queryClient.invalidateQueries({ queryKey: keys.notifications });
+        // A notification the agent turned off in the app never joins the bell's list.
+        if (event.delivery.inApp) {
+          void queryClient.invalidateQueries({ queryKey: keys.notifications });
+        }
       } else {
         void queryClient.invalidateQueries({ queryKey: keys.tickets });
         void queryClient.invalidateQueries({ queryKey: keys.inboxCounts });

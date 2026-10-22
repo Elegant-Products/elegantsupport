@@ -8,12 +8,14 @@ interface CheckboxProps {
   label: ReactNode;
   description?: ReactNode;
   disabled?: boolean;
+  /** Only screen readers hear the label, for a box whose meaning comes from its row and column, like a cell in a grid of settings. */
+  hideLabel?: boolean;
 }
 
-export function Checkbox({ checked, onChange, label, description, disabled = false }: CheckboxProps) {
+export function Checkbox({ checked, onChange, label, description, disabled = false, hideLabel = false }: CheckboxProps) {
   const inputId = useId();
   return (
-    <label htmlFor={inputId} className={cx("flex items-start gap-2.5", disabled ? "cursor-not-allowed opacity-60" : "cursor-pointer")}>
+    <label htmlFor={inputId} className={cx("flex items-start", !hideLabel && "gap-2.5", disabled ? "cursor-not-allowed opacity-60" : "cursor-pointer")}>
       <span className="relative mt-0.5 flex size-4 shrink-0">
         <input
           id={inputId}
@@ -29,7 +31,7 @@ export function Checkbox({ checked, onChange, label, description, disabled = fal
           aria-hidden="true"
         />
       </span>
-      <span className="flex flex-col gap-0.5">
+      <span className={cx("flex flex-col gap-0.5", hideLabel && "sr-only")}>
         <span className="text-ink">{label}</span>
         {description ? <span className="text-[13px] text-muted">{description}</span> : null}
       </span>

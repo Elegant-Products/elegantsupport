@@ -1,6 +1,6 @@
 import type { LiveEvent, NotificationKind, Ticket } from "../../../shared/types";
 import * as data from "./fixtures";
-import { addNotification } from "./notifications";
+import { deliverNotification } from "./notifications";
 import { appendMessage, currentAgent, newId, nextTicketNumber, store } from "./store";
 
 /**
@@ -25,10 +25,13 @@ function publishChange(ticket: Ticket): void {
   publish({ type: "ticket_changed", ticketId: ticket.id });
 }
 
-/** Adds a notification and tells the dashboard, so the bell ticks. */
+/** Delivers a notification and tells the dashboard, so the bell ticks, the sound plays or the desktop shows it, as the agent chose. */
 function notify(kind: NotificationKind, ticket: Ticket, title: string, body: string): void {
-  const notification = addNotification(kind, ticket, title, body);
-  publish({ type: "notification_created", notificationId: notification.id });
+  const { notification, delivery } = deliverNotification(kind, ticket, title, body);
+  const reachesAgent = delivery.inApp || delivery.desktop || delivery.sound;
+  if (reachesAgent) {
+    publish({ type: "notification_created", notification, delivery });
+  }
 }
 
 export function subscribe(listener: Listener): () => void {

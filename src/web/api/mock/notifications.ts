@@ -1,5 +1,6 @@
-import type { Id, Notification, NotificationKind, Ticket } from "../../../shared/types";
-import { newId, store } from "./store";
+import { deliveryFor } from "../../../shared/notification-preferences";
+import type { Id, Notification, NotificationDelivery, NotificationKind, Ticket } from "../../../shared/types";
+import { currentAgent, newId, store } from "./store";
 
 /** The signed-in agent's notifications. The API methods and the live simulation share these helpers. */
 
@@ -23,8 +24,17 @@ export function notificationsNewestFirst(): Notification[] {
   return shown.sort(byNewest);
 }
 
-/** Adds an unread notification about the ticket and returns it. */
-export function addNotification(kind: NotificationKind, ticket: Ticket, title: string, body: string): Notification {
+/**
+ * A new unread notification about the ticket, delivered the way the signed-in
+ * agent's preferences say: it joins the bell's list only when they want it in
+ * the app. The delivery says whether to show it on the desktop and play the sound too.
+ */
+export function deliverNotification(
+  kind: NotificationKind,
+  ticket: Ticket,
+  title: string,
+  body: string,
+): { notification: Notification; delivery: NotificationDelivery } {
   const notification: Notification = {
     id: newId("nt"),
     kind,
@@ -34,8 +44,11 @@ export function addNotification(kind: NotificationKind, ticket: Ticket, title: s
     createdAt: new Date().toISOString(),
     read: false,
   };
-  store.notifications = [notification, ...store.notifications];
-  return notification;
+  const delivery = deliveryFor(store.preferences.notifications, kind, currentAgent().availability);
+  if (delivery.inApp) {
+    store.notifications = [notification, ...store.notifications];
+  }
+  return { notification, delivery };
 }
 
 export function markRead(notificationIds: Id[]): void {

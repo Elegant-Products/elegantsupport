@@ -42,7 +42,9 @@ import { BrandingSettings } from "./screens/settings/branding";
 import { WidgetSettingsPage } from "./screens/settings/widget";
 import { KeyboardShortcutSettings } from "./screens/settings/keyboard-shortcuts";
 import { ProfileSettings } from "./screens/settings/profile";
+import { NotificationSettings } from "./screens/settings/notification-settings";
 import { inboxViews } from "./screens/inbox/links";
+import type { NotificationKind } from "../shared/types";
 import { agentTrash, articleTrash, conversationTrash, customerTrash, savedReplyTrash, tagTrash, teamTrash } from "./trash/core-kinds";
 
 /** The open-source app's own navigation and settings sections. */
@@ -90,6 +92,14 @@ registerSettingsSection({ id: "ai", labelKey: "settings:nav.aiTeammate", path: "
 registerSettingsSection({ id: "api", labelKey: "settings:nav.apiAndMcp", path: "api", group: "workspace", element: <ApiAndMcpSettings />, order: 70 });
 // Profile comes first in the personal group.
 registerSettingsSection({ id: "profile", labelKey: "profile:nav", path: "profile", group: "personal", element: <ProfileSettings />, order: 5 });
+registerSettingsSection({
+  id: "notifications",
+  labelKey: "notification-settings:nav",
+  path: "notifications",
+  group: "personal",
+  element: <NotificationSettings />,
+  order: 15,
+});
 registerSettingsSection({ id: "appearance", labelKey: "appearance:nav", path: "appearance", group: "personal", element: <AppearanceSettings />, order: 10 });
 registerSettingsSection({ id: "branding", labelKey: "settings:nav.branding", path: "branding", group: "workspace", element: <BrandingSettings />, order: 15 });
 registerSettingsSection({
@@ -211,11 +221,22 @@ registerCommand({
 
 // ---------- Notification kinds ----------
 
-registerNotificationKind({ kind: "chat_started", icon: MessagesSquare });
-registerNotificationKind({ kind: "customer_message", icon: MessageCircle });
-registerNotificationKind({ kind: "ticket_assigned", icon: UserCheck });
-registerNotificationKind({ kind: "mention", icon: AtSign });
-registerNotificationKind({ kind: "ticket_reopened", icon: RotateCcw });
+/** Registers one notification kind; its strings live in notification-settings.json under kinds.<kind>. */
+function coreNotificationKind(kind: NotificationKind, icon: LucideIcon, order: number) {
+  registerNotificationKind({
+    kind,
+    icon,
+    labelKey: `notification-settings:kinds.${kind}.label`,
+    descriptionKey: `notification-settings:kinds.${kind}.description`,
+    order,
+  });
+}
+
+coreNotificationKind("chat_started", MessagesSquare, 10);
+coreNotificationKind("customer_message", MessageCircle, 20);
+coreNotificationKind("ticket_assigned", UserCheck, 30);
+coreNotificationKind("mention", AtSign, 40);
+coreNotificationKind("ticket_reopened", RotateCcw, 50);
 
 // ---------- Trash ----------
 // The cloud edition registers its own kinds, like custom roles.

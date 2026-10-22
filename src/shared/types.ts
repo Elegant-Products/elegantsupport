@@ -96,6 +96,8 @@ export interface AgentPreferences {
   shortcuts: Record<string, string>;
   /** The main sidebar shows as an icon rail instead of icons with labels. Phones always show the rail. */
   sidebarCollapsed: boolean;
+  /** Which notifications reach the agent, and how. */
+  notifications: NotificationPreferences;
 }
 
 /** Who a ticket is assigned to: a person, the AI teammate, or nobody. */
@@ -264,7 +266,7 @@ export interface TicketPresence {
 export type LiveEvent =
   | { type: "ticket_changed"; ticketId: Id }
   | { type: "chat_arrived"; ticketId: Id; customerName: string }
-  | { type: "notification_created"; notificationId: Id };
+  | { type: "notification_created"; notification: Notification; delivery: NotificationDelivery };
 
 // ---------- Notifications ----------
 
@@ -277,6 +279,36 @@ export type LiveEvent =
  * - "ticket_reopened": a customer replied to a closed ticket assigned to you, which reopened it.
  */
 export type NotificationKind = "chat_started" | "customer_message" | "ticket_assigned" | "mention" | "ticket_reopened";
+
+/** Where a notification can reach the agent: the bell, their inbox, or the operating system's notifications. */
+export type NotificationChannel = "inApp" | "email" | "desktop";
+
+/** Which channels one kind of notification uses. */
+export type NotificationChannels = Record<NotificationChannel, boolean>;
+
+/** Settings → You → Notifications. */
+export interface NotificationPreferences {
+  /**
+   * The channels for each kind the agent has changed. A kind missing here
+   * uses DEFAULT_NOTIFICATION_CHANNELS (shared/notification-preferences.ts),
+   * so a kind added later starts with the defaults.
+   */
+  kinds: Partial<Record<NotificationKind, NotificationChannels>>;
+  /** Play a sound when a notification arrives in the app or on the desktop. */
+  sound: boolean;
+  /** Sounds and desktop notifications only while the agent is Online. */
+  onlyWhenOnline: boolean;
+}
+
+/** How a new notification reaches the signed-in agent right now, worked out by the server from their preferences and availability. */
+export interface NotificationDelivery {
+  /** It was added to the bell's list. */
+  inApp: boolean;
+  /** Show it as a desktop notification, when the browser allows them. */
+  desktop: boolean;
+  /** Play the notification sound. */
+  sound: boolean;
+}
 
 /** Something the signed-in agent should know about, always about one ticket. Title and body are written by the server. */
 export interface Notification {

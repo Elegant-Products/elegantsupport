@@ -173,7 +173,14 @@ export const teams: Team[] = [
   },
 ];
 
-export const preferences: AgentPreferences = { accent: "claret", scheme: "system", shortcuts: {}, sidebarCollapsed: false };
+export const preferences: AgentPreferences = {
+  accent: "claret",
+  scheme: "system",
+  shortcuts: {},
+  sidebarCollapsed: false,
+  // New chats are answered live, so their email copy is off.
+  notifications: { kinds: { chat_started: { inApp: true, email: false, desktop: false } }, sound: true, onlyWhenOnline: true },
+};
 
 /** The signed-in agent. */
 export const currentAgentId = "ag_sara";
