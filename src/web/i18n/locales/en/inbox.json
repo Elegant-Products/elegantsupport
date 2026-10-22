@@ -87,8 +87,7 @@
   "thread": {
     "label": "Conversation",
     "internalNote": "Internal note",
-    "aiReply": "Replied by the AI teammate",
-    "attachment": "Attachment {{name}}, {{size}}"
+    "aiReply": "Replied by the AI teammate"
   },
   "composer": {
     "reply": "Reply",

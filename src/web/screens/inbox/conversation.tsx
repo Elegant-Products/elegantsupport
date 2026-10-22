@@ -1,12 +1,13 @@
 import { useEffect, useRef, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import { FileWarning, MessagesSquare, Paperclip, StickyNote } from "lucide-react";
+import { FileWarning, MessagesSquare, StickyNote } from "lucide-react";
 import type { Message, Ticket } from "../../../shared/types";
 import { useMailboxes, useTicket } from "../../api/queries";
+import { AttachmentList } from "../../components/attachment";
 import { Avatar } from "../../components/badges";
 import { TypingIndicator } from "../../components/presence";
 import { EmptyState, SectionError, Skeleton } from "../../components/states";
-import { firstName, formatBytes, formatDateTime, relativeTime } from "../../lib/format";
+import { firstName, formatDateTime, relativeTime } from "../../lib/format";
 import { cx } from "../../lib/cx";
 import { isNotFound } from "../../lib/validation";
 import { useReadTicketNotifications } from "../../notifications/use-read-ticket-notifications";
@@ -165,24 +166,7 @@ function MessageBlock({ message }: { message: Message }) {
         </time>
       </header>
       <MessageBody body={message.body} />
-      {message.attachments.length > 0 ? (
-        <ul className="flex flex-wrap gap-2">
-          {message.attachments.map((attachment) => (
-            <li key={attachment.id}>
-              {/* Opens the file once attachments are served from R2. */}
-              <button
-                type="button"
-                aria-label={t("thread.attachment", { name: attachment.fileName, size: formatBytes(attachment.sizeBytes) })}
-                className="flex h-control-sm items-center gap-2 rounded-control border border-line bg-paper px-3 text-[13px] text-text hover:border-line-strong"
-              >
-                <Paperclip className="size-3.5 text-muted" aria-hidden="true" />
-                {attachment.fileName}
-                <span className="text-xs text-muted">{formatBytes(attachment.sizeBytes)}</span>
-              </button>
-            </li>
-          ))}
-        </ul>
-      ) : null}
+      {message.attachments.length > 0 ? <AttachmentList attachments={message.attachments} /> : null}
     </article>
   );
 }
