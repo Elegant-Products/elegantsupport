@@ -16,6 +16,7 @@ import { WaitingChip } from "./chat-status";
 import { PresenceAvatar } from "../../components/presence";
 import { inboxPath } from "./links";
 import { useShortcut } from "../../shortcuts/handlers";
+import { hiddenInOnePane, listWidth } from "./inbox-layout";
 
 export function TicketList({ filter, selectedTicketId }: { filter: TicketFilter; selectedTicketId: string | undefined }) {
   const { t } = useTranslation("inbox");
@@ -27,7 +28,7 @@ export function TicketList({ filter, selectedTicketId }: { filter: TicketFilter;
   return (
     <section
       aria-label={t("list.label")}
-      className={cx("flex w-[360px] shrink-0 flex-col border-r border-line bg-surface max-xl:w-[320px]", selectedTicketId && "max-md:hidden")}
+      className={cx("flex shrink-0 flex-col border-r border-line bg-surface", listWidth, selectedTicketId && hiddenInOnePane)}
     >
       <ListHeader filter={filter} count={tickets.data?.length} activeTag={activeTag} />
       <div className="min-h-0 flex-1 overflow-y-auto">

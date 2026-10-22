@@ -16,12 +16,13 @@ import { pathAfterLeaving } from "./links";
 import { TicketProperties } from "./ticket-properties";
 import { useInboxFilter } from "./use-inbox-filter";
 import { useTicketChanges } from "./use-ticket-changes";
+import { hiddenWhenWide } from "./inbox-layout";
 
 /**
  * One line: the subject and number, the channel and the customer's presence,
  * then Close (or Reopen) and Move to trash. The ticket's properties live in
- * the right sidebar; below that width, the Details button opens the same
- * card under the header.
+ * the conversation sidebar; while the inbox is too narrow for it, the Details
+ * button opens the same card under the header.
  */
 export function TicketHeader({ ticket }: { ticket: Ticket }) {
   const { t } = useTranslation("inbox");
@@ -57,7 +58,7 @@ export function TicketHeader({ ticket }: { ticket: Ticket }) {
   useShortcut("ticket.assignToMe", assignToMe);
 
   return (
-    <div className="flex flex-col gap-3 border-b border-line bg-surface px-6 py-3 max-sm:px-4">
+    <div className="flex flex-col gap-3 border-b border-line bg-surface px-6 py-3 @max-lg:px-4">
       <div className="flex items-center gap-x-3 gap-y-2 max-sm:flex-wrap">
         {/* The title keeps at least 12rem; when the line is tighter than that, the badges wrap under it.
             On phones the title line takes the full width and the buttons wrap under it. */}
@@ -77,7 +78,7 @@ export function TicketHeader({ ticket }: { ticket: Ticket }) {
         </div>
       </div>
       {detailsOpen ? (
-        <div className="max-w-sm xl:hidden">
+        <div className={cx("max-w-sm", hiddenWhenWide)}>
           <TicketProperties ticket={ticket} />
         </div>
       ) : null}
@@ -116,14 +117,14 @@ function CloseOrReopenButton({ closed, onClick }: { closed: boolean; onClick: ()
   );
 }
 
-/** Shows the properties card under the header on screens too narrow for the right sidebar. */
+/** Shows the properties card under the header while the inbox is too narrow for the conversation sidebar. */
 function DetailsToggle({ open, onToggle }: { open: boolean; onToggle: () => void }) {
   const { t } = useTranslation("inbox");
   return (
     <Button
       size="small"
       variant="ghost"
-      className="xl:hidden"
+      className={hiddenWhenWide}
       aria-expanded={open}
       onClick={onToggle}
       icon={<ChevronDown className={cx("size-3.5 transition-transform", open && "rotate-180")} aria-hidden="true" />}

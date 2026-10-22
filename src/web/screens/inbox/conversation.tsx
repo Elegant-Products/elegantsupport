@@ -14,6 +14,7 @@ import { TrashedNotice } from "../../trash/trashed-notice";
 import { TicketHeader, TicketTitle } from "./ticket-header";
 import { Composer } from "./composer";
 import { ChatEventLine } from "./chat-status";
+import { hiddenInOnePane } from "./inbox-layout";
 
 export function Conversation({ ticketId }: { ticketId: string | undefined }) {
   const { t } = useTranslation("inbox");
@@ -22,7 +23,7 @@ export function Conversation({ ticketId }: { ticketId: string | undefined }) {
 
   if (!ticketId) {
     return (
-      <div className="flex min-w-0 flex-1 items-center justify-center bg-paper max-md:hidden">
+      <div className={cx("flex min-w-0 flex-1 items-center justify-center bg-paper", hiddenInOnePane)}>
         <EmptyState icon={<MessagesSquare className="size-5" />} title={t("empty.noTicket.title")} body={t("empty.noTicket.body")} />
       </div>
     );
@@ -52,8 +53,9 @@ export function Conversation({ ticketId }: { ticketId: string | undefined }) {
     return <TrashedConversation ticket={ticket.data} trashedAt={ticket.data.trashedAt} />;
   }
 
+  // A size container: the header, thread and composer follow the column's width, not the window's.
   return (
-    <section aria-label={t("thread.label")} className="flex min-w-0 flex-1 flex-col bg-paper">
+    <section aria-label={t("thread.label")} className="@container flex min-w-0 flex-1 flex-col bg-paper">
       <TicketHeader ticket={ticket.data} />
       <Thread ticket={ticket.data} />
       <Composer key={ticket.data.id} ticket={ticket.data} />
@@ -65,8 +67,8 @@ export function Conversation({ ticketId }: { ticketId: string | undefined }) {
 function TrashedConversation({ ticket, trashedAt }: { ticket: Ticket; trashedAt: string }) {
   const { t } = useTranslation("inbox");
   return (
-    <section aria-label={t("thread.label")} className="flex min-w-0 flex-1 flex-col bg-paper">
-      <div className="flex flex-col gap-3 border-b border-line bg-surface px-6 py-4 max-sm:px-4">
+    <section aria-label={t("thread.label")} className="@container flex min-w-0 flex-1 flex-col bg-paper">
+      <div className="flex flex-col gap-3 border-b border-line bg-surface px-6 py-4 @max-lg:px-4">
         <TicketTitle ticket={ticket} />
         <TrashedNotice target={{ kind: "conversation", id: ticket.id, name: ticket.subject }} trashedAt={trashedAt} title={t("trash:notice.conversation")} />
       </div>
@@ -111,7 +113,7 @@ function Thread({ ticket }: { ticket: Ticket }) {
 
   return (
     <div ref={scrollRef} className="min-h-0 flex-1 overflow-y-auto">
-      <div className="mx-auto flex max-w-3xl flex-col gap-4 px-6 py-5">
+      <div className="mx-auto flex max-w-3xl flex-col gap-4 px-6 py-5 @max-lg:px-4">
         <p className="text-center text-xs text-muted">
           {t("ticket.opened", { time: relativeTime(ticket.createdAt, t) })}
           {mailbox ? ` · ${t("ticket.via", { mailbox: mailbox.supportAddress })}` : ""}
@@ -142,7 +144,7 @@ function MessageBlock({ message }: { message: Message }) {
       className={cx(
         "flex flex-col gap-3 rounded-panel border p-4",
         isNote ? "border-note-line bg-note-bg" : "border-line bg-surface",
-        message.kind === "customer" ? "mr-8 max-sm:mr-0" : "ml-8 max-sm:ml-0",
+        message.kind === "customer" ? "mr-8 @max-lg:mr-0" : "ml-8 @max-lg:ml-0",
       )}
     >
       <header className="flex items-center gap-2.5">

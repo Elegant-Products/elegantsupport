@@ -17,10 +17,12 @@ const pageWidthClass: Record<PageWidth, string> = {
 
 /**
  * The frame every page sits in: centred at its width, with the page padding
- * (narrower on phones) and the gap between the page's blocks.
+ * (16px at the screen edge on phones) and the gap between the page's blocks.
+ * It is a size container, so a page's grids follow the room the page has
+ * (`@xl:`, `@3xl:`…), whatever the window and the sidebar take.
  */
 export function PageFrame({ width = "standard", children }: { width?: PageWidth; children: ReactNode }) {
-  return <div className={cx("mx-auto flex flex-col gap-6 px-6 py-6 max-md:px-4", pageWidthClass[width])}>{children}</div>;
+  return <div className={cx("@container mx-auto flex flex-col gap-6 px-6 py-6 max-md:px-4", pageWidthClass[width])}>{children}</div>;
 }
 
 /** The title row of a page: heading, one-line description, and the page's actions. */

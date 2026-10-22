@@ -183,7 +183,7 @@ function ReplyComposer({ ticket }: { ticket: Ticket }) {
   const hint = modeHint();
 
   return (
-    <div className={cx("border-t px-6 py-4 max-sm:px-4", mode === "note" ? "border-note-line bg-note-bg" : "border-line bg-surface")}>
+    <div className={cx("border-t px-6 py-4 @max-lg:px-4", mode === "note" ? "border-note-line bg-note-bg" : "border-line bg-surface")}>
       <div className="mx-auto flex max-w-3xl flex-col gap-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <Segmented
@@ -228,7 +228,7 @@ function ReplyComposer({ ticket }: { ticket: Ticket }) {
         <div className="flex flex-wrap items-center justify-end gap-2">
           <p className="mr-auto flex flex-col text-xs text-muted">
             {hint ? <span id={hintId}>{hint}</span> : null}
-            <span className="max-sm:hidden">{keysHint()}</span>
+            <span className="@max-lg:hidden">{keysHint()}</span>
           </p>
           {mode === "reply" ? (
             <>

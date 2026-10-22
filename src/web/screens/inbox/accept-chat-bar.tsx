@@ -33,7 +33,7 @@ export function AcceptChatBar({ ticket }: { ticket: Ticket }) {
   useShortcut("chat.accept", accept);
 
   return (
-    <div className="border-t border-line bg-surface px-6 py-4 max-sm:px-4">
+    <div className="border-t border-line bg-surface px-6 py-4 @max-lg:px-4">
       <div className="mx-auto flex max-w-3xl flex-col gap-3">
         <div className="flex flex-wrap items-center gap-3">
           <div className="flex min-w-0 flex-1 flex-col gap-0.5">
