@@ -61,11 +61,21 @@
 
   // Vars and secrets: each feature that needs one adds it here (vars) or lists it under
   // secrets.required and documents it in .dev.vars.example and src/worker/README.md
-  // (set with `wrangler secret put NAME`).
+  // (set with `wrangler secret put NAME`). Optional secrets, like the Postmark tokens,
+  // are only documented.
   "secrets": {
     "required": [
       // Encrypts secrets stored in D1, like the AI teammate's provider key (lib/secret-box.ts).
       "SETTINGS_ENCRYPTION_KEY",
     ],
+  },
+  "vars": {
+    // Email. Change both before you deploy (src/worker/README.md, "Email").
+    // The domain whose Email Routing sends mail to this Worker; every mailbox's
+    // forwarding address is on it.
+    "INBOUND_EMAIL_DOMAIN": "inbound.example.com",
+    // Who account email (password resets, invites) comes from. Its domain must be
+    // verified at Postmark.
+    "SYSTEM_EMAIL_FROM": "ElegantSupport <no-reply@example.com>",
   },
 }

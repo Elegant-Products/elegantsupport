@@ -16,6 +16,9 @@ import { aiSettingsRoutes } from "./routes/ai-settings";
 import { authRoutes } from "./routes/auth";
 import { knowledgeBaseRoutes } from "./routes/knowledge-base";
 import { peopleRoutes } from "./routes/people";
+import { devOutboxRoutes } from "./routes/dev-outbox";
+import { fileRoutes, imageRoutes } from "./routes/files";
+import { mailboxRoutes } from "./routes/mailboxes";
 import { ticketRoutes } from "./routes/tickets";
 import { widgetSettingsRoutes } from "./routes/widget-settings";
 // ---------- Tickets area: tags, saved replies, search and Trash ----------
@@ -50,6 +53,8 @@ app.use(async (context, next) => {
 // Before the membership check: nobody is signed in yet.
 app.route("/", authRoutes);
 app.route("/", accountLinkRoutes);
+// Public images: articles, logos and images in replies, shown in the help centre and in email.
+app.route("/", imageRoutes);
 
 // Everything below needs a signed-in member of the workspace.
 const memberRoutes = new Hono<AppEnv>();
@@ -66,6 +71,10 @@ memberRoutes.route("/", accountRoutes);
 memberRoutes.route("/", knowledgeBaseRoutes);
 memberRoutes.route("/", widgetSettingsRoutes);
 memberRoutes.route("/", aiSettingsRoutes);
+// Email: mailboxes, uploads and attachments, and the dev outbox.
+memberRoutes.route("/", mailboxRoutes);
+memberRoutes.route("/", fileRoutes);
+memberRoutes.route("/", devOutboxRoutes);
 app.route("/", memberRoutes);
 
 app.notFound((context) => {
@@ -114,7 +123,7 @@ export default {
     }
     await runDueJobs(openDb(env.DB), env, jobHandlers, new Date());
   },
-  async email(message) {
-    await receiveEmail(message);
+  async email(message, env) {
+    await receiveEmail(message, env);
   },
 } satisfies ExportedHandler<Env>;

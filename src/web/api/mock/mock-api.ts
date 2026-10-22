@@ -1,5 +1,6 @@
 import type { Agent, Attachment, KbArticle, LiveChat, Ticket, TrashKind } from "../../../shared/types";
 import { firstName } from "../../lib/format";
+import { isUploadableImageType } from "../../../shared/images";
 import { ApiError, type ApiClient } from "../client";
 import * as data from "./fixtures";
 import { respond } from "./simulate";
@@ -34,6 +35,7 @@ import {
 import { installStatus, setUpInstall } from "./install";
 import { getSatisfactionSettings, listCustomerRatings, saveSatisfactionSettings } from "./satisfaction";
 import * as webhooks from "./webhooks";
+import * as mailboxes from "./mailboxes";
 import { acceptInvite, addDemoInvitees, getInvite, getPasswordResetLink, requestPasswordReset, resetPassword } from "./account";
 import { setSetupChecklistDismissed, setupChecklist } from "./setup-checklist";
 import { helpCentreSettings, saveHelpCentreSettings } from "./help-centre";
@@ -48,9 +50,6 @@ import { closeStalePendingTickets, saveAutoClose } from "./auto-close";
  * a real network request, and any method listed in ?fail=… throws, so every
  * screen's loading and error states can be seen and checked.
  */
-
-/** What uploadImage stores: photos and logos. */
-const UPLOADABLE_IMAGE_TYPES = ["image/png", "image/jpeg", "image/gif", "image/webp"];
 
 function readAsDataUrl(file: File): Promise<string> {
   return new Promise((resolve, reject) => {
@@ -177,23 +176,12 @@ export function createMockApi(): ApiClient {
 
     // ---------- Mailboxes and tags ----------
     listMailboxes: () => respond("listMailboxes", () => store.mailboxes),
-    createMailbox: ({ name, supportAddress }) =>
-      respond("createMailbox", () => {
-        const slug = supportAddress
-          .split("@")[0]
-          .replace(/[^a-z0-9]/gi, "")
-          .toLowerCase();
-        const mailbox = {
-          id: newId("mb"),
-          name,
-          supportAddress,
-          forwardingAddress: `lumen-${slug}@inbound.elegantsupport.ai`,
-          forwardingVerified: false,
-          outboundStatus: "not_configured" as const,
-        };
-        store.mailboxes = [...store.mailboxes, mailbox];
-        return mailbox;
-      }),
+    createMailbox: (input) => respond("createMailbox", () => mailboxes.createMailbox(input)),
+    getInboundEmailSetup: () => respond("getInboundEmailSetup", mailboxes.inboundEmailSetup),
+    getSenderDomain: (mailboxId) => respond("getSenderDomain", () => mailboxes.senderDomain(mailboxId)),
+    verifySenderDomain: (mailboxId) => respond("verifySenderDomain", () => mailboxes.verifySenderDomain(mailboxId)),
+    // The mock sends no email, so its outbox stays empty; the Worker's fills while no Postmark token is set.
+    listOutbox: () => respond("listOutbox", () => []),
     listTags: () => respond("listTags", () => notTrashed(store.tags)),
     createTag: ({ name, color }) =>
       respond("createTag", () => {
@@ -363,8 +351,7 @@ export function createMockApi(): ApiClient {
       // The mock keeps the image in the page as a data URL; the Worker will store it in R2.
       const url = await readAsDataUrl(file);
       return respond("uploadImage", () => {
-        // SVG is refused: it can carry a script, which would run wherever the image is shown.
-        if (!UPLOADABLE_IMAGE_TYPES.includes(file.type)) {
+        if (!isUploadableImageType(file.type)) {
           throw new ApiError("That file isn't an image we accept. Upload a PNG, JPG, GIF or WebP.", 415);
         }
         return { url };
@@ -446,7 +433,8 @@ export function createMockApi(): ApiClient {
       respond("revokeApiKey", () => {
         store.apiKeys = store.apiKeys.filter((apiKey) => apiKey.id !== apiKeyId);
       }),
-    getMcpServerUrl: () => respond("getMcpServerUrl", () => data.mcpServerUrl),
+    // The install's own address: MCP is served by the same Worker as the dashboard.
+    getMcpServerUrl: () => respond("getMcpServerUrl", () => `${window.location.origin}/mcp`),
     listMcpConnections: () => respond("listMcpConnections", () => store.mcpConnections),
     revokeMcpConnection: (connectionId) =>
       respond("revokeMcpConnection", () => {

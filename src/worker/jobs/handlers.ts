@@ -1,4 +1,5 @@
 import { endSnoozeJob, SNOOZE_END_JOB } from "../domain/snooze";
+import { REPLY_EMAIL_JOB, sendReplyEmailJob, sendSystemEmailJob, SYSTEM_EMAIL_JOB } from "../hooks/email";
 import type { JobHandler } from "./run-jobs";
 
 /**
@@ -8,4 +9,7 @@ import type { JobHandler } from "./run-jobs";
  */
 export const jobHandlers: Record<string, JobHandler> = {
   [SNOOZE_END_JOB]: endSnoozeJob,
+  // Email goes out from the queue, so no request waits on the provider.
+  [REPLY_EMAIL_JOB]: sendReplyEmailJob,
+  [SYSTEM_EMAIL_JOB]: sendSystemEmailJob,
 };

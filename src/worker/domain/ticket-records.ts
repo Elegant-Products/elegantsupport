@@ -120,7 +120,7 @@ export async function getTicketSummary(db: Db, workspaceId: Id, ticketId: Id): P
 type MessageRow = typeof messages.$inferSelect;
 type AttachmentRow = typeof attachments.$inferSelect;
 
-function toAttachment(row: AttachmentRow): Attachment {
+export function toAttachment(row: AttachmentRow): Attachment {
   return {
     id: row.id,
     fileName: row.fileName,

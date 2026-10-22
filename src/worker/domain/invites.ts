@@ -114,7 +114,10 @@ export async function inviteAgent(env: Env, db: Db, member: SignedInMember, inpu
   await runTogether(db, statements);
 
   const link = `${appUrl}/invite/${token}`;
-  await sendSystemEmail(env, inviteEmail({ to: email, inviterName: member.agent.name, workspaceName: member.workspace.name, link }));
+  await sendSystemEmail(
+    env,
+    inviteEmail({ workspaceId: member.workspace.id, to: email, inviterName: member.agent.name, workspaceName: member.workspace.name, link }),
+  );
   return getAgent(db, workspaceId, agentId, now);
 }
 

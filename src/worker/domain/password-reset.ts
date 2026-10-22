@@ -5,7 +5,7 @@ import { hashPassword } from "../auth/passwords";
 import { clearSignInFailures } from "../auth/sign-in-limit";
 import { hashToken, randomToken } from "../auth/tokens";
 import { runTogether, type Db } from "../db/client";
-import { passwordResets, sessions, users } from "../db/schema";
+import { agents, passwordResets, sessions, users } from "../db/schema";
 import { sendSystemEmail } from "../hooks/email";
 import { notFound, RequestError } from "../lib/errors";
 import { isoTime, minutesFrom } from "../lib/time";
@@ -49,6 +49,10 @@ export async function requestPasswordReset(env: Env, db: Db, email: string, appU
   if (!user || (await emailedRecently(db, user.id, now))) {
     return;
   }
+  const workspaceId = await firstWorkspaceOf(db, user.id);
+  if (!workspaceId) {
+    return;
+  }
   const token = randomToken();
   await db.insert(passwordResets).values({
     tokenHash: await hashToken(token),
@@ -57,7 +61,13 @@ export async function requestPasswordReset(env: Env, db: Db, email: string, appU
     expiresAt: isoTime(minutesFrom(now, LINK_MINUTES)),
     usedAt: null,
   });
-  await sendSystemEmail(env, passwordResetEmail({ to: user.email, link: `${appUrl}/reset-password/${token}` }));
+  await sendSystemEmail(env, passwordResetEmail({ workspaceId, to: user.email, link: `${appUrl}/reset-password/${token}` }));
+}
+
+/** An email goes out as a job, and every job belongs to a workspace: a reset email belongs to the account's first one. */
+async function firstWorkspaceOf(db: Db, userId: string): Promise<string | null> {
+  const row = await db.query.agents.findFirst({ where: eq(agents.userId, userId), orderBy: (agent, { asc }) => [asc(agent.createdAt)] });
+  return row?.workspaceId ?? null;
 }
 
 async function findResetLink(db: Db, token: string) {

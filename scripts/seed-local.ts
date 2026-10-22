@@ -11,9 +11,11 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { drizzle } from "drizzle-orm/sqlite-proxy";
 import * as schema from "../src/worker/db/schema";
 import * as fixtures from "../src/web/api/mock/fixtures";
-import { DEMO_PASSWORD, demoRows } from "./seed/demo-rows";
+import { DEMO_PASSWORD, demoRows, type DemoRows } from "./seed/demo-rows";
 
 const SQL_FILE = ".wrangler/seed.sql";
+/** wrangler.jsonc → r2_buckets. */
+const BUCKET = "elegantsupport-files";
 
 function sqlLiteral(value: unknown): string {
   if (value === null || value === undefined) {
@@ -57,6 +59,14 @@ function run(command: string, args: string[]): void {
   }
 }
 
+/** The demo's attachments go into the local R2 bucket from public/demo-files, where the mock reads them. */
+function putDemoFiles(attachments: DemoRows["attachments"]): void {
+  for (const file of attachments) {
+    const object = `${BUCKET}/${file.storageKey}`;
+    run("npx", ["wrangler", "r2", "object", "put", object, "--local", `--file=public/demo-files/${file.fileName}`, `--content-type=${file.contentType}`]);
+  }
+}
+
 async function main(): Promise<void> {
   const rows = await demoRows();
 
@@ -97,6 +107,7 @@ async function main(): Promise<void> {
 
   run("npx", ["wrangler", "d1", "migrations", "apply", "DB", "--local"]);
   run("npx", ["wrangler", "d1", "execute", "DB", "--local", `--file=${SQL_FILE}`]);
+  putDemoFiles(rows.attachments);
   console.log(`Seeded ${rows.tickets.length} tickets for ${fixtures.workspace.name}. Sign in as ${rows.users[0].email} with the password "${DEMO_PASSWORD}".`);
 }
 

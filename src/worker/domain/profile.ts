@@ -105,7 +105,7 @@ async function sendConfirmationLink(env: Env, db: Db, member: SignedInMember, ne
     }),
   ]);
   const link = `${appUrl}/confirm-email/${token}`;
-  await sendSystemEmail(env, emailChangeEmail({ to: newEmail, currentEmail: member.agent.email, link }));
+  await sendSystemEmail(env, emailChangeEmail({ workspaceId: member.workspace.id, to: newEmail, currentEmail: member.agent.email, link }));
 }
 
 /** The route has checked it looks like an email address. */

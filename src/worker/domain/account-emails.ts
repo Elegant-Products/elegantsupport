@@ -1,3 +1,4 @@
+import type { Id } from "../../shared/types";
 import type { SystemEmail } from "../hooks/email";
 
 /**
@@ -6,8 +7,9 @@ import type { SystemEmail } from "../hooks/email";
  * for now, like the API's messages; the email area sends them (hooks/email.ts).
  */
 
-export function inviteEmail(input: { to: string; inviterName: string; workspaceName: string; link: string }): SystemEmail {
+export function inviteEmail(input: { workspaceId: Id; to: string; inviterName: string; workspaceName: string; link: string }): SystemEmail {
   return {
+    workspaceId: input.workspaceId,
     to: input.to,
     subject: `${input.inviterName} invited you to ${input.workspaceName} on ElegantSupport`,
     text: [
@@ -18,8 +20,9 @@ export function inviteEmail(input: { to: string; inviterName: string; workspaceN
   };
 }
 
-export function passwordResetEmail(input: { to: string; link: string }): SystemEmail {
+export function passwordResetEmail(input: { workspaceId: Id; to: string; link: string }): SystemEmail {
   return {
+    workspaceId: input.workspaceId,
     to: input.to,
     subject: "Reset your ElegantSupport password",
     text: [
@@ -30,8 +33,9 @@ export function passwordResetEmail(input: { to: string; link: string }): SystemE
   };
 }
 
-export function emailChangeEmail(input: { to: string; currentEmail: string; link: string }): SystemEmail {
+export function emailChangeEmail(input: { workspaceId: Id; to: string; currentEmail: string; link: string }): SystemEmail {
   return {
+    workspaceId: input.workspaceId,
     to: input.to,
     subject: "Confirm your new email address",
     text: [

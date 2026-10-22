@@ -153,6 +153,48 @@ export interface Mailbox {
   outboundStatus: "verified" | "pending" | "not_configured";
 }
 
+// ---------- Receiving and sending email ----------
+
+/**
+ * Where the mailboxes' inbound addresses live. A self-hosted install receives on
+ * its own domain through Cloudflare Email Routing, which its owner sets up;
+ * `managed` means the host has set it up already, so there is nothing to do.
+ */
+export interface InboundEmailSetup {
+  domain: string;
+  managed: boolean;
+}
+
+/** One DNS record the support address's domain needs before replies can be sent from it. */
+export interface SenderDnsRecord {
+  /** "dkim" signs the mail; "returnPath" takes the bounces. */
+  purpose: "dkim" | "returnPath";
+  type: "TXT" | "CNAME";
+  host: string;
+  value: string;
+  verified: boolean;
+}
+
+/** The support address's domain at the email provider, with the records to add at its DNS host. */
+export interface SenderDomain {
+  domain: string;
+  records: SenderDnsRecord[];
+}
+
+/** An email the server kept instead of sending, because no email provider is set up (local development). */
+export interface OutboxEmail {
+  id: Id;
+  from: string;
+  to: string;
+  replyTo: string | null;
+  subject: string;
+  text: string;
+  html: string | null;
+  headers: Record<string, string>;
+  attachments: { fileName: string; contentType: string; sizeBytes: number }[];
+  createdAt: string;
+}
+
 // ---------- Tickets and messages ----------
 
 export type TicketStatus = "open" | "pending" | "closed";
