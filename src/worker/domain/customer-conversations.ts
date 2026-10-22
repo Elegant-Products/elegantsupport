@@ -68,7 +68,7 @@ async function givenMailbox(db: Db, workspaceId: Id, mailboxId: Id): Promise<Id>
 }
 
 /** The workspace's first mailbox. A workspace without one can't take messages yet. */
-async function firstMailbox(db: Db, workspaceId: Id): Promise<Id> {
+export async function firstMailbox(db: Db, workspaceId: Id): Promise<Id> {
   const mailbox = await db.query.mailboxes.findFirst({ where: eq(mailboxes.workspaceId, workspaceId), orderBy: [asc(mailboxes.createdAt), asc(mailboxes.id)] });
   if (!mailbox) {
     throw new RequestError(409, "This workspace has no mailbox yet, so it can't take messages.");
@@ -85,7 +85,7 @@ async function mailboxFor(db: Db, workspaceId: Id, mailboxId: Id | undefined): P
 
 // ---------- The customer ----------
 
-interface FoundCustomer {
+export interface FoundCustomer {
   id: Id;
   name: string;
   email: string;
@@ -109,7 +109,7 @@ async function customerByEmail(db: Db, workspaceId: Id, email: string) {
  * customer still known only by their address takes the name given now. One in Trash
  * still gets the conversation: a customer's message is never lost.
  */
-async function upsertCustomer(db: Db, workspaceId: Id, given: CustomerConversationInput["customer"], now: Date): Promise<FoundCustomer> {
+export async function upsertCustomer(db: Db, workspaceId: Id, given: CustomerConversationInput["customer"], now: Date): Promise<FoundCustomer> {
   const email = given.email.trim().toLowerCase();
   const name = nameFor(given);
   const existing = await customerByEmail(db, workspaceId, email);

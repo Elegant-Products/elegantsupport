@@ -21,6 +21,8 @@ export { agents, aiFirstAnswers, customers, mailboxes, messages, roles, sessions
 export { newWorkspaceStatements } from "./domain/new-workspace";
 export { hasPermission, toRole, toWorkspace } from "./domain/workspace";
 export { checkNameIsFree } from "./domain/names";
+export { importConversation, IMPORTED_AUTHOR_ID, type ImportedConversation, type ImportedMessage } from "./domain/imported-conversations";
+export type { IncomingFile } from "./domain/files";
 
 // ---------- Trash and background jobs ----------
 export type { TrashedRecord, TrashKindRules } from "./domain/trash";

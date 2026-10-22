@@ -286,7 +286,7 @@ export interface Message {
   id: Id;
   ticketId: Id;
   kind: MessageKind;
-  /** Agent id for replies and notes; customer id for customer messages; "ai" for the AI teammate; a rule's id for what a rule did or sent; "automation" for auto-close and the out-of-hours reply. */
+  /** Agent id for replies and notes; customer id for customer messages; "ai" for the AI teammate; a rule's id for what a rule did or sent; "automation" for auto-close and the out-of-hours reply; "import" for a reply or note copied from another helpdesk whose author isn't one of the workspace's people. */
   authorId: Id;
   authorName: string;
   body: string;
