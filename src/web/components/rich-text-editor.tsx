@@ -8,6 +8,7 @@ import { Placeholder } from "@tiptap/extensions";
 import { useUploadImage } from "../api/queries";
 import { errorMessage } from "../lib/validation";
 import { cx } from "../lib/cx";
+import { RequiredMark } from "./fields";
 import { Toolbar } from "./rich-text-toolbar";
 
 /**
@@ -118,11 +119,7 @@ export function RichTextEditor({ label, value, onChange, onBlur, id, required = 
     <div className="flex min-w-0 flex-col gap-1.5">
       <span id={labelId} className="text-[13px] font-medium text-ink">
         {label}
-        {required ? (
-          <span className="ml-1 text-brand-ink" aria-hidden="true">
-            *
-          </span>
-        ) : null}
+        {required ? <RequiredMark /> : null}
       </span>
       <div
         className={cx(
