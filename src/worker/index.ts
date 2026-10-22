@@ -40,6 +40,10 @@ import { searchRoutes } from "./routes/search";
 import { tagRoutes } from "./routes/tags";
 import { trashRoutes } from "./routes/trash";
 import { workspaceRoutes } from "./routes/workspace";
+// ---------- MCP server and its OAuth sign-in ----------
+import { handleMcpOrOAuth, isMcpOrOAuthPath } from "./mcp/oauth";
+import { deleteExpiredOAuthRecords } from "./mcp/oauth-store";
+import { mcpRoutes } from "./routes/mcp";
 
 /**
  * The Worker: the JSON API under /api, the public help centre's pages under /help
@@ -110,6 +114,8 @@ memberRoutes.route("/", automationRoutes);
 memberRoutes.route("/", satisfactionRoutes);
 memberRoutes.route("/", webhookRoutes);
 memberRoutes.route("/", apiKeyRoutes);
+// MCP: the server's address, connected apps and the connect page.
+memberRoutes.route("/", mcpRoutes);
 app.route("/", memberRoutes);
 
 app.notFound((context) => {
@@ -138,7 +144,7 @@ export { WorkspaceRealtime } from "./realtime/workspace-realtime";
 
 /** The daily cron in wrangler.jsonc: deletes for good whatever has been in Trash for 30 days. */
 const DAILY_CRON = "0 3 * * *";
-/** The hourly cron in wrangler.jsonc: closes tickets left in Pending (auto-close). */
+/** The hourly cron in wrangler.jsonc: closes tickets left in Pending (auto-close) and deletes expired MCP sign-in records. */
 const HOURLY_CRON = "0 * * * *";
 
 /** /help and the pages under it, not an address that only starts the same, like /helpful. */
@@ -151,6 +157,10 @@ export default {
     if (isHelpCentrePath(new URL(request.url).pathname)) {
       return helpCentreApp.fetch(request, env, executionContext);
     }
+    // The MCP server at /mcp and its OAuth sign-in (mcp/oauth.ts).
+    if (isMcpOrOAuthPath(new URL(request.url).pathname)) {
+      return handleMcpOrOAuth(request, env, executionContext);
+    }
     return app.fetch(request, env, executionContext);
   },
   async scheduled(controller, env) {
@@ -162,6 +172,7 @@ export default {
     }
     if (controller.cron === HOURLY_CRON) {
       await closeStalePendingTicketsEverywhere(env, db, now);
+      await deleteExpiredOAuthRecords(db);
       return;
     }
     await runDueJobs(db, env, jobHandlers, now);

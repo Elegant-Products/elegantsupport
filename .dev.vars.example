@@ -18,3 +18,7 @@ SETTINGS_ENCRYPTION_KEY=
 # Vars from wrangler.jsonc can be overridden here too. The seeded Lumen Plugins demo
 # receives on its own inbound domain, so new demo mailboxes match the seeded ones:
 # INBOUND_EMAIL_DOMAIN=inbound.lumenplugins.com
+
+# The MCP server's sign-in issues tokens for APP_URL (wrangler.jsonc), so it must be the
+# address you open the dev server at. Only loopback addresses may use http:
+# APP_URL=http://localhost:5182

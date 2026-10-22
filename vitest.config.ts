@@ -16,6 +16,8 @@ export default defineConfig(async () => {
             SETTINGS_ENCRYPTION_KEY: "dGVzdC1vbmx5LWtleS1lbGVnYW50c3VwcG9ydC0zMmI=",
             // The vars the tests expect, pinned so a developer's .dev.vars can't change them.
             INBOUND_EMAIL_DOMAIN: "inbound.example.com",
+            // The address tests call (tests/support/world.ts), which the MCP sign-in issues tokens for.
+            APP_URL: "https://helpdesk.example.com",
           },
         },
       }),
