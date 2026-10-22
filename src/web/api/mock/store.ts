@@ -120,6 +120,7 @@ export function appendMessage(ticket: Ticket, input: NewMessage): Message {
     authorName: input.authorName,
     body: input.body,
     event: input.event,
+    eventDetail: null,
     createdAt: new Date().toISOString(),
     attachments: [],
   };

@@ -43,6 +43,7 @@ import { WidgetSettingsPage } from "./screens/settings/widget";
 import { KeyboardShortcutSettings } from "./screens/settings/keyboard-shortcuts";
 import { inboxViews } from "./screens/inbox/links";
 import { AutomationSettings } from "./screens/settings/automations/automations-page";
+import { automationRuleTrash } from "./screens/settings/automations/rule-trash";
 import { agentTrash, articleTrash, conversationTrash, customerTrash, savedReplyTrash, tagTrash, teamTrash } from "./trash/core-kinds";
 
 /** The open-source app's own navigation and settings sections. */
@@ -234,3 +235,4 @@ registerTrashKind(customerTrash);
 registerTrashKind(tagTrash);
 registerTrashKind(teamTrash);
 registerTrashKind(agentTrash);
+registerTrashKind(automationRuleTrash);

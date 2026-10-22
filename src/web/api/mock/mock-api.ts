@@ -18,6 +18,8 @@ import { reportTicketPresence, subscribeTicketPresence } from "./presence";
 import { readAttachment, uploadAttachment, uploadedAttachments } from "./attachments";
 import { automationStore } from "./automations-store";
 import { saveBusinessHours } from "./business-hours";
+import { listRules, registerAutomationRuleTrashKind, reorderRules, saveRule } from "./automation-rules";
+import { runAutomations } from "./automation-engine";
 
 /**
  * In-memory ApiClient for the dummy frontend. Each call waits a little like
@@ -69,6 +71,7 @@ function endLiveChat(ticket: Ticket, chat: LiveChat): void {
 
 export function createMockApi(): ApiClient {
   registerCoreTrashKinds();
+  registerAutomationRuleTrashKind();
   return {
     // ---------- Workspace and team ----------
     getWorkspace: () => respond("getWorkspace", () => store.workspace),
@@ -196,7 +199,11 @@ export function createMockApi(): ApiClient {
         if (patch.status === "closed" && chat && chat.status !== "ended") {
           endLiveChat(ticket, chat);
         }
+        const statusBefore = ticket.status;
         applyTicketPatch(ticket, patch);
+        if (ticket.status !== statusBefore) {
+          runAutomations("status_changed", ticket);
+        }
         return presentTicket(ticket);
       }),
     addMessage: (ticketId, { kind, body, attachmentIds }) =>
@@ -213,6 +220,7 @@ export function createMockApi(): ApiClient {
         // A reply on a closed ticket waits for the customer again. A note leaves the status alone.
         if (kind === "reply" && ticket.status === "closed") {
           ticket.status = "pending";
+          runAutomations("status_changed", ticket);
         }
         if (kind === "reply") {
           simulateCustomerReply(ticket);
@@ -354,6 +362,9 @@ export function createMockApi(): ApiClient {
     // ---------- Business hours and automations ----------
     getBusinessHours: () => respond("getBusinessHours", () => automationStore.businessHours),
     saveBusinessHours: (hours) => respond("saveBusinessHours", () => saveBusinessHours(hours)),
+    listAutomationRules: () => respond("listAutomationRules", listRules),
+    saveAutomationRule: (input) => respond("saveAutomationRule", () => saveRule(input)),
+    reorderAutomationRules: (ruleIds) => respond("reorderAutomationRules", () => reorderRules(ruleIds)),
 
     // ---------- AI teammate ----------
     getAiSettings: () => respond("getAiSettings", () => store.aiSettings),

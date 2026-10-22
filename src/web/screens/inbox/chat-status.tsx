@@ -55,6 +55,12 @@ function eventText(message: Message, t: TFunction): string {
   if (message.event === "reopened") {
     return t("events.reopened", { name: message.authorName });
   }
+  if (message.event === "assignedByRule") {
+    return t("events.assignedByRule", { rule: message.authorName, name: message.eventDetail });
+  }
+  if (message.event === "autoClosed") {
+    return t("events.autoClosed", { count: Number(message.eventDetail) });
+  }
   return t("events.ended");
 }
 

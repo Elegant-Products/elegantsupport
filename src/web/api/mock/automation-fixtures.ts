@@ -1,4 +1,11 @@
-import type { BusinessHours, TimeRange } from "../../../shared/types";
+import type { AutomationRule, BusinessHours, TimeRange } from "../../../shared/types";
+
+const HOUR = 60 * 60_000;
+const DAY = 24 * HOUR;
+
+function ago(ms: number): string {
+  return new Date(Date.now() - ms).toISOString();
+}
 
 /** Lumen Plugins' business hours: weekdays in London, closed on the UK's winter bank holidays. */
 
@@ -30,3 +37,42 @@ export const businessHours: BusinessHours = {
     body: "Thanks for writing in. Our team is offline right now: we answer Monday to Friday, 9am to 5:30pm UK time. We'll reply as soon as we're back.",
   },
 };
+
+/**
+ * Two rules Lumen Plugins runs on new conversations. Their effect shows in the
+ * inbox: #1035 reads "Assigned by rule: Billing to Mei" and #1040 "Assigned by
+ * rule: Refund requests to Sara".
+ */
+export const automationRules: AutomationRule[] = [
+  {
+    id: "ar_billing",
+    name: "Billing",
+    enabled: true,
+    trigger: "conversation_created",
+    conditions: [
+      { kind: "mailbox", mailboxId: "mb_billing" },
+      { kind: "subjectContains", text: "invoice" },
+    ],
+    actions: [
+      { kind: "assign", to: { kind: "agent", agentId: "ag_mei" } },
+      { kind: "setPriority", priority: "low" },
+    ],
+    lastRunAt: ago(3 * DAY),
+    runCount: 34,
+    trashedAt: null,
+  },
+  {
+    id: "ar_refunds",
+    name: "Refund requests",
+    enabled: true,
+    trigger: "conversation_created",
+    conditions: [{ kind: "subjectContains", text: "refund" }],
+    actions: [
+      { kind: "addTag", tagId: "tg_refund" },
+      { kind: "assign", to: { kind: "team", teamId: "tm_billing" } },
+    ],
+    lastRunAt: ago(3 * HOUR),
+    runCount: 12,
+    trashedAt: null,
+  },
+];

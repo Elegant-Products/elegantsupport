@@ -170,8 +170,12 @@ export interface LiveChat {
 /** "event" is a line about the conversation itself, like "Sara Malik joined the chat" or "Reopened by Marco Rossi's reply". */
 export type MessageKind = "customer" | "reply" | "note" | "event";
 
-/** What happened, for a message of kind "event". "reopened": a customer's reply reopened a closed ticket; authorName is the customer. */
-export type ConversationEvent = "joined" | "ended" | "reopened";
+/**
+ * What happened, for a message of kind "event". "reopened": a customer's reply reopened a closed ticket; authorName is the customer.
+ * "assignedByRule": an automation rule assigned the ticket; authorName is the rule and eventDetail the assignee's first name.
+ * "autoClosed": auto-close closed a ticket left in Pending; eventDetail is how many days it waited.
+ */
+export type ConversationEvent = "joined" | "ended" | "reopened" | "assignedByRule" | "autoClosed";
 
 export interface Attachment {
   id: Id;
@@ -187,12 +191,14 @@ export interface Message {
   id: Id;
   ticketId: Id;
   kind: MessageKind;
-  /** Agent id for replies and notes; customer id for customer messages; "ai" for the AI teammate. */
+  /** Agent id for replies and notes; customer id for customer messages; "ai" for the AI teammate; a rule's id for what a rule did or sent; "automation" for auto-close and the out-of-hours reply. */
   authorId: Id;
   authorName: string;
   body: string;
   /** Set for kind "event", whose body is empty; authorName is who did it and may be empty. Null for every other kind. */
   event: ConversationEvent | null;
+  /** The event's own words, like the assignee for "assignedByRule". Null when the event has none, and for every other kind. */
+  eventDetail: string | null;
   createdAt: string;
   attachments: Attachment[];
 }
@@ -377,6 +383,7 @@ export interface TrashRecords {
   team: Team;
   agent: Agent;
   customRole: Role;
+  automationRule: AutomationRule;
 }
 
 export type TrashKind = keyof TrashRecords;
@@ -551,4 +558,51 @@ export interface BusinessHours {
   holidays: Holiday[];
   /** Sent as a reply when a customer writes in by email or the widget's form while the team is closed. */
   awayReply: { enabled: boolean; body: string };
+}
+
+// ---------- Automation rules ----------
+
+/** What starts a rule. A customer's first message is "conversation_created"; every later one is "customer_replied". */
+export type AutomationTrigger = "conversation_created" | "customer_replied" | "status_changed";
+
+/** One thing a conversation has to match for a rule to act. A rule's conditions must all match. */
+export type AutomationCondition =
+  | { kind: "mailbox"; mailboxId: Id }
+  | { kind: "channel"; channel: TicketChannel }
+  | { kind: "tag"; tagId: Id }
+  | { kind: "subjectContains"; text: string }
+  /** The customer's email address ends in this domain, like "acme.com". */
+  | { kind: "emailDomain"; domain: string }
+  /** True: only while the team is open. False: only while it's closed. */
+  | { kind: "businessHours"; open: boolean };
+
+export type AutomationConditionKind = AutomationCondition["kind"];
+
+/** Who an assign action gives the conversation to. A team means its members take turns (round-robin). */
+export type AutomationAssignee = { kind: "agent"; agentId: Id } | { kind: "team"; teamId: Id };
+
+/** One thing a rule does, in the order listed. Actions a rule takes never start other rules. */
+export type AutomationAction =
+  | { kind: "assign"; to: AutomationAssignee }
+  | { kind: "addTag"; tagId: Id }
+  | { kind: "setPriority"; priority: TicketPriority }
+  | { kind: "setStatus"; status: TicketStatus }
+  /** Sends the saved reply to the customer, as the workspace. */
+  | { kind: "sendSavedReply"; savedReplyId: Id };
+
+export type AutomationActionKind = AutomationAction["kind"];
+
+/** "When <trigger> and <conditions>, do <actions>." Rules run top to bottom in the order the list returns them. */
+export interface AutomationRule {
+  id: Id;
+  name: string;
+  enabled: boolean;
+  trigger: AutomationTrigger;
+  conditions: AutomationCondition[];
+  actions: AutomationAction[];
+  /** Null until the rule first acts on a conversation. */
+  lastRunAt: string | null;
+  runCount: number;
+  /** When it was moved to Trash; null while it isn't in Trash. */
+  trashedAt: string | null;
 }

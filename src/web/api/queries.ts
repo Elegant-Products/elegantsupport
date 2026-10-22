@@ -229,6 +229,7 @@ function pendingMessage(input: NewMessageInput, author: Agent | undefined): Mess
     authorName: author?.name ?? "",
     body: input.body,
     event: null,
+    eventDetail: null,
     createdAt: new Date().toISOString(),
     attachments: input.attachments,
   };

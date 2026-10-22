@@ -1,6 +1,140 @@
 {
   "nav": "Automations",
   "description": "Rules that sort conversations as they come in, tickets that close themselves, and the hours your team answers.",
+  "rules": {
+    "title": "Rules",
+    "description": "Each rule checks conversations when something happens and acts on the ones that match. Rules run from the top, and what one rule does never starts another.",
+    "new": "New rule",
+    "edit": "Edit {{name}}",
+    "moveUp": "Move {{name}} up",
+    "moveDown": "Move {{name}} down",
+    "neverRan": "Hasn't run yet",
+    "ran_one": "Ran once, last ran {{when}}",
+    "ran_other": "Ran {{count}} times, last ran {{when}}",
+    "empty": {
+      "title": "No rules yet",
+      "body": "Rules sort conversations as they arrive: assign them, tag them, set their priority or answer them with a saved reply."
+    }
+  },
+  "triggers": {
+    "conversation_created": {
+      "label": "A conversation is created",
+      "sentence": "When a conversation is created"
+    },
+    "customer_replied": {
+      "label": "A customer replies",
+      "sentence": "When a customer replies"
+    },
+    "status_changed": {
+      "label": "A ticket's status changes",
+      "sentence": "When a ticket's status changes"
+    }
+  },
+  "conditions": {
+    "mailbox": {
+      "label": "Mailbox is",
+      "sentence": "mailbox is {{value}}"
+    },
+    "channel": {
+      "label": "Channel is",
+      "sentence": "channel is {{value}}"
+    },
+    "tag": {
+      "label": "Has tag",
+      "sentence": "it has the tag {{value}}"
+    },
+    "subjectContains": {
+      "label": "Subject contains",
+      "sentence": "subject contains “{{value}}”"
+    },
+    "emailDomain": {
+      "label": "Customer's email domain is",
+      "sentence": "the customer's email ends in @{{value}}"
+    },
+    "businessHours": {
+      "label": "It arrives",
+      "sentence": "it arrives {{value}}",
+      "open": "during business hours",
+      "closed": "outside business hours"
+    }
+  },
+  "actions": {
+    "assign": {
+      "label": "Assign to",
+      "sentence": "assign to {{value}}",
+      "team": "{{name}}, taking turns",
+      "teamHint": "Members take turns, one conversation each"
+    },
+    "addTag": {
+      "label": "Add tag",
+      "sentence": "add the tag {{value}}"
+    },
+    "setPriority": {
+      "label": "Set priority to",
+      "sentence": "set priority to {{value}}"
+    },
+    "setStatus": {
+      "label": "Set status to",
+      "sentence": "set status to {{value}}"
+    },
+    "sendSavedReply": {
+      "label": "Send saved reply",
+      "sentence": "send the saved reply “{{value}}”"
+    }
+  },
+  "summary": {
+    "withConditions": "{{when}}, if {{conditions}}, then {{then}}.",
+    "always": "{{when}}, {{then}}.",
+    "and": "{{first}} and {{last}}",
+    "deleted": "a deleted item"
+  },
+  "editor": {
+    "newTitle": "New rule",
+    "editTitle": "Edit rule",
+    "description": "Build the rule as a sentence: when something happens, check the conversation, then act on it.",
+    "name": "Name",
+    "namePlaceholder": "Billing questions to Mei",
+    "nameRequired": "Name the rule.",
+    "when": "When",
+    "if": "If",
+    "then": "Then",
+    "and": "and",
+    "trigger": "When the rule runs",
+    "noConditions": "Every conversation. Add a condition to narrow it down.",
+    "addCondition": "Add condition",
+    "addAction": "Add action",
+    "conditionKind": "Condition {{number}}",
+    "conditionValue": "{{kind}}",
+    "removeCondition": "Remove condition {{number}}",
+    "actionKind": "Action {{number}}",
+    "actionValue": "{{kind}}",
+    "removeAction": "Remove action {{number}}",
+    "pickMailbox": "Pick a mailbox",
+    "pickTag": "Pick a tag",
+    "pickAssignee": "Pick a teammate or team",
+    "pickSavedReply": "Pick a saved reply",
+    "subjectPlaceholder": "refund",
+    "domainPlaceholder": "acme.com",
+    "create": "Create rule",
+    "created": "Rule created",
+    "updated": "Rule saved"
+  },
+  "problems": {
+    "mailbox": "Pick a mailbox.",
+    "tag": "Pick a tag.",
+    "subject": "Type the words to look for.",
+    "domain": "Type a domain, like acme.com.",
+    "assignee": "Pick a teammate or team.",
+    "savedReply": "Pick a saved reply."
+  },
+  "trash": {
+    "label": "Automation rules",
+    "empty": "No automation rules in Trash",
+    "rule": "Rule",
+    "runsColumn": "Runs",
+    "runs_one": "Ran once",
+    "runs_other": "Ran {{count}} times"
+  },
   "hours": {
     "title": "Business hours",
     "description": "When your team answers. Rules can check it, the website widget says when you'll be back, and customers who write while you're closed get the out-of-hours reply.",

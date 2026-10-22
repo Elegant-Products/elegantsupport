@@ -32,6 +32,7 @@ import type {
   TrashKind,
   TrashRecords,
   Assignee,
+  AutomationRule,
   BusinessHours,
   WidgetSettings,
   Workspace,
@@ -140,6 +141,12 @@ export interface ApiClient {
   getBusinessHours(): Promise<BusinessHours>;
   /** Refuses ranges that end before they start or overlap, and an out-of-hours reply with no text. */
   saveBusinessHours(hours: BusinessHours): Promise<BusinessHours>;
+  /** Every rule not in Trash, in the order they run. Rules go to Trash through moveToTrash("automationRule", id). */
+  listAutomationRules(): Promise<AutomationRule[]>;
+  /** Creates a rule at the bottom of the list, or updates it when `id` is given. */
+  saveAutomationRule(input: AutomationRuleInput): Promise<AutomationRule>;
+  /** Puts the rules in this order. `ruleIds` lists every rule that isn't in Trash. */
+  reorderAutomationRules(ruleIds: Id[]): Promise<AutomationRule[]>;
 
   // AI teammate
   getAiSettings(): Promise<AiSettings>;
@@ -196,6 +203,15 @@ export interface NewConversationInput {
   status: TicketStatus;
   assignee: Assignee;
   tagIds: Id[];
+}
+
+export interface AutomationRuleInput {
+  id?: Id;
+  name: string;
+  enabled: boolean;
+  trigger: AutomationRule["trigger"];
+  conditions: AutomationRule["conditions"];
+  actions: AutomationRule["actions"];
 }
 
 export interface TeamInput {
