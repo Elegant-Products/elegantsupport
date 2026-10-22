@@ -67,7 +67,7 @@ export * from "./lib/validation";
 // ---------- Pieces of open screens that extensions reuse ----------
 export { AuthCard } from "./screens/auth/auth-card";
 export { PasswordRules } from "./screens/auth/password-rules";
-export { builtInRoleName, permissionGroups, type PermissionGroup } from "./screens/people/staff/roles";
+export { builtInRoleName } from "./screens/people/staff/roles";
 export { BrandMark } from "./shell/brand-mark";
 export { WorkspaceTitle } from "./shell/workspace-title";
 export { useTrashActions, type TrashTarget } from "./trash/use-trash-actions";

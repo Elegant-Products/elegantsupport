@@ -1,6 +1,6 @@
 import { createElement, Fragment, type ComponentType, type ReactNode } from "react";
 import type { UseQueryResult } from "@tanstack/react-query";
-import type { Agent, NotificationKind, Role, TrashKind, TrashRecords } from "../shared/types";
+import type { Agent, NotificationKind, Permission, Role, TrashKind, TrashRecords } from "../shared/types";
 
 /**
  * Extension points. The open-source app registers its own screens here, and
@@ -108,6 +108,22 @@ export interface NotificationKindDisplay {
   order: number;
 }
 
+/**
+ * How one permission shows on People → Staff → Roles and in a role editor. The open
+ * app registers its own in core.tsx. An extension that adds a permission adds it to
+ * RolePermissions (src/shared/types.ts), registers it here, and registers it on the
+ * server too (worker/auth/permissions.ts).
+ */
+export interface PermissionDisplay {
+  permission: Permission;
+  /** Its name, like "Manage team and roles". */
+  labelKey: string;
+  /** One line saying what it allows. */
+  descriptionKey: string;
+  /** Lower comes first. Core permissions use 10, 20, 30…; extensions fit between. */
+  order: number;
+}
+
 /** One column of a Trash tab's table. The page adds "Trashed on" and "Deleted in" after a kind's own columns. */
 export interface TrashColumn<Kind extends TrashKind> {
   labelKey: string;
@@ -162,6 +178,7 @@ const shortcutActions: ShortcutAction[] = [];
 const commands: Command[] = [];
 const notificationKinds: NotificationKindDisplay[] = [];
 const trashKinds: TrashKindDisplay[] = [];
+const permissions: PermissionDisplay[] = [];
 
 export function registerNavItem(item: NavItem): void {
   navItems.push(item);
@@ -189,6 +206,10 @@ export function registerCommand(command: Command): void {
 
 export function registerNotificationKind(display: NotificationKindDisplay): void {
   notificationKinds.push(display);
+}
+
+export function registerPermission(display: PermissionDisplay): void {
+  permissions.push(display);
 }
 
 export function registerTrashKind<Kind extends TrashKind>(display: TrashKindDisplay<Kind>): void {
@@ -227,6 +248,11 @@ export function getNotificationKind(kind: NotificationKind): NotificationKindDis
 /** Every registered kind, in Settings order. */
 export function getNotificationKinds(): NotificationKindDisplay[] {
   return [...notificationKinds].sort((a, b) => a.order - b.order);
+}
+
+/** Every registered permission, in the order the Roles page lists them. */
+export function getPermissions(): PermissionDisplay[] {
+  return [...permissions].sort((a, b) => a.order - b.order);
 }
 
 export function getTrashKinds(): TrashKindDisplay[] {

@@ -71,10 +71,21 @@ export interface Team {
 }
 
 /**
- * What a role lets its people do. Owner, Admin and Agent each have a fixed
- * set; roles an extension adds pick their own.
+ * Every permission a role can hold in the open app. An extension adds its own by
+ * augmenting this interface (the value is unused), then registers each one: on the
+ * dashboard with registerPermission (web/extensions.ts), and on the server with
+ * registerPermission (worker/auth/permissions.ts) so roles keep it and checks see it.
  */
-export type Permission = "manageBilling" | "manageTeam" | "manageSettings" | "editKnowledgeBase" | "viewReports" | "workTickets" | "deleteTickets";
+export interface RolePermissions {
+  manageTeam: true;
+  manageSettings: true;
+  editKnowledgeBase: true;
+  workTickets: true;
+  deleteTickets: true;
+}
+
+/** What a role lets its people do. Owner, Admin and Agent each have a fixed set; custom roles pick their own. */
+export type Permission = keyof RolePermissions;
 
 /**
  * Whether an agent is taking live chats right now. Away agents aren't offered

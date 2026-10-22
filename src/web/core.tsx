@@ -30,6 +30,7 @@ import {
   registerNavItem,
   type CommandContext,
   registerNotificationKind,
+  registerPermission,
   registerRoute,
   registerSettingsGroup,
   registerSettingsSection,
@@ -57,7 +58,7 @@ import { HelpCentreSettingsPage } from "./help-centre/settings-page";
 import { inboxViews } from "./screens/inbox/links";
 import { AutomationSettings } from "./screens/settings/automations/automations-page";
 import { automationRuleTrash } from "./screens/settings/automations/rule-trash";
-import type { NotificationKind } from "../shared/types";
+import type { NotificationKind, Permission } from "../shared/types";
 import { agentTrash, articleTrash, conversationTrash, customerTrash, savedReplyTrash, tagTrash, teamTrash } from "./trash/core-kinds";
 import { coreSetupSteps } from "./setup/core-steps";
 import { SetupPage } from "./setup/setup-page";
@@ -292,6 +293,24 @@ coreNotificationKind("mention", AtSign, 40);
 coreNotificationKind("ticket_reopened", RotateCcw, 50);
 coreNotificationKind("snooze_ended", AlarmClock, 60);
 coreNotificationKind("rating_bad", Frown, 70);
+
+// ---------- Permissions ----------
+
+/** Registers one of the open app's permissions; its strings live in people.json under permissions.<permission> and permissionDescriptions.<permission>. */
+function corePermission(permission: Permission, order: number) {
+  registerPermission({
+    permission,
+    labelKey: `people:permissions.${permission}`,
+    descriptionKey: `people:permissionDescriptions.${permission}`,
+    order,
+  });
+}
+
+corePermission("manageTeam", 10);
+corePermission("manageSettings", 20);
+corePermission("editKnowledgeBase", 30);
+corePermission("workTickets", 40);
+corePermission("deleteTickets", 50);
 
 // ---------- Trash ----------
 

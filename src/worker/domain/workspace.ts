@@ -1,4 +1,6 @@
-import type { Permission, Role, Workspace } from "../../shared/types";
+import { BUILT_IN_ROLES } from "../../shared/roles";
+import type { BuiltInRoleId, Permission, Role, Workspace } from "../../shared/types";
+import { builtInRolePermissions, knownPermissions } from "../auth/permissions";
 import type { roles, workspaces } from "../db/schema";
 import type { SignedInMember } from "../env";
 
@@ -18,12 +20,24 @@ export function toWorkspace(row: WorkspaceRow): Workspace {
   };
 }
 
+function isBuiltInRoleId(roleId: string): roleId is BuiltInRoleId {
+  return BUILT_IN_ROLES.some((role) => role.id === roleId);
+}
+
+/** Built-in roles take their permissions from the server's registry; custom roles keep the known ones they were saved with. */
+function permissionsOf(row: RoleRow): Permission[] {
+  if (row.builtIn && isBuiltInRoleId(row.id)) {
+    return builtInRolePermissions(row.id);
+  }
+  return knownPermissions(row.permissions);
+}
+
 export function toRole(row: RoleRow): Role {
   return {
     id: row.id,
     name: row.name,
     description: row.description,
-    permissions: row.permissions,
+    permissions: permissionsOf(row),
     builtIn: row.builtIn,
     trashedAt: row.trashedAt,
   };

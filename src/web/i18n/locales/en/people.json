@@ -64,32 +64,32 @@
     "permissionsLabel": "What the {{role}} role can do",
     "owner": {
       "name": "Owner",
-      "description": "Everything, including billing and the workspace itself."
+      "description": "Everything, and the workspace is theirs: nobody can change their role."
     },
     "admin": {
       "name": "Admin",
-      "description": "Everything except billing: the team, settings and the knowledge base."
+      "description": "Everything: the team, settings, the knowledge base and every ticket."
     },
     "agent": {
       "name": "Agent",
-      "description": "Answers tickets and chats, and can see reports."
+      "description": "Answers tickets and chats."
     },
     "allowed": "Allowed",
     "notAllowed": "Not allowed"
   },
   "permissions": {
-    "manageBilling": "Manage billing and workspace",
     "manageTeam": "Manage team and roles",
     "manageSettings": "Manage settings and integrations",
     "editKnowledgeBase": "Edit the knowledge base",
-    "viewReports": "View reports",
     "workTickets": "Work tickets and chats",
     "deleteTickets": "Delete tickets"
   },
-  "permissionGroups": {
-    "workspace": "Workspace",
-    "content": "Knowledge base and reports",
-    "tickets": "Tickets and chats"
+  "permissionDescriptions": {
+    "manageTeam": "Invite people, change their roles, and set up teams.",
+    "manageSettings": "Change the workspace's settings, mailboxes, widget, help centre and integrations.",
+    "editKnowledgeBase": "Write, publish and remove help articles.",
+    "workTickets": "Answer, assign and close tickets and live chats, and see customers.",
+    "deleteTickets": "Move tickets to Trash and delete them for good."
   },
   "teams": {
     "title": "Teams",

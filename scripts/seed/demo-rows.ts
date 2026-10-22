@@ -1,3 +1,4 @@
+import { BUILT_IN_ROLES } from "../../src/shared/roles";
 import type { Agent, Message, Ticket } from "../../src/shared/types";
 import * as data from "../../src/web/api/mock/fixtures";
 import { autoClose, automationRules, businessHours } from "../../src/web/api/mock/automation-fixtures";
@@ -256,7 +257,7 @@ export async function demoRows(): Promise<DemoRows> {
 
   return {
     workspaces: [{ ...data.workspace, createdAt: seededAt }],
-    roles: data.roles.map((role) => ({ ...role, workspaceId })),
+    roles: BUILT_IN_ROLES.map((role) => ({ ...role, workspaceId, builtIn: true, trashedAt: null })),
     users,
     agents,
     teams: data.teams.map((team) => ({

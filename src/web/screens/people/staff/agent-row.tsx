@@ -8,7 +8,7 @@ import { TableRow, Td } from "../../../components/table";
 import { agentAvatar } from "../../../lib/agent-avatar";
 import { formatDuration, formatNumber } from "../../../lib/format";
 import { RoleSelect } from "./role-select";
-import { OWNER_ROLE_ID } from "./roles";
+import { OWNER_ROLE_ID } from "../../../../shared/roles";
 
 interface AgentRowProps {
   agent: Agent;

@@ -1,16 +1,16 @@
 import { useTranslation } from "react-i18next";
 import { Check, Minus } from "lucide-react";
 import type { Permission } from "../../../../shared/types";
-import { allPermissions } from "./roles";
+import { getPermissions } from "../../../extensions";
 
-/** Every permission with a ✓ when it's in `allowed` and a — when it isn't. */
+/** Every registered permission with a ✓ when it's in `allowed` and a — when it isn't. */
 export function PermissionList({ allowed, label }: { allowed: Permission[]; label: string }) {
   const { t } = useTranslation("people");
 
   return (
     <ul aria-label={label} className="flex flex-col gap-2">
-      {allPermissions().map((permission) => (
-        <PermissionItem key={permission} label={t(`permissions.${permission}`)} isAllowed={allowed.includes(permission)} />
+      {getPermissions().map((display) => (
+        <PermissionItem key={display.permission} label={t(display.labelKey)} isAllowed={allowed.includes(display.permission)} />
       ))}
     </ul>
   );

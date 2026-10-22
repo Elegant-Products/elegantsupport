@@ -5,6 +5,7 @@
  */
 
 export * from "./types";
+export * from "./agent-preferences";
 export * from "./attachments";
 export * from "./business-hours";
 export * from "./helpful-votes";
@@ -12,6 +13,7 @@ export * from "./inbox-views";
 export * from "./markdown";
 export * from "./notification-preferences";
 export * from "./passwords";
+export * from "./roles";
 export * from "./satisfaction";
 export * from "./signature";
 export * from "./trash";
