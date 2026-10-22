@@ -57,7 +57,7 @@ function ConversationLinks({ tickets }: { tickets: TicketSummary[] }) {
     <ul className="flex flex-col">
       {tickets.map((ticket) => (
         <li key={ticket.id}>
-          <Link to={ticketPath(ticket.id, ticket.status)} className="flex flex-col gap-1 rounded-md px-2.5 py-2 hover:bg-sunken">
+          <Link to={ticketPath(ticket.id, ticket.status, ticket.snoozedUntil)} className="flex flex-col gap-1 rounded-md px-2.5 py-2 hover:bg-sunken">
             <span className="truncate text-[13px] font-medium text-ink">{ticket.subject}</span>
             <span className="flex items-center gap-2 text-xs text-muted">
               <StatusBadge status={ticket.status} />

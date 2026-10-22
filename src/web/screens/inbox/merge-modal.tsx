@@ -90,7 +90,7 @@ export function MergeModal({ ticket, open, onClose }: MergeModalProps) {
       const merged = await mergeTicket.mutateAsync({ sourceId: ticket.id, targetId: target.id });
       onClose();
       showToast(t("merge.done", { number: merged.number }));
-      navigate(ticketPath(merged.id, merged.status));
+      navigate(ticketPath(merged.id, merged.status, merged.snoozedUntil));
     } catch {
       // The failure shows in the footer, read from mergeTicket.error.
     }

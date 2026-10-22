@@ -307,6 +307,8 @@ export interface SearchHit {
 export interface TicketSearchHit extends SearchHit {
   number: number;
   status: TicketStatus;
+  /** Same as TicketSummary.snoozedUntil, so the hit opens in the Snoozed view while it is snoozed. */
+  snoozedUntil: string | null;
 }
 
 /** A message that matched; choosing it opens its ticket. */
@@ -314,6 +316,8 @@ export interface MessageSearchHit extends SearchHit {
   ticketId: Id;
   ticketNumber: number;
   ticketStatus: TicketStatus;
+  /** The ticket's snoozedUntil, so the hit opens in the Snoozed view while it is snoozed. */
+  ticketSnoozedUntil: string | null;
 }
 
 /** Carries the body, so choosing it can copy or insert the reply. */
