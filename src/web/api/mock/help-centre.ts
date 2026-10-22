@@ -24,11 +24,7 @@ export function saveHelpCentreSettings(input: HelpCentreSettingsInput): HelpCent
   return settings;
 }
 
-/** For an extension's custom domain: moves the help centre to /help on its own host once it is live, as the Worker serves it; null moves it back. */
-export function setHelpCentreHost(hostname: string | null): void {
-  if (hostname === null) {
-    settings = { ...settings, url: defaultAddress() };
-    return;
-  }
+/** For a host that gives each help centre its own hostname, like the cloud's subdomains and custom domains: /help on that host, as the Worker serves it. */
+export function setHelpCentreHost(hostname: string): void {
   settings = { ...settings, url: `https://${hostname}${HELP_CENTRE_ROUTE}` };
 }
