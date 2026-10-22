@@ -1,0 +1,27 @@
+/**
+ * A request the server refuses, with the sentence the dashboard shows as-is. Domain
+ * modules throw it; index.ts answers it as { message } with its status, which the
+ * web's ApiError(message, status) reads. Anything else thrown is our own fault and
+ * becomes a 500.
+ *
+ * Messages are English for now, written like the mock's (src/web/api/mock): what
+ * happened and what to do.
+ */
+export class RequestError extends Error {
+  constructor(
+    readonly status: 400 | 401 | 403 | 404 | 409 | 422 | 429 | 501,
+    message: string,
+  ) {
+    super(message);
+    this.name = "RequestError";
+  }
+}
+
+/** The mock's wording for a record that isn't there, or is in another workspace. */
+export function notFound(what: string): RequestError {
+  return new RequestError(404, `This ${what} doesn't exist or was deleted.`);
+}
+
+export function forbidden(): RequestError {
+  return new RequestError(403, "Your role doesn't allow this. Ask an admin if you need it.");
+}

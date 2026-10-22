@@ -1,0 +1,559 @@
+import { foreignKey, index, integer, primaryKey, sqliteTable, text, uniqueIndex } from "drizzle-orm/sqlite-core";
+import type {
+  AgentAvailability,
+  AgentPreferences,
+  ArticleStatus,
+  AutomationAction,
+  AutomationCondition,
+  AutomationTrigger,
+  ConversationEvent,
+  CustomerLicence,
+  KbCategoryIcon,
+  Mailbox,
+  MessageKind,
+  NotificationKind,
+  Permission,
+  SatisfactionScore,
+  TagColor,
+  TicketChannel,
+  TicketPriority,
+  TicketStatus,
+  WebhookDeliveryTrigger,
+  WebhookEvent,
+} from "../../shared/types";
+
+/**
+ * The whole database, one table per entity in src/shared/types.ts. The SQL that
+ * creates it is written by hand in migrations/; keep the two in step.
+ *
+ * - Every row belongs to a workspace (workspace_id), and every query filters by it.
+ * - Ids are text: "<prefix>_<random>" (lib/ids.ts); the seed keeps the mock's ids.
+ * - Times are ISO 8601 strings in UTC, written by the Worker, so they sort as text.
+ * - Records that go to Trash have trashed_at; null while they aren't in Trash.
+ * - Cloud-only records (billing, imports, integrations, custom domains) live in the
+ *   private cloud repo's own tables. Custom roles are rows in roles, like the built-in ones.
+ */
+
+const workspaceId = () =>
+  text("workspace_id")
+    .notNull()
+    .references(() => workspaces.id, { onDelete: "cascade" });
+
+// ---------- Workspaces, people and access ----------
+
+export const workspaces = sqliteTable("workspaces", {
+  id: text("id").primaryKey(),
+  name: text("name").notNull(),
+  defaultLanguage: text("default_language").notNull(),
+  timezone: text("timezone").notNull(),
+  brandColor: text("brand_color").notNull(),
+  createdAt: text("created_at").notNull(),
+});
+
+/**
+ * A person who can sign in. One person can be an agent in several workspaces (cloud).
+ * An invited person who has never set a password has a null password_hash.
+ */
+export const users = sqliteTable("users", {
+  id: text("id").primaryKey(),
+  /** Stored lower-case. */
+  email: text("email").notNull().unique(),
+  name: text("name").notNull(),
+  jobTitle: text("job_title").notNull(),
+  avatarUrl: text("avatar_url"),
+  /** A new address waiting for its confirmation link to be opened. */
+  pendingEmail: text("pending_email"),
+  /** auth/passwords.ts encodes the algorithm, iterations, salt and hash in one string. */
+  passwordHash: text("password_hash"),
+  createdAt: text("created_at").notNull(),
+});
+
+/** Owner, Admin, Agent, and (cloud) custom roles. Ids are unique within a workspace: every workspace has "owner", "admin" and "agent". */
+export const roles = sqliteTable(
+  "roles",
+  {
+    workspaceId: workspaceId(),
+    id: text("id").notNull(),
+    name: text("name").notNull(),
+    description: text("description").notNull(),
+    permissions: text("permissions", { mode: "json" }).$type<Permission[]>().notNull(),
+    builtIn: integer("built_in", { mode: "boolean" }).notNull(),
+    trashedAt: text("trashed_at"),
+  },
+  (table) => [primaryKey({ columns: [table.workspaceId, table.id] })],
+);
+
+/** A person's place in one workspace: their role, availability, signature and preferences. */
+export const agents = sqliteTable(
+  "agents",
+  {
+    id: text("id").primaryKey(),
+    workspaceId: workspaceId(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    roleId: text("role_id").notNull(),
+    status: text("status").$type<"active" | "invited">().notNull(),
+    availability: text("availability").$type<AgentAvailability>().notNull(),
+    /** Markdown with variables (shared/signature.ts). Empty means none. */
+    signature: text("signature").notNull(),
+    preferences: text("preferences", { mode: "json" }).$type<AgentPreferences>().notNull(),
+    setupChecklistDismissed: integer("setup_checklist_dismissed", { mode: "boolean" }).notNull(),
+    createdAt: text("created_at").notNull(),
+    trashedAt: text("trashed_at"),
+  },
+  (table) => [
+    uniqueIndex("agents_workspace_user").on(table.workspaceId, table.userId),
+    foreignKey({ columns: [table.workspaceId, table.roleId], foreignColumns: [roles.workspaceId, roles.id] }),
+  ],
+);
+
+export const teams = sqliteTable(
+  "teams",
+  {
+    id: text("id").primaryKey(),
+    workspaceId: workspaceId(),
+    name: text("name").notNull(),
+    description: text("description").notNull(),
+    createdAt: text("created_at").notNull(),
+    trashedAt: text("trashed_at"),
+  },
+  (table) => [index("teams_workspace").on(table.workspaceId)],
+);
+
+export const teamMembers = sqliteTable(
+  "team_members",
+  {
+    workspaceId: workspaceId(),
+    teamId: text("team_id")
+      .notNull()
+      .references(() => teams.id, { onDelete: "cascade" }),
+    agentId: text("agent_id")
+      .notNull()
+      .references(() => agents.id, { onDelete: "cascade" }),
+  },
+  (table) => [primaryKey({ columns: [table.teamId, table.agentId] }), index("team_members_agent").on(table.agentId)],
+);
+
+/** A signed-in browser. The cookie holds the token; only its SHA-256 hash is stored. */
+export const sessions = sqliteTable(
+  "sessions",
+  {
+    id: text("id").primaryKey(),
+    tokenHash: text("token_hash").notNull().unique(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    /** The workspace this session works in. The cloud's workspace switcher changes it. */
+    workspaceId: workspaceId(),
+    createdAt: text("created_at").notNull(),
+    expiresAt: text("expires_at").notNull(),
+  },
+  (table) => [index("sessions_user").on(table.userId)],
+);
+
+/** Wrong passwords, kept for the sign-in limit (auth/sign-in-limit.ts). */
+export const signInFailures = sqliteTable(
+  "sign_in_failures",
+  {
+    id: text("id").primaryKey(),
+    email: text("email").notNull(),
+    ipAddress: text("ip_address"),
+    createdAt: text("created_at").notNull(),
+  },
+  (table) => [index("sign_in_failures_email").on(table.email, table.createdAt), index("sign_in_failures_ip").on(table.ipAddress, table.createdAt)],
+);
+
+/** Password reset links. They work once, for an hour. */
+export const passwordResets = sqliteTable("password_resets", {
+  tokenHash: text("token_hash").primaryKey(),
+  userId: text("user_id")
+    .notNull()
+    .references(() => users.id, { onDelete: "cascade" }),
+  createdAt: text("created_at").notNull(),
+  expiresAt: text("expires_at").notNull(),
+  usedAt: text("used_at"),
+});
+
+/** Invite links. The invited agent row exists from the moment of the invite, with status "invited". */
+export const invites = sqliteTable("invites", {
+  tokenHash: text("token_hash").primaryKey(),
+  workspaceId: workspaceId(),
+  agentId: text("agent_id")
+    .notNull()
+    .references(() => agents.id, { onDelete: "cascade" }),
+  inviterAgentId: text("inviter_agent_id").references(() => agents.id, { onDelete: "set null" }),
+  createdAt: text("created_at").notNull(),
+  expiresAt: text("expires_at").notNull(),
+  acceptedAt: text("accepted_at"),
+});
+
+/** Confirmation links for a new email address; the address itself waits in users.pending_email. */
+export const emailChanges = sqliteTable("email_changes", {
+  tokenHash: text("token_hash").primaryKey(),
+  userId: text("user_id")
+    .notNull()
+    .references(() => users.id, { onDelete: "cascade" }),
+  newEmail: text("new_email").notNull(),
+  createdAt: text("created_at").notNull(),
+  expiresAt: text("expires_at").notNull(),
+});
+
+// ---------- Mailboxes, tags and customers ----------
+
+export const mailboxes = sqliteTable(
+  "mailboxes",
+  {
+    id: text("id").primaryKey(),
+    workspaceId: workspaceId(),
+    name: text("name").notNull(),
+    supportAddress: text("support_address").notNull(),
+    forwardingAddress: text("forwarding_address").notNull().unique(),
+    forwardingVerified: integer("forwarding_verified", { mode: "boolean" }).notNull(),
+    outboundStatus: text("outbound_status").$type<Mailbox["outboundStatus"]>().notNull(),
+    createdAt: text("created_at").notNull(),
+  },
+  (table) => [index("mailboxes_workspace").on(table.workspaceId)],
+);
+
+export const tags = sqliteTable(
+  "tags",
+  {
+    id: text("id").primaryKey(),
+    workspaceId: workspaceId(),
+    name: text("name").notNull(),
+    color: text("color").$type<TagColor>().notNull(),
+    trashedAt: text("trashed_at"),
+  },
+  (table) => [index("tags_workspace").on(table.workspaceId)],
+);
+
+export const customers = sqliteTable(
+  "customers",
+  {
+    id: text("id").primaryKey(),
+    workspaceId: workspaceId(),
+    name: text("name").notNull(),
+    /** Stored lower-case; one customer per address in a workspace. */
+    email: text("email").notNull(),
+    company: text("company"),
+    licence: text("licence", { mode: "json" }).$type<CustomerLicence>(),
+    createdAt: text("created_at").notNull(),
+    lastSeenAt: text("last_seen_at"),
+    trashedAt: text("trashed_at"),
+  },
+  (table) => [uniqueIndex("customers_workspace_email").on(table.workspaceId, table.email)],
+);
+
+// ---------- Tickets and messages ----------
+
+export const tickets = sqliteTable(
+  "tickets",
+  {
+    id: text("id").primaryKey(),
+    workspaceId: workspaceId(),
+    number: integer("number").notNull(),
+    subject: text("subject").notNull(),
+    status: text("status").$type<TicketStatus>().notNull(),
+    priority: text("priority").$type<TicketPriority>().notNull(),
+    /** The Assignee union in two columns: "none" and "ai" leave assignee_agent_id null. */
+    assigneeKind: text("assignee_kind").$type<"agent" | "ai" | "none">().notNull(),
+    assigneeAgentId: text("assignee_agent_id").references(() => agents.id),
+    mailboxId: text("mailbox_id")
+      .notNull()
+      .references(() => mailboxes.id),
+    channel: text("channel").$type<TicketChannel>().notNull(),
+    customerId: text("customer_id")
+      .notNull()
+      .references(() => customers.id),
+    /** First line of the latest reply or customer message. */
+    preview: text("preview").notNull(),
+    lastMessageAt: text("last_message_at").notNull(),
+    messageCount: integer("message_count").notNull(),
+    unread: integer("unread", { mode: "boolean" }).notNull(),
+    /** The LiveChat object in columns; chat_status is null for email and widget-form tickets. */
+    chatStatus: text("chat_status").$type<"waiting" | "active" | "ended">(),
+    chatCustomerOnline: integer("chat_customer_online", { mode: "boolean" }).notNull(),
+    chatWaitingSince: text("chat_waiting_since"),
+    chatCustomerTyping: integer("chat_customer_typing", { mode: "boolean" }).notNull(),
+    snoozedUntil: text("snoozed_until"),
+    mergedIntoTicketId: text("merged_into_ticket_id"),
+    createdAt: text("created_at").notNull(),
+    trashedAt: text("trashed_at"),
+  },
+  (table) => [
+    uniqueIndex("tickets_workspace_number").on(table.workspaceId, table.number),
+    index("tickets_workspace_status").on(table.workspaceId, table.status),
+    index("tickets_customer").on(table.customerId),
+    foreignKey({ columns: [table.mergedIntoTicketId], foreignColumns: [table.id] }),
+  ],
+);
+
+/** Which tags a ticket has. A link to a tag in Trash is kept, so the tag comes back when it is restored. */
+export const ticketTags = sqliteTable(
+  "ticket_tags",
+  {
+    workspaceId: workspaceId(),
+    ticketId: text("ticket_id")
+      .notNull()
+      .references(() => tickets.id, { onDelete: "cascade" }),
+    tagId: text("tag_id")
+      .notNull()
+      .references(() => tags.id, { onDelete: "cascade" }),
+  },
+  (table) => [primaryKey({ columns: [table.ticketId, table.tagId] }), index("ticket_tags_tag").on(table.tagId)],
+);
+
+export const messages = sqliteTable(
+  "messages",
+  {
+    id: text("id").primaryKey(),
+    workspaceId: workspaceId(),
+    ticketId: text("ticket_id")
+      .notNull()
+      .references(() => tickets.id, { onDelete: "cascade" }),
+    kind: text("kind").$type<MessageKind>().notNull(),
+    /** An agent, a customer, "ai", a rule's id or "automation"; see Message.authorId. */
+    authorId: text("author_id").notNull(),
+    authorName: text("author_name").notNull(),
+    body: text("body").notNull(),
+    event: text("event").$type<ConversationEvent>(),
+    eventTicketId: text("event_ticket_id").references(() => tickets.id, { onDelete: "set null" }),
+    eventDetail: text("event_detail"),
+    ratingScore: text("rating_score").$type<SatisfactionScore>(),
+    ratingComment: text("rating_comment"),
+    signature: text("signature"),
+    createdAt: text("created_at").notNull(),
+  },
+  (table) => [index("messages_ticket").on(table.ticketId, table.createdAt), index("messages_workspace_author").on(table.workspaceId, table.authorId)],
+);
+
+/** A file in R2. message_id is null between the upload and the message it goes with. */
+export const attachments = sqliteTable(
+  "attachments",
+  {
+    id: text("id").primaryKey(),
+    workspaceId: workspaceId(),
+    messageId: text("message_id").references(() => messages.id, { onDelete: "cascade" }),
+    fileName: text("file_name").notNull(),
+    sizeBytes: integer("size_bytes").notNull(),
+    contentType: text("content_type").notNull(),
+    width: integer("width"),
+    height: integer("height"),
+    /** Where the file is in the FILES bucket. */
+    storageKey: text("storage_key").notNull(),
+    createdAt: text("created_at").notNull(),
+  },
+  (table) => [index("attachments_message").on(table.messageId)],
+);
+
+export const notifications = sqliteTable(
+  "notifications",
+  {
+    id: text("id").primaryKey(),
+    workspaceId: workspaceId(),
+    /** Who it is for. */
+    agentId: text("agent_id")
+      .notNull()
+      .references(() => agents.id, { onDelete: "cascade" }),
+    kind: text("kind").$type<NotificationKind>().notNull(),
+    ticketId: text("ticket_id")
+      .notNull()
+      .references(() => tickets.id, { onDelete: "cascade" }),
+    title: text("title").notNull(),
+    body: text("body").notNull(),
+    read: integer("read", { mode: "boolean" }).notNull(),
+    createdAt: text("created_at").notNull(),
+  },
+  (table) => [index("notifications_agent").on(table.agentId, table.createdAt)],
+);
+
+export const savedReplies = sqliteTable(
+  "saved_replies",
+  {
+    id: text("id").primaryKey(),
+    workspaceId: workspaceId(),
+    name: text("name").notNull(),
+    body: text("body").notNull(),
+    usageCount: integer("usage_count").notNull(),
+    createdAt: text("created_at").notNull(),
+    trashedAt: text("trashed_at"),
+  },
+  (table) => [index("saved_replies_workspace").on(table.workspaceId)],
+);
+
+// ---------- Knowledge base ----------
+
+export const kbCategories = sqliteTable(
+  "kb_categories",
+  {
+    id: text("id").primaryKey(),
+    workspaceId: workspaceId(),
+    name: text("name").notNull(),
+    slug: text("slug").notNull(),
+    description: text("description").notNull(),
+    icon: text("icon").$type<KbCategoryIcon>().notNull(),
+    /** The knowledge base's order, smallest first. */
+    position: integer("position").notNull(),
+  },
+  (table) => [uniqueIndex("kb_categories_workspace_slug").on(table.workspaceId, table.slug)],
+);
+
+export const kbArticles = sqliteTable(
+  "kb_articles",
+  {
+    id: text("id").primaryKey(),
+    workspaceId: workspaceId(),
+    categoryId: text("category_id")
+      .notNull()
+      .references(() => kbCategories.id),
+    title: text("title").notNull(),
+    slug: text("slug").notNull(),
+    /** Markdown. */
+    body: text("body").notNull(),
+    status: text("status").$type<ArticleStatus>().notNull(),
+    authorAgentId: text("author_agent_id").references(() => agents.id, { onDelete: "set null" }),
+    views: integer("views").notNull(),
+    /** Answers to the help centre's "Was this helpful?". */
+    helpfulCount: integer("helpful_count").notNull(),
+    notHelpfulCount: integer("not_helpful_count").notNull(),
+    updatedAt: text("updated_at").notNull(),
+    trashedAt: text("trashed_at"),
+  },
+  (table) => [uniqueIndex("kb_articles_workspace_slug").on(table.workspaceId, table.slug), index("kb_articles_category").on(table.categoryId)],
+);
+
+// ---------- Settings ----------
+
+/**
+ * A workspace's settings documents, one row per kind, as JSON: "helpCentre", "widget",
+ * "ai", "satisfaction", "businessHours" and "autoClose". A missing row means the defaults.
+ * Each kind is read and written by its own domain module, which owns its shape.
+ */
+export const workspaceSettings = sqliteTable(
+  "workspace_settings",
+  {
+    workspaceId: workspaceId(),
+    kind: text("kind").notNull(),
+    value: text("value", { mode: "json" }).notNull(),
+    updatedAt: text("updated_at").notNull(),
+  },
+  (table) => [primaryKey({ columns: [table.workspaceId, table.kind] })],
+);
+
+// ---------- Automations ----------
+
+export const automationRules = sqliteTable(
+  "automation_rules",
+  {
+    id: text("id").primaryKey(),
+    workspaceId: workspaceId(),
+    name: text("name").notNull(),
+    enabled: integer("enabled", { mode: "boolean" }).notNull(),
+    trigger: text("trigger").$type<AutomationTrigger>().notNull(),
+    conditions: text("conditions", { mode: "json" }).$type<AutomationCondition[]>().notNull(),
+    actions: text("actions", { mode: "json" }).$type<AutomationAction[]>().notNull(),
+    /** The order rules run in, smallest first. */
+    position: integer("position").notNull(),
+    lastRunAt: text("last_run_at"),
+    runCount: integer("run_count").notNull(),
+    trashedAt: text("trashed_at"),
+  },
+  (table) => [index("automation_rules_workspace").on(table.workspaceId, table.position)],
+);
+
+// ---------- API keys, MCP and webhooks ----------
+
+export const apiKeys = sqliteTable(
+  "api_keys",
+  {
+    id: text("id").primaryKey(),
+    workspaceId: workspaceId(),
+    /** The agent the key acts as. */
+    agentId: text("agent_id")
+      .notNull()
+      .references(() => agents.id, { onDelete: "cascade" }),
+    name: text("name").notNull(),
+    /** The start of the key, shown in the list. */
+    prefix: text("prefix").notNull(),
+    secretHash: text("secret_hash").notNull().unique(),
+    createdAt: text("created_at").notNull(),
+    lastUsedAt: text("last_used_at"),
+  },
+  (table) => [index("api_keys_workspace").on(table.workspaceId)],
+);
+
+export const mcpConnections = sqliteTable(
+  "mcp_connections",
+  {
+    id: text("id").primaryKey(),
+    workspaceId: workspaceId(),
+    agentId: text("agent_id")
+      .notNull()
+      .references(() => agents.id, { onDelete: "cascade" }),
+    clientName: text("client_name").notNull(),
+    connectedAt: text("connected_at").notNull(),
+    lastUsedAt: text("last_used_at"),
+  },
+  (table) => [index("mcp_connections_workspace").on(table.workspaceId)],
+);
+
+export const webhookEndpoints = sqliteTable(
+  "webhook_endpoints",
+  {
+    id: text("id").primaryKey(),
+    workspaceId: workspaceId(),
+    url: text("url").notNull(),
+    events: text("events", { mode: "json" }).$type<WebhookEvent[]>().notNull(),
+    enabled: integer("enabled", { mode: "boolean" }).notNull(),
+    /** Kept to sign each delivery; the API only ever returns its last four characters after it is created or rolled. */
+    secret: text("secret").notNull(),
+    createdAt: text("created_at").notNull(),
+    trashedAt: text("trashed_at"),
+  },
+  (table) => [index("webhook_endpoints_workspace").on(table.workspaceId)],
+);
+
+export const webhookDeliveries = sqliteTable(
+  "webhook_deliveries",
+  {
+    id: text("id").primaryKey(),
+    workspaceId: workspaceId(),
+    endpointId: text("endpoint_id")
+      .notNull()
+      .references(() => webhookEndpoints.id, { onDelete: "cascade" }),
+    event: text("event").$type<WebhookEvent>().notNull(),
+    trigger: text("trigger").$type<WebhookDeliveryTrigger>().notNull(),
+    succeeded: integer("succeeded", { mode: "boolean" }).notNull(),
+    /** Null when the endpoint didn't answer in time. */
+    responseCode: integer("response_code"),
+    durationMs: integer("duration_ms").notNull(),
+    requestBody: text("request_body").notNull(),
+    responseBody: text("response_body").notNull(),
+    at: text("at").notNull(),
+  },
+  (table) => [index("webhook_deliveries_endpoint").on(table.endpointId, table.at)],
+);
+
+// ---------- Background jobs ----------
+
+/**
+ * Work for later, done by the once-a-minute cron (jobs/run-jobs.ts): a snooze ending,
+ * a satisfaction email, a webhook retry. `kind` picks the handler in jobs/handlers.ts.
+ */
+export const jobs = sqliteTable(
+  "jobs",
+  {
+    id: text("id").primaryKey(),
+    workspaceId: workspaceId(),
+    kind: text("kind").notNull(),
+    payload: text("payload", { mode: "json" }).notNull(),
+    /** Not before this time. */
+    runAt: text("run_at").notNull(),
+    status: text("status").$type<"pending" | "done" | "failed">().notNull(),
+    attempts: integer("attempts").notNull(),
+    lastError: text("last_error"),
+    createdAt: text("created_at").notNull(),
+  },
+  (table) => [index("jobs_due").on(table.status, table.runAt)],
+);

@@ -1,0 +1,74 @@
+import { Hono, type Context } from "hono";
+import { csrf } from "hono/csrf";
+import { HTTPException } from "hono/http-exception";
+import { requireMember } from "./auth/middleware";
+import { openDb } from "./db/client";
+import { receiveEmail } from "./email/receive-email";
+import type { AppEnv } from "./env";
+import { jobHandlers } from "./jobs/handlers";
+import { runDueJobs } from "./jobs/run-jobs";
+import { RequestError } from "./lib/errors";
+import { authRoutes } from "./routes/auth";
+import { workspaceRoutes } from "./routes/workspace";
+
+/**
+ * The Worker: the JSON API under /api, the cron that runs background jobs, and
+ * inbound email. Everything else (the dashboard) is static assets: wrangler.jsonc
+ * sends only /api/* here, and serves index.html for any other path the assets don't
+ * have, so the React router handles it. Conventions: src/worker/README.md.
+ */
+
+const app = new Hono<AppEnv>().basePath("/api");
+
+// Refuses form-style requests from other sites (Hono's built-in CSRF check). JSON
+// requests from another site can't be sent without a CORS preflight, which this API
+// never grants, so together with the SameSite cookie the session can't be ridden.
+app.use(csrf());
+
+app.use(async (context, next) => {
+  context.set("db", openDb(context.env.DB));
+  await next();
+});
+
+// Before the membership check: nobody is signed in yet.
+app.route("/", authRoutes);
+
+// Everything below needs a signed-in member of the workspace.
+const memberRoutes = new Hono<AppEnv>();
+memberRoutes.use(requireMember);
+memberRoutes.route("/", workspaceRoutes);
+app.route("/", memberRoutes);
+
+app.notFound((context) => {
+  return context.json({ message: "There's nothing at this address." }, 404);
+});
+
+function messageForStatus(status: number): string {
+  if (status === 403) {
+    return "This request came from another site, so it was refused.";
+  }
+  return "That request couldn't be handled. Try again.";
+}
+
+app.onError((error, context: Context<AppEnv>) => {
+  if (error instanceof RequestError) {
+    return context.json({ message: error.message }, error.status);
+  }
+  if (error instanceof HTTPException) {
+    return context.json({ message: messageForStatus(error.status) }, error.status);
+  }
+  console.error("ElegantSupport request failed", error);
+  return context.json({ message: "Something went wrong on our side. Try again in a moment." }, 500);
+});
+
+export { WorkspaceRealtime } from "./realtime/workspace-realtime";
+
+export default {
+  fetch: app.fetch,
+  async scheduled(_controller, env) {
+    await runDueJobs(openDb(env.DB), env, jobHandlers, new Date());
+  },
+  async email(message) {
+    await receiveEmail(message);
+  },
+} satisfies ExportedHandler<Env>;
