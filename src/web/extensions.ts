@@ -64,10 +64,16 @@ export interface ShortcutAction {
 /** What choosing a quick action in the command palette does. */
 export type CommandTarget = { kind: "navigate"; path: string } | { kind: "shortcut"; actionId: string };
 
+/** What the app looks like right now, for a command whose title follows it. */
+export interface CommandContext {
+  sidebarCollapsed: boolean;
+}
+
 /** A quick action in the command palette: a page to open or something to do. */
 export interface Command {
   id: string;
-  titleKey: string;
+  /** A fixed title, or for a toggle, a function that picks the title from the app's state ("Collapse sidebar" or "Expand sidebar"). */
+  titleKey: string | ((context: CommandContext) => string);
   /** An i18n key whose text holds extra words the action should match, e.g. "theme light night". */
   keywordsKey?: string;
   icon: ComponentType<{ className?: string }>;

@@ -10,6 +10,7 @@ import {
   MessageSquareText,
   MessagesSquare,
   Moon,
+  PanelLeft,
   Settings,
   Tag,
   Trash2,
@@ -18,7 +19,15 @@ import {
   Users,
   type LucideIcon,
 } from "lucide-react";
-import { registerCommand, registerNavItem, registerNotificationKind, registerSettingsSection, registerShortcutAction, registerTrashKind } from "./extensions";
+import {
+  registerCommand,
+  registerNavItem,
+  type CommandContext,
+  registerNotificationKind,
+  registerSettingsSection,
+  registerShortcutAction,
+  registerTrashKind,
+} from "./extensions";
 import { WorkspaceSettings } from "./screens/settings/workspace";
 import { MailboxSettings } from "./screens/settings/mailboxes";
 import { TagSettings } from "./screens/settings/tags";
@@ -164,6 +173,25 @@ registerCommand({
   shortcutId: "global.toggleTheme",
   order: 210,
 });
+
+/** Says what choosing the command will do. */
+function sidebarCommandTitleKey(context: CommandContext): string {
+  if (context.sidebarCollapsed) {
+    return "common:sidebar.expand";
+  }
+  return "common:sidebar.collapse";
+}
+
+registerCommand({
+  id: "toggleSidebar",
+  titleKey: sidebarCommandTitleKey,
+  keywordsKey: "search:keywords.toggleSidebar",
+  icon: PanelLeft,
+  target: { kind: "shortcut", actionId: "global.toggleSidebar" },
+  shortcutId: "global.toggleSidebar",
+  order: 215,
+});
+
 registerCommand({
   id: "shortcuts",
   titleKey: "search:commands.shortcuts",

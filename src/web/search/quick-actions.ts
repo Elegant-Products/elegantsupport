@@ -1,6 +1,6 @@
 import type { TFunction } from "i18next";
 import { Settings } from "lucide-react";
-import { getCommands, getSettingsSections, type CommandTarget } from "../extensions";
+import { getCommands, getSettingsSections, type Command, type CommandContext, type CommandTarget } from "../extensions";
 import type { Bindings } from "../shortcuts/bindings";
 import type { PaletteChoice, PaletteItem } from "./palette-items";
 
@@ -27,12 +27,20 @@ function choiceFor(target: CommandTarget): PaletteChoice {
   return { kind: "shortcut", actionId: target.actionId };
 }
 
-function buildQuickActions(t: TFunction, bindings: Bindings): QuickAction[] {
+/** The command's title key: its fixed one, or the one its function picks for the app's current state. */
+function titleKeyOf(command: Command, context: CommandContext): string {
+  if (typeof command.titleKey === "function") {
+    return command.titleKey(context);
+  }
+  return command.titleKey;
+}
+
+function buildQuickActions(t: TFunction, bindings: Bindings, context: CommandContext): QuickAction[] {
   const actions: QuickAction[] = [];
   const openedPaths = new Set<string>();
 
   for (const command of getCommands()) {
-    const title = t(command.titleKey);
+    const title = t(titleKeyOf(command, context));
     const keywords = command.keywordsKey ? t(command.keywordsKey) : "";
     if (command.target.kind === "navigate") {
       openedPaths.add(command.target.path);
@@ -69,13 +77,13 @@ function matchesEveryWord(searchText: string, words: string[]): boolean {
   return true;
 }
 
-export function matchQuickActions(query: string, t: TFunction, bindings: Bindings): PaletteItem[] {
+export function matchQuickActions(query: string, t: TFunction, bindings: Bindings, context: CommandContext): PaletteItem[] {
   const words = query
     .toLowerCase()
     .split(/\s+/)
     .filter((word) => word !== "");
   const matches: PaletteItem[] = [];
-  for (const action of buildQuickActions(t, bindings)) {
+  for (const action of buildQuickActions(t, bindings, context)) {
     if (matchesEveryWord(action.searchText, words)) {
       matches.push(action.item);
     }
@@ -83,9 +91,9 @@ export function matchQuickActions(query: string, t: TFunction, bindings: Binding
   return matches.slice(0, MAX_QUICK_ACTIONS);
 }
 
-export function suggestedQuickActions(t: TFunction, bindings: Bindings): PaletteItem[] {
+export function suggestedQuickActions(t: TFunction, bindings: Bindings, context: CommandContext): PaletteItem[] {
   const suggested: PaletteItem[] = [];
-  const all = buildQuickActions(t, bindings);
+  const all = buildQuickActions(t, bindings, context);
   for (const id of SUGGESTED_IDS) {
     const action = all.find((item) => item.item.id === `command:${id}`);
     if (action) {

@@ -4,8 +4,10 @@ import type { TFunction } from "i18next";
 import { FileText, History, MessageSquare, MessageSquareText, Ticket } from "lucide-react";
 import type { SearchResults } from "../../shared/types";
 import { useSearch } from "../api/queries";
+import type { CommandContext } from "../extensions";
 import { useDebouncedValue } from "../lib/use-debounced-value";
 import { ticketPath } from "../screens/inbox/links";
+import { useSidebarCollapsed } from "../shell/use-sidebar";
 import { useShortcutBindings } from "../shortcuts/use-shortcut-bindings";
 import type { PaletteGroup, PaletteItem } from "./palette-items";
 import { matchQuickActions, suggestedQuickActions } from "./quick-actions";
@@ -31,6 +33,8 @@ interface PaletteResults {
 export function usePaletteResults(query: string): PaletteResults {
   const { t } = useTranslation("search");
   const { bindings } = useShortcutBindings();
+  const { collapsed: sidebarCollapsed } = useSidebarCollapsed();
+  const commandContext: CommandContext = { sidebarCollapsed };
   const [recentSearches, setRecentSearches] = useState(readRecentSearches);
   const trimmed = query.trim();
   const debounced = useDebouncedValue(trimmed, DEBOUNCE_MS);
@@ -45,11 +49,11 @@ export function usePaletteResults(query: string): PaletteResults {
       };
       groups.push({ id: "recent", label: t("groups.recent"), items: recentItems(recentSearches), headingAction: { label: t("clearRecent"), onClick: clear } });
     }
-    groups.push({ id: "suggested", label: t("groups.suggested"), items: suggestedQuickActions(t, bindings) });
+    groups.push({ id: "suggested", label: t("groups.suggested"), items: suggestedQuickActions(t, bindings, commandContext) });
     return { groups, searching: false, failed: false, retry: () => undefined, retrying: false, noResults: false, showHint: recentSearches.length === 0 };
   }
 
-  const groups: PaletteGroup[] = [{ id: "quick", label: t("groups.quickActions"), items: matchQuickActions(trimmed, t, bindings) }];
+  const groups: PaletteGroup[] = [{ id: "quick", label: t("groups.quickActions"), items: matchQuickActions(trimmed, t, bindings, commandContext) }];
   // While a newer search loads, the previous results stay up instead of flickering away.
   if (search.data && debounced.length >= MIN_QUERY_LENGTH) {
     groups.push(...resultGroups(search.data, t));
