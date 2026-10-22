@@ -35,14 +35,16 @@ export function TurnedOffPage({ page }: { page: PageContext }) {
   const body = t("site.offBody", { name: site.workspaceName });
   return (
     <Document page={page} meta={{ title: null, description: body, path: helpCentrePaths.home, noIndex: true }}>
-      <PageFrame width="narrow">
-        <div class="pt-16">
-          <h1 class="sr-only">{t("site.offTitle")}</h1>
-          <Card>
-            <EmptyState icon={<Icon icon={EyeOff} className="size-5" />} title={t("site.offTitle")} body={body} />
-          </Card>
-        </div>
-      </PageFrame>
+      <main class="flex-1">
+        <PageFrame width="narrow">
+          <div class="pt-16">
+            <h1 class="sr-only">{t("site.offTitle")}</h1>
+            <Card>
+              <EmptyState icon={<Icon icon={EyeOff} className="size-5" />} title={t("site.offTitle")} body={body} />
+            </Card>
+          </div>
+        </PageFrame>
+      </main>
     </Document>
   );
 }
@@ -55,19 +57,21 @@ export function TurnedOffPage({ page }: { page: PageContext }) {
 export function MessagePage({ t, title, body, retry }: { t: TFunction; title: string; body: string; retry: boolean }) {
   return (
     <BareDocument title={title}>
-      <PageFrame width="narrow">
-        <div class="pt-16">
-          <h1 class="sr-only">{title}</h1>
-          <Card>
-            <EmptyState
-              icon={<Icon icon={AlertTriangle} className="size-5" />}
-              title={title}
-              body={body}
-              action={retry ? <ButtonLink href="">{t("error.action")}</ButtonLink> : undefined}
-            />
-          </Card>
-        </div>
-      </PageFrame>
+      <main class="flex-1">
+        <PageFrame width="narrow">
+          <div class="pt-16">
+            <h1 class="sr-only">{title}</h1>
+            <Card>
+              <EmptyState
+                icon={<Icon icon={AlertTriangle} className="size-5" />}
+                title={title}
+                body={body}
+                action={retry ? <ButtonLink href="">{t("error.action")}</ButtonLink> : undefined}
+              />
+            </Card>
+          </div>
+        </PageFrame>
+      </main>
     </BareDocument>
   );
 }
