@@ -362,6 +362,9 @@ export interface TrashRecords {
 
 export type TrashKind = keyof TrashRecords;
 
+/** A record as listTrash returns it: in Trash, so its trashedAt is always set. */
+export type InTrash<Item> = Item & { trashedAt: string };
+
 // ---------- AI teammate ----------
 
 export type AiProvider = "openai" | "anthropic";

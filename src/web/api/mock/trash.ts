@@ -1,4 +1,4 @@
-import type { Id, TrashKind, TrashRecords } from "../../../shared/types";
+import type { Id, InTrash, TrashKind, TrashRecords } from "../../../shared/types";
 import { daysLeftInTrash } from "../../../shared/trash";
 import { ApiError } from "../client";
 import { notFound } from "./store";
@@ -126,9 +126,9 @@ export function deleteForever(kind: TrashKind, id: Id): void {
   handlers.deleteForever(item);
 }
 
-export function listTrash<Kind extends TrashKind>(kind: Kind): Array<TrashRecords[Kind]> {
+export function listTrash<Kind extends TrashKind>(kind: Kind): Array<InTrash<TrashRecords[Kind]>> {
   const handlers = handlersFor(kind);
   purgeExpired(handlers);
-  // registerMockTrashKind ties each kind to its own record type, so these are that kind's records.
-  return trashedIn(handlers).sort(newestTrashedFirst) as Array<TrashRecords[Kind]>;
+  // registerMockTrashKind ties each kind to its own record type, and trashedIn keeps only records in Trash.
+  return trashedIn(handlers).sort(newestTrashedFirst) as Array<InTrash<TrashRecords[Kind]>>;
 }

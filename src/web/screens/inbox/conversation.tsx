@@ -9,7 +9,8 @@ import { EmptyState, SectionError, Skeleton } from "../../components/states";
 import { firstName, formatBytes, formatDateTime, relativeTime } from "../../lib/format";
 import { cx } from "../../lib/cx";
 import { isNotFound } from "../../lib/validation";
-import { TicketHeader } from "./ticket-header";
+import { TrashedNotice } from "../../trash/trashed-notice";
+import { TicketHeader, TicketTitle } from "./ticket-header";
 import { Composer } from "./composer";
 import { ChatEventLine } from "./chat-status";
 
@@ -45,11 +46,29 @@ export function Conversation({ ticketId }: { ticketId: string | undefined }) {
     );
   }
 
+  if (ticket.data.trashedAt !== null) {
+    return <TrashedConversation ticket={ticket.data} trashedAt={ticket.data.trashedAt} />;
+  }
+
   return (
     <section aria-label={t("thread.label")} className="flex min-w-0 flex-1 flex-col bg-paper">
       <TicketHeader ticket={ticket.data} />
       <Thread ticket={ticket.data} />
       <Composer key={ticket.data.id} ticket={ticket.data} />
+    </section>
+  );
+}
+
+/** A ticket in Trash, opened by its address or a notification: the thread to read, and Restore instead of the controls and composer. */
+function TrashedConversation({ ticket, trashedAt }: { ticket: Ticket; trashedAt: string }) {
+  const { t } = useTranslation("inbox");
+  return (
+    <section aria-label={t("thread.label")} className="flex min-w-0 flex-1 flex-col bg-paper">
+      <div className="flex flex-col gap-3 border-b border-line bg-surface px-6 py-4 max-sm:px-4">
+        <TicketTitle ticket={ticket} />
+        <TrashedNotice target={{ kind: "conversation", id: ticket.id, name: ticket.subject }} trashedAt={trashedAt} title={t("trash:notice.conversation")} />
+      </div>
+      <Thread ticket={ticket} />
     </section>
   );
 }

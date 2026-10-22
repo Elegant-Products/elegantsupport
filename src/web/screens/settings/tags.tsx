@@ -20,7 +20,7 @@ export function TagSettings() {
   const trash = useTrashActions();
 
   function moveToTrash(tag: Tag) {
-    trash.moveToTrash({ kind: "tag", id: tag.id, name: tag.name });
+    void trash.moveToTrash({ kind: "tag", id: tag.id, name: tag.name });
   }
 
   const newTagButton = (

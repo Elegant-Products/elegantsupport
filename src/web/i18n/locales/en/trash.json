@@ -1,12 +1,96 @@
 {
+  "tabsLabel": "In Trash",
+  "summary_one": "{{count}} item in Trash.",
+  "summary_other": "{{count}} items in Trash.",
+  "retention_one": "Items are deleted for good {{count}} day after they're trashed.",
+  "retention_other": "Items are deleted for good {{count}} days after they're trashed.",
+  "empty": "Trash is empty",
+  "emptyTab_one": "Anything moved here can be restored for {{count}} day.",
+  "emptyTab_other": "Anything moved here can be restored for {{count}} days.",
+  "tableLabel": "{{label}} in Trash",
   "actions": {
     "move": "Move to trash",
-    "moveNamed": "Move {{name}} to trash"
+    "moveNamed": "Move {{name}} to trash",
+    "restore": "Restore",
+    "restoreAll": "Restore all",
+    "deleteForever": "Delete forever"
+  },
+  "columns": {
+    "conversation": "Conversation",
+    "customer": "Customer",
+    "channel": "Channel",
+    "article": "Article",
+    "status": "Status",
+    "savedReply": "Saved reply",
+    "company": "Company",
+    "tag": "Tag",
+    "team": "Team",
+    "members": "Members",
+    "agent": "Agent",
+    "trashedOn": "Trashed on",
+    "deletedIn": "Deleted in",
+    "actions": "Actions"
+  },
+  "daysLeft": {
+    "days_one": "{{count}} day",
+    "days_other": "{{count}} days",
+    "today": "Today"
+  },
+  "kinds": {
+    "conversation": {
+      "label": "Conversations",
+      "empty": "No conversations in Trash"
+    },
+    "article": {
+      "label": "Articles",
+      "empty": "No articles in Trash"
+    },
+    "savedReply": {
+      "label": "Saved replies",
+      "empty": "No saved replies in Trash"
+    },
+    "customer": {
+      "label": "Customers",
+      "empty": "No customers in Trash"
+    },
+    "tag": {
+      "label": "Tags",
+      "empty": "No tags in Trash"
+    },
+    "team": {
+      "label": "Teams",
+      "empty": "No teams in Trash"
+    },
+    "agent": {
+      "label": "Agents",
+      "empty": "No agents in Trash",
+      "restored": "{{name}} restored. Their conversations stay unassigned."
+    }
+  },
+  "notice": {
+    "conversation": "This conversation is in Trash",
+    "article": "This article is in Trash",
+    "customer": "This customer is in Trash",
+    "daysLeft_one": "It will be deleted for good in {{count}} day. Restore it to work on it again.",
+    "daysLeft_other": "It will be deleted for good in {{count}} days. Restore it to work on it again.",
+    "today": "It will be deleted for good today. Restore it to work on it again."
+  },
+  "deleteForever": {
+    "title": "Delete {{name}} forever?",
+    "body": "It's gone for good and can't be restored."
+  },
+  "restoreAll": {
+    "title_one": "Restore {{count}} item?",
+    "title_other": "Restore all {{count}} items?",
+    "body": "They go back to where they were moved to Trash from."
   },
   "toast": {
     "moved": "{{name}} moved to Trash",
     "undo": "Undo",
     "restored": "{{name}} restored",
+    "restoredAll_one": "{{count}} item restored",
+    "restoredAll_other": "{{count}} items restored",
+    "deleted": "{{name}} deleted for good",
     "open": "Open"
   }
 }

@@ -32,10 +32,11 @@ src/
     shell/               The frame around every page: sidebar, top bar, the Back button and its history, availability, live updates.
     search/              The command palette (⌘K): grouped search, quick actions, recent searches.
     notifications/       The top bar's bell and notifications panel, and how notifications about one ticket group.
+    trash/               Trash: moving to Trash with Undo, the Trash page and its tabs, and the notice on a trashed record.
     shortcuts/           Keyboard shortcuts: bindings, the Shift overlay, per-agent rebinding.
     theme/               Accent colour and light/dark mode for each agent.
     widget/              The website widget's design and preview (the production widget will be its own small bundle).
-    extensions.ts        Extension points: nav items, settings sections, routes, commands, shortcuts, notification kinds, slots.
+    extensions.ts        Extension points: nav items, settings sections, routes, commands, shortcuts, notification kinds, Trash kinds, slots.
     core.tsx             Registers the open-source app's own nav, settings, commands and shortcuts.
     cloud/               Cloud-edition screens. Moves to the private repo before launch.
     i18n/locales/en/     Every user-facing string, one JSON file per area.

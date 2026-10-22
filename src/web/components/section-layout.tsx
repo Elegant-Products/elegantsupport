@@ -1,6 +1,7 @@
-import type { ReactNode } from "react";
+import type { ComponentType, ReactNode } from "react";
 import { NavLink } from "react-router";
 import { cx } from "../lib/cx";
+import { formatNumber } from "../lib/format";
 import { PageFrame, PageHeader } from "./layout";
 
 /**
@@ -14,6 +15,9 @@ import { PageFrame, PageHeader } from "./layout";
 export interface SectionLink {
   to: string;
   label: string;
+  icon?: ComponentType<{ className?: string }>;
+  /** Shown on the right of the link, like the number of items in a Trash tab. */
+  count?: number;
 }
 
 interface SectionGroup {
@@ -57,16 +61,27 @@ function SectionLinkGroup({ group }: { group: SectionGroup }) {
             to={link.to}
             className={({ isActive }) =>
               cx(
-                "flex h-8 items-center rounded-md px-2.5 text-[13px] font-medium transition-colors",
+                "flex h-8 items-center gap-2 rounded-md px-2.5 text-[13px] font-medium transition-colors",
                 isActive ? "bg-brand-50 text-brand-ink" : "text-text hover:bg-sunken",
               )
             }
           >
-            {link.label}
+            <SectionLinkContent link={link} />
           </NavLink>
         ))}
       </div>
     </div>
+  );
+}
+
+function SectionLinkContent({ link }: { link: SectionLink }) {
+  const Icon = link.icon;
+  return (
+    <>
+      {Icon ? <Icon className="size-4 shrink-0" aria-hidden="true" /> : null}
+      <span className="min-w-0 flex-1 truncate">{link.label}</span>
+      {link.count !== undefined ? <span className="text-xs font-normal text-muted tabular-nums">{formatNumber(link.count)}</span> : null}
+    </>
   );
 }
 

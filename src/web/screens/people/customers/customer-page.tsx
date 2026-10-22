@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import { useTranslation } from "react-i18next";
 import { KeyRound, MessageSquare, Trash2, UserX } from "lucide-react";
@@ -9,6 +10,7 @@ import { Card, DetailList, PageHeader, Panel } from "../../../components/layout"
 import { EmptyState, InlineMessage, SectionError, Skeleton, SkeletonRows } from "../../../components/states";
 import { formatDate, relativeTime } from "../../../lib/format";
 import { isNotFound } from "../../../lib/validation";
+import { TrashedNotice } from "../../../trash/trashed-notice";
 import { useTrashActions } from "../../../trash/use-trash-actions";
 import { ticketPath } from "../../inbox/links";
 import { LicenceBadge, licenceSourceName } from "./licence-badge";
@@ -25,6 +27,7 @@ export function CustomerPage() {
 
   return (
     <div className="flex flex-col gap-6">
+      {customer.data && customer.data.trashedAt !== null ? <TrashedCustomerNotice customer={customer.data} trashedAt={customer.data.trashedAt} /> : null}
       <CustomerHeader customerId={customerId} />
       <div className="grid items-start gap-6 xl:grid-cols-2">
         <DetailsPanel customerId={customerId} />
@@ -33,6 +36,12 @@ export function CustomerPage() {
       <TicketsPanel customerId={customerId} />
     </div>
   );
+}
+
+/** A customer in Trash, opened by their address. Their details stay readable; Restore brings them back to the list. */
+function TrashedCustomerNotice({ customer, trashedAt }: { customer: Customer; trashedAt: string }) {
+  const { t } = useTranslation("trash");
+  return <TrashedNotice target={{ kind: "customer", id: customer.id, name: customer.name }} trashedAt={trashedAt} title={t("notice.customer")} />;
 }
 
 function CustomerNotFound() {
@@ -72,11 +81,15 @@ function CustomerHeader({ customerId }: { customerId: string }) {
 
   const data = customer.data;
   const contact = data.company ? t("detail.contact", { email: data.email, company: data.company }) : data.email;
+  let actions: ReactNode = null;
+  if (data.trashedAt === null) {
+    actions = <MoveCustomerToTrash customer={data} />;
+  }
   return (
     <div className="flex items-start gap-4">
       <Avatar name={data.name} size={48} />
       <div className="min-w-0 flex-1">
-        <PageHeader title={data.name} description={contact} actions={<MoveCustomerToTrash customer={data} />} />
+        <PageHeader title={data.name} description={contact} actions={actions} />
       </div>
     </div>
   );
@@ -89,7 +102,7 @@ function MoveCustomerToTrash({ customer }: { customer: Customer }) {
   const trash = useTrashActions();
 
   function moveToTrash() {
-    trash.moveToTrash({ kind: "customer", id: customer.id, name: customer.name }, () => navigate("/people/customers"));
+    void trash.moveToTrash({ kind: "customer", id: customer.id, name: customer.name }, () => navigate("/people/customers"));
   }
 
   return (

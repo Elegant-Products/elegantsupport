@@ -34,7 +34,7 @@ export function TeamsPage() {
   }
 
   function moveToTrash(team: Team) {
-    trash.moveToTrash({ kind: "team", id: team.id, name: team.name });
+    void trash.moveToTrash({ kind: "team", id: team.id, name: team.name });
   }
 
   function retry() {

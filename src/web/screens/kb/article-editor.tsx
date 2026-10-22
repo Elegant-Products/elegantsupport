@@ -5,9 +5,10 @@ import { FileX } from "lucide-react";
 import type { KbCategory } from "../../../shared/types";
 import { useKbArticle, useKbCategories } from "../../api/queries";
 import { ButtonLink } from "../../components/button";
-import { Card, PageFrame } from "../../components/layout";
+import { Card, PageFrame, PageHeader } from "../../components/layout";
 import { EmptyState, SectionError, Skeleton } from "../../components/states";
 import { isNotFound } from "../../lib/validation";
+import { TrashedNotice } from "../../trash/trashed-notice";
 import { ArticleForm } from "./article-form";
 
 /** Write a new article (/kb/articles/new) or edit one (/kb/articles/:articleId). */
@@ -30,7 +31,7 @@ function ExistingArticle({ articleId }: { articleId: string }) {
   const article = useKbArticle(articleId);
   const categories = useKbCategories();
 
-  // isPending means no article has loaded yet. Once one has, a failed refresh keeps showing it (e.g. right after deleting).
+  // isPending means no article has loaded yet. Once one has, a failed refresh keeps showing it.
   if (article.isPending) {
     return <EditorSkeleton />;
   }
@@ -51,6 +52,18 @@ function ExistingArticle({ articleId }: { articleId: string }) {
   }
 
   const loadedArticle = article.data;
+  if (loadedArticle.trashedAt !== null) {
+    return (
+      <>
+        <PageHeader title={loadedArticle.title} />
+        <TrashedNotice
+          target={{ kind: "article", id: loadedArticle.id, name: loadedArticle.title }}
+          trashedAt={loadedArticle.trashedAt}
+          title={t("trash:notice.article")}
+        />
+      </>
+    );
+  }
   return (
     <CategoriesGate categories={categories}>
       {(loadedCategories) => <ArticleForm key={loadedArticle.id} article={loadedArticle} categories={loadedCategories} />}

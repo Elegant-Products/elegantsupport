@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import { Bot, Globe, Inbox, Plus, Settings, ShieldCheck, Sparkles, Trash2, User } from "lucide-react";
+import { Bot, Globe, Inbox, Plus, Settings, ShieldCheck, Sparkles, Trash2, User, Users } from "lucide-react";
 import { Button, ButtonLink, IconButton } from "../../components/button";
 import { Callout } from "../../components/callout";
 import { ChoiceGroup } from "../../components/choice-group";
@@ -271,6 +271,14 @@ function TablesSection() {
               </Button>
             </Td>
           </TableRow>
+          <TableRow pending>
+            <Td>Daniel Ortiz</Td>
+            <Td align="right">
+              <Button size="small" variant="danger" loading>
+                {t("sample.danger")}
+              </Button>
+            </Td>
+          </TableRow>
         </TableBody>
       </Table>
     </Specimen>
@@ -466,7 +474,7 @@ function LayoutSection() {
       label: t("sample.sectionGroup"),
       links: [
         { to: "/dev/components", label: t("sample.sectionComponents") },
-        { to: "/people/staff/agents", label: t("sample.sectionAgents") },
+        { to: "/people/staff/agents", label: t("sample.sectionAgents"), icon: Users, count: 4 },
         { to: "/people/staff/teams", label: t("sample.sectionTeams") },
       ],
     },

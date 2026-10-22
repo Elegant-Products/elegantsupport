@@ -108,8 +108,8 @@ export interface TrashKindDisplay<Kind extends TrashKind = TrashKind> {
   nameOf(record: TrashRecords[Kind]): string;
   /** Where the record lives once it is restored, for the toast's Open action. */
   openPath(record: TrashRecords[Kind]): string;
-  /** Added to the restore toast when restoring doesn't bring everything back, like an agent's conversations. */
-  restoredNoteKey?: string;
+  /** Replaces the usual "… restored" toast when restoring doesn't bring everything back, like an agent's conversations. Gets {{name}}. */
+  restoredToastKey?: string;
   /** Lower comes first. Core kinds use 10, 20, 30…; extensions fit between. */
   order: number;
 }

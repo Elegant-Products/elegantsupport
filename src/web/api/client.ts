@@ -25,6 +25,7 @@ import type {
   TicketPriority,
   TicketStatus,
   TicketSummary,
+  InTrash,
   TrashKind,
   TrashRecords,
   Assignee,
@@ -124,7 +125,7 @@ export interface ApiClient {
   /** Deletes a record that is in Trash, for good. It can't be undone. */
   deleteForever(kind: TrashKind, id: Id): Promise<void>;
   /** Everything of one kind in Trash, most recently trashed first. */
-  listTrash<Kind extends TrashKind>(kind: Kind): Promise<Array<TrashRecords[Kind]>>;
+  listTrash<Kind extends TrashKind>(kind: Kind): Promise<Array<InTrash<TrashRecords[Kind]>>>;
   restoreAllFromTrash(kind: TrashKind): Promise<void>;
 
   // API keys and MCP

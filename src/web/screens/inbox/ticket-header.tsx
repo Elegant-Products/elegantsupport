@@ -61,7 +61,7 @@ export function TicketHeader({ ticket }: { ticket: Ticket }) {
   function moveToTrash() {
     // Worked out now, while the ticket is still in the list.
     const nextPath = pathAfterLeaving(filter, listedTickets.data ?? [], ticket.id);
-    trash.moveToTrash({ kind: "conversation", id: ticket.id, name: ticket.subject }, () => navigate(nextPath));
+    void trash.moveToTrash({ kind: "conversation", id: ticket.id, name: ticket.subject }, () => navigate(nextPath));
   }
 
   useShortcut("ticket.close", closeOrReopen);
@@ -70,9 +70,7 @@ export function TicketHeader({ ticket }: { ticket: Ticket }) {
   return (
     <div className="flex flex-col gap-3 border-b border-line bg-surface px-6 py-4 max-sm:px-4">
       <div className="flex items-start gap-2">
-        <h2 className="min-w-0 flex-1 text-base leading-snug font-semibold">
-          {ticket.subject} <span className="font-normal text-muted">{t("ticket.number", { number: ticket.number })}</span>
-        </h2>
+        <TicketTitle ticket={ticket} />
         {ticket.status === "closed" ? (
           <Button size="small" onClick={reopen}>
             {t("ticket.reopen")}
@@ -101,6 +99,16 @@ export function TicketHeader({ ticket }: { ticket: Ticket }) {
       {updateTicket.isError ? <InlineMessage tone="error">{t("ticket.updateFailed")}</InlineMessage> : null}
       {trash.error ? <InlineMessage tone="error">{trash.error}</InlineMessage> : null}
     </div>
+  );
+}
+
+/** The ticket's subject and number. */
+export function TicketTitle({ ticket }: { ticket: Ticket }) {
+  const { t } = useTranslation("inbox");
+  return (
+    <h2 className="min-w-0 flex-1 text-base leading-snug font-semibold">
+      {ticket.subject} <span className="font-normal text-muted">{t("ticket.number", { number: ticket.number })}</span>
+    </h2>
   );
 }
 

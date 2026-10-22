@@ -25,6 +25,7 @@
       "inbox": { "label": "Inbox", "description": "Go to the inbox." },
       "people": { "label": "People", "description": "Go to your customers and staff." },
       "kb": { "label": "Knowledge base", "description": "Go to the knowledge base." },
+      "trash": { "label": "Trash", "description": "Go to Trash." },
       "settings": { "label": "Settings", "description": "Go to settings." }
     },
     "create": {

@@ -12,12 +12,13 @@ import {
   Moon,
   Settings,
   Tag,
+  Trash2,
   UserCheck,
   UserPlus,
   Users,
   type LucideIcon,
 } from "lucide-react";
-import { registerCommand, registerNavItem, registerNotificationKind, registerSettingsSection, registerShortcutAction } from "./extensions";
+import { registerCommand, registerNavItem, registerNotificationKind, registerSettingsSection, registerShortcutAction, registerTrashKind } from "./extensions";
 import { WorkspaceSettings } from "./screens/settings/workspace";
 import { MailboxSettings } from "./screens/settings/mailboxes";
 import { TagSettings } from "./screens/settings/tags";
@@ -30,12 +31,14 @@ import { BrandingSettings } from "./screens/settings/branding";
 import { WidgetSettingsPage } from "./screens/settings/widget";
 import { KeyboardShortcutSettings } from "./screens/settings/keyboard-shortcuts";
 import { inboxViews } from "./screens/inbox/links";
+import { agentTrash, articleTrash, conversationTrash, customerTrash, savedReplyTrash, tagTrash, teamTrash } from "./trash/core-kinds";
 
 /** The open-source app's own navigation and settings sections. */
 
 registerNavItem({ id: "inbox", labelKey: "common:nav.inbox", path: "/inbox", icon: Inbox, order: 10, subnav: InboxSubnav, shortcutId: "nav.inbox" });
 registerNavItem({ id: "people", labelKey: "common:nav.people", path: "/people", icon: Users, order: 20, shortcutId: "nav.people" });
 registerNavItem({ id: "kb", labelKey: "common:nav.knowledgeBase", path: "/kb", icon: BookOpen, order: 30, shortcutId: "nav.kb" });
+registerNavItem({ id: "trash", labelKey: "common:nav.trash", path: "/trash", icon: Trash2, order: 80, shortcutId: "nav.trash" });
 registerNavItem({ id: "settings", labelKey: "common:nav.settings", path: "/settings", icon: Settings, order: 90, shortcutId: "nav.settings" });
 
 registerSettingsSection({
@@ -107,6 +110,7 @@ coreShortcut("global.toggleSidebar", "global", "shift+s", 50);
 coreShortcut("nav.inbox", "navigation", "shift+i", 110, "/inbox");
 coreShortcut("nav.people", "navigation", "shift+c", 120, "/people");
 coreShortcut("nav.kb", "navigation", "shift+k", 130, "/kb");
+coreShortcut("nav.trash", "navigation", "shift+t", 180, "/trash");
 coreShortcut("nav.settings", "navigation", "shift+g", 190, "/settings");
 coreShortcut("create.article", "create", "shift+n", 210, "/kb/articles/new");
 coreShortcut("ticket.focusReply", "ticket", "/", 310);
@@ -141,6 +145,7 @@ for (const view of inboxViews) {
 goTo("customers", Users, "/people/customers", 20, "nav.people");
 goTo("staff", Headset, "/people/staff/agents", 21);
 goTo("knowledgeBase", BookOpen, "/kb", 30, "nav.kb");
+goTo("trash", Trash2, "/trash", 80, "nav.trash");
 goTo("settings", Settings, "/settings", 90, "nav.settings");
 
 goTo("newArticle", BookOpen, "/kb/articles/new", 110, "create.article");
@@ -175,3 +180,14 @@ registerNotificationKind({ kind: "chat_started", icon: MessagesSquare });
 registerNotificationKind({ kind: "customer_message", icon: MessageCircle });
 registerNotificationKind({ kind: "ticket_assigned", icon: UserCheck });
 registerNotificationKind({ kind: "mention", icon: AtSign });
+
+// ---------- Trash ----------
+// The cloud edition registers its own kinds, like custom roles.
+
+registerTrashKind(conversationTrash);
+registerTrashKind(articleTrash);
+registerTrashKind(savedReplyTrash);
+registerTrashKind(customerTrash);
+registerTrashKind(tagTrash);
+registerTrashKind(teamTrash);
+registerTrashKind(agentTrash);

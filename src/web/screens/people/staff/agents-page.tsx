@@ -43,7 +43,7 @@ export function AgentsPage() {
   }
 
   function moveToTrash(agent: Agent) {
-    trash.moveToTrash({ kind: "agent", id: agent.id, name: agent.name });
+    void trash.moveToTrash({ kind: "agent", id: agent.id, name: agent.name });
   }
 
   function renderList() {

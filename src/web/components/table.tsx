@@ -81,9 +81,23 @@ export function Td({ align = "left", muted = false, nowrap = false, numeric = fa
   );
 }
 
-/** A table row. Set `linked` when it holds a RowLink, so the whole row reacts to the pointer. */
-export function TableRow({ linked = false, children }: { linked?: boolean; children: ReactNode }) {
-  return <tr className={cx("border-t border-line first:border-t-0", linked && "relative hover:bg-paper")}>{children}</tr>;
+interface TableRowProps {
+  /** Set when the row holds a RowLink, so the whole row reacts to the pointer. */
+  linked?: boolean;
+  /** Dims the row while an action on it runs, like restoring it from Trash. */
+  pending?: boolean;
+  children: ReactNode;
+}
+
+export function TableRow({ linked = false, pending = false, children }: TableRowProps) {
+  return (
+    <tr
+      className={cx("border-t border-line transition-opacity first:border-t-0", linked && "relative hover:bg-paper", pending && "opacity-60")}
+      aria-busy={pending || undefined}
+    >
+      {children}
+    </tr>
+  );
 }
 
 /** The real link inside a linked row. Its stretched ::after covers the row, so the whole row is clickable. */

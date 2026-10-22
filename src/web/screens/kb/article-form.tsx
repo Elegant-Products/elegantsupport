@@ -127,7 +127,7 @@ export function ArticleForm({ article, categories }: ArticleFormProps) {
     if (!savedArticle) {
       return;
     }
-    trash.moveToTrash({ kind: "article", id: savedArticle.id, name: savedArticle.title }, () => {
+    void trash.moveToTrash({ kind: "article", id: savedArticle.id, name: savedArticle.title }, () => {
       leavingOnPurpose.current = true;
       navigate("/kb");
     });

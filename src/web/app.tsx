@@ -2,7 +2,6 @@ import { useState } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { createBrowserRouter, Navigate, RouterProvider, type RouteObject } from "react-router";
 import { ToastProvider } from "./components/toast";
-import { getExtraRoutes, getSettingsSections } from "./extensions";
 import { AppShell } from "./shell/app-shell";
 import { InboxPage } from "./screens/inbox/inbox-page";
 import { CustomersPage } from "./screens/people/customers/customers-page";
@@ -18,10 +17,14 @@ import { SignInPage } from "./screens/auth/sign-in";
 import { ComponentsPage } from "./screens/gallery/components-page";
 import { WidgetDemoPage } from "./screens/gallery/widget-demo";
 import { NotFoundPage } from "./screens/not-found";
+import { getExtraRoutes, getSettingsSections, getTrashKinds } from "./extensions";
+import { TrashLayout } from "./trash/trash-layout";
+import { TrashKindPage } from "./trash/trash-kind-page";
 
 function buildRoutes(): RouteObject[] {
   const extraRoutes = getExtraRoutes();
   const firstSettingsSection = getSettingsSections()[0]?.path ?? "workspace";
+  const firstTrashTab = getTrashKinds()[0]?.path ?? "conversations";
 
   const shellChildren: RouteObject[] = [
     { index: true, element: <Navigate to="/inbox/unassigned" replace /> },
@@ -43,6 +46,14 @@ function buildRoutes(): RouteObject[] {
     { path: "kb", element: <KnowledgeBasePage /> },
     { path: "kb/articles/new", element: <ArticleEditorPage /> },
     { path: "kb/articles/:articleId", element: <ArticleEditorPage /> },
+    {
+      path: "trash",
+      element: <TrashLayout />,
+      children: [
+        { index: true, element: <Navigate to={`/trash/${firstTrashTab}`} replace /> },
+        { path: ":kindPath", element: <TrashKindPage /> },
+      ],
+    },
     {
       path: "settings",
       element: <SettingsLayout />,

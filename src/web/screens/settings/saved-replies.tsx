@@ -36,7 +36,7 @@ export function SavedReplySettings() {
   }
 
   function moveToTrash(reply: SavedReply) {
-    trash.moveToTrash({ kind: "savedReply", id: reply.id, name: reply.name });
+    void trash.moveToTrash({ kind: "savedReply", id: reply.id, name: reply.name });
   }
 
   const newButton = (
