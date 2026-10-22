@@ -54,8 +54,7 @@ export function NotificationEntry({ group, opening, onOpen }: NotificationEntryP
         <div className="flex flex-col pb-2 pl-14">
           <div>
             <Button
-              variant="ghost"
-              size="small"
+              variant="pill"
               icon={<ChevronDown className={cx("size-3.5 transition-transform", expanded && "rotate-180")} aria-hidden="true" />}
               aria-expanded={expanded}
               aria-controls={olderListId}

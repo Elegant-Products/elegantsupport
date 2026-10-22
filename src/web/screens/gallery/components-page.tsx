@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import { Bot, Globe, Inbox, Plus, Settings, ShieldCheck, Sparkles, Trash2, User, Users } from "lucide-react";
+import { Bot, ChevronDown, Globe, Inbox, Plus, Settings, ShieldCheck, Sparkles, Trash2, User, Users } from "lucide-react";
 import { Button, ButtonLink, IconButton } from "../../components/button";
 import { Callout } from "../../components/callout";
 import { ChoiceGroup } from "../../components/choice-group";
@@ -86,6 +86,11 @@ function ButtonsSection() {
         </Button>
         <Button size="small" variant="ghost" icon={<Sparkles className="size-4" />}>
           {t("sample.ghost")}
+        </Button>
+      </Row>
+      <Row label={t("labels.pill")}>
+        <Button variant="pill" icon={<ChevronDown className="size-3.5" aria-hidden="true" />}>
+          {t("sample.updates")}
         </Button>
       </Row>
       <Row label={t("labels.loadingDisabled")}>

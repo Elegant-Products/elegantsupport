@@ -3,7 +3,8 @@ import { Link } from "react-router";
 import { cx } from "../lib/cx";
 import { Spinner } from "./states";
 
-type ButtonVariant = "primary" | "secondary" | "ghost" | "danger";
+/** `pill` is a small rounded pill with a muted fill, like "⌄ 3 updates". It has one size of its own, so `size` doesn't change it. */
+type ButtonVariant = "primary" | "secondary" | "ghost" | "danger" | "pill";
 type ButtonSize = "default" | "small";
 
 interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
@@ -19,6 +20,7 @@ const variantClasses: Record<ButtonVariant, string> = {
   secondary: "bg-surface text-ink border-line-strong hover:bg-sunken active:bg-line",
   ghost: "bg-transparent text-text border-transparent hover:bg-sunken active:bg-line",
   danger: "bg-surface text-danger border-line-strong hover:bg-danger-bg hover:border-danger active:bg-danger-bg",
+  pill: "bg-line text-text border-transparent hover:bg-line-strong hover:text-ink active:bg-line-strong",
 };
 
 const sizeClasses: Record<ButtonSize, string> = {
@@ -26,16 +28,35 @@ const sizeClasses: Record<ButtonSize, string> = {
   small: "h-control-sm px-3 text-[13px] gap-1.5",
 };
 
+/** The pill's own shape and size. */
+const pillShapeClasses = "h-6 gap-1 rounded-full px-2.5 text-xs font-semibold";
+
+/** Height, padding, text size and corners: the pill has its own, every other variant follows `size`. */
+function shapeClasses(variant: ButtonVariant, size: ButtonSize): string {
+  if (variant === "pill") {
+    return pillShapeClasses;
+  }
+  return cx("rounded-control font-medium", sizeClasses[size]);
+}
+
 /** The classes every button-looking control shares, so a Button and a ButtonLink can never drift apart. */
 function buttonClasses(variant: ButtonVariant, size: ButtonSize, className: string | undefined): string {
   return cx(
     // Relative, so a ShortcutHint badge can sit on the corner.
-    "relative inline-flex shrink-0 items-center justify-center rounded-control border font-medium whitespace-nowrap",
+    "relative inline-flex shrink-0 items-center justify-center border whitespace-nowrap",
     "transition-colors duration-150 disabled:cursor-not-allowed disabled:opacity-50",
     variantClasses[variant],
-    sizeClasses[size],
+    shapeClasses(variant, size),
     className,
   );
+}
+
+/** Pills and small buttons get the smaller spinner. */
+function spinnerSize(variant: ButtonVariant, size: ButtonSize): number {
+  if (variant === "pill" || size === "small") {
+    return 14;
+  }
+  return 16;
 }
 
 /** The only action button in the app. Pages pick a variant and size; they never restyle it. */
@@ -52,7 +73,7 @@ export function Button({
 }: ButtonProps) {
   return (
     <button type={type} disabled={disabled || loading} aria-busy={loading || undefined} className={buttonClasses(variant, size, className)} {...rest}>
-      {loading ? <Spinner size={size === "small" ? 14 : 16} /> : icon}
+      {loading ? <Spinner size={spinnerSize(variant, size)} /> : icon}
       {children}
     </button>
   );

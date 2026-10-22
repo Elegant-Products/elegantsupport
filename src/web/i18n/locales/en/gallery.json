@@ -19,6 +19,7 @@
   "labels": {
     "variants": "Variants",
     "small": "Small size, for toolbars and table rows",
+    "pill": "Pill, for a small expand control like a notification's updates",
     "loadingDisabled": "Loading and disabled",
     "iconButtons": "Icon buttons",
     "compact": "Compact, for filter bars",
@@ -45,6 +46,7 @@
   },
   "sample": {
     "typing": "Priya is typing…",
+    "updates": "3 updates",
     "primary": "Send reply",
     "secondary": "Save draft",
     "ghost": "Draft with AI",
