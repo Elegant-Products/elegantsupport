@@ -1,0 +1,108 @@
+import { Hono } from "hono";
+import { z } from "zod";
+import { TURNSTILE_FRAME_PATH, TURNSTILE_MESSAGE_KIND } from "../../shared/widget";
+import { randomToken } from "../auth/tokens";
+import { getTurnstileFrame, type TurnstileFrame } from "../domain/widget-site";
+import type { AppEnv } from "../env";
+import { helpCentreTranslator } from "../help-centre/i18n";
+import { RequestError } from "../lib/errors";
+import { escapeHtml } from "../lib/html";
+import { queryParams } from "../lib/validation";
+
+/**
+ * The spam check for widget.js. A Turnstile site key only works on the hostnames it
+ * lists, and the widget runs on customers' own sites, so the challenge runs here, on the
+ * helpdesk's own address, in a frame the widget puts in its form. The site key then
+ * only needs this install's hostname.
+ *
+ * The frame names the page that holds it (?origin=), which must be one of the widget's
+ * allowed websites, and its frame-ancestors policy makes the browser refuse any other
+ * page. It posts each token to that origin only; the widget takes messages from this
+ * frame's origin only.
+ */
+export const turnstileFrameRoutes = new Hono<AppEnv>();
+
+const TURNSTILE_SCRIPT = "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit&onload=onTurnstileLoad";
+
+const frameSchema = z.object({
+  key: z.string().min(1).max(100),
+  origin: z.string().min(1).max(300),
+});
+
+/** The page's origin exactly as a browser writes it ("https://lumenplugins.com"), since it goes into a header. */
+function pageOrigin(value: string): string {
+  let parsed: URL;
+  try {
+    parsed = new URL(value);
+  } catch {
+    throw new RequestError(400, "The spam check needs the page's origin.");
+  }
+  if (parsed.origin !== value) {
+    throw new RequestError(400, "The spam check needs the page's origin.");
+  }
+  return value;
+}
+
+/** A value for the inline script, safe inside <script>. */
+function scriptValue(value: unknown): string {
+  return JSON.stringify(value).replaceAll("<", "\\u003c");
+}
+
+/** Renders Turnstile and posts every token (null when it expires or fails) to the page that holds the frame. */
+function frameScript(frame: TurnstileFrame, parentOrigin: string): string {
+  return `
+function tell(token) {
+  window.parent.postMessage({ kind: ${scriptValue(TURNSTILE_MESSAGE_KIND)}, token: token }, ${scriptValue(parentOrigin)});
+}
+window.onTurnstileLoad = function () {
+  turnstile.render("#check", {
+    sitekey: ${scriptValue(frame.siteKey)},
+    theme: "light",
+    size: "flexible",
+    callback: function (token) { tell(token); },
+    "expired-callback": function () { tell(null); },
+    "error-callback": function () { tell(null); }
+  });
+};`;
+}
+
+function framePage(frame: TurnstileFrame, parentOrigin: string, nonce: string): string {
+  const title = helpCentreTranslator(frame.language)("widget:check.frameTitle");
+  return `<!doctype html>
+<html lang="${escapeHtml(frame.language)}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>${escapeHtml(title)}</title>
+<style>html, body { margin: 0; overflow: hidden; background: transparent; }</style>
+<script nonce="${nonce}">${frameScript(frame, parentOrigin)}</script>
+<script nonce="${nonce}" src="${TURNSTILE_SCRIPT}" async defer></script>
+</head>
+<body><div id="check"></div></body>
+</html>`;
+}
+
+/** Only Turnstile's own script and frame, and only inside the widget's page (or the helpdesk's own pages). */
+function contentSecurityPolicy(nonce: string, parentOrigin: string, appOrigin: string): string {
+  return [
+    "default-src 'none'",
+    `script-src 'nonce-${nonce}' https://challenges.cloudflare.com`,
+    "frame-src https://challenges.cloudflare.com",
+    "style-src 'unsafe-inline'",
+    "base-uri 'none'",
+    `frame-ancestors ${parentOrigin} ${appOrigin}`,
+  ].join("; ");
+}
+
+turnstileFrameRoutes.get(TURNSTILE_FRAME_PATH, queryParams(frameSchema), async (context) => {
+  const { key, origin } = context.req.valid("query");
+  const parentOrigin = pageOrigin(origin);
+  const appOrigin = new URL(context.req.url).origin;
+  const caller = { embedKey: key, origin: parentOrigin, appOrigin, ip: context.req.header("CF-Connecting-IP") };
+  const frame = await getTurnstileFrame(context.env, context.var.db, caller, new Date());
+  const nonce = randomToken();
+  context.header("Content-Security-Policy", contentSecurityPolicy(nonce, parentOrigin, appOrigin));
+  context.header("Cache-Control", "no-store");
+  return context.html(framePage(frame, parentOrigin, nonce));
+});

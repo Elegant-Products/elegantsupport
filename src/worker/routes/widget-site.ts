@@ -4,6 +4,7 @@ import type { WidgetContactMessage } from "../../shared/types";
 import { getWidgetArticle, getWidgetConfig, sendWidgetContactMessage, suggestWidgetArticles, type WidgetCaller } from "../domain/widget-site";
 import type { AppEnv } from "../env";
 import { RequestError } from "../lib/errors";
+import { turnstileTokenSchema } from "../lib/schemas";
 import { jsonBody, queryParams } from "../lib/validation";
 
 /**
@@ -25,15 +26,16 @@ const contactSchema = z.object({
   subject: z.string().max(200),
   message: z.string().max(20_000),
   website: z.string().max(200),
+  turnstileToken: turnstileTokenSchema,
 }) satisfies z.ZodType<WidgetContactMessage>;
 
 function callerOf(context: Context, embedKey: string): WidgetCaller {
-  return { embedKey, origin: context.req.header("Origin"), appOrigin: new URL(context.req.url).origin };
+  return { embedKey, origin: context.req.header("Origin"), appOrigin: new URL(context.req.url).origin, ip: context.req.header("CF-Connecting-IP") };
 }
 
 widgetSiteRoutes.get("/widget/config", queryParams(keySchema), async (context) => {
   const { key } = context.req.valid("query");
-  return context.json(await getWidgetConfig(context.var.db, callerOf(context, key), new Date()));
+  return context.json(await getWidgetConfig(context.env, context.var.db, callerOf(context, key), new Date()));
 });
 
 widgetSiteRoutes.get("/widget/articles", queryParams(suggestionsSchema), async (context) => {

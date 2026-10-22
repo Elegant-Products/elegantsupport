@@ -7,7 +7,7 @@ import { RequestError } from "../lib/errors";
 import { newId } from "../lib/ids";
 import { createCustomerConversation } from "./customer-conversations";
 import { getTicketSummary } from "./ticket-records";
-import { checkOrigin, createChatSession, findWidgetByEmbedKey } from "./widget-access";
+import { checkHuman, checkOrigin, createChatSession, findWidgetByEmbedKey } from "./widget-access";
 import { getWidgetChat, MAX_CHAT_MESSAGE_LENGTH } from "./widget-chat";
 
 /**
@@ -21,22 +21,25 @@ const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 /** The name of a customer who gave neither a name nor an email. */
 const ANONYMOUS_NAME = "Website visitor";
 
-export async function startWidgetChat(
-  env: Env,
-  db: Db,
-  input: WidgetChatStart,
-  origin: string | undefined,
-  appOrigin: string,
-  now: Date,
-): Promise<WidgetChatSession> {
-  const { workspaceId, settings } = await findWidgetByEmbedKey(db, input.embedKey, now);
-  checkOrigin(origin, appOrigin, settings);
+/** Who is starting the chat: the page's Origin header, this install's own origin (always allowed), and the caller's IP address. */
+export interface ChatStarter {
+  origin: string | undefined;
+  appOrigin: string;
+  ip: string | undefined;
+}
+
+/** With spam protection on, Turnstile's token is checked last, so a start refused for another reason doesn't spend it. */
+export async function startWidgetChat(env: Env, db: Db, input: WidgetChatStart, starter: ChatStarter, now: Date): Promise<WidgetChatSession> {
+  const owner = await findWidgetByEmbedKey(db, input.embedKey, now);
+  const { workspaceId, settings } = owner;
+  checkOrigin(starter.origin, starter.appOrigin, settings);
   checkLiveChatIsOn(settings);
   const email = checkEmail(input.email, settings.chatEmail);
   const message = checkFirstMessage(input.message);
   if (!(await someoneIsOnline(db, workspaceId))) {
     throw new RequestError(409, "Nobody is online right now. Leave a message and we'll answer by email.");
   }
+  await checkHuman(env, db, owner, { turnstileToken: input.turnstileToken, ip: starter.ip });
 
   const customer = { name: customerName(input.name, email), email: emailOrPlaceholder(email) };
   const conversation = await createCustomerConversation(

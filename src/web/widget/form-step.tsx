@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { Paperclip, ShieldCheck } from "lucide-react";
 import type { WidgetCustomerSettings } from "../../shared/types";
 import { contactFormProblems, type ContactFormField } from "../../shared/widget";
+import { TurnstileCheck, useTurnstileToken } from "./turnstile-check";
 import { failureText } from "./widget-api";
 import type { WidgetContactForm } from "./widget-source";
 import { WidgetBackButton, WidgetButton, WidgetInput, WidgetTextarea } from "./widget-ui";
@@ -13,6 +14,8 @@ interface FormStepProps {
   initialMessage: string;
   /** Show "Attach a file" when the settings allow files. */
   canAttachFiles: boolean;
+  /** The spam check's frame, while spam protection is on; null shows no check. */
+  turnstileFrameUrl: string | null;
   /** Sends the message; rejects with what went wrong. */
   onSend: (form: WidgetContactForm) => Promise<void>;
   onBack: () => void;
@@ -27,7 +30,7 @@ function focusFirstProblem(form: HTMLFormElement | null) {
 }
 
 /** The contact form: name and subject as the settings ask, then email and message. */
-export function FormStep({ settings, brandColor, initialMessage, canAttachFiles, onSend, onBack, onSent }: FormStepProps) {
+export function FormStep({ settings, brandColor, initialMessage, canAttachFiles, turnstileFrameUrl, onSend, onBack, onSent }: FormStepProps) {
   const { t } = useTranslation("widget");
   const formRef = useRef<HTMLFormElement>(null);
   const [name, setName] = useState("");
@@ -38,6 +41,7 @@ export function FormStep({ settings, brandColor, initialMessage, canAttachFiles,
   const [errors, setErrors] = useState<FormErrors>({});
   const [sending, setSending] = useState(false);
   const [sendError, setSendError] = useState<string | null>(null);
+  const turnstile = useTurnstileToken();
 
   function check(): FormErrors {
     const found: FormErrors = {};
@@ -56,13 +60,22 @@ export function FormStep({ settings, brandColor, initialMessage, canAttachFiles,
       focusFirstProblem(formRef.current);
       return;
     }
+    if (turnstileFrameUrl && !turnstile.token) {
+      setSendError(t("check.waiting"));
+      return;
+    }
     setSending(true);
     try {
-      await onSend({ name: name.trim(), email: email.trim(), subject: subject.trim(), message: message.trim(), website });
+      const form = { name: name.trim(), email: email.trim(), subject: subject.trim(), message: message.trim(), website, turnstileToken: turnstile.token };
+      await onSend(form);
       onSent(email.trim());
     } catch (failure) {
       setSendError(failureText(failure, t("form.failed")));
       setSending(false);
+      // The token was spent on this try, or refused: the next try needs a fresh one.
+      if (turnstileFrameUrl) {
+        turnstile.renew();
+      }
     }
   }
 
@@ -116,6 +129,7 @@ export function FormStep({ settings, brandColor, initialMessage, canAttachFiles,
           {t("form.attach")}
         </button>
       ) : null}
+      {turnstileFrameUrl ? <TurnstileCheck frameUrl={turnstileFrameUrl} check={turnstile} /> : null}
       {settings.spamProtection ? (
         <p className="inline-flex items-center gap-1.5 text-[11px] text-widget-muted">
           <ShieldCheck className="size-3.5" aria-hidden="true" />

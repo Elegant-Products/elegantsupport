@@ -23,9 +23,10 @@ import {
 } from "../domain/help-centre-site";
 import { readWidgetSettings } from "../domain/widget-settings";
 import { RequestError } from "../lib/errors";
+import { formsTurnstileKey, verifyTurnstile } from "../lib/turnstile";
 import { ArticlePage } from "./article-page";
 import { CollectionPage } from "./collection-page";
-import { checkContactForm, ContactPage, ContactSentPage, HONEYPOT_FIELD } from "./contact-page";
+import { checkContactForm, ContactPage, ContactSentPage, HONEYPOT_FIELD, TURNSTILE_FIELD } from "./contact-page";
 import { HomePage } from "./home-page";
 import { helpCentreTranslator } from "./i18n";
 import { pageLink, type PageContext } from "./page-context";
@@ -36,7 +37,8 @@ import { readHelpfulAnswer, rememberHelpfulAnswer, type HelpfulAnswer } from "./
 /**
  * The public help centre, server-rendered: plain HTML pages that work without
  * JavaScript, so search engines read every page. The open app serves it at
- * /help on the install's own address. Only the image viewer is a script.
+ * /help on the install's own address. Only the image viewer is a script, besides
+ * Cloudflare Turnstile's on Contact us while the widget's spam protection is on.
  */
 
 interface HelpCentreEnv {
@@ -50,7 +52,7 @@ interface HelpCentreEnv {
 
 type HelpCentreContext = Context<HelpCentreEnv>;
 
-type PageStatus = 200 | 404 | 409 | 422 | 500;
+type PageStatus = 200 | 403 | 404 | 409 | 422 | 500;
 
 /** A rendered page, as a standards-mode HTML document. */
 function sendPage(context: Context, page: Child, status: PageStatus = 200) {
@@ -166,6 +168,15 @@ function textField(value: unknown): string {
   return "";
 }
 
+/** Turnstile's token from the form; null when the form had no check or it never finished. */
+function turnstileTokenOf(value: unknown): string | null {
+  const token = textField(value);
+  if (token === "") {
+    return null;
+  }
+  return token;
+}
+
 helpCentreApp.get("/contact", async (context) => {
   const { db, help, page } = context.var;
   if (!page.site.contactUs) {
@@ -173,7 +184,8 @@ helpCentreApp.get("/contact", async (context) => {
   }
   const settings = await readWidgetSettings(db, help.workspace.id, new Date());
   const values = { ...emptyContactForm, message: context.req.query("message") ?? "" };
-  return sendPage(context, <ContactPage page={page} settings={settings} values={values} errors={{}} formError={null} />);
+  const turnstileSiteKey = formsTurnstileKey(context.env, settings);
+  return sendPage(context, <ContactPage page={page} settings={settings} values={values} errors={{}} formError={null} turnstileSiteKey={turnstileSiteKey} />);
 });
 
 helpCentreApp.post("/contact", async (context) => {
@@ -193,16 +205,28 @@ helpCentreApp.post("/contact", async (context) => {
     return sendPage(context, <ContactSentPage page={page} email={values.email} />);
   }
   const settings = await readWidgetSettings(db, help.workspace.id, new Date());
+  const turnstileSiteKey = formsTurnstileKey(context.env, settings);
   const errors = checkContactForm(values, settings, page.t);
   if (Object.keys(errors).length > 0) {
-    return sendPage(context, <ContactPage page={page} settings={settings} values={values} errors={errors} formError={null} />, 422);
+    const withErrors = <ContactPage page={page} settings={settings} values={values} errors={errors} formError={null} turnstileSiteKey={turnstileSiteKey} />;
+    return sendPage(context, withErrors, 422);
+  }
+  // Checked after the fields, so a form with a mistake in it doesn't spend the token.
+  if (turnstileSiteKey !== null) {
+    const human = await verifyTurnstile(context.env, turnstileTokenOf(form[TURNSTILE_FIELD]), context.req.header("CF-Connecting-IP"));
+    if (!human) {
+      const formError = page.t("widget:check.failed");
+      const refused = <ContactPage page={page} settings={settings} values={values} errors={{}} formError={formError} turnstileSiteKey={turnstileSiteKey} />;
+      return sendPage(context, refused, 403);
+    }
   }
   try {
     await receiveContactForm(context.env, db, help.workspace.id, values, new Date());
   } catch (error) {
     if (error instanceof RequestError && error.status === 409) {
       const formError = page.t("contact.notSetUp", { name: page.site.workspaceName });
-      return sendPage(context, <ContactPage page={page} settings={settings} values={values} errors={{}} formError={formError} />, 409);
+      const notSetUp = <ContactPage page={page} settings={settings} values={values} errors={{}} formError={formError} turnstileSiteKey={turnstileSiteKey} />;
+      return sendPage(context, notSetUp, 409);
     }
     throw error;
   }

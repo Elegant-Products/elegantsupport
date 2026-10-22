@@ -9,14 +9,29 @@ import { ButtonLink, Card, fieldClasses, PageFrame, SubmitButton } from "./ui";
 
 /**
  * Contact us: the widget's contact form as a page, following the widget's
- * settings for the name and subject fields, checked with the widget's own rules
- * (shared/widget.ts). Sending it creates a ticket (domain/contact-form.ts).
+ * settings for the name and subject fields and spam protection, checked with the
+ * widget's own rules (shared/widget.ts). Sending it creates a ticket (domain/contact-form.ts).
  */
 
 export type ContactErrors = Partial<Record<ContactFormField, string>>;
 
 /** A field bots fill in and people never see. A message with it filled in is quietly dropped. */
 export const HONEYPOT_FIELD = "website";
+
+/** The field Turnstile adds to the form, with its token. */
+export const TURNSTILE_FIELD = "cf-turnstile-response";
+
+const TURNSTILE_SCRIPT = "https://challenges.cloudflare.com/turnstile/v0/api.js";
+
+/** Cloudflare Turnstile, drawn by its own script into the form (it adds TURNSTILE_FIELD). The help centre is always light. */
+function SpamCheck({ siteKey }: { siteKey: string }) {
+  return (
+    <>
+      <div class="cf-turnstile" data-sitekey={siteKey} data-theme="light" data-size="flexible" />
+      <script src={TURNSTILE_SCRIPT} async defer />
+    </>
+  );
+}
 
 /** What's wrong with each field, in the reader's language. */
 export function checkContactForm(input: ContactFormValues, settings: StoredWidgetSettings, t: PageContext["t"]): ContactErrors {
@@ -107,6 +122,8 @@ interface ContactPageProps {
   errors: ContactErrors;
   /** A problem with the whole form, like a workspace that can't take messages yet. */
   formError: string | null;
+  /** Turnstile's site key while the widget's spam protection is on (lib/turnstile.ts); null shows no check. */
+  turnstileSiteKey: string | null;
 }
 
 function ContactFrame({ page, children }: { page: PageContext; children: Child }) {
@@ -130,7 +147,7 @@ function ContactFrame({ page, children }: { page: PageContext; children: Child }
 }
 
 /** /contact: the form, with what the reader typed and what's wrong with it after a failed send. */
-export function ContactPage({ page, settings, values, errors, formError }: ContactPageProps) {
+export function ContactPage({ page, settings, values, errors, formError, turnstileSiteKey }: ContactPageProps) {
   const { t, site } = page;
   return (
     <ContactFrame page={page}>
@@ -159,6 +176,7 @@ export function ContactPage({ page, settings, values, errors, formError }: Conta
           <div class="hidden" aria-hidden="true">
             <input type="text" name={HONEYPOT_FIELD} tabindex={-1} autocomplete="off" />
           </div>
+          {turnstileSiteKey ? <SpamCheck siteKey={turnstileSiteKey} /> : null}
           <div>
             <SubmitButton variant="primary">{t("widget:form.send")}</SubmitButton>
           </div>

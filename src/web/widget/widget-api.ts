@@ -12,6 +12,7 @@ import type {
   WidgetConfig,
   WidgetContactMessage,
 } from "../../shared/types";
+import { TURNSTILE_FRAME_PATH } from "../../shared/widget";
 
 /**
  * The widget's own calls to the Worker's public widget API. Not the dashboard's
@@ -74,7 +75,16 @@ export function createWidgetApi(apiBase: string) {
     return `${path}?${query.toString()}`;
   }
 
+  /** The spam check's frame for the page the widget is on (routes/turnstile-frame.ts), as a full address. */
+  function turnstileFrameUrl(embedKey: string): string {
+    const url = new URL(`${apiBase}${TURNSTILE_FRAME_PATH}`, window.location.href);
+    url.searchParams.set("key", embedKey);
+    url.searchParams.set("origin", window.location.origin);
+    return url.toString();
+  }
+
   return {
+    turnstileFrameUrl,
     config: (embedKey: string) => call<WidgetConfig>("GET", withKey("/widget/config", embedKey), null),
     suggestArticles: (embedKey: string, question: string) => call<WidgetArticleSummary[]>("GET", withKey("/widget/articles", embedKey, { q: question }), null),
     getArticle: (embedKey: string, articleId: Id) => call<WidgetArticle>("GET", withKey(`/widget/articles/${encodeURIComponent(articleId)}`, embedKey), null),

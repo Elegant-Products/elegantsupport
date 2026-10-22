@@ -17,12 +17,13 @@ import { workspaces } from "../db/schema";
 import { helpCentreTranslator, widgetStrings } from "../help-centre/i18n";
 import { notFound, RequestError } from "../lib/errors";
 import { isoTime } from "../lib/time";
+import { formsTurnstileKey } from "../lib/turnstile";
 import { readAiSettings } from "./ai-settings";
 import { getBusinessHours } from "./business-hours";
 import { receiveContactForm } from "./contact-form";
 import { countArticleView, loadPublicHelpCentre } from "./help-centre-site";
 import { readHelpCentreSettings } from "./help-centre-settings";
-import { checkOrigin, findSatisfactionSettings, findWidgetByEmbedKey } from "./widget-access";
+import { checkHuman, checkOrigin, findSatisfactionSettings, findWidgetByEmbedKey } from "./widget-access";
 import { someoneIsOnline } from "./widget-chat-start";
 import { toWorkspace } from "./workspace";
 
@@ -34,11 +35,12 @@ import { toWorkspace } from "./workspace";
  * public collection (loadPublicHelpCentre), so the widget never shows a private one.
  */
 
-/** Who is calling: the embed key, the page's Origin header, and this install's own origin (always allowed). */
+/** Who is calling: the embed key, the page's Origin header, this install's own origin (always allowed), and the caller's IP address. */
 export interface WidgetCaller {
   embedKey: string;
   origin: string | undefined;
   appOrigin: string;
+  ip: string | undefined;
 }
 
 interface OpenWidget {
@@ -69,9 +71,10 @@ async function findOpenWidget(db: Db, caller: WidgetCaller, now: Date): Promise<
 /**
  * What customers see and how the forms behave. The allowed sites and the embed key stay
  * private. AI answers are offered only while the AI teammate is on too, since the answer
- * endpoint refuses them otherwise.
+ * endpoint refuses them otherwise; spam protection only while the install has Turnstile's
+ * keys, since nothing is checked without them.
  */
-function customerSettings(settings: StoredWidgetSettings, aiTeammateOn: boolean): WidgetCustomerSettings {
+function customerSettings(env: Env, settings: StoredWidgetSettings, aiTeammateOn: boolean): WidgetCustomerSettings {
   return {
     position: settings.position,
     launcherLabel: settings.launcherLabel,
@@ -81,7 +84,7 @@ function customerSettings(settings: StoredWidgetSettings, aiTeammateOn: boolean)
     nameField: settings.nameField,
     subjectField: settings.subjectField,
     attachments: settings.attachments,
-    spamProtection: settings.spamProtection,
+    spamProtection: formsTurnstileKey(env, settings) !== null,
     liveChat: settings.liveChat,
     aiFirstResponder: settings.aiFirstResponder,
     chatEmail: settings.chatEmail,
@@ -114,13 +117,13 @@ async function isTeamOnline(db: Db, workspaceId: Id, settings: StoredWidgetSetti
   return someoneIsOnline(db, workspaceId);
 }
 
-export async function getWidgetConfig(db: Db, caller: WidgetCaller, now: Date): Promise<WidgetConfig> {
+export async function getWidgetConfig(env: Env, db: Db, caller: WidgetCaller, now: Date): Promise<WidgetConfig> {
   const { workspace, settings } = await findOpenWidget(db, caller, now);
   const helpCentre = await readHelpCentreSettings(db, workspace);
   const { language, strings } = widgetStrings(workspace.defaultLanguage);
   const ai = await readAiSettings(db, workspace.id);
   return {
-    settings: customerSettings(settings, ai.enabled),
+    settings: customerSettings(env, settings, ai.enabled),
     workspaceName: workspace.name,
     brandColor: workspace.brandColor,
     logoUrl: workspace.logoUrl,
@@ -161,6 +164,28 @@ export async function getWidgetArticle(db: Db, caller: WidgetCaller, articleId: 
   return { id: article.id, title: article.title, body: article.body };
 }
 
+// ---------- The spam check ----------
+
+/** What the spam check's frame (routes/turnstile-frame.ts) draws: Turnstile with this site key, on a page in this language. */
+export interface TurnstileFrame {
+  siteKey: string;
+  language: string;
+}
+
+/**
+ * The frame that runs Turnstile for widget.js, for a page on one of the widget's allowed
+ * websites (the caller's origin is the page's, from the frame's address). A 404 while
+ * spam protection is off, since the widget then never asks for it.
+ */
+export async function getTurnstileFrame(env: Env, db: Db, caller: WidgetCaller, now: Date): Promise<TurnstileFrame> {
+  const { workspace, settings } = await findOpenWidget(db, caller, now);
+  const siteKey = formsTurnstileKey(env, settings);
+  if (siteKey === null) {
+    throw new RequestError(404, "Spam protection is off for this widget.");
+  }
+  return { siteKey, language: widgetStrings(workspace.defaultLanguage).language };
+}
+
 // ---------- The contact form ----------
 
 /** What the form asked for, trimmed. A field the settings hide is left empty, whatever was sent. */
@@ -179,7 +204,8 @@ function formValues(message: WidgetContactMessage, settings: StoredWidgetSetting
 /**
  * The widget's contact form: a new conversation, through the same receiveContactForm
  * as the help centre's Contact us. A message with the hidden honeypot field filled in
- * gets the usual answer and is quietly dropped.
+ * gets the usual answer and is quietly dropped. With spam protection on, Turnstile's
+ * token is checked last, so a form with a mistake in it doesn't spend the token.
  */
 export async function sendWidgetContactMessage(env: Env, db: Db, caller: WidgetCaller, message: WidgetContactMessage, now: Date): Promise<void> {
   const { workspace, settings } = await findOpenWidget(db, caller, now);
@@ -192,5 +218,6 @@ export async function sendWidgetContactMessage(env: Env, db: Db, caller: WidgetC
     const t = helpCentreTranslator(workspace.defaultLanguage);
     throw new RequestError(400, t(`widget:form.errors.${problems[0]}`));
   }
+  await checkHuman(env, db, { workspaceId: workspace.id, settings }, { turnstileToken: message.turnstileToken, ip: caller.ip });
   await receiveContactForm(env, db, workspace.id, values, now);
 }

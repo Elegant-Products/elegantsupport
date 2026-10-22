@@ -15,6 +15,15 @@ SETTINGS_ENCRYPTION_KEY=
 # (DKIM and Return-Path) and check them. Postmark → Account → API Tokens.
 # POSTMARK_ACCOUNT_TOKEN=
 
+# Optional: Cloudflare Turnstile on the public forms (src/worker/README.md, "Cloudflare Turnstile").
+# The site key is a var, overridable here; the secret key goes with it. Cloudflare's test keys
+# always pass (a secret starting 2x… always fails). Without both, Turnstile is off.
+# Wrangler reads only the secrets listed under secrets.required in wrangler.jsonc from this
+# file, so to try Turnstile under the dev server, add TURNSTILE_SECRET_KEY to that list while
+# you do (and don't commit it).
+# TURNSTILE_SITE_KEY=1x00000000000000000000AA
+# TURNSTILE_SECRET_KEY=1x0000000000000000000000000000000AA
+
 # Vars from wrangler.jsonc can be overridden here too. The seeded Lumen Plugins demo
 # receives on its own inbound domain, so new demo mailboxes match the seeded ones:
 # INBOUND_EMAIL_DOMAIN=inbound.lumenplugins.com

@@ -75,6 +75,7 @@ export function createPreviewSource(articles: KbArticle[], options: PreviewSourc
     getArticle: (articleId) => findArticle(published, articleId),
     answer,
     sendMessage: () => Promise.resolve(),
+    turnstileFrameUrl: null,
     canAttachFiles: true,
     chat: chatModeFor(options),
   };

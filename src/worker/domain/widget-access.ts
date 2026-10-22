@@ -2,8 +2,10 @@ import { and, eq, gt, sql } from "drizzle-orm";
 import type { Id, SatisfactionSettings, StoredWidgetSettings } from "../../shared/types";
 import { hashToken, randomToken } from "../auth/tokens";
 import type { Db, Statement } from "../db/client";
-import { widgetChatSessions, workspaceSettings } from "../db/schema";
+import { widgetChatSessions, workspaces, workspaceSettings } from "../db/schema";
+import { helpCentreTranslator } from "../help-centre/i18n";
 import { RequestError } from "../lib/errors";
+import { formsTurnstileKey, verifyTurnstile } from "../lib/turnstile";
 import { readWidgetSettings } from "./widget-settings";
 import { readSettingsDocument } from "./workspace-settings";
 import { isoTime } from "../lib/time";
@@ -76,6 +78,35 @@ export function checkOrigin(origin: string | undefined, appOrigin: string, setti
   if (!hostname || !isAllowedHost(hostname, settings.allowedDomains)) {
     throw new RequestError(403, "This website isn't allowed to show the chat. Add it under Settings → Widget → Allowed websites.");
   }
+}
+
+// ---------- Spam protection ----------
+
+/** What a form sends to prove a person filled it in: Turnstile's token, and the address it came from. */
+export interface HumanProof {
+  turnstileToken: string | null;
+  ip: string | undefined;
+}
+
+async function workspaceLanguage(db: Db, workspaceId: Id): Promise<string> {
+  const row = await db.query.workspaces.findFirst({ columns: { defaultLanguage: true }, where: eq(workspaces.id, workspaceId) });
+  return row?.defaultLanguage ?? "en";
+}
+
+/**
+ * While the widget's spam protection is on (and the install has Turnstile's keys), a
+ * contact form or a new chat needs a token Siteverify accepts. Otherwise it's refused
+ * in the workspace's language, and the widget offers a fresh check.
+ */
+export async function checkHuman(env: Env, db: Db, owner: WidgetOwner, proof: HumanProof): Promise<void> {
+  if (formsTurnstileKey(env, owner.settings) === null) {
+    return;
+  }
+  if (await verifyTurnstile(env, proof.turnstileToken, proof.ip)) {
+    return;
+  }
+  const t = helpCentreTranslator(await workspaceLanguage(db, owner.workspaceId));
+  throw new RequestError(403, t("widget:check.failed"));
 }
 
 // ---------- Chat sessions ----------

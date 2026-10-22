@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Paperclip, SendHorizontal, Sparkles } from "lucide-react";
 import type { WidgetFieldRule, WidgetRatingSettings } from "../../shared/types";
@@ -10,6 +10,7 @@ import { RatingRequest } from "./rating-request";
 import type { ChatConversation, ChatEntry } from "./chat-conversation";
 import { useLiveChat } from "./use-live-chat";
 import { useSimulatedChat } from "./use-simulated-chat";
+import { TurnstileCheck, useTurnstileToken, type TurnstileToken } from "./turnstile-check";
 import type { WidgetChatMode } from "./widget-source";
 import { WidgetBackButton } from "./widget-ui";
 
@@ -67,16 +68,37 @@ interface ConversationProps extends WidgetChatProps {
 
 function SimulatedConversation(props: ConversationProps & { teammateName: string }) {
   const conversation = useSimulatedChat({ aiFirstResponder: props.aiFirstResponder, teammateName: props.teammateName });
-  return <ConversationView {...props} conversation={conversation} />;
+  return <ConversationView {...props} conversation={conversation} spamCheck={null} />;
 }
 
+/** With spam protection on, the spam check sits above the composer until the first message starts the chat. */
 function LiveConversation(props: ConversationProps & { live: Extract<WidgetChatMode, { kind: "live" }>; email: string }) {
-  const conversation = useLiveChat({ api: props.live.api, embedKey: props.live.embedKey, email: props.email });
-  return <ConversationView {...props} conversation={conversation} />;
+  const turnstile = useTurnstileToken();
+  const frameUrl = props.live.turnstileFrameUrl;
+  let checkToken: TurnstileToken | null = null;
+  if (frameUrl) {
+    checkToken = turnstile;
+  }
+  const conversation = useLiveChat({ api: props.live.api, embedKey: props.live.embedKey, email: props.email, turnstile: checkToken });
+  let spamCheck: ReactNode = null;
+  if (frameUrl && !conversation.started) {
+    spamCheck = (
+      <div className="px-3 pb-2">
+        <TurnstileCheck frameUrl={frameUrl} check={turnstile} />
+      </div>
+    );
+  }
+  return <ConversationView {...props} conversation={conversation} spamCheck={spamCheck} />;
+}
+
+interface ConversationViewProps extends ConversationProps {
+  conversation: ChatConversation;
+  /** Shown above the composer: the spam check before a live chat starts. */
+  spamCheck: ReactNode;
 }
 
 /** The transcript and composer, then "Chat ended" with the rating question once either side ends it. */
-function ConversationView({ brandColor, rating, canAttachFiles, ended, onEnd, onBack, conversation }: ConversationProps & { conversation: ChatConversation }) {
+function ConversationView({ brandColor, rating, canAttachFiles, ended, onEnd, onBack, conversation, spamCheck }: ConversationViewProps) {
   const { t } = useTranslation("widget");
 
   if (ended || conversation.endedByTeam) {
@@ -106,6 +128,7 @@ function ConversationView({ brandColor, rating, canAttachFiles, ended, onEnd, on
           {conversation.error}
         </p>
       ) : null}
+      {spamCheck}
       <Composer brandColor={brandColor} canAttachFiles={canAttachFiles} onSend={conversation.send} onTypingChange={conversation.setTyping} />
     </div>
   );

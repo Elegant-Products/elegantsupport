@@ -37,6 +37,7 @@ import { ticketRoutes } from "./routes/tickets";
 import { widgetAnswerRoutes } from "./routes/widget-answers";
 import { widgetSettingsRoutes } from "./routes/widget-settings";
 import { widgetSiteRoutes } from "./routes/widget-site";
+import { turnstileFrameRoutes } from "./routes/turnstile-frame";
 // ---------- Tickets area: tags, saved replies, search and Trash ----------
 import { purgeExpiredTrash } from "./domain/trash";
 import { allTrashKinds } from "./domain/trash-kinds";
@@ -101,6 +102,8 @@ function createApp(): Hono<AppEnv> {
   app.use("/widget/*", cors({ origin: (origin) => origin, allowMethods: ["GET", "POST"], allowHeaders: ["Authorization", "Content-Type"], maxAge: 600 }));
   app.route("/", widgetChatRoutes);
   app.route("/", widgetSiteRoutes);
+  // The spam check's frame, which widget.js puts in its forms (Cloudflare Turnstile).
+  app.route("/", turnstileFrameRoutes);
   // The AI teammate: the widget's AI answer, public like the chat (the /widget/* CORS rule above covers it).
   app.route("/", widgetAnswerRoutes);
   // A host's own public routes (its sign-up, a payment provider's webhook), after the open app's.

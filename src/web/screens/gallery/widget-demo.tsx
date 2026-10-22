@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { usesMockApi } from "../../api";
 import { useKbArticles, useSatisfactionSettings, useWidgetSettings, useWorkspace } from "../../api/queries";
@@ -9,6 +10,7 @@ import { Segmented } from "../../components/toggles";
 import { WidgetPreview } from "../../widget/widget-preview";
 import { useHelpCentreSettings } from "../../help-centre/queries";
 import { useAwayUntil } from "../../widget/use-away-until";
+import { createWidgetApi } from "../../widget/widget-api";
 
 /**
  * /dev/widget: the widget on a pretend customer website, to try the whole
@@ -26,6 +28,7 @@ export function WidgetDemoPage() {
   const satisfaction = useSatisfactionSettings();
   const [teamOnline, setTeamOnline] = useState(true);
   const awayUntil = useAwayUntil();
+  const spamProtection = useLiveSpamProtection(widget.data?.embedKey);
   const isLoading = widget.isPending || workspace.isPending || satisfaction.isPending;
   const failed = widget.isError || workspace.isError || satisfaction.isError;
   const retrying = widget.isFetching || workspace.isFetching || satisfaction.isFetching;
@@ -77,7 +80,7 @@ export function WidgetDemoPage() {
               teamOnline={teamOnline}
               startOpen={false}
               awayUntil={awayUntil}
-              liveChat={liveChatFor(widget.data.embedKey)}
+              liveChat={liveChatFor(widget.data.embedKey, spamProtection)}
             />
           </div>
         </div>
@@ -86,12 +89,25 @@ export function WidgetDemoPage() {
   );
 }
 
+/**
+ * Against the Worker, whether the real widget asks for the spam check: its public config
+ * says, since that also depends on the install having Turnstile's keys. Off until it loads.
+ */
+function useLiveSpamProtection(embedKey: string | undefined): boolean {
+  const config = useQuery({
+    queryKey: ["widget-demo", "config", embedKey],
+    queryFn: () => createWidgetApi("/api").config(embedKey ?? ""),
+    enabled: !usesMockApi && embedKey !== undefined,
+  });
+  return config.data?.settings.spamProtection === true;
+}
+
 /** On mock data the chat's replies and the AI answer are simulated; against the Worker both are real. */
-function liveChatFor(embedKey: string): { embedKey: string } | undefined {
+function liveChatFor(embedKey: string, spamProtection: boolean): { embedKey: string; spamProtection: boolean } | undefined {
   if (usesMockApi) {
     return undefined;
   }
-  return { embedKey };
+  return { embedKey, spamProtection };
 }
 
 /** Grey blocks standing in for the customer's own website behind the widget. */
