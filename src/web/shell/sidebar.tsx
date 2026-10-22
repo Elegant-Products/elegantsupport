@@ -37,17 +37,17 @@ export function SidebarContent() {
 
   return (
     <>
-      <div className="flex h-14 shrink-0 items-center px-2">
+      <div className="flex h-14 shrink-0 items-center px-2 rail:justify-center">
         <SidebarHeader />
       </div>
 
-      <nav aria-label={t("nav.mainNavigation")} className="flex min-h-0 flex-1 flex-col gap-0.5 overflow-y-auto px-2 pt-2 rail:gap-1 rail:px-1.5">
+      <nav aria-label={t("nav.mainNavigation")} className="flex min-h-0 flex-1 flex-col gap-0.5 overflow-y-auto px-2 pt-2 rail:gap-1 rail:px-0.5">
         {navItems.map((item) => (
           <SidebarItem key={item.id} item={item} />
         ))}
       </nav>
 
-      <div className="flex flex-col gap-0.5 px-2 pb-3 rail:gap-1 rail:px-1.5">
+      <div className="flex flex-col gap-0.5 px-2 pb-3 rail:gap-1 rail:px-0.5">
         <ComponentsLink />
         <CollapseToggle />
       </div>
@@ -76,11 +76,11 @@ function WorkspaceName() {
   );
 }
 
-/** On the rail, an item stacks its icon over its title, centred. */
-const railItemClasses = "rail:h-auto rail:flex-col rail:gap-1 rail:px-0.5 rail:py-2 rail:text-[11px] rail:leading-tight";
+/** On the rail, an item stacks its icon over its title, centred, with 6px of padding each side so no title touches the edges. */
+const railItemClasses = "rail:h-auto rail:flex-col rail:gap-1 rail:px-1.5 rail:py-2 rail:text-[11px] rail:leading-tight";
 
-/** The item's title: beside the icon full width, under it on the rail (wrapping to two lines, never cut short). */
-const itemTitleClasses = "min-w-0 flex-1 truncate rail:flex-none rail:text-center";
+/** The item's title: beside the icon full width; under it on the rail, wrapping within the item's padding (never cut short). */
+const itemTitleClasses = "min-w-0 flex-1 truncate rail:w-full rail:flex-none rail:text-center rail:break-words rail:whitespace-normal";
 
 function navItemClasses(isActive: boolean): string {
   return cx(
