@@ -49,6 +49,7 @@ import type {
   WebhookEvent,
   AutoCloseSettings,
   AutomationRule,
+  AutomationRuleInput,
   BusinessHours,
   BulkTicketResult,
   WidgetSettings,
@@ -306,15 +307,6 @@ export interface NewConversationInput {
   status: TicketStatus;
   assignee: Assignee;
   tagIds: Id[];
-}
-
-export interface AutomationRuleInput {
-  id?: Id;
-  name: string;
-  enabled: boolean;
-  trigger: AutomationRule["trigger"];
-  conditions: AutomationRule["conditions"];
-  actions: AutomationRule["actions"];
 }
 
 export interface TeamInput {

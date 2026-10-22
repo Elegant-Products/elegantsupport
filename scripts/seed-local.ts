@@ -87,6 +87,7 @@ async function main(): Promise<void> {
   await capture.insert(schema.kbArticles).values(rows.kbArticles);
   await capture.insert(schema.workspaceSettings).values(rows.workspaceSettings);
   await capture.insert(schema.automationRules).values(rows.automationRules);
+  await capture.insert(schema.automationRoundRobin).values(rows.automationRoundRobin);
   await capture.insert(schema.apiKeys).values(rows.apiKeys);
   await capture.insert(schema.mcpConnections).values(rows.mcpConnections);
 

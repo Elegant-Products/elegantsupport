@@ -1,5 +1,5 @@
 import { and, eq, sql } from "drizzle-orm";
-import type { ConversationEvent, Id } from "../../shared/types";
+import type { ConversationEvent, Id, SatisfactionRating } from "../../shared/types";
 import type { Db, Statement } from "../db/client";
 import { messages, tickets } from "../db/schema";
 import { newId } from "../lib/ids";
@@ -16,6 +16,10 @@ export interface NewEvent {
   /** Who did it; both may be empty, as for a snooze running out. */
   authorId: Id;
   authorName: string;
+  /** The event's own words, like the assignee's first name for "assignedByRule". */
+  detail?: string;
+  /** For "rated": the score and comment. */
+  rating?: SatisfactionRating;
 }
 
 /** A line about the conversation itself, like "Sara Malik ended the chat". Events never become the ticket's preview. */
@@ -30,9 +34,9 @@ export function addEvent(db: Db, workspaceId: Id, input: NewEvent, now: Date): S
     body: "",
     event: input.event,
     eventTicketId: null,
-    eventDetail: null,
-    ratingScore: null,
-    ratingComment: null,
+    eventDetail: input.detail ?? null,
+    ratingScore: input.rating?.score ?? null,
+    ratingComment: input.rating?.comment ?? null,
     signature: null,
     createdAt: isoTime(now),
   });

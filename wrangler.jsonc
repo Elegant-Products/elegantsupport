@@ -49,9 +49,10 @@
     },
   ],
 
-  // Background jobs: the jobs table is worked through once a minute.
+  // Background jobs: the jobs table is worked through once a minute. Hourly sweeps
+  // (auto-close) run on the second cron; src/worker/index.ts tells them apart.
   "triggers": {
-    "crons": ["* * * * *"],
+    "crons": ["* * * * *", "0 * * * *"],
   },
 
   "observability": {

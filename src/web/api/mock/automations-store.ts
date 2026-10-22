@@ -6,5 +6,5 @@ export const automationStore = {
   rules: structuredClone(data.automationRules),
   autoClose: { ...data.autoClose },
   /** Which member of each team got the last round-robin conversation, by team id. */
-  lastRoundRobinAgent: new Map<string, string>([["tm_billing", "ag_sara"]]),
+  lastRoundRobinAgent: new Map<string, string>(Object.entries(data.lastRoundRobinAgents)),
 };

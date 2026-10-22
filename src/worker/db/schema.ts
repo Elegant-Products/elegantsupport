@@ -463,6 +463,17 @@ export const automationRules = sqliteTable(
   (table) => [index("automation_rules_workspace").on(table.workspaceId, table.position)],
 );
 
+/** Whose turn it was last in each team, for rules that assign to a team (round-robin). */
+export const automationRoundRobin = sqliteTable("automation_round_robin", {
+  workspaceId: workspaceId(),
+  teamId: text("team_id")
+    .primaryKey()
+    .references(() => teams.id, { onDelete: "cascade" }),
+  lastAgentId: text("last_agent_id")
+    .notNull()
+    .references(() => agents.id, { onDelete: "cascade" }),
+});
+
 // ---------- API keys, MCP and webhooks ----------
 
 export const apiKeys = sqliteTable(

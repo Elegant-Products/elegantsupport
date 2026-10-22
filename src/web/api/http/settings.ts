@@ -1,5 +1,7 @@
+import type { AutoCloseSettings, AutomationRule, BusinessHours } from "../../../shared/types";
 import type { ApiClient } from "../client";
 import { notBuilt } from "./not-built";
+import { requestJson } from "./request";
 
 /** Workspace settings: the widget, satisfaction ratings, business hours, automations, auto-close and the AI teammate. */
 export const settingsApi: Pick<
@@ -24,13 +26,13 @@ export const settingsApi: Pick<
   getSatisfactionSettings: () => notBuilt("getSatisfactionSettings"),
   saveSatisfactionSettings: () => notBuilt("saveSatisfactionSettings"),
   listCustomerRatings: () => notBuilt("listCustomerRatings"),
-  getBusinessHours: () => notBuilt("getBusinessHours"),
-  saveBusinessHours: () => notBuilt("saveBusinessHours"),
-  listAutomationRules: () => notBuilt("listAutomationRules"),
-  saveAutomationRule: () => notBuilt("saveAutomationRule"),
-  reorderAutomationRules: () => notBuilt("reorderAutomationRules"),
-  getAutoClose: () => notBuilt("getAutoClose"),
-  saveAutoClose: () => notBuilt("saveAutoClose"),
+  getBusinessHours: () => requestJson<BusinessHours>("GET", "/settings/business-hours"),
+  saveBusinessHours: (hours) => requestJson<BusinessHours>("PUT", "/settings/business-hours", hours),
+  listAutomationRules: () => requestJson<AutomationRule[]>("GET", "/automation-rules"),
+  saveAutomationRule: (input) => requestJson<AutomationRule>("POST", "/automation-rules", input),
+  reorderAutomationRules: (ruleIds) => requestJson<AutomationRule[]>("PUT", "/automation-rules/order", { ruleIds }),
+  getAutoClose: () => requestJson<AutoCloseSettings>("GET", "/settings/auto-close"),
+  saveAutoClose: (settings) => requestJson<AutoCloseSettings>("PUT", "/settings/auto-close", settings),
   getAiSettings: () => notBuilt("getAiSettings"),
   saveAiSettings: () => notBuilt("saveAiSettings"),
 };

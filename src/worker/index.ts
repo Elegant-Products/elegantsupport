@@ -8,7 +8,9 @@ import type { AppEnv } from "./env";
 import { jobHandlers } from "./jobs/handlers";
 import { runDueJobs } from "./jobs/run-jobs";
 import { RequestError } from "./lib/errors";
+import { closeStalePendingTicketsEverywhere } from "./domain/auto-close";
 import { authRoutes } from "./routes/auth";
+import { automationRoutes } from "./routes/automations";
 import { ticketRoutes } from "./routes/tickets";
 import { workspaceRoutes } from "./routes/workspace";
 
@@ -39,6 +41,7 @@ const memberRoutes = new Hono<AppEnv>();
 memberRoutes.use(requireMember);
 memberRoutes.route("/", workspaceRoutes);
 memberRoutes.route("/", ticketRoutes);
+memberRoutes.route("/", automationRoutes);
 app.route("/", memberRoutes);
 
 app.notFound((context) => {
@@ -63,12 +66,21 @@ app.onError((error, context: Context<AppEnv>) => {
   return context.json({ message: "Something went wrong on our side. Try again in a moment." }, 500);
 });
 
+const HOURLY_CRON = "0 * * * *";
+
 export { WorkspaceRealtime } from "./realtime/workspace-realtime";
 
 export default {
   fetch: app.fetch,
-  async scheduled(_controller, env) {
-    await runDueJobs(openDb(env.DB), env, jobHandlers, new Date());
+  async scheduled(controller, env) {
+    const db = openDb(env.DB);
+    const now = new Date();
+    // Hourly sweeps (the "0 * * * *" cron in wrangler.jsonc).
+    if (controller.cron === HOURLY_CRON) {
+      await closeStalePendingTicketsEverywhere(env, db, now);
+      return;
+    }
+    await runDueJobs(db, env, jobHandlers, now);
   },
   async email(message) {
     await receiveEmail(message);

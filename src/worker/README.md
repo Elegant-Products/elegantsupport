@@ -60,6 +60,12 @@ Rows in `jobs`, worked through by the once-a-minute cron (`jobs/run-jobs.ts`). A
 - **Finishing** checks `claimed_by`, so only the run holding the claim can mark the job done. A run that dies leaves the job `running`; when its lease ends the next run claims it again.
 - **Retries** wait 1, 5, 30, 120 and 480 minutes. After the 6th failed try the job is `dead`: never run again, kept with `last_error`. `isLastAttempt(job)` tells a handler it is on its last try.
 
+**Hourly sweeps** run on the second cron (`0 * * * *`), which `scheduled()` in `index.ts` tells apart by `controller.cron`. Auto-close is one: it closes tickets left in Pending in every workspace that has it on.
+
+## Automations
+
+`runAutomations` (`hooks/automations.ts`) runs `domain/automation-engine.ts`, with the mock's rules: the out-of-hours reply first (email and widget-form conversations only), then the enabled rules top to bottom. Each rule sees what the rules above it did, but nothing a rule does starts another run. All changes land in one batch; then replies go out through `sendReplyEmail`, the dashboards get `ticket_changed`, a newly assigned agent gets a `ticket_assigned` notification, and webhooks are queued. A failing run is logged and never fails the change that set it off. Round-robin turns per team live in `automation_round_robin`.
+
 ## Seams for the next pieces
 
 **Cross-area hooks** (`hooks/`): one file per owning area. The owner fills in the bodies; every other area only calls them.

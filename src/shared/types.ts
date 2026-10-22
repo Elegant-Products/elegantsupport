@@ -862,6 +862,16 @@ export interface AutomationRule {
   trashedAt: string | null;
 }
 
+/** What saveAutomationRule sends: a new rule without `id`, or the changes to the rule with that `id`. */
+export interface AutomationRuleInput {
+  id?: Id;
+  name: string;
+  enabled: boolean;
+  trigger: AutomationTrigger;
+  conditions: AutomationCondition[];
+  actions: AutomationAction[];
+}
+
 // ---------- Auto-close ----------
 
 /** Closes tickets left in Pending: no reply from anyone for `days` days. The thread then reads "Closed automatically after 7 days in Pending". */

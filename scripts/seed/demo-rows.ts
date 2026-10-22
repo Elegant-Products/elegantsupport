@@ -1,6 +1,6 @@
 import type { Agent, Message, Ticket } from "../../src/shared/types";
 import * as data from "../../src/web/api/mock/fixtures";
-import { autoClose, automationRules, businessHours } from "../../src/web/api/mock/automation-fixtures";
+import { autoClose, automationRules, businessHours, lastRoundRobinAgents } from "../../src/web/api/mock/automation-fixtures";
 import { satisfactionSettings } from "../../src/web/api/mock/rating-fixtures";
 import { hashPassword } from "../../src/worker/auth/passwords";
 import { hashToken, randomToken } from "../../src/worker/auth/tokens";
@@ -37,6 +37,7 @@ export interface DemoRows {
   kbArticles: Insert<typeof schema.kbArticles>[];
   workspaceSettings: Insert<typeof schema.workspaceSettings>[];
   automationRules: Insert<typeof schema.automationRules>[];
+  automationRoundRobin: Insert<typeof schema.automationRoundRobin>[];
   apiKeys: Insert<typeof schema.apiKeys>[];
   mcpConnections: Insert<typeof schema.mcpConnections>[];
 }
@@ -291,6 +292,7 @@ export async function demoRows(): Promise<DemoRows> {
     kbArticles,
     workspaceSettings: settings(),
     automationRules: automationRules.map((rule, position) => ({ ...rule, workspaceId, position })),
+    automationRoundRobin: Object.entries(lastRoundRobinAgents).map(([teamId, lastAgentId]) => ({ workspaceId, teamId, lastAgentId })),
     apiKeys,
     mcpConnections,
   };
