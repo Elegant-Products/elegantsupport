@@ -88,6 +88,8 @@ export interface AgentPreferences {
    * Only overrides are stored; an action missing here uses its default.
    */
   shortcuts: Record<string, string>;
+  /** The main sidebar shows as an icon rail instead of icons with labels. Phones always show the rail. */
+  sidebarCollapsed: boolean;
 }
 
 /** Who a ticket is assigned to: a person, the AI teammate, or nobody. */

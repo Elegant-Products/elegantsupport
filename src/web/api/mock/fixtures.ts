@@ -133,7 +133,7 @@ export const teams: Team[] = [
   },
 ];
 
-export const preferences: AgentPreferences = { accent: "claret", scheme: "system", shortcuts: {} };
+export const preferences: AgentPreferences = { accent: "claret", scheme: "system", shortcuts: {}, sidebarCollapsed: false };
 
 /** The signed-in agent. */
 export const currentAgentId = "ag_sara";

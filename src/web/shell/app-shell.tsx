@@ -1,17 +1,13 @@
-import { Fragment } from "react";
-import { NavLink, Outlet, useLocation, useNavigate } from "react-router";
+import { Outlet, useNavigate } from "react-router";
 import { useTranslation } from "react-i18next";
-import { ChevronDown, Keyboard, LayoutGrid, LogOut, Monitor, Moon, Palette, Sun, User } from "lucide-react";
+import { ChevronDown, Keyboard, LogOut, Monitor, Moon, Palette, Sun, User } from "lucide-react";
 import type { ColorScheme } from "../../shared/types";
-import { getNavItems, getSidebarHeader } from "../extensions";
-import { useCurrentAgent, useInboxCounts, useWorkspace } from "../api/queries";
+import { useCurrentAgent } from "../api/queries";
 import { Avatar, Badge } from "../components/badges";
 import { Menu, MenuDivider, MenuItem, MenuLabel } from "../components/menu";
 import { useAppearance } from "../theme/use-appearance";
 import { Skeleton } from "../components/states";
 import { Keys } from "../components/keys";
-import { BrandMark } from "./brand-mark";
-import { cx } from "../lib/cx";
 import { CommandPalette } from "../search/command-palette";
 import { SearchTrigger } from "../search/search-trigger";
 import { GlobalShortcuts } from "../shortcuts/global-shortcuts";
@@ -20,7 +16,7 @@ import { shortcutsReference, ShortcutsModal } from "../shortcuts/shortcuts-modal
 import { useShortcutBindings } from "../shortcuts/use-shortcut-bindings";
 import { AvailabilityChoices, AvailabilityMenu, useAvailability } from "./availability";
 import { LiveUpdates } from "./live-updates";
-import { WorkspaceTitle } from "./workspace-title";
+import { Sidebar } from "./sidebar";
 
 /** The frame around every signed-in page: sidebar, top bar, and the page itself. */
 export function AppShell() {
@@ -38,87 +34,6 @@ export function AppShell() {
       <CommandPalette />
       <ShortcutsModal />
     </div>
-  );
-}
-
-/** The workspace's name, unless an extension (the cloud's workspace switcher) replaces it. */
-function SidebarHeader() {
-  const Replacement = getSidebarHeader();
-  if (Replacement) {
-    return <Replacement />;
-  }
-  return <WorkspaceName />;
-}
-
-function WorkspaceName() {
-  const workspace = useWorkspace();
-  return (
-    <div className="flex w-full items-center gap-2.5 px-2 max-md:justify-center max-md:px-0">
-      <BrandMark />
-      <div className="flex min-w-0 flex-col max-md:hidden">
-        <WorkspaceTitle workspaceName={workspace.data?.name} />
-      </div>
-    </div>
-  );
-}
-
-function Sidebar() {
-  const { t } = useTranslation();
-  const counts = useInboxCounts();
-  const location = useLocation();
-  const navItems = getNavItems();
-
-  return (
-    <aside className="flex w-[216px] shrink-0 flex-col bg-deep text-side-text max-md:w-16">
-      <div className="flex h-14 items-center px-2">
-        <SidebarHeader />
-      </div>
-
-      <nav aria-label={t("nav.mainNavigation")} className="flex min-h-0 flex-1 flex-col gap-0.5 overflow-y-auto px-2 pt-2">
-        {navItems.map((item) => {
-          const Icon = item.icon;
-          const showCount = item.id === "inbox" && counts.data && counts.data.unassigned > 0;
-          const isOpen = location.pathname.startsWith(item.path);
-          const Subnav = item.subnav;
-          return (
-            <Fragment key={item.id}>
-              <NavLink
-                to={item.path}
-                className={({ isActive }) =>
-                  cx(
-                    "relative flex h-9 items-center gap-2.5 rounded-md px-2.5 text-[13px] font-medium transition-colors max-md:justify-center",
-                    isActive ? "bg-side-active text-white" : "text-side-text hover:bg-side-hover",
-                  )
-                }
-              >
-                <Icon className="size-[18px] shrink-0" />
-                <span className="flex-1 truncate max-md:hidden">{t(item.labelKey)}</span>
-                {showCount ? (
-                  <span className="rounded-full bg-white px-1.5 text-[11px] leading-5 font-semibold text-deep max-md:hidden">{counts.data?.unassigned}</span>
-                ) : null}
-                {item.shortcutId ? <ShortcutHint actionId={item.shortcutId} /> : null}
-              </NavLink>
-              {isOpen && Subnav ? <Subnav /> : null}
-            </Fragment>
-          );
-        })}
-      </nav>
-
-      <div className="px-2 pb-3">
-        <NavLink
-          to="/dev/components"
-          className={({ isActive }) =>
-            cx(
-              "flex h-8 items-center gap-2.5 rounded-md px-2.5 text-xs transition-colors max-md:justify-center",
-              isActive ? "bg-side-active text-white" : "text-side-muted hover:bg-side-hover",
-            )
-          }
-        >
-          <LayoutGrid className="size-4 shrink-0" />
-          <span className="max-md:hidden">{t("nav.components")}</span>
-        </NavLink>
-      </div>
-    </aside>
   );
 }
 

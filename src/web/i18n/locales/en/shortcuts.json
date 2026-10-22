@@ -18,7 +18,8 @@
       "search": { "label": "Search", "description": "Open the command palette to search everything or jump anywhere." },
       "shortcuts": { "label": "Keyboard shortcuts", "description": "Show this list of shortcuts." },
       "toggleTheme": { "label": "Light or dark", "description": "Switch between light and dark mode." },
-      "toggleAvailability": { "label": "Online or away", "description": "Switch your live chat status between online and away." }
+      "toggleAvailability": { "label": "Online or away", "description": "Switch your live chat status between online and away." },
+      "toggleSidebar": { "label": "Collapse or expand the sidebar", "description": "Switch the main sidebar between icons only and icons with names." }
     },
     "nav": {
       "inbox": { "label": "Inbox", "description": "Go to the inbox." },

@@ -85,6 +85,7 @@ coreShortcut("global.search", "global", "mod+k", 10);
 coreShortcut("global.shortcuts", "global", "mod+/", 20);
 coreShortcut("global.toggleTheme", "global", "shift+d", 30);
 coreShortcut("global.toggleAvailability", "global", "shift+o", 40);
+coreShortcut("global.toggleSidebar", "global", "shift+s", 50);
 coreShortcut("nav.inbox", "navigation", "shift+i", 110, "/inbox");
 coreShortcut("nav.people", "navigation", "shift+c", 120, "/people");
 coreShortcut("nav.kb", "navigation", "shift+k", 130, "/kb");

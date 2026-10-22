@@ -63,6 +63,18 @@
   --shadow-focus: var(--es-focus-ring);
 }
 
+/* rail: styles for when the main sidebar shows as an icon rail. It always
+   does at phone width, and on wider screens when the agent collapses it
+   (data-sidebar="rail" on the sidebar). */
+@custom-variant rail {
+  @media (width < 48rem) {
+    @slot;
+  }
+  &:where([data-sidebar="rail"], [data-sidebar="rail"] *) {
+    @slot;
+  }
+}
+
 html,
 body,
 #root {

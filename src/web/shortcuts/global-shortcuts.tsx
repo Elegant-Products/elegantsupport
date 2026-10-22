@@ -4,6 +4,7 @@ import { getShortcutActions } from "../extensions";
 import { commandPalette } from "../search/palette-state";
 import { useAppearance } from "../theme/use-appearance";
 import { useAvailability } from "../shell/availability";
+import { useSidebarCollapsed } from "../shell/use-sidebar";
 import { setActiveBindings, startShortcutDispatcher } from "./dispatcher";
 import { useShortcut, registerShortcutHandler } from "./handlers";
 import { startShiftOverlay } from "./overlay";
@@ -21,6 +22,7 @@ export function GlobalShortcuts() {
   const { bindings } = useShortcutBindings();
   const { toggleScheme } = useAppearance();
   const { toggle: toggleAvailability } = useAvailability();
+  const { toggle: toggleSidebar } = useSidebarCollapsed();
 
   useEffect(() => startShortcutDispatcher(), []);
   useEffect(() => startShiftOverlay(), []);
@@ -33,6 +35,7 @@ export function GlobalShortcuts() {
   useShortcut("global.shortcuts", openShortcutsList);
   useShortcut("global.toggleTheme", toggleScheme);
   useShortcut("global.toggleAvailability", toggleAvailability);
+  useShortcut("global.toggleSidebar", toggleSidebar);
 
   // Actions that only open a page, including ones extensions register.
   useEffect(() => {

@@ -8,7 +8,7 @@ import { cx } from "../lib/cx";
  */
 
 export function Subnav({ children }: { children: ReactNode }) {
-  return <div className="flex flex-col gap-4 pt-1 pb-2 pl-3 max-md:hidden">{children}</div>;
+  return <div className="flex flex-col gap-4 pt-1 pb-2 pl-3 rail:hidden">{children}</div>;
 }
 
 /** Links under a small heading, like "Mailboxes" or "Tags". */

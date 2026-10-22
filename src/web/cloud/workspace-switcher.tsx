@@ -43,13 +43,13 @@ export function WorkspaceSwitcher() {
           type="button"
           {...props}
           aria-label={t("workspaces.switcherLabel", { name: current?.name ?? "" })}
-          className="flex w-full items-center gap-2.5 rounded-md px-2 py-1.5 text-left transition-colors hover:bg-side-hover max-md:justify-center max-md:px-0"
+          className="flex w-full items-center gap-2.5 rounded-md px-2 py-1.5 text-left transition-colors hover:bg-side-hover rail:justify-center rail:px-0"
         >
           <BrandMark />
-          <span className="flex min-w-0 flex-1 flex-col max-md:hidden">
+          <span className="flex min-w-0 flex-1 flex-col rail:hidden">
             <WorkspaceTitle workspaceName={current?.name} />
           </span>
-          <ChevronsUpDown className="size-4 shrink-0 text-side-muted max-md:hidden" aria-hidden="true" />
+          <ChevronsUpDown className="size-4 shrink-0 text-side-muted rail:hidden" aria-hidden="true" />
         </button>
       )}
     >
