@@ -7,7 +7,9 @@ import { useMailboxes } from "../../api/queries";
 import { Badge, type BadgeTone } from "../../components/badges";
 import { Button } from "../../components/button";
 import { Card, CopyField, DetailList, EmptyCard, LoadingCard, Panel } from "../../components/layout";
-import { SectionError } from "../../components/states";
+import { SectionError, Skeleton } from "../../components/states";
+import { useInboundEmailSetup } from "../../api/email-queries";
+import { SenderDomainSection } from "./mailbox-sender-domain";
 import { AddMailboxModal } from "./mailbox-add-modal";
 import { SectionPage } from "../../components/section-layout";
 
@@ -31,6 +33,7 @@ export function MailboxSettings() {
 
   return (
     <SectionPage title={t("nav.mailboxes")} description={t("mailboxes.description")} actions={addButton}>
+      <InboundDomainSteps />
       <ForwardingSteps />
       {mailboxes.isPending ? <LoadingCard rows={3} /> : null}
       {mailboxes.isError ? <SectionError what={t("mailboxes.what")} onRetry={() => void mailboxes.refetch()} retrying={mailboxes.isFetching} /> : null}
@@ -54,19 +57,17 @@ export function MailboxSettings() {
   );
 }
 
-/** Three short steps, closed until someone wants them. */
-function ForwardingSteps() {
-  const { t } = useTranslation("settings");
+/** Set-up steps in a card, closed until someone wants them. */
+function SetupSteps({ title, steps }: { title: string; steps: string[] }) {
   const [open, setOpen] = useState(false);
   const stepsId = useId();
-  const steps = [t("mailboxes.howTo.step1"), t("mailboxes.howTo.step2"), t("mailboxes.howTo.step3")];
   const icon = open ? <ChevronDown className="size-4" aria-hidden="true" /> : <ChevronRight className="size-4" aria-hidden="true" />;
 
   return (
     <Card>
       <div className="p-2">
         <Button variant="ghost" size="small" icon={icon} aria-expanded={open} aria-controls={open ? stepsId : undefined} onClick={() => setOpen(!open)}>
-          {t("mailboxes.howTo.title")}
+          {title}
         </Button>
       </div>
       {open ? (
@@ -78,6 +79,34 @@ function ForwardingSteps() {
       ) : null}
     </Card>
   );
+}
+
+function ForwardingSteps() {
+  const { t } = useTranslation("settings");
+  const steps = [t("mailboxes.howTo.step1"), t("mailboxes.howTo.step2"), t("mailboxes.howTo.step3")];
+  return <SetupSteps title={t("mailboxes.howTo.title")} steps={steps} />;
+}
+
+/**
+ * A self-hosted install receives on its own domain: its owner points that domain's
+ * Email Routing at the Worker once. A host that manages the domain needs no steps.
+ */
+function InboundDomainSteps() {
+  const { t } = useTranslation("email");
+  const setup = useInboundEmailSetup();
+
+  if (setup.isPending) {
+    return <Skeleton className="h-[50px] w-full" />;
+  }
+  if (setup.isError) {
+    return <SectionError what={t("inbound.what")} onRetry={() => void setup.refetch()} retrying={setup.isFetching} />;
+  }
+  if (setup.data.managed) {
+    return null;
+  }
+  const domain = setup.data.domain;
+  const steps = [t("inbound.step1", { domain }), t("inbound.step2", { domain }), t("inbound.step3")];
+  return <SetupSteps title={t("inbound.title", { domain })} steps={steps} />;
 }
 
 function MailboxPanel({ mailbox }: { mailbox: Mailbox }) {
@@ -98,6 +127,7 @@ function MailboxPanel({ mailbox }: { mailbox: Mailbox }) {
           { label: t("mailboxes.sending"), value: outboundBadge },
         ]}
       />
+      <SenderDomainSection mailboxId={mailbox.id} />
     </Panel>
   );
 }

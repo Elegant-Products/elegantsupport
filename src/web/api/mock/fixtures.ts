@@ -210,12 +210,18 @@ export const profile: ProfileRecord = {
   password: null,
 };
 
+/**
+ * The demo install's inbound domain, its own, as on any self-hosted install: Email
+ * Routing on it sends the mailboxes' forwarded mail to the Worker.
+ */
+export const inboundEmailDomain = "inbound.lumenplugins.com";
+
 export const mailboxes: Mailbox[] = [
   {
     id: "mb_support",
     name: "Support",
     supportAddress: "support@lumenplugins.com",
-    forwardingAddress: "lumen-support@inbound.elegantsupport.ai",
+    forwardingAddress: "support@inbound.lumenplugins.com",
     forwardingVerified: true,
     outboundStatus: "verified",
   },
@@ -223,9 +229,9 @@ export const mailboxes: Mailbox[] = [
     id: "mb_billing",
     name: "Billing",
     supportAddress: "billing@lumenplugins.com",
-    forwardingAddress: "lumen-billing@inbound.elegantsupport.ai",
+    forwardingAddress: "billing@inbound.lumenplugins.com",
     forwardingVerified: true,
-    outboundStatus: "pending",
+    outboundStatus: "verified",
   },
 ];
 
@@ -1361,8 +1367,6 @@ export const helpCentreSettings: HelpCentreSettingsInput = {
   publicCategoryIds: ["kc_start", "kc_licence", "kc_forms", "kc_checkout"],
   contactUs: true,
 };
-
-export const mcpServerUrl = "https://app.elegantsupport.ai/mcp";
 
 // ---------- Setup checklist ----------
 

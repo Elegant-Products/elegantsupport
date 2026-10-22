@@ -658,7 +658,7 @@ function LayoutSection() {
           </SectionLayout>
         </div>
       </Row>
-      <CopyField label={t("sample.forwarding")} value="lumen-support@inbound.elegantsupport.ai" />
+      <CopyField label={t("sample.forwarding")} value="support@inbound.lumenplugins.com" />
       <Row label={t("labels.copyButton")}>
         <span id="gallery-copy-email" className="text-[13px] text-muted">
           ava@brightpixel.studio
