@@ -6,8 +6,9 @@ import { useToast } from "../../components/toast";
 
 /**
  * The changes an agent makes to a ticket's properties, each with its toast.
- * The header (Close, Reopen, Shift+M) and the properties card both change
- * the ticket through this, so the messages can't drift apart.
+ * The header (Close, Reopen, Shift+M), the properties card and the composer's
+ * Send and close all change the ticket through this, so the messages can't
+ * drift apart.
  */
 export function useTicketChanges(ticketId: Id) {
   const { t } = useTranslation("inbox");
@@ -40,5 +41,10 @@ export function useTicketChanges(ticketId: Id) {
     updateTicket.mutate({ ticketId, patch: { tagIds } });
   }
 
-  return { setStatus, setPriority, assign, unassign, setTags, failed: updateTicket.isError };
+  /** Send and close: no toast of its own, because the composer's "Sent" toast already covers it. */
+  function closeAfterSending() {
+    updateTicket.mutate({ ticketId, patch: { status: "closed" } });
+  }
+
+  return { setStatus, setPriority, assign, unassign, setTags, closeAfterSending, failed: updateTicket.isError };
 }

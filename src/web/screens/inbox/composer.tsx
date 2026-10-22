@@ -2,7 +2,7 @@ import { useEffect, useId, useRef, useState, type ComponentProps, type KeyboardE
 import { useTranslation } from "react-i18next";
 import { MessageSquareText, Sparkles } from "lucide-react";
 import type { Ticket } from "../../../shared/types";
-import { useAddMessage, useDraftAiReply, useEndChat, useSavedReplies, useUpdateTicket } from "../../api/queries";
+import { useAddMessage, useDraftAiReply, useEndChat, useSavedReplies } from "../../api/queries";
 import { Button, IconButton } from "../../components/button";
 import { describedBy, Textarea } from "../../components/fields";
 import { Segmented } from "../../components/toggles";
@@ -17,6 +17,7 @@ import { useShortcut } from "../../shortcuts/handlers";
 import { useShortcutBindings } from "../../shortcuts/use-shortcut-bindings";
 import { AcceptChatBar } from "./accept-chat-bar";
 import { useReplyInserter } from "./reply-insert";
+import { useTicketChanges } from "./use-ticket-changes";
 
 /** A waiting chat shows the Accept bar; everything else gets the reply box. */
 export function Composer({ ticket }: { ticket: Ticket }) {
@@ -43,7 +44,7 @@ function ReplyComposer({ ticket }: { ticket: Ticket }) {
   const [body, setBody] = useState(() => readDraft(ticket.id).body);
   const [validationError, setValidationError] = useState<string | null>(null);
   const addMessage = useAddMessage();
-  const updateTicket = useUpdateTicket();
+  const changes = useTicketChanges(ticket.id);
   const endChat = useEndChat();
   const draftAiReply = useDraftAiReply();
   const textareaRef = useRef<HTMLTextAreaElement>(null);
@@ -101,15 +102,11 @@ function ReplyComposer({ ticket }: { ticket: Ticket }) {
 
   function finishAfterSend(afterSend: AfterSend) {
     if (afterSend === "close") {
-      closeTicket();
+      changes.closeAfterSending();
     }
     if (afterSend === "endChat") {
       finishChat();
     }
-  }
-
-  function closeTicket() {
-    updateTicket.mutate({ ticketId: ticket.id, patch: { status: "closed" } });
   }
 
   function finishChat() {
