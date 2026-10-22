@@ -58,9 +58,10 @@ export function WidgetDemoPage() {
       {isLoading ? <Skeleton className="h-[640px] w-full" /> : null}
       {failed ? <SectionError what={t("widgetDemo.title")} onRetry={retry} retrying={retrying} /> : null}
       {widget.data && workspace.data && satisfaction.data ? (
-        <div className="relative min-h-[640px] overflow-hidden rounded-panel border border-line bg-widget-page">
+        <div className="@container relative min-h-[640px] overflow-hidden rounded-panel border border-line bg-widget-page">
           <PretendWebsite name={workspace.data.name} />
-          <div className={widget.data.position === "left" ? "absolute bottom-5 left-5" : "absolute right-5 bottom-5"}>
+          {/* Spans the demo's width, so the panel shrinks to fit a phone; on a phone it takes the page's gutters, not more. The widget places itself left or right. */}
+          <div className="absolute inset-x-0 bottom-5 @sm:inset-x-5">
             <WidgetPreview
               key={String(teamOnline)}
               settings={widget.data}
