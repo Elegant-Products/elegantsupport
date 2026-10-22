@@ -25,8 +25,8 @@ export function PageFrame({ width = "standard", children }: { width?: PageWidth;
   return <div className={cx("@container mx-auto flex flex-col gap-6 px-6 py-6 max-md:px-4", pageWidthClass[width])}>{children}</div>;
 }
 
-/** The title row of a page: heading, one-line description, and the page's actions. */
-export function PageHeader({ title, description, actions }: { title: string; description?: ReactNode; actions?: ReactNode }) {
+/** The title row of a page: heading, one-line description, and the page's actions. The title may be a control, like a section switcher. */
+export function PageHeader({ title, description, actions }: { title: ReactNode; description?: ReactNode; actions?: ReactNode }) {
   return (
     <div className="flex flex-wrap items-start justify-between gap-4">
       <div className="flex min-w-0 flex-col gap-1">

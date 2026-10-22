@@ -15,13 +15,21 @@ export function inboundLocalPart(supportAddress: string): string {
   return kept;
 }
 
+/** The name for one try at a free address: the name itself first, then name-2, name-3… */
+export function numberedLocalPart(name: string, attempt: number): string {
+  if (attempt === 1) {
+    return name;
+  }
+  return `${name}-${attempt}`;
+}
+
 /** The first of name@domain, name-2@domain, name-3@domain… that isn't taken. */
 export function firstFreeAddress(localPart: string, domain: string, taken: Set<string>): string {
-  let address = `${localPart}@${domain}`;
-  let number = 2;
+  let attempt = 1;
+  let address = `${numberedLocalPart(localPart, attempt)}@${domain}`;
   while (taken.has(address)) {
-    address = `${localPart}-${number}@${domain}`;
-    number += 1;
+    attempt += 1;
+    address = `${numberedLocalPart(localPart, attempt)}@${domain}`;
   }
   return address;
 }

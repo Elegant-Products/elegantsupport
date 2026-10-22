@@ -1,0 +1,327 @@
+import { z } from "zod";
+import { openDb } from "../db/client";
+import { hasPermission } from "../domain/workspace";
+import type { SignedInMember } from "../env";
+import { forbidden, RequestError } from "../lib/errors";
+import { conversationTools } from "./tools/conversations";
+import { knowledgeBaseTools } from "./tools/knowledge-base";
+import { peopleTools } from "./tools/people";
+import type { McpTool, ToolContext } from "./tools/tool";
+
+/**
+ * The MCP server's JSON-RPC, over Streamable HTTP without sessions: every request is a
+ * POST to /mcp that gets one JSON answer, so nothing is held between calls and any
+ * Worker instance can answer. It offers tools only. Adapted from ShipBench's server
+ * (src/worker/lib/mcp.ts there), which serves both protocol eras on one endpoint:
+ *
+ * - A modern client (2026-07-28) never initializes: it states its version on every
+ *   request, mirrors the method into headers, and may ask server/discover.
+ * - A legacy client (2025-11-25 and earlier) opens with initialize and then sends the
+ *   version it was given in the MCP-Protocol-Version header.
+ *
+ * The caller (`member`) was settled by the resource server (oauth.ts): every tool runs as
+ * that agent, in their workspace, with their role.
+ */
+
+type JsonRpcId = string | number | null;
+
+interface JsonRpcRequest {
+  jsonrpc: "2.0";
+  id?: JsonRpcId;
+  method: string;
+  params?: Record<string, unknown>;
+}
+
+export const SUPPORTED_PROTOCOL_VERSIONS = ["2026-07-28", "2025-11-25"];
+const MODERN_PROTOCOL_VERSION = "2026-07-28";
+const LEGACY_PROTOCOL_VERSION = "2025-11-25";
+
+const SERVER_INFO = { name: "ElegantSupport", version: "0.1.0" };
+const SERVER_CAPABILITIES = { tools: { listChanged: false } };
+/** How long a modern client may reuse a list before asking again. */
+const LIST_TTL_MS = 60_000;
+
+const META_PROTOCOL_VERSION = "io.modelcontextprotocol/protocolVersion";
+const META_SERVER_INFO = "io.modelcontextprotocol/serverInfo";
+
+const ERROR_CODES = {
+  parse: -32700,
+  invalidRequest: -32600,
+  methodNotFound: -32601,
+  invalidParams: -32602,
+  internal: -32603,
+  headerMismatch: -32020,
+  unsupportedVersion: -32022,
+};
+
+/** What an agent is told before it calls anything. Short on purpose. */
+const SERVER_INSTRUCTIONS = [
+  "ElegantSupport is a helpdesk. You act as the teammate who connected you, with their role's permissions, in their workspace.",
+  "1. Start with get_workspace_reference: who you are, and the ids of teammates, tags, mailboxes and knowledge base categories.",
+  "2. Find work with list_conversations (by inbox view) or search_conversations, then read the thread with get_conversation before acting.",
+  "3. add_message with kind reply goes to the customer; kind note is internal. Use a note when you are unsure. Bodies are Markdown.",
+  "4. Check the knowledge base (search_knowledge_base, get_article) before answering. save_draft_article only drafts; a teammate publishes.",
+].join("\n");
+
+const tools: McpTool[] = [...conversationTools, ...knowledgeBaseTools, ...peopleTools];
+
+function findTool(name: string): McpTool | undefined {
+  for (const tool of tools) {
+    if (tool.name === name) {
+      return tool;
+    }
+  }
+  return undefined;
+}
+
+function mayUse(member: SignedInMember, tool: McpTool): boolean {
+  if (tool.permission === null) {
+    return true;
+  }
+  return hasPermission(member, tool.permission);
+}
+
+// ---------- Answers ----------
+
+function success(id: JsonRpcId, result: unknown) {
+  return { jsonrpc: "2.0", id, result };
+}
+
+function failure(id: JsonRpcId, code: number, message: string, data?: unknown) {
+  const error: Record<string, unknown> = { code, message };
+  if (data !== undefined) {
+    error.data = data;
+  }
+  return { jsonrpc: "2.0", id, error };
+}
+
+/** A tool that ran and said no (a role that doesn't allow it, a record that isn't there, bad arguments): the agent reads why. */
+function toolRefusal(message: string) {
+  return { content: [{ type: "text", text: message }], isError: true };
+}
+
+function toolResult(value: object) {
+  return { content: [{ type: "text", text: JSON.stringify(value) }], structuredContent: value };
+}
+
+/** Every problem zod found, as one sentence. */
+function describeInvalidArguments(error: z.ZodError): string {
+  const problems: string[] = [];
+  for (const issue of error.issues) {
+    const field = issue.path.join(".") || "arguments";
+    problems.push(`${field}: ${issue.message}`);
+  }
+  return `Those arguments aren't valid. ${problems.join("; ")}.`;
+}
+
+// ---------- Protocol versions ----------
+
+/** The version a request states: in its params' _meta first, else the header. */
+function statedProtocolVersion(params: Record<string, unknown> | undefined, header: string | null): string | null {
+  const meta = params?._meta;
+  if (meta && typeof meta === "object") {
+    const fromMeta = (meta as Record<string, unknown>)[META_PROTOCOL_VERSION];
+    if (typeof fromMeta === "string" && fromMeta !== "") {
+      return fromMeta;
+    }
+  }
+  return header;
+}
+
+/** A header value, decoded when the client used the Base64 form (=?base64?…?=). */
+function decodeHeaderValue(value: string): string {
+  const isEncoded = value.startsWith("=?base64?") && value.endsWith("?=");
+  if (!isEncoded) {
+    return value;
+  }
+  const encoded = value.slice("=?base64?".length, value.length - "?=".length);
+  const bytes = Uint8Array.from(atob(encoded), (char) => char.charCodeAt(0));
+  return new TextDecoder().decode(bytes);
+}
+
+/**
+ * The modern transport mirrors the body into headers so gateways can route without
+ * reading JSON; a request whose headers and body disagree is refused. The reason, or null.
+ */
+function headerMismatch(rpc: JsonRpcRequest, headers: Headers): string | null {
+  const headerVersion = headers.get("MCP-Protocol-Version");
+  if (!headerVersion) {
+    return "MCP-Protocol-Version header is missing";
+  }
+  const bodyVersion = statedProtocolVersion(rpc.params, null);
+  if (bodyVersion && bodyVersion !== headerVersion) {
+    return `MCP-Protocol-Version header '${headerVersion}' does not match body value '${bodyVersion}'`;
+  }
+  const headerMethod = headers.get("Mcp-Method");
+  if (!headerMethod) {
+    return "Mcp-Method header is missing";
+  }
+  if (headerMethod !== rpc.method) {
+    return `Mcp-Method header '${headerMethod}' does not match body method '${rpc.method}'`;
+  }
+  if (rpc.method === "tools/call") {
+    const headerName = headers.get("Mcp-Name");
+    const bodyName = rpc.params?.name;
+    if (!headerName) {
+      return "Mcp-Name header is missing";
+    }
+    if (typeof bodyName !== "string" || decodeHeaderValue(headerName) !== bodyName) {
+      return `Mcp-Name header '${headerName}' does not match body value '${String(bodyName)}'`;
+    }
+  }
+  return null;
+}
+
+// ---------- Methods ----------
+
+function listTools(member: SignedInMember) {
+  const listed = [];
+  for (const tool of tools) {
+    if (!mayUse(member, tool)) {
+      continue;
+    }
+    listed.push({
+      name: tool.name,
+      title: tool.title,
+      description: tool.description,
+      inputSchema: z.toJSONSchema(tool.input, { io: "input" }),
+      annotations: { title: tool.title, readOnlyHint: tool.readOnly },
+    });
+  }
+  return { tools: listed };
+}
+
+async function callTool(context: ToolContext, params: Record<string, unknown> | undefined) {
+  const name = typeof params?.name === "string" ? params.name : "";
+  const tool = findTool(name);
+  if (!tool) {
+    throw new UnknownToolError(name);
+  }
+  if (!mayUse(context.member, tool)) {
+    return toolRefusal(forbidden().message);
+  }
+  const parsed = tool.input.safeParse(params?.arguments ?? {});
+  if (!parsed.success) {
+    return toolRefusal(describeInvalidArguments(parsed.error));
+  }
+  try {
+    return toolResult(await tool.run(context, parsed.data));
+  } catch (error) {
+    if (error instanceof RequestError) {
+      return toolRefusal(error.message);
+    }
+    throw error;
+  }
+}
+
+class UnknownToolError extends Error {
+  constructor(name: string) {
+    super(`There's no tool called "${name}". tools/list names them.`);
+  }
+}
+
+// ---------- The endpoint ----------
+
+function json(body: unknown, status = 200): Response {
+  return Response.json(body, { status });
+}
+
+async function readRequest(request: Request): Promise<JsonRpcRequest | null> {
+  try {
+    return await request.json<JsonRpcRequest>();
+  } catch {
+    return null;
+  }
+}
+
+export async function handleMcpRequest(request: Request, env: Env, member: SignedInMember): Promise<Response> {
+  // Stateless: no server-to-client stream (GET) and no session to end (DELETE).
+  if (request.method !== "POST") {
+    return new Response(null, { status: 405, headers: { Allow: "POST" } });
+  }
+  const rpc = await readRequest(request);
+  if (rpc === null) {
+    return json(failure(null, ERROR_CODES.parse, "Parse error"), 400);
+  }
+  const id = rpc.id ?? null;
+  if (rpc.jsonrpc !== "2.0" || typeof rpc.method !== "string") {
+    return json(failure(id, ERROR_CODES.invalidRequest, "Invalid request"), 400);
+  }
+
+  // A version this server doesn't speak is refused first, naming the ones it does.
+  const version = statedProtocolVersion(rpc.params, request.headers.get("MCP-Protocol-Version"));
+  if (version !== null && !SUPPORTED_PROTOCOL_VERSIONS.includes(version)) {
+    const data = { supported: SUPPORTED_PROTOCOL_VERSIONS, requested: version };
+    return json(failure(id, ERROR_CODES.unsupportedVersion, "Unsupported protocol version", data), 400);
+  }
+  const modern = version === MODERN_PROTOCOL_VERSION;
+  if (modern) {
+    const mismatch = headerMismatch(rpc, request.headers);
+    if (mismatch) {
+      return json(failure(id, ERROR_CODES.headerMismatch, `Header mismatch: ${mismatch}`), 400);
+    }
+  }
+
+  // A notification wants no answer.
+  if (rpc.id === undefined) {
+    return new Response(null, { status: 202 });
+  }
+
+  /** A result in the era's shape: a modern one says it is complete, who served it, and how long a list may be reused. */
+  function reply(result: Record<string, unknown>, cacheable = false): Response {
+    if (!modern) {
+      return json(success(id, result));
+    }
+    const decorated: Record<string, unknown> = { resultType: "complete", ...result, _meta: { [META_SERVER_INFO]: SERVER_INFO } };
+    if (cacheable) {
+      decorated.ttlMs = LIST_TTL_MS;
+      decorated.cacheScope = "private";
+    }
+    return json(success(id, decorated));
+  }
+
+  function methodNotFound(): Response {
+    if (modern) {
+      return json(failure(id, ERROR_CODES.methodNotFound, "Method not found"), 404);
+    }
+    return json(failure(id, ERROR_CODES.methodNotFound, "Method not found"));
+  }
+
+  const context: ToolContext = { env, db: openDb(env.DB), member, now: new Date() };
+  try {
+    switch (rpc.method) {
+      case "server/discover":
+        return reply({ supportedVersions: SUPPORTED_PROTOCOL_VERSIONS, capabilities: SERVER_CAPABILITIES, instructions: SERVER_INSTRUCTIONS }, true);
+      // A legacy client opens with a handshake; a modern one never sends these two.
+      case "initialize":
+        if (modern) {
+          return methodNotFound();
+        }
+        return json(
+          success(id, {
+            protocolVersion: LEGACY_PROTOCOL_VERSION,
+            capabilities: SERVER_CAPABILITIES,
+            serverInfo: SERVER_INFO,
+            instructions: SERVER_INSTRUCTIONS,
+          }),
+        );
+      case "ping":
+        if (modern) {
+          return methodNotFound();
+        }
+        return json(success(id, {}));
+      case "tools/list":
+        return reply(listTools(member), true);
+      case "tools/call":
+        return reply(await callTool(context, rpc.params));
+      default:
+        return methodNotFound();
+    }
+  } catch (error) {
+    if (error instanceof UnknownToolError) {
+      return json(failure(id, ERROR_CODES.invalidParams, error.message));
+    }
+    console.error("ElegantSupport MCP call failed", error);
+    return json(failure(id, ERROR_CODES.internal, "Something went wrong on our side. Try again in a moment."));
+  }
+}

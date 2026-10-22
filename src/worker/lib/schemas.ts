@@ -1,8 +1,11 @@
 import { z } from "zod";
+import { ARTICLE_TITLE_MAX_LENGTH } from "../../shared/knowledge-base";
+import type { InboxView, KbArticleInput, NewMessageInput, TicketPatch } from "../../shared/types";
 
 /**
- * zod pieces more than one route checks requests with. Each route keeps its own
- * schemas; only the shared parts live here.
+ * zod pieces more than one route checks requests with, and the MCP server's tools
+ * (mcp/tools/), which take the same input as the routes they mirror. Each route keeps
+ * its own schemas; only the shared parts live here.
  */
 
 /** An image the files area stored (a path on this site) or another https address. Never javascript: or data: URLs. */
@@ -25,3 +28,41 @@ function isTimezone(name: string): boolean {
     return false;
   }
 }
+
+// ---------- Tickets: the REST routes and the MCP tools ----------
+
+export const inboxViewSchema = z.enum(["unassigned", "chats", "mine", "ai", "all", "pending", "snoozed", "closed"]) satisfies z.ZodType<InboxView>;
+
+export const assigneeSchema = z.discriminatedUnion("kind", [
+  z.object({ kind: z.literal("agent"), agentId: z.string().min(1) }),
+  z.object({ kind: z.literal("ai") }),
+  z.object({ kind: z.literal("none") }),
+]);
+
+export const ticketStatusSchema = z.enum(["open", "pending", "closed"]);
+
+export const ticketPatchSchema = z.object({
+  status: ticketStatusSchema.optional(),
+  priority: z.enum(["low", "normal", "high", "urgent"]).optional(),
+  assignee: assigneeSchema.optional(),
+  tagIds: z.array(z.string().min(1)).optional(),
+  snoozedUntil: z.iso.datetime().nullable().optional(),
+}) satisfies z.ZodType<TicketPatch>;
+
+export const attachmentIdsSchema = z.array(z.string().min(1));
+
+export const newMessageSchema = z.object({
+  kind: z.enum(["reply", "note"]),
+  body: z.string(),
+  attachmentIds: attachmentIdsSchema,
+}) satisfies z.ZodType<NewMessageInput>;
+
+// ---------- Knowledge base: the REST route and the MCP tools ----------
+
+export const articleInputSchema = z.object({
+  id: z.string().min(1).optional(),
+  categoryId: z.string().min(1),
+  title: z.string().trim().min(1).max(ARTICLE_TITLE_MAX_LENGTH),
+  body: z.string(),
+  status: z.enum(["draft", "published"]),
+}) satisfies z.ZodType<KbArticleInput>;

@@ -90,7 +90,7 @@ describe("answering on its own", () => {
     const [reply] = aiMessages(ticket.messages);
     expect(reply).toMatchObject({ kind: "reply", authorName: "AI teammate" });
     expect(reply.body).toBe(
-      `Clear your site cache and your CDN cache, then reload checkout.\n\n- [Checkout button greyed out](http://localhost:5182/help/articles/${article.slug})`,
+      `Clear your site cache and your CDN cache, then reload checkout.\n\n- [Checkout button greyed out](${env.APP_URL}/help/articles/${article.slug})`,
     );
     const outcome = await db.query.aiFirstAnswers.findFirst({ where: eq(aiFirstAnswers.ticketId, ticketId) });
     expect(outcome).toMatchObject({ outcome: "answered", reason: "Answered from: Checkout button greyed out" });

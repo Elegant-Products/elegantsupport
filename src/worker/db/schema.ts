@@ -522,11 +522,31 @@ export const mcpConnections = sqliteTable(
     agentId: text("agent_id")
       .notNull()
       .references(() => agents.id, { onDelete: "cascade" }),
+    /** The OAuth app this connection is a grant for. Connecting the same app again replaces the row. */
+    clientId: text("client_id").notNull(),
     clientName: text("client_name").notNull(),
     connectedAt: text("connected_at").notNull(),
     lastUsedAt: text("last_used_at"),
   },
   (table) => [index("mcp_connections_workspace").on(table.workspaceId)],
+);
+
+/**
+ * The MCP sign-in's OAuth records (apps, consent pages in progress, grants, hashed
+ * tokens), in the shape of Cloudflare KV: mcp/oauth-store.ts. The one table without a
+ * workspace_id: an app registers once for the whole install.
+ */
+export const oauthRecords = sqliteTable(
+  "oauth_records",
+  {
+    key: text("key").primaryKey(),
+    value: text("value").notNull(),
+    /** JSON, or null when the record was stored without any. */
+    metadata: text("metadata"),
+    /** Unix seconds; null keeps the record until it is deleted. */
+    expiresAt: integer("expires_at"),
+  },
+  (table) => [index("oauth_records_expires_at").on(table.expiresAt)],
 );
 
 export const webhookEndpoints = sqliteTable(

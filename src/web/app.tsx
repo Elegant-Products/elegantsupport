@@ -20,6 +20,7 @@ import { ResetPasswordPage } from "./screens/auth/reset-password";
 import { AcceptInvitePage } from "./screens/auth/accept-invite";
 import { ConfirmEmailPage } from "./screens/auth/confirm-email";
 import { InstallPage } from "./screens/auth/install";
+import { ConnectAppPage } from "./screens/auth/connect-app";
 import { AccountScreensPage } from "./screens/gallery/account-screens-page";
 import { ComponentsPage } from "./screens/gallery/components-page";
 import { WidgetDemoPage } from "./screens/gallery/widget-demo";
@@ -28,6 +29,7 @@ import { NotFoundPage } from "./screens/not-found";
 import { getExtraRoutes, getSettingsSections, getTrashKinds } from "./extensions";
 import { TrashLayout } from "./trash/trash-layout";
 import { TrashKindPage } from "./trash/trash-kind-page";
+import { SectionIndex } from "./components/section-list";
 
 function buildRoutes(): RouteObject[] {
   const extraRoutes = getExtraRoutes();
@@ -43,7 +45,7 @@ function buildRoutes(): RouteObject[] {
       path: "people",
       element: <PeopleLayout />,
       children: [
-        { index: true, element: <Navigate to="/people/customers" replace /> },
+        { index: true, element: <SectionIndex firstSection="/people/customers" /> },
         { path: "customers", element: <CustomersPage /> },
         { path: "customers/:customerId", element: <CustomerPage /> },
         { path: "staff", element: <Navigate to="/people/staff/agents" replace /> },
@@ -59,7 +61,7 @@ function buildRoutes(): RouteObject[] {
       path: "trash",
       element: <TrashLayout />,
       children: [
-        { index: true, element: <Navigate to={`/trash/${firstTrashTab}`} replace /> },
+        { index: true, element: <SectionIndex firstSection={`/trash/${firstTrashTab}`} /> },
         { path: ":kindPath", element: <TrashKindPage /> },
       ],
     },
@@ -67,7 +69,7 @@ function buildRoutes(): RouteObject[] {
       path: "settings",
       element: <SettingsLayout />,
       children: [
-        { index: true, element: <Navigate to={`/settings/${firstSettingsSection}`} replace /> },
+        { index: true, element: <SectionIndex firstSection={`/settings/${firstSettingsSection}`} /> },
         ...getSettingsSections().map((section) => ({ path: section.path, element: section.element })),
       ],
     },
@@ -87,6 +89,8 @@ function buildRoutes(): RouteObject[] {
     { path: "/invite/:token", element: <AcceptInvitePage /> },
     { path: "/confirm-email/:token", element: <ConfirmEmailPage /> },
     { path: "/install", element: <InstallPage /> },
+    // An app connecting to the MCP server: its sign-in sends the browser here.
+    { path: "/connect", element: <ConnectAppPage /> },
     ...extraRoutes.filter((route) => !route.insideShell).map((route) => ({ path: route.path, element: route.element })),
     { path: "/", element: <AppShell />, children: shellChildren },
   ];

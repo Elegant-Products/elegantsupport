@@ -1,7 +1,8 @@
 import { Outlet } from "react-router";
 import { useTranslation } from "react-i18next";
 import { getSettingsGroups, getSettingsSections, type SettingsGroup } from "../../extensions";
-import { SectionLayout, type SectionGroup, type SectionLink } from "../../components/section-layout";
+import { SectionLayout } from "../../components/section-layout";
+import type { SectionGroup, SectionLink } from "../../components/section-context";
 
 /** Settings: a section list on the left, grouped under the registered headings, and the chosen section on the right. */
 export function SettingsLayout() {

@@ -814,6 +814,31 @@ export interface McpConnection {
   lastUsedAt: string | null;
 }
 
+/**
+ * An app asking to connect, as the connect page shows it (/connect, reached from the
+ * app's sign-in). Everything here is what the server checked; the request itself stays
+ * on the server, and Allow or Cancel send back only the handle.
+ */
+export interface McpConsentRequest {
+  /** Works once, for ten minutes, in this browser. */
+  handle: string;
+  /** The name the app gave itself. Anyone can register an app called "Claude", so it isn't proof. */
+  clientName: string;
+  /** For an app that publishes who it is at an https address (claude.ai does): that domain. Null when the app registered itself. */
+  clientDomain: string | null;
+  /** Where the app is sent back to after Allow, so where its access goes. */
+  redirectHost: string;
+  /** The redirect goes to an app on this computer (like Claude Code or Codex). */
+  redirectIsLoopback: boolean;
+  /** The workspace the app would reach. */
+  workspaceName: string;
+}
+
+/** Where the browser goes after Allow or Cancel: back to the app. */
+export interface McpConsentDecision {
+  redirectTo: string;
+}
+
 // ---------- Webhooks ----------
 
 /** Something that happened in the helpdesk, sent to every endpoint that subscribes to it. The list in order is WEBHOOK_EVENTS (shared/webhooks.ts). */

@@ -121,7 +121,8 @@ async function searchCustomers(db: Db, workspaceId: Id, needle: string): Promise
   return hits;
 }
 
-async function searchArticles(db: Db, workspaceId: Id, needle: string): Promise<SearchHit[]> {
+/** Articles of every status whose title or body contains the needle (trimmed and lower-cased). The MCP server's knowledge base search uses it too. */
+export async function searchArticles(db: Db, workspaceId: Id, needle: string): Promise<SearchHit[]> {
   const rows = await db
     .select({ id: kbArticles.id, title: kbArticles.title, body: kbArticles.body, categoryName: kbCategories.name })
     .from(kbArticles)

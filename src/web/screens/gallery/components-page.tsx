@@ -31,7 +31,8 @@ import { SwatchGroup } from "../../components/swatch-group";
 import { Keys } from "../../components/keys";
 import { ProgressRing } from "../../components/progress-ring";
 import { AvailabilityPill, PresenceAvatar, PresenceDot, TeammatePresence, TypingIndicator } from "../../components/presence";
-import { SectionLayout } from "../../components/section-layout";
+import { SectionLayout, SectionPage } from "../../components/section-layout";
+import { SectionList } from "../../components/section-list";
 import { ShortcutHint } from "../../shortcuts/shortcut-hint";
 import { commandPalette } from "../../search/palette-state";
 
@@ -654,8 +655,15 @@ function LayoutSection() {
       <Row label={t("labels.sectionLayout")}>
         <div className="w-full">
           <SectionLayout title={t("sample.sectionTitle")} groups={sampleSectionGroups}>
-            <p className="text-muted">{t("sample.sectionBody")}</p>
+            <SectionPage title={t("sample.sectionComponents")} description={t("sample.sectionDescription")}>
+              <p className="text-muted">{t("sample.sectionBody")}</p>
+            </SectionPage>
           </SectionLayout>
+        </div>
+      </Row>
+      <Row label={t("labels.sectionList")}>
+        <div className="w-full max-w-sm">
+          <SectionList title={t("sample.sectionTitle")} groups={sampleSectionGroups} />
         </div>
       </Row>
       <CopyField label={t("sample.forwarding")} value="support@inbound.lumenplugins.com" />
