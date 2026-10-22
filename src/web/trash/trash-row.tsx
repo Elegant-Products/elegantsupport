@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
+import type { TFunction } from "i18next";
 import { RotateCcw, Trash2 } from "lucide-react";
 import type { InTrash, TrashKind, TrashRecords } from "../../shared/types";
 import { useDeleteForever } from "../api/queries";
@@ -37,6 +38,19 @@ function RestoreIcon({ restoring }: { restoring: boolean }) {
     return <Spinner size={14} />;
   }
   return <RotateCcw className="size-4" aria-hidden="true" />;
+}
+
+/** The kind's own warning when deleting takes more with it, or the usual one. */
+function deleteForeverBody(display: TrashKindDisplay, record: InTrash<TrashRecords[TrashKind]>, t: TFunction): string {
+  const usual = t("trash:deleteForever.body");
+  if (!display.deleteForeverWarning) {
+    return usual;
+  }
+  const warning = display.deleteForeverWarning(record);
+  if (warning === null) {
+    return usual;
+  }
+  return t(warning.key, warning.values);
 }
 
 /** One record in Trash: the kind's own columns, when it was trashed, how long it has left, then Restore and Delete forever as icon buttons. */
@@ -102,7 +116,7 @@ export function TrashRow({ display, record }: TrashRowProps) {
           onClose={closeDialog}
           onConfirm={() => void confirmDelete()}
           title={t("deleteForever.title", { name })}
-          body={t("deleteForever.body")}
+          body={deleteForeverBody(display, record, t)}
           confirmLabel={t("actions.deleteForever")}
           danger
           loading={deleteForever.isPending}

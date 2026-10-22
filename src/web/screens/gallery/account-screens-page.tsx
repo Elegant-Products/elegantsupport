@@ -23,6 +23,10 @@ const screens: AccountScreen[] = [
   { key: "inviteExisting", path: "/invite/inv_priya" },
   { key: "inviteExpired", path: "/invite/inv_expired" },
   { key: "inviteUsed", path: "/invite/inv_used" },
+  { key: "confirmEmail", path: "/confirm-email/eml_demo" },
+  { key: "confirmEmailExpired", path: "/confirm-email/eml_expired" },
+  { key: "install", path: "/install?install=new" },
+  { key: "installDone", path: "/install?install=" },
 ];
 
 export function AccountScreensPage() {

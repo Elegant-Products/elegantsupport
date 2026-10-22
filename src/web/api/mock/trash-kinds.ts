@@ -1,4 +1,4 @@
-import type { Agent, Id } from "../../../shared/types";
+import type { Agent, Customer, Id, TrashedCustomer } from "../../../shared/types";
 import { ApiError } from "../client";
 import * as data from "./fixtures";
 import { store } from "./store";
@@ -38,13 +38,26 @@ function removeTagFromTickets(tagId: Id): void {
   }
 }
 
+/** Every conversation the customer has, those in Trash included. */
+function ticketIdsOfCustomer(customerId: Id): Id[] {
+  const ids: Id[] = [];
+  for (const ticket of store.tickets) {
+    if (ticket.customerId === customerId) {
+      ids.push(ticket.id);
+    }
+  }
+  return ids;
+}
+
+function deleteTicket(ticketId: Id): void {
+  store.tickets = without(store.tickets, ticketId);
+  store.notifications = store.notifications.filter((notification) => notification.ticketId !== ticketId);
+}
+
 export function registerCoreTrashKinds(): void {
   registerMockTrashKind("conversation", {
     records: () => store.tickets,
-    deleteForever: (ticket) => {
-      store.tickets = without(store.tickets, ticket.id);
-      store.notifications = store.notifications.filter((notification) => notification.ticketId !== ticket.id);
-    },
+    deleteForever: (ticket) => deleteTicket(ticket.id),
   });
 
   registerMockTrashKind("article", {
@@ -61,10 +74,14 @@ export function registerCoreTrashKinds(): void {
     },
   });
 
-  // A customer's conversations stay where they are, still showing the customer's name.
+  // A customer in Trash keeps their conversations. Deleting the customer for good deletes those conversations too, like the server.
   registerMockTrashKind("customer", {
     records: () => store.customers,
-    deleteForever: (customer) => {
+    listAs: (customer: Customer): TrashedCustomer => ({ ...customer, conversationCount: ticketIdsOfCustomer(customer.id).length }),
+    deleteForever: (customer: Customer) => {
+      for (const ticketId of ticketIdsOfCustomer(customer.id)) {
+        deleteTicket(ticketId);
+      }
       store.customers = without(store.customers, customer.id);
     },
   });

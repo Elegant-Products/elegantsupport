@@ -590,6 +590,16 @@ export const useInvite = (token: string) => useQuery({ queryKey: keys.invite(tok
 export const useAcceptInvite = () =>
   useApiMutation((input: { token: string; details: AcceptInviteInput }) => api.acceptInvite(input.token, input.details), [keys.agents]);
 
+// ---------- Email-change confirmation and first-run setup (pages outside the app frame) ----------
+
+const emailChangeLinkKey = (token: string) => ["email-change-link", token] as QueryKey;
+const installStatusKey: QueryKey = ["install-status"];
+
+export const useEmailChangeLink = (token: string) => useQuery({ queryKey: emailChangeLinkKey(token), queryFn: () => api.getEmailChangeLink(token) });
+export const useConfirmEmailChange = () => useApiMutation(api.confirmEmailChange, [keys.profile, keys.currentAgent, keys.agents]);
+export const useInstallStatus = () => useQuery({ queryKey: installStatusKey, queryFn: api.getInstallStatus });
+export const useSetUpInstall = () => useMutation({ mutationFn: api.setUpInstall });
+
 // ---------- Webhooks ----------
 
 export const useWebhookEndpoints = () => useQuery({ queryKey: keys.webhookEndpoints, queryFn: api.listWebhookEndpoints });

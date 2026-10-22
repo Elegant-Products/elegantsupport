@@ -8,7 +8,10 @@ import type { AppEnv } from "./env";
 import { jobHandlers } from "./jobs/handlers";
 import { runDueJobs } from "./jobs/run-jobs";
 import { RequestError } from "./lib/errors";
+import { accountRoutes } from "./routes/account";
+import { accountLinkRoutes } from "./routes/account-links";
 import { authRoutes } from "./routes/auth";
+import { peopleRoutes } from "./routes/people";
 import { ticketRoutes } from "./routes/tickets";
 // ---------- Tickets area: tags, saved replies, search and Trash ----------
 import { purgeExpiredTrash } from "./domain/trash";
@@ -40,6 +43,7 @@ app.use(async (context, next) => {
 
 // Before the membership check: nobody is signed in yet.
 app.route("/", authRoutes);
+app.route("/", accountLinkRoutes);
 
 // Everything below needs a signed-in member of the workspace.
 const memberRoutes = new Hono<AppEnv>();
@@ -50,6 +54,8 @@ memberRoutes.route("/", tagRoutes);
 memberRoutes.route("/", savedReplyRoutes);
 memberRoutes.route("/", searchRoutes);
 memberRoutes.route("/", trashRoutes);
+memberRoutes.route("/", peopleRoutes);
+memberRoutes.route("/", accountRoutes);
 app.route("/", memberRoutes);
 
 app.notFound((context) => {

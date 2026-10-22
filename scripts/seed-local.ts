@@ -61,10 +61,10 @@ async function main(): Promise<void> {
   const rows = await demoRows();
 
   // A fresh demo: deleting the workspace removes every row that belongs to it, and the
-  // teammates' accounts go with their emails.
+  // teammates' accounts go by id (their email may have been changed since) or email.
   statements.push(`DELETE FROM workspaces WHERE id = ${sqlLiteral(fixtures.workspace.id)};`);
   for (const user of rows.users) {
-    statements.push(`DELETE FROM users WHERE email = ${sqlLiteral(user.email)};`);
+    statements.push(`DELETE FROM users WHERE id = ${sqlLiteral(user.id)} OR email = ${sqlLiteral(user.email)};`);
   }
 
   // Parents before children, so every reference already exists.
@@ -89,6 +89,8 @@ async function main(): Promise<void> {
   await capture.insert(schema.automationRules).values(rows.automationRules);
   await capture.insert(schema.apiKeys).values(rows.apiKeys);
   await capture.insert(schema.mcpConnections).values(rows.mcpConnections);
+  await capture.insert(schema.invites).values(rows.invites);
+  await capture.insert(schema.passwordResets).values(rows.passwordResets);
 
   mkdirSync(".wrangler", { recursive: true });
   writeFileSync(SQL_FILE, statements.join("\n"));

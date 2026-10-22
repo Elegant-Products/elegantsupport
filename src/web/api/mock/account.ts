@@ -1,6 +1,7 @@
 import type { Agent, Invite, PasswordResetLink } from "../../../shared/types";
 import { isStrongPassword, MIN_PASSWORD_LENGTH } from "../../../shared/passwords";
-import { ApiError, type AcceptInviteInput } from "../client";
+import type { AcceptInviteInput } from "../../../shared/types";
+import { ApiError } from "../client";
 import * as data from "./fixtures";
 import { notFound, store } from "./store";
 

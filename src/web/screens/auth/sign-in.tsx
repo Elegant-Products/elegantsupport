@@ -1,9 +1,9 @@
 import { useState, type FormEvent } from "react";
-import { Link, useLocation, useNavigate } from "react-router";
+import { Link, Navigate, useLocation, useNavigate } from "react-router";
 import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
 import { usesMockApi } from "../../api";
-import { useSignIn } from "../../api/queries";
+import { useInstallStatus, useSignIn } from "../../api/queries";
 import { Button } from "../../components/button";
 import { TextInput } from "../../components/fields";
 import { InlineMessage } from "../../components/states";
@@ -42,6 +42,7 @@ export function SignInPage() {
   const [password, setPassword] = useState("");
   const [triedToSubmit, setTriedToSubmit] = useState(false);
   const signIn = useSignIn();
+  const install = useInstallStatus();
 
   // Problems appear after the first Submit and then follow what the person types.
   const errors = triedToSubmit ? findErrors(email, password, t) : {};
@@ -55,6 +56,11 @@ export function SignInPage() {
       return;
     }
     signIn.mutate({ email: email.trim(), password }, { onSuccess: () => navigate("/inbox/unassigned") });
+  }
+
+  // A self-hosted install with no workspace yet has nobody to sign in: set it up first.
+  if (install.data?.needsSetup) {
+    return <Navigate to="/install" replace />;
   }
 
   return (

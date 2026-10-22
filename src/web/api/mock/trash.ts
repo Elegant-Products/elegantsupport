@@ -28,9 +28,23 @@ export interface MockTrashKind<Item extends Trashable = Trashable> {
   deleteForever(item: Item): void;
 }
 
-const kinds = new Map<TrashKind, MockTrashKind>();
+/** A kind whose Trash list says more than its stored record, like how many conversations a customer has. */
+export interface MockTrashKindListedAs<Stored extends Trashable, Listed> extends MockTrashKind<Stored> {
+  listAs(item: Stored): Listed;
+}
 
-export function registerMockTrashKind<Kind extends TrashKind>(kind: Kind, handlers: MockTrashKind<TrashRecords[Kind]>): void {
+interface RegisteredKind extends MockTrashKind {
+  listAs?(item: Trashable): Trashable;
+}
+
+const kinds = new Map<TrashKind, RegisteredKind>();
+
+export function registerMockTrashKind<Kind extends TrashKind>(kind: Kind, handlers: MockTrashKind<TrashRecords[Kind]>): void;
+export function registerMockTrashKind<Kind extends TrashKind, Stored extends Trashable>(
+  kind: Kind,
+  handlers: MockTrashKindListedAs<Stored, TrashRecords[Kind]>,
+): void;
+export function registerMockTrashKind(kind: TrashKind, handlers: RegisteredKind): void {
   kinds.set(kind, handlers);
 }
 
@@ -49,7 +63,7 @@ export function notTrashed<Item extends Trashable>(items: Item[]): Item[] {
   return kept;
 }
 
-function handlersFor(kind: TrashKind): MockTrashKind {
+function handlersFor(kind: TrashKind): RegisteredKind {
   const handlers = kinds.get(kind);
   if (!handlers) {
     throw new ApiError("This kind of item can't go to Trash here.", 404);
@@ -126,9 +140,21 @@ export function deleteForever(kind: TrashKind, id: Id): void {
   handlers.deleteForever(item);
 }
 
+/** The record as Trash lists it: what its kind's listAs adds, or the record itself. */
+function listed(handlers: RegisteredKind, item: Trashable): Trashable {
+  if (handlers.listAs) {
+    return handlers.listAs(item);
+  }
+  return item;
+}
+
 export function listTrash<Kind extends TrashKind>(kind: Kind): Array<InTrash<TrashRecords[Kind]>> {
   const handlers = handlersFor(kind);
   purgeExpired(handlers);
+  const list: Trashable[] = [];
+  for (const item of trashedIn(handlers).sort(newestTrashedFirst)) {
+    list.push(listed(handlers, item));
+  }
   // registerMockTrashKind ties each kind to its own record type, and trashedIn keeps only records in Trash.
-  return trashedIn(handlers).sort(newestTrashedFirst) as Array<InTrash<TrashRecords[Kind]>>;
+  return list as Array<InTrash<TrashRecords[Kind]>>;
 }

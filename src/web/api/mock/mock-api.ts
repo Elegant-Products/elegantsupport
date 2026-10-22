@@ -20,7 +20,18 @@ import { startConversation } from "./conversations";
 import { mergeTickets } from "./merge";
 import { reportTicketPresence, subscribeTicketPresence } from "./presence";
 import { readAttachment, uploadAttachment, uploadedAttachments } from "./attachments";
-import { cancelEmailChange, changePassword, presentProfile, requestEmailChange, resendEmailChange, signatureForMessage, updateProfile } from "./profile";
+import {
+  cancelEmailChange,
+  changePassword,
+  confirmEmailChange,
+  getEmailChangeLink,
+  presentProfile,
+  requestEmailChange,
+  resendEmailChange,
+  signatureForMessage,
+  updateProfile,
+} from "./profile";
+import { installStatus, setUpInstall } from "./install";
 import { getSatisfactionSettings, listCustomerRatings, saveSatisfactionSettings } from "./satisfaction";
 import * as webhooks from "./webhooks";
 import { acceptInvite, addDemoInvitees, getInvite, getPasswordResetLink, requestPasswordReset, resetPassword } from "./account";
@@ -164,6 +175,8 @@ export function createMockApi(): ApiClient {
     requestEmailChange: (newEmail) => respond("requestEmailChange", () => requestEmailChange(newEmail)),
     resendEmailChange: () => respond("resendEmailChange", resendEmailChange),
     cancelEmailChange: () => respond("cancelEmailChange", cancelEmailChange),
+    getEmailChangeLink: (token) => respond("getEmailChangeLink", () => getEmailChangeLink(token)),
+    confirmEmailChange: (token) => respond("confirmEmailChange", () => confirmEmailChange(token)),
     changePassword: ({ currentPassword, newPassword }) => respond("changePassword", () => changePassword(currentPassword, newPassword)),
 
     // ---------- Teams ----------
@@ -461,6 +474,10 @@ export function createMockApi(): ApiClient {
     resetPassword: ({ token, password }) => respond("resetPassword", () => resetPassword(token, password)),
     getInvite: (token) => respond("getInvite", () => getInvite(token)),
     acceptInvite: (token, input) => respond("acceptInvite", () => acceptInvite(token, input)),
+
+    // ---------- First-run setup of a self-hosted install ----------
+    getInstallStatus: () => respond("getInstallStatus", installStatus),
+    setUpInstall: (input) => respond("setUpInstall", () => setUpInstall(input)),
 
     // ---------- Webhooks ----------
     listWebhookEndpoints: () => respond("listWebhookEndpoints", webhooks.listWebhookEndpoints),

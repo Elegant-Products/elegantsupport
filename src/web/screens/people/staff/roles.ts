@@ -1,38 +1,14 @@
 import type { TFunction } from "i18next";
-import type { Agent, BuiltInRoleId, Id, Permission, Role } from "../../../../shared/types";
+import { OWNER_ROLE_ID } from "../../../../shared/roles";
+import type { Agent, BuiltInRoleId, Id, Role } from "../../../../shared/types";
 import type { SelectOption } from "../../../components/select";
 
 /**
- * Permissions and role helpers. Permission labels live in people.json:
- * permissions.<permission> and permissionGroups.<group>. Owner, Admin and Agent
- * take their name and description from people.json (roles.<id>.name and
- * .description); custom roles show the name and description they were saved with.
+ * Role helpers. Owner, Admin and Agent take their name and description from
+ * people.json (roles.<id>.name and .description); custom roles show the name and
+ * description they were saved with. Permissions and their labels are registered
+ * with registerPermission (extensions.ts).
  */
-
-type PermissionGroupId = "workspace" | "content" | "tickets";
-
-export interface PermissionGroup {
-  id: PermissionGroupId;
-  permissions: Permission[];
-}
-
-/** Every permission, grouped, in the order they're listed on screen. */
-export const permissionGroups: PermissionGroup[] = [
-  { id: "workspace", permissions: ["manageBilling", "manageTeam", "manageSettings"] },
-  { id: "content", permissions: ["editKnowledgeBase", "viewReports"] },
-  { id: "tickets", permissions: ["workTickets", "deleteTickets"] },
-];
-
-export function allPermissions(): Permission[] {
-  const permissions: Permission[] = [];
-  for (const group of permissionGroups) {
-    permissions.push(...group.permissions);
-  }
-  return permissions;
-}
-
-/** There's one owner, and nobody can be given or lose the role. */
-export const OWNER_ROLE_ID: BuiltInRoleId = "owner";
 
 /** The role an invitation starts with. */
 export const DEFAULT_INVITE_ROLE_ID: BuiltInRoleId = "agent";
