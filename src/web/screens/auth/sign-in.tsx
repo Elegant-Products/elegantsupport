@@ -8,6 +8,7 @@ import { Button } from "../../components/button";
 import { TextInput } from "../../components/fields";
 import { InlineMessage } from "../../components/states";
 import { phoneTapHeight } from "../../components/tap-area";
+import { hasSignUpPage, SIGN_UP_PATH } from "../../extensions";
 import { cx } from "../../lib/cx";
 import { errorMessage, focusFirstError, hasErrors, isValidEmail } from "../../lib/validation";
 import { AuthCard } from "./auth-card";
@@ -103,12 +104,14 @@ export function SignInPage() {
 
       {usesMockApi ? <p className="text-center text-[13px] text-muted">{t("signIn.demoHint")}</p> : null}
 
-      <p className="text-center text-[13px] text-muted">
-        {t("signIn.newHere")}{" "}
-        <Link to="/sign-up" className="font-medium text-brand-ink hover:underline">
-          {t("signIn.createWorkspace")}
-        </Link>
-      </p>
+      {hasSignUpPage() ? (
+        <p className="text-center text-[13px] text-muted">
+          {t("signIn.newHere")}{" "}
+          <Link to={SIGN_UP_PATH} className="font-medium text-brand-ink hover:underline">
+            {t("signIn.createWorkspace")}
+          </Link>
+        </p>
+      ) : null}
     </AuthCard>
   );
 }

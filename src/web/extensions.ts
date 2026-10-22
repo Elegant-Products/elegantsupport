@@ -51,6 +51,13 @@ export interface ExtraRoute {
 }
 
 /**
+ * Where new accounts sign up. The open app has no sign-up page (its owner invites
+ * everyone), so the sign-in page links here only when an extension registers a
+ * route at this path.
+ */
+export const SIGN_UP_PATH = "/sign-up";
+
+/**
  * An action a keyboard shortcut can run. The combo is a lowercase string,
  * modifiers first in the order mod, alt, shift, then the key: "mod+k",
  * "shift+i", "alt+arrowdown". `mod` is Cmd on a Mac and Ctrl elsewhere.
@@ -241,6 +248,11 @@ export function getSettingsSections(): SettingsSection[] {
 
 export function getExtraRoutes(): ExtraRoute[] {
   return [...extraRoutes];
+}
+
+/** Whether an extension registered a sign-up page. */
+export function hasSignUpPage(): boolean {
+  return extraRoutes.some((route) => route.path === SIGN_UP_PATH);
 }
 
 export function getShortcutActions(): ShortcutAction[] {
