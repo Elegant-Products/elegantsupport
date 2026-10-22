@@ -14,7 +14,7 @@ import { relayAsEventStream } from "../realtime/event-stream";
 /**
  * The website widget's live chat, called from customers' own websites. No cookie:
  * starting a chat returns a session token, sent after that as "Authorization: Bearer".
- * index.ts opens CORS for /api/widget/*; each request then checks its Origin against
+ * create-worker.ts opens CORS for /api/widget/*; each request then checks its Origin against
  * the workspace's allowed websites. Cloudflare's rate limiter caps chat
  * starts per IP address and every other call per chat.
  */

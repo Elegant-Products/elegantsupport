@@ -13,6 +13,7 @@ import { useToast } from "../../components/toast";
 import { errorMessage, focusFirstError, hasErrors, isValidEmail } from "../../lib/validation";
 import { AuthCard } from "./auth-card";
 import { PasswordRules } from "./password-rules";
+import { browserTimezone } from "../../lib/timezone";
 
 /**
  * The first run of a self-hosted install: creates the workspace and its owner, then
@@ -82,11 +83,6 @@ function findErrors(values: InstallValues, t: TFunction): InstallErrors {
     errors.password = t("account:passwordRules.error", { min: MIN_PASSWORD_LENGTH });
   }
   return errors;
-}
-
-/** The timezone this browser is in, as the workspace's starting timezone. It can be changed in Settings → Workspace. */
-function browserTimezone(): string {
-  return Intl.DateTimeFormat().resolvedOptions().timeZone;
 }
 
 function InstallForm() {

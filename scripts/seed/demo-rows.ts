@@ -243,6 +243,8 @@ async function developerAccess(): Promise<Pick<DemoRows, "apiKeys" | "mcpConnect
       id: connection.id,
       workspaceId,
       agentId,
+      // The demo connections have no sign-in behind them, so no app can use them.
+      clientId: `demo-${connection.id}`,
       clientName: connection.clientName,
       connectedAt: connection.connectedAt,
       lastUsedAt: connection.lastUsedAt,

@@ -92,7 +92,13 @@
     "installDetail": "A brand-new self-hosted install creates its workspace and owner. Opens as a new install.",
     "installDone": "First-run setup: already set up",
     "installDoneDetail": "Once a workspace exists, setup is closed for good.",
-    "errors": "To see a loading error, add ?fail=getPasswordResetLink, ?fail=getInvite, ?fail=getEmailChangeLink or ?fail=getInstallStatus to a link; ?fail= on its own clears it."
+    "connectClaude": "Connect an app: Claude",
+    "connectClaudeDetail": "An app that publishes who it is. Allow lists it in Settings → API and MCP and returns there; under the dev server that address is this computer, so the page warns too.",
+    "connectLocal": "Connect an app: on this computer",
+    "connectLocalDetail": "Codex, which registered itself and returns to this computer, so the page warns. Allow then opens the app's local address, which isn't running here.",
+    "connectInvalid": "Connect an app: not registered",
+    "connectInvalidDetail": "A request from an app the server doesn't know.",
+    "errors": "To see a loading error, add ?fail=getPasswordResetLink, ?fail=getInvite, ?fail=getEmailChangeLink, ?fail=getInstallStatus, ?fail=getMcpConsent or ?fail=allowMcpConsent to a link; ?fail= on its own clears it."
   },
   "confirmEmail": {
     "title": "Confirm your new email",

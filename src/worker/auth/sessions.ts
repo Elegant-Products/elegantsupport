@@ -36,6 +36,14 @@ export async function deleteSession(db: Db, token: string): Promise<void> {
   await db.delete(sessions).where(eq(sessions.tokenHash, await hashToken(token)));
 }
 
+/** Moves a session to another of its person's workspaces. The caller checks they're an active member there. */
+export async function moveSession(db: Db, token: string, workspaceId: Id): Promise<void> {
+  await db
+    .update(sessions)
+    .set({ workspaceId })
+    .where(eq(sessions.tokenHash, await hashToken(token)));
+}
+
 /**
  * Who a session token belongs to, or null when it's unknown or expired, or the agent
  * is no longer an active member of the session's workspace (moved to Trash, say).

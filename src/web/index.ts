@@ -17,6 +17,7 @@ export { addLocaleFiles, type LocaleFiles } from "./i18n";
 // ---------- API ----------
 export * from "./api";
 export * from "./api/queries";
+export { requestJson } from "./api/http/request";
 export { helpCentreKeys } from "./help-centre/queries";
 
 // ---------- Shared components ----------
@@ -46,6 +47,8 @@ export * from "./components/rich-text-editor";
 export * from "./components/rich-text-extensions";
 export * from "./components/rich-text-toolbar";
 export * from "./components/section-layout";
+export * from "./components/section-list";
+export type { SectionGroup, SectionLink } from "./components/section-context";
 export * from "./components/select";
 export * from "./components/select-option-row";
 export * from "./components/select-value";
@@ -62,12 +65,13 @@ export * from "./components/workspace-logo";
 export * from "./lib/agent-avatar";
 export * from "./lib/cx";
 export * from "./lib/format";
+export * from "./lib/timezone";
 export * from "./lib/validation";
 
 // ---------- Pieces of open screens that extensions reuse ----------
 export { AuthCard } from "./screens/auth/auth-card";
 export { PasswordRules } from "./screens/auth/password-rules";
-export { builtInRoleName } from "./screens/people/staff/roles";
+export { builtInRoleName, roleLabel } from "./screens/people/staff/roles";
 export { BrandMark } from "./shell/brand-mark";
 export { WorkspaceTitle } from "./shell/workspace-title";
 export { useTrashActions, type TrashTarget } from "./trash/use-trash-actions";

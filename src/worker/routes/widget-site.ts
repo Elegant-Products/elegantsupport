@@ -10,7 +10,7 @@ import { jsonBody, queryParams } from "../lib/validation";
  * widget.js on a customer's website: its config, article suggestions, an article,
  * and the contact form. Public, like the live chat (widget-chat.ts): the embed key
  * names the widget, and the page's Origin must be one of its allowed websites.
- * index.ts opens CORS for /api/widget/* only. Sending the contact form is rate
+ * create-worker.ts opens CORS for /api/widget/* only. Sending the contact form is rate
  * limited per IP address.
  */
 export const widgetSiteRoutes = new Hono<AppEnv>();

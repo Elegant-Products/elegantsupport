@@ -5,7 +5,9 @@ Hono on a Cloudflare Worker. It answers `/api/*`; everything else is the dashboa
 ## Layout
 
 ```
-index.ts            The Hono app, the fetch / scheduled / email handlers, error answers.
+index.ts            The open app's Worker: createWorker() and the Durable Object, nothing added.
+create-worker.ts    The Hono app, the fetch / scheduled / email handlers, error answers.
+host.ts             The import surface for a host ("elegantsupport/worker"). See "Hosting the Worker".
 env.ts              AppEnv: the bindings (Env, generated into worker-configuration.d.ts) and the context variables.
 db/schema.ts        Drizzle schema: one table per entity. migrations/*.sql creates the same tables, by hand.
 db/client.ts        openDb(), the Db type, runTogether() for writes that must land together.
@@ -15,8 +17,9 @@ routes/<area>.ts    HTTP only: validate the request, call the domain, return JSO
 lib/                errors.ts (RequestError), validation.ts (zod), ids.ts, time.ts.
 jobs/               Background jobs: run-jobs.ts (the cron's loop), handlers.ts (one handler per kind).
 email/              Email in (Email Routing → receive-email.ts) and out (send.ts: Postmark, or the dev outbox).
-extensions.ts       The Worker's extension points, for a host like the cloud edition.
+extensions.ts       The Worker's extension points, for a host like the cloud edition ("elegantsupport/worker/extensions").
 realtime/           The per-workspace Durable Object (REALTIME) and the SSE relay. See "Realtime" below.
+mcp/                The MCP server at /mcp and its OAuth sign-in. See "The MCP server" below.
 help-centre/        The public help centre at /help: server-rendered Hono JSX pages, their stylesheet
                     (help-centre.css, built by Vite and linked with ?url) and strings (locales/helpCentreSite).
                     public/help-centre/viewer.js is its only script, the article image viewer.
@@ -72,7 +75,25 @@ curl -H "Authorization: Bearer es_live_…" https://your-helpdesk.example.com/ap
 - **What a key may do:** it acts as the agent who created it, in that key's workspace, with that agent's role. Reads and writes follow the role's permissions exactly as in the dashboard (an Agent's key can work tickets but not change settings), and every query stays scoped to the key's workspace. A key stops working if its agent leaves or is moved to Trash. There are no separate read or write scopes: the dashboard's contract has none.
 - `requireMember` (`auth/middleware.ts`) accepts either; `context.var.signedInWith` says which. `requireSession` keeps a route dashboard-only: API keys can't list, create or revoke keys, so a leaked key can't mint a spare.
 - `last_used_at` is written at most once a minute per key.
+- The same keys work on the MCP server, for agents that run without a person to sign in (see "The MCP server").
 - **CSRF:** the CSRF check is skipped for requests with a Bearer key: another site can't send an `Authorization` header without a CORS preflight, which this API never grants, and a key request rides no cookie.
+
+## The MCP server
+
+`/mcp` on this same Worker, so AI agents (Claude, ChatGPT, Codex, or your own) work the same queue through the same domain functions as the dashboard and the REST API. Streamable HTTP without sessions: every request is one POST with one JSON answer (`mcp/protocol.ts`, adapted from ShipBench's). It serves the 2026-07-28 protocol and 2025-11-25 (`initialize`) on the same endpoint, and offers tools only.
+
+**Tools** (`mcp/tools/`): `list_conversations`, `search_conversations`, `get_conversation`, `add_message` (reply or note), `update_conversation` (status, assignee, tags), `search_knowledge_base`, `get_article`, `save_draft_article`, `find_customer`, and `get_workspace_reference` (the ids the others take). Each tool's input is a zod schema (shared with its REST route in `lib/schemas.ts`), which checks the arguments and becomes the JSON Schema the agent sees. Each declares the permission its REST route needs: `tools/list` shows only what the caller's role allows, and a call is checked again. A refusal (no permission, a record in another workspace, bad arguments) comes back as a tool result with `isError`, so the agent reads why; an unknown tool is a JSON-RPC error. `get_conversation` reads without marking the conversation read for people. `save_draft_article` only writes drafts and won't touch a published article; publishing stays with a person.
+
+**Two ways in.** Whichever is used, the caller acts as one agent, in that agent's workspace, with that agent's role, read from D1 on every call.
+
+1. **OAuth 2.1 sign-in**, for apps a person connects. Cloudflare's `@cloudflare/workers-oauth-provider` (`mcp/oauth.ts`), in its two roles. The authorization server answers `/.well-known/oauth-authorization-server`, dynamic client registration (`/oauth/register`), Client ID Metadata Documents (claude.ai uses one; that's why `wrangler.jsonc` sets `global_fetch_strictly_public`), `/oauth/token` and revocation. The resource server is `/mcp`: it publishes `/.well-known/oauth-protected-resource/mcp`, and a request without a token gets the 401 whose `WWW-Authenticate` points the app at the sign-in. `/oauth/authorize` checks the app's request and sends the browser to the dashboard's `/connect` page (`screens/auth/connect-app.tsx`): the agent signs in if they need to (sign-in returns them there), sees the app's name and whether it is verified, where access goes (with a warning for an app on their computer) and which workspace, and clicks Allow or Cancel. The page's calls (`GET /api/mcp/consent`, `POST /api/mcp/consent/allow|deny`, `mcp/consent.ts`) use the library's consent helpers: the request stays on the server, the page holds a one-use handle for ten minutes, and a `__Host-` cookie binds it to that browser. `public/_headers` keeps `/connect` out of frames. Access tokens last 15 minutes; refresh tokens rotate. A grant carries no OAuth scopes, like an API key: the role decides.
+2. **An API key** (`Authorization: Bearer es_live_…`), for headless agents: the same keys as the REST API. Point the agent at `https://your-helpdesk.example.com/mcp` with that header.
+
+**Connected apps.** Each Allow is one row in `mcp_connections`; the grant names it, and every call reads it (`auth/mcp-connection-auth.ts`), so disconnecting in Settings → API and MCP (`DELETE /api/mcp/connections/:id`) refuses the app at once and revokes its grant and tokens. So does the agent leaving or going to Trash. Connecting the same app again replaces its earlier connection. People who can manage settings see and disconnect everyone's; anyone else, only their own. Connecting, listing and disconnecting need a dashboard session: an API key can't.
+
+**Where the sign-in keeps its records: D1, not KV.** The library stores apps, consent pages in progress, grants and hashed tokens through Cloudflare KV's API (`env.OAUTH_KV`). `mcp/oauth-store.ts` answers the four calls it makes (get, put with an expiry and metadata, delete, list by prefix) from the `oauth_records` table, so a self-hosted install still has one database: nothing more to create, back up or export. D1 also shows a revocation everywhere at once, where KV can take up to a minute. The hourly cron deletes expired records. It relies on KV's public API, not the library's internals; if a future version of the library calls more of it, the store needs that call too.
+
+**`APP_URL`** is the issuer, and the MCP address is `APP_URL` + `/mcp` (what Settings → API and MCP shows). Set it to the address people use, over https; tokens are issued for that address only. Under the dev server put `APP_URL=http://localhost:<port>` (or `http://[::1]:<port>`) in `.dev.vars`: the library accepts http only for loopback addresses.
 
 ## Background jobs
 
@@ -82,7 +103,7 @@ Rows in `jobs`, worked through by the once-a-minute cron (`jobs/run-jobs.ts`). A
 - **Finishing** checks `claimed_by`, so only the run holding the claim can mark the job done. A run that dies leaves the job `running`; when its lease ends the next run claims it again.
 - **Retries** wait 1, 5, 30, 120 and 480 minutes. After the 6th failed try the job is `dead`: never run again, kept with `last_error`. `isLastAttempt(job)` tells a handler it is on its last try.
 
-**Hourly sweeps** run on the second cron (`0 * * * *`), which `scheduled()` in `index.ts` tells apart by `controller.cron`. Auto-close is one: it closes tickets left in Pending in every workspace that has it on.
+**Hourly sweeps** run on the second cron (`0 * * * *`), which `scheduled()` in `index.ts` tells apart by `controller.cron`. Auto-close is one: it closes tickets left in Pending in every workspace that has it on. The other deletes the MCP sign-in's expired records.
 
 ## Automations
 
@@ -95,7 +116,7 @@ A rating is a `rated` event in the ticket's thread (`domain/satisfaction.ts`), s
 - **Links:** each email holds a random 256-bit token; `rating_requests` keeps its SHA-256 for 30 days, like sessions and password resets. No signing secret to set: a random token stored as a hash can't be forged either, and it can be expired or replaced. The row's id is the job's, so a job that runs twice replaces its link.
 - **Pages** (`routes/rating-pages.ts`, public, at `/api/rate/<token>`): GET shows the choice; only the form's POST records it, so mail systems' link checkers, which open every link, can't rate. In a browser a nonce'd script submits the clicked score straight away, so it is still one click. Then an optional comment. The pages send `Referrer-Policy: no-referrer` and `Cache-Control: no-store`, since the token is in the address.
 - After a rating: `ticket_changed`, the `conversation.rated` webhook, and for Bad a `rating_bad` notification to the assignee.
-- **`APP_URL`** (a var in `wrangler.jsonc`) is the dashboard's public address, for the links in email a job sends. Set it to your own address when you deploy.
+- **`APP_URL`** (a var in `wrangler.jsonc`) is the dashboard's public address, for the links in email a job sends and for the MCP server (see "The MCP server"). Set it to your own address when you deploy.
 
 ## Webhooks
 
@@ -165,7 +186,7 @@ The `email.reply` and `email.system` jobs retry when Postmark can't be reached; 
 curl -X POST "http://localhost:<port>/cdn-cgi/handler/email?from=ava@example.com&to=support@inbound.lumenplugins.com" --data-binary @message.eml
 ```
 
-**Mailboxes.** A new mailbox's inbound address is its support address's name on `INBOUND_EMAIL_DOMAIN` (`support@acme.com` → `support@inbound.acme.com`), with `-2`, `-3`… when taken. The Mailboxes page shows the Email Routing steps for that domain. A host that runs the inbound domain itself (the cloud's managed address) replaces this with `setInboundAddressPlan` from `extensions.ts` (imported as `elegantsupport/worker/extensions`): its `setup()` returns `{ domain, managed: true }`, which hides the steps, and `localPart()` names the address.
+**Mailboxes.** A new mailbox's inbound address is its support address's name on `INBOUND_EMAIL_DOMAIN` (`support@acme.com` → `support@inbound.acme.com`), with `-2`, `-3`… when taken. The Mailboxes page shows the Email Routing steps for that domain. A host that runs the inbound domain itself (the cloud's managed address) replaces this with `setInboundAddressPlan` from `extensions.ts` (imported as `elegantsupport/worker/extensions`): its `setup()` returns `{ domain, managed: true }`, which hides the steps, and `localPart(workspace, supportAddress, attempt)` names the address. `attempt` goes up while the name it gave is taken, so a plan can number its names (the open app's) or make a fresh one each time (a random code).
 
 **Self-hosting set-up.**
 
@@ -187,13 +208,24 @@ curl -X POST "http://localhost:<port>/cdn-cgi/handler/email?from=ava@example.com
 
 ## The website widget's public API (widget.js)
 
-`widget.js` (built from `src/web/widget/embed`, served as a static asset) calls these with its embed key, from the customer's site. CORS is open on `/api/widget/*` only (`index.ts`), and every call checks the page's Origin against the widget's allowed websites (or `www.` of one); the helpdesk's own pages are always allowed. A widget that's turned off answers 409, an unknown key 404.
+`widget.js` (built from `src/web/widget/embed`, served as a static asset) calls these with its embed key, from the customer's site. CORS is open on `/api/widget/*` only (`create-worker.ts`), and every call checks the page's Origin against the widget's allowed websites (or `www.` of one); the helpdesk's own pages are always allowed. A widget that's turned off answers 409, an unknown key 404.
 
 - `GET /api/widget/config?key=` (`domain/widget-site.ts`): the brand, the settings customers see (never the allowed sites), the widget's strings in the workspace's language, the rating question (null while ratings are off), whether anyone who answers chats is online, and when the team opens again while it's outside business hours.
 - `GET /api/widget/articles?key=&q=` and `GET /api/widget/articles/:id?key=`: suggestions and articles from the help centre's public articles only (`loadPublicHelpCentre`), matched with the preview's rules (`matchArticles` in `shared/widget.ts`). Opening one counts a view.
 - `POST /api/widget/conversations`: the contact form, checked with `contactFormProblems` (`shared/widget.ts`, as the widget and the help centre's Contact us page check it), then `receiveContactForm`, so it's a conversation on the widget channel like the help centre's. A filled-in honeypot field (`website`) gets a 204 and is dropped. Rate limited per IP address with `WIDGET_CONTACT_SENDS` (5 a minute).
 - The live chat: see "Widget chat" below.
 - `GET /api/settings/widget` adds `scriptUrl`, APP_URL's `/widget.js`, for the install snippet.
+
+## Hosting the Worker
+
+A host (the cloud edition) builds its own Worker on this one instead of forking it. Its entry file imports `elegantsupport/worker` and `elegantsupport/worker/extensions`, registers at module load, then calls `createWorker()`:
+
+- `registerRoutes("public" | "member", routes)`: its own `/api` routes, mounted after the open app's so they can't replace one. Member routes sit behind `requireMember`.
+- `registerMemberGuard(guard)`: runs on every signed-in request after the membership check and may refuse it with a `RequestError` (a read-only workspace answers 402).
+- `registerPermission({ permission, grantedTo })`: a permission of its own (see "Permissions" above).
+- `setInboundAddressPlan(plan)`: its own inbound domain (see "Email").
+
+It then exports `createWorker()`'s result as its default and re-exports `WorkspaceRealtime`. Its tables come from its own migrations, applied after these. Sessions carry the workspace they act in; `moveSession` moves one to another of the person's workspaces.
 
 ## What isn't built yet
 

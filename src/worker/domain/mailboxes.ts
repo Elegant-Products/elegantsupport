@@ -1,13 +1,12 @@
 import { and, asc, eq, sql } from "drizzle-orm";
-import { firstFreeAddress } from "../../shared/inbound-address";
 import { outboundStatusOf } from "../../shared/sender-domain";
-import type { Id, InboundEmailSetup, Mailbox, SenderDnsRecord, SenderDomain } from "../../shared/types";
+import type { Id, InboundEmailSetup, Mailbox, SenderDnsRecord, SenderDomain, Workspace } from "../../shared/types";
 import type { Db } from "../db/client";
 import { mailboxes } from "../db/schema";
 import { domainOf } from "../email/addresses";
 import { findOrAddDomain, verifyDomain, type PostmarkDomain } from "../email/postmark";
 import type { SignedInMember } from "../env";
-import { getInboundAddressPlan } from "../extensions";
+import { getInboundAddressPlan, type InboundAddressPlan } from "../extensions";
 import { notFound, RequestError } from "../lib/errors";
 import { newId } from "../lib/ids";
 import { isoTime } from "../lib/time";
@@ -45,21 +44,22 @@ export function getInboundEmailSetup(env: Env): InboundEmailSetup {
   return getInboundAddressPlan().setup(env);
 }
 
+/** More tries than any real install needs; a plan that never finds a free name stops here. */
+const MAX_ADDRESS_ATTEMPTS = 100;
+
 /**
- * The addresses that start with the name and end with the domain. Inbound addresses
- * are unique across the whole install, since mail finds its mailbox by them. (D1
- * refuses LIKE patterns over 50 bytes, so the ends are compared directly.)
+ * The plan's first name that isn't taken on the domain. Inbound addresses are unique
+ * across the whole install, since mail finds its mailbox by them.
  */
-async function takenAddresses(db: Db, localPart: string, domain: string): Promise<Set<string>> {
-  const ending = `@${domain}`;
-  const startsWithName = sql`substr(${mailboxes.forwardingAddress}, 1, ${localPart.length}) = ${localPart}`;
-  const endsWithDomain = sql`substr(${mailboxes.forwardingAddress}, ${-ending.length}) = ${ending}`;
-  const rows = await db.select({ address: mailboxes.forwardingAddress }).from(mailboxes).where(and(startsWithName, endsWithDomain));
-  const taken = new Set<string>();
-  for (const row of rows) {
-    taken.add(row.address);
+async function freeInboundAddress(db: Db, plan: InboundAddressPlan, workspace: Workspace, supportAddress: string, domain: string): Promise<string> {
+  for (let attempt = 1; attempt <= MAX_ADDRESS_ATTEMPTS; attempt += 1) {
+    const address = `${plan.localPart(workspace, supportAddress, attempt)}@${domain}`;
+    const taken = await db.query.mailboxes.findFirst({ columns: { id: true }, where: eq(mailboxes.forwardingAddress, address) });
+    if (!taken) {
+      return address;
+    }
   }
-  return taken;
+  throw new RequestError(409, "We couldn't find a free inbound address for this mailbox. Try again, or use another support address.");
 }
 
 async function checkSupportAddressIsFree(db: Db, workspaceId: Id, supportAddress: string): Promise<void> {
@@ -82,8 +82,7 @@ export async function createMailbox(env: Env, db: Db, member: SignedInMember, in
   await checkSupportAddressIsFree(db, workspaceId, supportAddress);
   const plan = getInboundAddressPlan();
   const domain = plan.setup(env).domain.toLowerCase();
-  const localPart = plan.localPart(member.workspace, supportAddress);
-  const forwardingAddress = firstFreeAddress(localPart, domain, await takenAddresses(db, localPart, domain));
+  const forwardingAddress = await freeInboundAddress(db, plan, member.workspace, supportAddress, domain);
   const outboundStatus = await initialOutboundStatus(env, supportAddress);
   const [row] = await db
     .insert(mailboxes)

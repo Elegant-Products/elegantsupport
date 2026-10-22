@@ -33,6 +33,22 @@ function findErrors(email: string, password: string, t: TFunction): SignInErrors
   return errors;
 }
 
+const AFTER_SIGN_IN = "/inbox/unassigned";
+
+/**
+ * Where to go after signing in: the page that sent the person here (?next=, set when
+ * a signed-out page asked them to sign in), or the inbox. Only a path on this site,
+ * so a link can't send someone elsewhere after they sign in.
+ */
+function pageAfterSignIn(search: string): string {
+  const next = new URLSearchParams(search).get("next") ?? "";
+  const isPathOnThisSite = next.startsWith("/") && !next.startsWith("//") && !next.startsWith("/\\");
+  if (isPathOnThisSite) {
+    return next;
+  }
+  return AFTER_SIGN_IN;
+}
+
 /** Sign in with email and password. This page sits outside the app frame. */
 export function SignInPage() {
   const { t } = useTranslation("auth");
@@ -56,7 +72,7 @@ export function SignInPage() {
       focusFirstError(FIELD_IDS, found);
       return;
     }
-    signIn.mutate({ email: email.trim(), password }, { onSuccess: () => navigate("/inbox/unassigned") });
+    signIn.mutate({ email: email.trim(), password }, { onSuccess: () => navigate(pageAfterSignIn(location.search)) });
   }
 
   // A self-hosted install with no workspace yet has nobody to sign in: set it up first.

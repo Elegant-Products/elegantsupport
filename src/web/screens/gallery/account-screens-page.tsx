@@ -27,6 +27,13 @@ const screens: AccountScreen[] = [
   { key: "confirmEmailExpired", path: "/confirm-email/eml_expired" },
   { key: "install", path: "/install?install=new" },
   { key: "installDone", path: "/install?install=" },
+  // An app's MCP sign-in. Claude's returns to Settings → API and MCP, where it is then listed.
+  {
+    key: "connectClaude",
+    path: "/connect?response_type=code&client_id=https%3A%2F%2Fclaude.ai%2Foauth%2Fmcp-oauth-client-metadata&redirect_uri=%2Fsettings%2Fapi&state=demo",
+  },
+  { key: "connectLocal", path: "/connect?response_type=code&client_id=codex-cli&redirect_uri=http%3A%2F%2F127.0.0.1%3A1455%2Fcallback&state=demo" },
+  { key: "connectInvalid", path: "/connect?response_type=code&client_id=unknown-app&redirect_uri=https%3A%2F%2Fexample.com%2Fcallback" },
 ];
 
 export function AccountScreensPage() {

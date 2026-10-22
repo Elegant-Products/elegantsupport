@@ -1,0 +1,36 @@
+/// <reference path="./assets.d.ts" />
+/// <reference path="./email/secrets.d.ts" />
+
+/**
+ * The Worker's import surface for a host, imported as "elegantsupport/worker". A host
+ * like the cloud edition builds its own Worker from the open one: it registers its
+ * seams from "elegantsupport/worker/extensions" (routes, member guards, permissions,
+ * the inbound address plan), then calls createWorker() and exports the result and the
+ * Durable Object. Its own routes are written with the pieces below, by the same
+ * conventions as the open app's (src/worker/README.md). Never import paths inside src.
+ */
+
+// ---------- The Worker ----------
+export { createWorker } from "./create-worker";
+export { WorkspaceRealtime } from "./realtime/workspace-realtime";
+export type { AppEnv, SignedInMember } from "./env";
+
+// ---------- Database ----------
+export { openDb, runTogether, type Db, type Statement } from "./db/client";
+export { agents, roles, sessions, users, workspaces } from "./db/schema";
+export { newWorkspaceStatements } from "./domain/new-workspace";
+export { toRole, toWorkspace } from "./domain/workspace";
+
+// ---------- Auth ----------
+export { requireMember, requirePermission, requireSession } from "./auth/middleware";
+export { hashPassword } from "./auth/passwords";
+export { createSession, moveSession } from "./auth/sessions";
+export { readSessionToken, setSessionCookie } from "./auth/session-cookie";
+
+// ---------- Helpers ----------
+export { appUrlOf, ipAddressOf } from "./lib/app-url";
+export { forbidden, notFound, RequestError } from "./lib/errors";
+export { newId } from "./lib/ids";
+export { isoTime } from "./lib/time";
+export { jsonBody, queryParams } from "./lib/validation";
+export { emailSchema, timezoneSchema } from "./lib/schemas";

@@ -55,6 +55,7 @@ export const keys = {
   apiKeys: ["api-keys"] as QueryKey,
   mcpServerUrl: ["mcp-server-url"] as QueryKey,
   mcpConnections: ["mcp-connections"] as QueryKey,
+  mcpConsent: (request: string) => ["mcp-consent", request] as QueryKey,
   // Search results carry each ticket's status, so they sit under "tickets" and refresh whenever a ticket changes.
   search: (query: string) => ["tickets", "search", query] as QueryKey,
   notifications: ["notifications"] as QueryKey,
@@ -549,6 +550,15 @@ export const useSaveAiSettings = () => useApiMutation(api.saveAiSettings, [keys.
 export const useCreateApiKey = () => useApiMutation(api.createApiKey, [keys.apiKeys]);
 export const useRevokeApiKey = () => useApiMutation(api.revokeApiKey, [keys.apiKeys]);
 export const useRevokeMcpConnection = () => useApiMutation(api.revokeMcpConnection, [keys.mcpConnections]);
+
+// ---------- The connect page (MCP sign-in) ----------
+
+/** Each read starts a new consent on the server, with a new one-use handle, so the page reads once and keeps it. */
+export function useMcpConsent(request: string) {
+  return useQuery({ queryKey: keys.mcpConsent(request), queryFn: () => api.getMcpConsent(request), staleTime: Infinity });
+}
+export const useAllowMcpConsent = () => useApiMutation(api.allowMcpConsent, [keys.mcpConnections]);
+export const useDenyMcpConsent = () => useMutation({ mutationFn: api.denyMcpConsent });
 
 // ---------- Trash ----------
 

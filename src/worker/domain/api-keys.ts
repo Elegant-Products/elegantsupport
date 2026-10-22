@@ -14,7 +14,8 @@ import { isoTime } from "../lib/time";
  * first 12 characters, which the list shows so people can tell keys apart.
  */
 
-const KEY_START = "es_live_";
+/** Every key starts with this, so /mcp can tell a key from an OAuth token. */
+export const API_KEY_START = "es_live_";
 const PREFIX_LENGTH = 12;
 const MAX_NAME_LENGTH = 80;
 
@@ -38,7 +39,7 @@ export async function createApiKey(db: Db, member: SignedInMember, name: string,
   if (trimmed.length > MAX_NAME_LENGTH) {
     throw new RequestError(422, `Keep the name to ${MAX_NAME_LENGTH} characters.`);
   }
-  const secret = `${KEY_START}${bytesToHex(crypto.getRandomValues(new Uint8Array(16)))}`;
+  const secret = `${API_KEY_START}${bytesToHex(crypto.getRandomValues(new Uint8Array(16)))}`;
   const [row] = await db
     .insert(apiKeys)
     .values({

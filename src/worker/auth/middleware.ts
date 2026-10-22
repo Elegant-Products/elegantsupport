@@ -1,17 +1,26 @@
+import type { Context } from "hono";
 import { createMiddleware } from "hono/factory";
 import type { Permission } from "../../shared/types";
 import { hasPermission } from "../domain/workspace";
 import type { AppEnv } from "../env";
+import { getMemberGuards } from "../extensions";
 import { forbidden, RequestError } from "../lib/errors";
 import { findApiKeyMember, readApiKey } from "./api-key-auth";
 import { readSessionToken } from "./session-cookie";
 import { findSignedInMember } from "./sessions";
+
+async function runMemberGuards(context: Context<AppEnv>): Promise<void> {
+  for (const guard of getMemberGuards()) {
+    await guard(context);
+  }
+}
 
 /**
  * The door to every signed-in route: the session cookie, or an API key in an
  * `Authorization: Bearer` header, must belong to an active agent of its workspace.
  * Puts { agent, workspace, role } on the context as `member`; every domain call then
  * takes member.workspace.id, so one workspace can never read another's rows.
+ * Then any guard a host registered (extensions.ts) may still refuse the request.
  */
 export const requireMember = createMiddleware<AppEnv>(async (context, next) => {
   const apiKey = readApiKey(context);
@@ -22,6 +31,7 @@ export const requireMember = createMiddleware<AppEnv>(async (context, next) => {
     }
     context.set("member", keyMember);
     context.set("signedInWith", "apiKey");
+    await runMemberGuards(context);
     await next();
     return;
   }
@@ -32,6 +42,7 @@ export const requireMember = createMiddleware<AppEnv>(async (context, next) => {
   }
   context.set("member", member);
   context.set("signedInWith", "session");
+  await runMemberGuards(context);
   await next();
 });
 

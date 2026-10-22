@@ -45,6 +45,7 @@ import { saveBusinessHours } from "./business-hours";
 import { listRules, registerAutomationRuleTrashKind, reorderRules, saveRule } from "./automation-rules";
 import { runAutomations } from "./automation-engine";
 import { closeStalePendingTickets, saveAutoClose } from "./auto-close";
+import { allowMcpConsent, denyMcpConsent, getMcpConsent } from "./mcp-consent";
 
 /**
  * In-memory ApiClient for the dummy frontend. Each call waits a little like
@@ -441,6 +442,10 @@ export function createMockApi(): ApiClient {
       respond("revokeMcpConnection", () => {
         store.mcpConnections = store.mcpConnections.filter((connection) => connection.id !== connectionId);
       }),
+    // The connect page: an app's MCP sign-in (mcp-consent.ts).
+    getMcpConsent: (request) => respond("getMcpConsent", () => getMcpConsent(request)),
+    allowMcpConsent: (handle) => respond("allowMcpConsent", () => allowMcpConsent(handle)),
+    denyMcpConsent: (handle) => respond("denyMcpConsent", () => denyMcpConsent(handle)),
 
     // ---------- Account: password reset and invites ----------
     requestPasswordReset: (email) => respond("requestPasswordReset", () => requestPasswordReset(email)),
