@@ -2,8 +2,6 @@ import { HELP_CENTRE_ROUTE } from "../../shared/help-centre";
 import type { HelpCentreSettings } from "../../shared/types";
 import type { ApiClient } from "./client";
 import { createHttpApi } from "./http/create-http-api";
-import { createMockApi } from "./mock/mock-api";
-import { attachmentUrl as mockAttachmentUrl } from "./mock/attachments";
 import { attachmentUrl as httpAttachmentUrl } from "./http/files";
 import type { Attachment } from "../../shared/types";
 
@@ -11,17 +9,23 @@ import type { Attachment } from "../../shared/types";
  * The one place that decides which backend the dashboard talks to: the in-memory
  * mock (the default, until the Worker covers everything) or the Worker's API.
  * VITE_API=http picks the Worker; see the README.
+ *
+ * The mock is imported only when it's chosen. VITE_API is fixed at build time, so
+ * a build for the Worker drops the mock and its demo data from the bundle.
  */
 export const usesMockApi = import.meta.env.VITE_API !== "http";
 
-function createApi(): ApiClient {
+async function createApi(): Promise<ApiClient> {
   if (usesMockApi) {
-    return createMockApi();
+    const mock = await import("./mock/mock-api");
+    return mock.createMockApi();
   }
   return createHttpApi();
 }
 
-export const api: ApiClient = createApi();
+export const api: ApiClient = await createApi();
+
+const mockFiles = usesMockApi ? await import("./mock/attachments") : null;
 
 /**
  * Where the browser loads an attachment's file from. Every thumbnail, preview
@@ -29,8 +33,8 @@ export const api: ApiClient = createApi();
  * never a URL the customer sent, or the mock's demo files.
  */
 export function attachmentUrl(attachment: Attachment): string {
-  if (usesMockApi) {
-    return mockAttachmentUrl(attachment);
+  if (mockFiles) {
+    return mockFiles.attachmentUrl(attachment);
   }
   return httpAttachmentUrl(attachment);
 }
