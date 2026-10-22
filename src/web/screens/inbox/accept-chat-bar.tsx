@@ -35,16 +35,19 @@ export function AcceptChatBar({ ticket }: { ticket: Ticket }) {
   return (
     <div className="border-t border-line bg-surface px-6 py-4 @max-lg:px-4">
       <div className="mx-auto flex max-w-3xl flex-col gap-3">
+        {/* The text keeps at least 16rem. When the line is tighter, the badge and the button wrap together onto their own line. */}
         <div className="flex flex-wrap items-center gap-3">
-          <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+          <div className="flex min-w-0 flex-[1_1_16rem] flex-col gap-0.5">
             <p className="font-semibold text-ink">{t("chat.acceptTitle", { name: customerFirstName })}</p>
             <p className="text-[13px] text-muted">{t("chat.acceptBody", { name: customerFirstName })}</p>
           </div>
-          {since ? <WaitingChip since={since} /> : null}
-          <Button variant="primary" icon={<MessageCircle className="size-4" />} loading={acceptChat.isPending} onClick={accept}>
-            {t("chat.accept")}
-            <ShortcutHint actionId="chat.accept" />
-          </Button>
+          <div className="flex flex-wrap items-center gap-3">
+            {since ? <WaitingChip since={since} /> : null}
+            <Button variant="primary" icon={<MessageCircle className="size-4" />} loading={acceptChat.isPending} onClick={accept}>
+              {t("chat.accept")}
+              <ShortcutHint actionId="chat.accept" />
+            </Button>
+          </div>
         </div>
         {acceptChat.isError ? <InlineMessage tone="error">{t("chat.acceptFailed")}</InlineMessage> : null}
       </div>
