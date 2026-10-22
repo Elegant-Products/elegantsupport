@@ -22,6 +22,8 @@ import { useMessageAttachments } from "./use-message-attachments";
 import { CollisionWarning } from "./ticket-presence";
 import { useReportTicketPresence } from "../../api/presence";
 import { useTicketChanges } from "./use-ticket-changes";
+import { SignaturePreview } from "./signature-preview";
+import { replyGoesByEmail } from "../../../shared/signature";
 
 /** A waiting chat shows the Accept bar; everything else gets the reply box. */
 export function Composer({ ticket }: { ticket: Ticket }) {
@@ -317,6 +319,7 @@ function ReplyComposer({ ticket }: { ticket: Ticket }) {
         <div className="flex flex-wrap items-center justify-end gap-2">
           <p className={footerTextClasses}>
             {hint ? <span id={hintId}>{hint}</span> : null}
+            {mode === "reply" && replyGoesByEmail(ticket.chat) ? <SignaturePreview /> : null}
             <span className="@max-lg:hidden">{keysHint()}</span>
           </p>
           {mode === "reply" ? (

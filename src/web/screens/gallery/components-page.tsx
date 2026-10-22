@@ -21,6 +21,7 @@ import { CopyButton } from "../../components/copy";
 import { EmptyState, InlineMessage, SectionError, Skeleton, SkeletonRows, Spinner } from "../../components/states";
 import { useToast } from "../../components/toast";
 import { RichTextEditor } from "../../components/rich-text-editor";
+import { FormattedText } from "../../components/formatted-text";
 import { SwatchGroup } from "../../components/swatch-group";
 import { Keys } from "../../components/keys";
 import { AvailabilityPill, PresenceAvatar, PresenceDot, TeammatePresence, TypingIndicator } from "../../components/presence";
@@ -568,6 +569,7 @@ function EditorSection() {
     "## Activate your licence\n\nGo to **Lumen → Licence** and paste your key.\n\n- Staging sites don't count\n- Multisite needs one activation",
   );
   const [swatch, setSwatch] = useState<"claret" | "ocean" | "green">("ocean");
+  const [signature, setSignature] = useState("**{agent.name}**  \nSupport, [Lumen Plugins](https://lumenplugins.com)");
   return (
     <Specimen title={t("sections.editor")}>
       <RichTextEditor label={t("sample.articleBody")} value={markdown} onChange={setMarkdown} hint={t("sample.editorHint")} />
@@ -579,6 +581,17 @@ function EditorSection() {
         error={t("sample.editorError")}
         required
       />
+      <RichTextEditor
+        compact
+        label={t("sample.compactEditor")}
+        hint={t("sample.compactEditorHint")}
+        value={signature}
+        onChange={setSignature}
+        variables={[{ token: "{agent.name}", label: t("sample.variableName") }]}
+      />
+      <Row label={t("labels.formattedText")}>
+        <FormattedText markdown={signature} className="text-sm text-text" />
+      </Row>
       <SwatchGroup
         label={t("sample.swatches")}
         value={swatch}

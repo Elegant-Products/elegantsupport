@@ -54,5 +54,34 @@
     "mismatch": "This doesn't match the new password. Type it again.",
     "submit": "Change password",
     "changed": "Password changed"
+  },
+  "signature": {
+    "title": "Email signature",
+    "description": "Added under every email reply you send. Never added to live chat or internal notes.",
+    "label": "Signature",
+    "hint": "Variables like {agent.name} are filled in when the email goes out.",
+    "placeholder": "Your name, your role, a helpful link",
+    "preview": "Preview",
+    "previewEmpty": "No signature. Your email replies go out without one.",
+    "save": "Save signature",
+    "saved": "Signature saved",
+    "removed": "Signature removed",
+    "variables": {
+      "agent": {
+        "name": "Your name",
+        "firstName": "Your first name",
+        "jobTitle": "Your job title"
+      },
+      "workspace": {
+        "name": "Workspace name"
+      }
+    },
+    "composer": {
+      "line": "Signature: {{signature}}",
+      "edit": "Edit",
+      "none": "No email signature.",
+      "add": "Add one",
+      "unknown": "Your email signature is added under this reply."
+    }
   }
 }

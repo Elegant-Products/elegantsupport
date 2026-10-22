@@ -1,5 +1,6 @@
 import { meetsPasswordRules } from "../../../shared/password";
-import type { Profile } from "../../../shared/types";
+import { fillSignature, replyGoesByEmail } from "../../../shared/signature";
+import type { Profile, Ticket } from "../../../shared/types";
 import { isValidEmail } from "../../lib/validation";
 import { ApiError, type ProfilePatch } from "../client";
 import { currentAgent, store } from "./store";
@@ -22,6 +23,7 @@ export function presentProfile(): Profile {
     pendingEmail: store.profile.pendingEmail,
     jobTitle: store.profile.jobTitle,
     avatarUrl: me.avatarUrl,
+    signature: store.profile.signature,
   };
 }
 
@@ -39,6 +41,9 @@ export function updateProfile(patch: ProfilePatch): Profile {
   }
   if (patch.avatarUrl !== undefined) {
     me.avatarUrl = patch.avatarUrl;
+  }
+  if (patch.signature !== undefined) {
+    store.profile.signature = patch.signature.trim();
   }
   return presentProfile();
 }
@@ -99,4 +104,17 @@ export function changePassword(currentPassword: string, newPassword: string): vo
     throw new ApiError("Your new password is the same as your current one. Choose a different one.", 400);
   }
   store.profile.password = newPassword;
+}
+
+/**
+ * The signed-in agent's signature, filled in, for a message they are adding
+ * to the ticket: only a reply that goes by email gets one. Null for notes,
+ * live chat replies, and when they have no signature.
+ */
+export function signatureForMessage(ticket: Ticket, kind: "reply" | "note"): string | null {
+  const signature = store.profile.signature;
+  if (kind !== "reply" || !replyGoesByEmail(ticket.chat) || signature === "") {
+    return null;
+  }
+  return fillSignature(signature, { agentName: currentAgent().name, jobTitle: store.profile.jobTitle, workspaceName: store.workspace.name });
 }

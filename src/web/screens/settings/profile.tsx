@@ -6,8 +6,9 @@ import { SectionError } from "../../components/states";
 import { ProfileDetails } from "./profile-details";
 import { ProfileEmail } from "./profile-email";
 import { ProfilePassword } from "./profile-password";
+import { ProfileSignature } from "./profile-signature";
 
-/** Settings → You → Profile: how the agent appears to customers and teammates, their email, and their password. */
+/** Settings → You → Profile: how the agent appears to customers and teammates, their email, email signature and password. */
 export function ProfileSettings() {
   const { t } = useTranslation("profile");
   const profile = useProfile();
@@ -20,6 +21,7 @@ export function ProfileSettings() {
         <>
           <ProfileDetails profile={profile.data} />
           <ProfileEmail profile={profile.data} />
+          <ProfileSignature profile={profile.data} />
         </>
       ) : null}
       {/* Changing the password needs nothing from the profile, so it works even when the profile didn't load. */}

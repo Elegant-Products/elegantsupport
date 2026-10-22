@@ -18,9 +18,11 @@ import type {
   Tag,
   Team,
   Ticket,
+  TicketChannel,
   WidgetSettings,
   Workspace,
 } from "../../../shared/types";
+import { fillSignature } from "../../../shared/signature";
 
 /**
  * Example data for the dummy frontend: a small WordPress plugin company,
@@ -179,6 +181,8 @@ export const currentAgentId = "ag_sara";
 /** What the mock keeps about the signed-in agent's profile beyond their Agent. */
 export interface ProfileRecord {
   jobTitle: string;
+  /** Markdown with variables; see shared/signature.ts. */
+  signature: string;
   pendingEmail: string | null;
   /** Null until the agent changes it: until then any current password of 8 or more characters works, the same demo rule as sign-in. */
   password: string | null;
@@ -186,6 +190,7 @@ export interface ProfileRecord {
 
 export const profile: ProfileRecord = {
   jobTitle: "Head of support",
+  signature: "**{agent.name}**  \n{agent.jobTitle}, {workspace.name}\n\nAnswers to most questions are in our [help centre](https://help.lumenplugins.com).",
   pendingEmail: null,
   password: null,
 };
@@ -761,7 +766,19 @@ const attachmentsByMessage: Record<string, Attachment[]> = {
   ],
 };
 
-function buildMessage(ticketId: string, entry: ThreadEntry, index: number): Message {
+/**
+ * The signature under a seeded reply: the signed-in agent's own, on email
+ * and widget-form tickets. Live chat replies and everyone else's replies have none.
+ */
+function seededSignature(kind: Message["kind"], authorId: string, channel: TicketChannel): string | null {
+  const isMyEmailReply = kind === "reply" && authorId === currentAgentId && channel !== "chat";
+  if (!isMyEmailReply) {
+    return null;
+  }
+  return fillSignature(profile.signature, { agentName: authorNameFor(authorId), jobTitle: profile.jobTitle, workspaceName: workspace.name });
+}
+
+function buildMessage(ticketId: string, channel: TicketChannel, entry: ThreadEntry, index: number): Message {
   const [kind, authorId, text, msAgo] = entry;
   const event = conversationEventFrom(kind, text);
   let body = text;
@@ -779,6 +796,7 @@ function buildMessage(ticketId: string, entry: ThreadEntry, index: number): Mess
     event,
     createdAt: ago(msAgo),
     attachments: attachmentsByMessage[id] ?? [],
+    signature: seededSignature(kind, authorId, channel),
   };
 }
 
@@ -808,7 +826,7 @@ function latestCustomerVisible(messages: Message[]): Message {
 }
 
 function buildTicket(seed: TicketSeed): Ticket {
-  const messages: Message[] = seed.thread.map((entry, index) => buildMessage(seed.id, entry, index));
+  const messages: Message[] = seed.thread.map((entry, index) => buildMessage(seed.id, seed.channel, entry, index));
   const latest = latestCustomerVisible(messages);
   const customer = customers.find((c) => c.id === seed.customerId);
 

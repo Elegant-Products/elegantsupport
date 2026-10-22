@@ -61,7 +61,7 @@ export interface ApiClient {
 
   // Profile: the signed-in agent's own details
   getProfile(): Promise<Profile>;
-  /** Saves the name, job title or photo. The email and the password have their own calls. */
+  /** Saves the name, job title, photo or email signature. The email and the password have their own calls. */
   updateProfile(patch: ProfilePatch): Promise<Profile>;
   /** Emails a confirmation link to the new address. The email changes once the agent opens it; until then it is the profile's pendingEmail. */
   requestEmailChange(newEmail: string): Promise<Profile>;
@@ -87,7 +87,7 @@ export interface ApiClient {
   listTickets(filter: TicketFilter): Promise<TicketSummary[]>;
   getTicket(ticketId: Id): Promise<Ticket>;
   updateTicket(ticketId: Id, patch: TicketPatch): Promise<Ticket>;
-  /** Adds a reply or note. `attachmentIds` are files uploaded with uploadAttachment first. */
+  /** Adds a reply or note. `attachmentIds` are files uploaded with uploadAttachment first. A reply that goes by email gets the agent's signature. */
   addMessage(ticketId: Id, input: NewMessageInput): Promise<Message>;
   draftAiReply(ticketId: Id): Promise<string>;
   /** An agent starts an email conversation: creates the ticket with the agent's first message and emails it to the customer. */
@@ -178,7 +178,7 @@ export interface ApiClient {
 }
 
 /** The profile fields updateProfile saves; any left out stay as they are. */
-export type ProfilePatch = Partial<Pick<Profile, "name" | "jobTitle" | "avatarUrl">>;
+export type ProfilePatch = Partial<Pick<Profile, "name" | "jobTitle" | "avatarUrl" | "signature">>;
 
 export interface TicketPatch {
   status?: TicketStatus;

@@ -242,6 +242,8 @@ function pendingMessage(input: NewMessageInput, author: Agent | undefined): Mess
     event: null,
     createdAt: new Date().toISOString(),
     attachments: input.attachments,
+    // The server adds the signature; the thread shows it once the ticket refreshes.
+    signature: null,
   };
 }
 

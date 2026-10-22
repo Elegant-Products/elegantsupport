@@ -117,6 +117,11 @@ export interface Profile {
   jobTitle: string;
   /** Null shows the agent's initials instead. */
   avatarUrl: string | null;
+  /**
+   * Markdown, with variables like {agent.name} (see shared/signature.ts).
+   * Added under the agent's email replies, never to live chat or notes. Empty means none.
+   */
+  signature: string;
 }
 
 // ---------- Mailboxes ----------
@@ -213,6 +218,8 @@ export interface Message {
   event: ConversationEvent | null;
   createdAt: string;
   attachments: Attachment[];
+  /** The agent's email signature as it went out under this reply, as Markdown with its variables filled in. Null for everything else. */
+  signature: string | null;
 }
 
 export interface Ticket extends TicketSummary {

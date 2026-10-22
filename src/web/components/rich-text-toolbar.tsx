@@ -1,56 +1,79 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { useEditorState, type Editor } from "@tiptap/react";
-import { Bold, Code, Heading2, Heading3, ImagePlus, Italic, Link2, List, ListOrdered, Redo2, SquareCode, Strikethrough, TextQuote, Undo2 } from "lucide-react";
+import {
+  Bold,
+  Braces,
+  ChevronDown,
+  Code,
+  Heading2,
+  Heading3,
+  ImagePlus,
+  Italic,
+  Link2,
+  List,
+  ListOrdered,
+  Redo2,
+  SquareCode,
+  Strikethrough,
+  TextQuote,
+  Undo2,
+} from "lucide-react";
 import { isValidUrl } from "../lib/validation";
 import { Button, IconButton } from "./button";
 import { TextInput } from "./fields";
+import { Menu, MenuItem } from "./menu";
 import { Modal } from "./modal";
 import { Spinner } from "./states";
 
+/** A placeholder the Insert variable menu can put in the text, like {agent.name}. */
+export interface EditorVariable {
+  token: string;
+  label: string;
+}
+
 interface ToolbarProps {
   editor: Editor;
+  /** Text formatting and links only: no headings, lists, quotes, code or images. */
+  compact: boolean;
+  /** Shown in an Insert variable menu when there are any. */
+  variables: EditorVariable[];
   uploading: boolean;
   onPickImage: (file: File) => void;
 }
 
+type ToolbarState = ReturnType<typeof readToolbarState>;
+
+function readToolbarState({ editor: current }: { editor: Editor }) {
+  return {
+    bold: current.isActive("bold"),
+    italic: current.isActive("italic"),
+    strike: current.isActive("strike"),
+    code: current.isActive("code"),
+    heading2: current.isActive("heading", { level: 2 }),
+    heading3: current.isActive("heading", { level: 3 }),
+    bulletList: current.isActive("bulletList"),
+    orderedList: current.isActive("orderedList"),
+    blockquote: current.isActive("blockquote"),
+    codeBlock: current.isActive("codeBlock"),
+    link: current.isActive("link"),
+    canUndo: current.can().undo(),
+    canRedo: current.can().redo(),
+  };
+}
+
 /** Formatting buttons, links and images above the editor. */
-export function Toolbar({ editor, uploading, onPickImage }: ToolbarProps) {
+export function Toolbar({ editor, compact, variables, uploading, onPickImage }: ToolbarProps) {
   const { t } = useTranslation();
-  const fileInputRef = useRef<HTMLInputElement>(null);
   const [linkOpen, setLinkOpen] = useState(false);
 
   // Only re-render the toolbar when one of these changes, not on every keystroke.
-  const state = useEditorState({
-    editor,
-    selector: ({ editor: current }) => ({
-      bold: current.isActive("bold"),
-      italic: current.isActive("italic"),
-      strike: current.isActive("strike"),
-      code: current.isActive("code"),
-      heading2: current.isActive("heading", { level: 2 }),
-      heading3: current.isActive("heading", { level: 3 }),
-      bulletList: current.isActive("bulletList"),
-      orderedList: current.isActive("orderedList"),
-      blockquote: current.isActive("blockquote"),
-      codeBlock: current.isActive("codeBlock"),
-      link: current.isActive("link"),
-      canUndo: current.can().undo(),
-      canRedo: current.can().redo(),
-    }),
-  });
-
+  const state = useEditorState({ editor, selector: readToolbarState });
   const chain = () => editor.chain().focus();
 
   return (
     <div role="toolbar" aria-label={t("editor.toolbar")} className="flex flex-wrap items-center gap-0.5 border-b border-line bg-paper px-1.5 py-1">
-      <ToolButton label={t("editor.heading2")} active={state.heading2} onClick={() => chain().toggleHeading({ level: 2 }).run()}>
-        <Heading2 className="size-4" />
-      </ToolButton>
-      <ToolButton label={t("editor.heading3")} active={state.heading3} onClick={() => chain().toggleHeading({ level: 3 }).run()}>
-        <Heading3 className="size-4" />
-      </ToolButton>
-      <Divider />
+      {compact ? null : <HeadingTools editor={editor} state={state} />}
       <ToolButton label={t("editor.bold")} active={state.bold} onClick={() => chain().toggleBold().run()}>
         <Bold className="size-4" />
       </ToolButton>
@@ -60,10 +83,58 @@ export function Toolbar({ editor, uploading, onPickImage }: ToolbarProps) {
       <ToolButton label={t("editor.strike")} active={state.strike} onClick={() => chain().toggleStrike().run()}>
         <Strikethrough className="size-4" />
       </ToolButton>
-      <ToolButton label={t("editor.code")} active={state.code} onClick={() => chain().toggleCode().run()}>
-        <Code className="size-4" />
+      {compact ? null : (
+        <ToolButton label={t("editor.code")} active={state.code} onClick={() => chain().toggleCode().run()}>
+          <Code className="size-4" />
+        </ToolButton>
+      )}
+      <Divider />
+      {compact ? null : <BlockTools editor={editor} state={state} />}
+      <ToolButton label={t("editor.link")} active={state.link} onClick={() => setLinkOpen(true)}>
+        <Link2 className="size-4" />
+      </ToolButton>
+      {compact ? null : <ImageTool uploading={uploading} onPickImage={onPickImage} />}
+      {variables.length > 0 ? (
+        <>
+          <Divider />
+          <VariablesMenu editor={editor} variables={variables} />
+        </>
+      ) : null}
+      <span className="ml-auto flex items-center gap-0.5">
+        <ToolButton label={t("editor.undo")} active={false} disabled={!state.canUndo} onClick={() => chain().undo().run()}>
+          <Undo2 className="size-4" />
+        </ToolButton>
+        <ToolButton label={t("editor.redo")} active={false} disabled={!state.canRedo} onClick={() => chain().redo().run()}>
+          <Redo2 className="size-4" />
+        </ToolButton>
+      </span>
+      <LinkDialog editor={editor} open={linkOpen} onClose={() => setLinkOpen(false)} />
+    </div>
+  );
+}
+
+function HeadingTools({ editor, state }: { editor: Editor; state: ToolbarState }) {
+  const { t } = useTranslation();
+  const chain = () => editor.chain().focus();
+  return (
+    <>
+      <ToolButton label={t("editor.heading2")} active={state.heading2} onClick={() => chain().toggleHeading({ level: 2 }).run()}>
+        <Heading2 className="size-4" />
+      </ToolButton>
+      <ToolButton label={t("editor.heading3")} active={state.heading3} onClick={() => chain().toggleHeading({ level: 3 }).run()}>
+        <Heading3 className="size-4" />
       </ToolButton>
       <Divider />
+    </>
+  );
+}
+
+/** Lists, quotes and code blocks. */
+function BlockTools({ editor, state }: { editor: Editor; state: ToolbarState }) {
+  const { t } = useTranslation();
+  const chain = () => editor.chain().focus();
+  return (
+    <>
       <ToolButton label={t("editor.bulletList")} active={state.bulletList} onClick={() => chain().toggleBulletList().run()}>
         <List className="size-4" />
       </ToolButton>
@@ -77,9 +148,15 @@ export function Toolbar({ editor, uploading, onPickImage }: ToolbarProps) {
         <SquareCode className="size-4" />
       </ToolButton>
       <Divider />
-      <ToolButton label={t("editor.link")} active={state.link} onClick={() => setLinkOpen(true)}>
-        <Link2 className="size-4" />
-      </ToolButton>
+    </>
+  );
+}
+
+function ImageTool({ uploading, onPickImage }: { uploading: boolean; onPickImage: (file: File) => void }) {
+  const { t } = useTranslation();
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  return (
+    <>
       <ToolButton label={t("editor.image")} active={false} disabled={uploading} onClick={() => fileInputRef.current?.click()}>
         {uploading ? <Spinner size={14} /> : <ImagePlus className="size-4" />}
       </ToolButton>
@@ -97,16 +174,33 @@ export function Toolbar({ editor, uploading, onPickImage }: ToolbarProps) {
           event.target.value = "";
         }}
       />
-      <span className="ml-auto flex items-center gap-0.5">
-        <ToolButton label={t("editor.undo")} active={false} disabled={!state.canUndo} onClick={() => chain().undo().run()}>
-          <Undo2 className="size-4" />
-        </ToolButton>
-        <ToolButton label={t("editor.redo")} active={false} disabled={!state.canRedo} onClick={() => chain().redo().run()}>
-          <Redo2 className="size-4" />
-        </ToolButton>
-      </span>
-      <LinkDialog editor={editor} open={linkOpen} onClose={() => setLinkOpen(false)} />
-    </div>
+    </>
+  );
+}
+
+/** Puts a variable like {agent.name} at the cursor. */
+function VariablesMenu({ editor, variables }: { editor: Editor; variables: EditorVariable[] }) {
+  const { t } = useTranslation();
+  return (
+    <Menu
+      width={240}
+      trigger={(props) => (
+        <Button {...props} variant="ghost" size="small" icon={<Braces className="size-4" aria-hidden="true" />} onMouseDown={(event) => event.preventDefault()}>
+          {t("editor.insertVariable")}
+          <ChevronDown className="size-3.5 text-muted" aria-hidden="true" />
+        </Button>
+      )}
+    >
+      {variables.map((variable) => (
+        <MenuItem
+          key={variable.token}
+          hint={<code className="font-mono">{variable.token}</code>}
+          onSelect={() => editor.chain().focus().insertContent(variable.token).run()}
+        >
+          {variable.label}
+        </MenuItem>
+      ))}
+    </Menu>
   );
 }
 

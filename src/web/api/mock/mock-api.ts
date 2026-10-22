@@ -16,7 +16,7 @@ import { checkNameIsFree } from "./names";
 import { startConversation } from "./conversations";
 import { reportTicketPresence, subscribeTicketPresence } from "./presence";
 import { readAttachment, uploadAttachment, uploadedAttachments } from "./attachments";
-import { cancelEmailChange, changePassword, presentProfile, requestEmailChange, resendEmailChange, updateProfile } from "./profile";
+import { cancelEmailChange, changePassword, presentProfile, requestEmailChange, resendEmailChange, signatureForMessage, updateProfile } from "./profile";
 
 /**
  * In-memory ApiClient for the dummy frontend. Each call waits a little like
@@ -213,6 +213,7 @@ export function createMockApi(): ApiClient {
         const attachments = uploadedAttachments(attachmentIds);
         const message = appendMessage(ticket, { kind, authorId: me.id, authorName: me.name, body, event: null });
         message.attachments = attachments;
+        message.signature = signatureForMessage(ticket, kind);
         // A message that is only files previews as their names.
         if (body.trim() === "" && attachments.length > 0) {
           ticket.preview = fileNames(attachments);

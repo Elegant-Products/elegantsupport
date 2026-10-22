@@ -81,6 +81,7 @@
     "banner": "Demo data. Nothing you do here is saved."
   },
   "editor": {
+    "insertVariable": "Insert variable",
     "toolbar": "Formatting",
     "heading2": "Heading",
     "heading3": "Subheading",
