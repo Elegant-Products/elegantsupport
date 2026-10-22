@@ -7,7 +7,7 @@ import { SectionPage } from "../../../components/section-layout";
 import { SectionError } from "../../../components/states";
 import { ExtensionSlot } from "../../../extensions";
 import { PermissionList } from "./permission-list";
-import { agentsWithRole } from "./roles";
+import { agentsWithRole, roleDescription, roleLabel } from "./roles";
 
 /**
  * People → Staff → Roles: every role the workspace has and what each may do.
@@ -50,6 +50,7 @@ function RoleCards() {
 
 function RoleCard({ role, members }: { role: Role; members: Agent[] }) {
   const { t } = useTranslation("people");
+  const name = roleLabel(role, t);
 
   const actions = (
     <>
@@ -59,8 +60,8 @@ function RoleCard({ role, members }: { role: Role; members: Agent[] }) {
   );
 
   return (
-    <Panel title={role.name} description={role.description} actions={actions}>
-      <PermissionList allowed={role.permissions} label={t("roles.permissionsLabel", { role: role.name })} />
+    <Panel title={name} description={roleDescription(role, t)} actions={actions}>
+      <PermissionList allowed={role.permissions} label={t("roles.permissionsLabel", { role: name })} />
     </Panel>
   );
 }

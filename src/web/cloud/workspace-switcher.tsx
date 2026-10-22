@@ -6,6 +6,7 @@ import { useToast } from "../components/toast";
 import { BrandMark } from "../shell/brand-mark";
 import { WorkspaceTitle } from "../shell/workspace-title";
 import { initials } from "../lib/format";
+import { builtInRoleName } from "../screens/people/staff/roles";
 import { useSwitchWorkspace, useWorkspaces } from "./queries";
 import type { WorkspaceMembership } from "./api";
 
@@ -60,7 +61,7 @@ export function WorkspaceSwitcher() {
           key={membership.workspaceId}
           selected={membership.current}
           icon={<WorkspaceMark name={membership.name} />}
-          hint={t(`workspaces.roles.${membership.role}`)}
+          hint={builtInRoleName(membership.role, t)}
           onSelect={() => switchTo(membership)}
         >
           {membership.name}

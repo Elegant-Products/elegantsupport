@@ -266,11 +266,6 @@
     "switcherLabel": "Workspace: {{name}}. Switch or create a workspace",
     "menuTitle": "Your workspaces",
     "loadFailed": "Workspaces didn't load. Try again in a moment.",
-    "roles": {
-      "owner": "Owner",
-      "admin": "Admin",
-      "agent": "Agent"
-    },
     "create": "Create workspace",
     "settings": "Workspace settings",
     "switched": "Switched to {{name}}. Demo: other screens keep the Lumen Plugins data.",

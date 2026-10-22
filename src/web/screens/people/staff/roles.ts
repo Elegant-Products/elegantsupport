@@ -4,8 +4,9 @@ import type { SelectOption } from "../../../components/select";
 
 /**
  * Permissions and role helpers. Permission labels live in people.json:
- * permissions.<permission> and permissionGroups.<group>. Role names and
- * descriptions come from the backend with each role.
+ * permissions.<permission> and permissionGroups.<group>. Owner, Admin and Agent
+ * take their name and description from people.json (roles.<id>.name and
+ * .description); custom roles show the name and description they were saved with.
  */
 
 type PermissionGroupId = "workspace" | "content" | "tickets";
@@ -46,12 +47,34 @@ export function agentsWithRole(agents: Agent[], roleId: Id): Agent[] {
   return members;
 }
 
+/** Owner, Admin or Agent by its id, in the dashboard's language. */
+export function builtInRoleName(roleId: BuiltInRoleId, t: TFunction): string {
+  return t(`people:roles.${roleId}.name`);
+}
+
+/** The name to show for a role. */
+export function roleLabel(role: Role, t: TFunction): string {
+  if (role.builtIn) {
+    return t(`people:roles.${role.id}.name`);
+  }
+  return role.name;
+}
+
+/** The description to show for a role. A custom role's may be empty. */
+export function roleDescription(role: Role, t: TFunction): string {
+  if (role.builtIn) {
+    return t(`people:roles.${role.id}.description`);
+  }
+  return role.description;
+}
+
 /** A role as a dropdown option. Custom roles say so under their name. */
 export function roleOption(role: Role, t: TFunction): SelectOption {
+  const label = roleLabel(role, t);
   if (role.builtIn) {
-    return { value: role.id, label: role.name };
+    return { value: role.id, label };
   }
-  return { value: role.id, label: role.name, description: t("people:roles.customRole") };
+  return { value: role.id, label, description: t("people:roles.customRole") };
 }
 
 /** The roles you can give someone: every role except Owner. */

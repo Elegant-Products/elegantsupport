@@ -67,6 +67,18 @@
     "what": "Roles",
     "customRole": "Custom role",
     "permissionsLabel": "What the {{role}} role can do",
+    "owner": {
+      "name": "Owner",
+      "description": "Everything, including billing and the workspace itself."
+    },
+    "admin": {
+      "name": "Admin",
+      "description": "Everything except billing: the team, settings and the knowledge base."
+    },
+    "agent": {
+      "name": "Agent",
+      "description": "Answers tickets and chats, and can see reports."
+    },
     "allowed": "Allowed",
     "notAllowed": "Not allowed"
   },
