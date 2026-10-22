@@ -1,5 +1,4 @@
-import type { Id, TicketSummary } from "../../../shared/types";
-import type { BulkTicketChange } from "../../api";
+import type { BulkTicketChange, Id, TicketSummary } from "../../../shared/types";
 import { assigneeValue } from "./ticket-options";
 
 /**

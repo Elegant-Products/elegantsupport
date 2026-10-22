@@ -1,0 +1,92 @@
+import { and, eq } from "drizzle-orm";
+import { fillSignature, replyGoesByEmail } from "../../shared/signature";
+import type { Id, LiveChat, Message, NewMessageInput } from "../../shared/types";
+import { runTogether, type Db, type Statement } from "../db/client";
+import { agents, tickets, users } from "../db/schema";
+import { sendReplyEmail } from "../hooks/email";
+import type { SignedInMember } from "../env";
+import { RequestError } from "../lib/errors";
+import { emitConversationEvent, afterTicketChange } from "./ticket-effects";
+import { getTicketSummary, selectThread } from "./ticket-records";
+import { checkNotMerged, checkNotTrashed } from "./tickets";
+import { addThreadMessage, findUploadedFiles } from "./thread";
+
+/** An agent's replies and internal notes. */
+
+/** A message needs words or at least one file. */
+export function checkHasContent(body: string, attachmentIds: Id[]): void {
+  if (body.trim() === "" && attachmentIds.length === 0) {
+    throw new RequestError(422, "Write a message before sending.");
+  }
+}
+
+/**
+ * The signature an agent's message carries: only replies that go by email (not a
+ * live chat, not a note), and only when the agent has one. Its variables are filled
+ * in now, so the thread shows what the customer got.
+ */
+export async function signatureFor(db: Db, member: SignedInMember, chat: LiveChat | null, kind: NewMessageInput["kind"]): Promise<string | null> {
+  if (kind !== "reply" || !replyGoesByEmail(chat)) {
+    return null;
+  }
+  const [row] = await db
+    .select({ signature: agents.signature, jobTitle: users.jobTitle })
+    .from(agents)
+    .innerJoin(users, eq(users.id, agents.userId))
+    .where(and(eq(agents.workspaceId, member.workspace.id), eq(agents.id, member.agent.id)));
+  if (!row || row.signature === "") {
+    return null;
+  }
+  return fillSignature(row.signature, { agentName: member.agent.name, jobTitle: row.jobTitle, workspaceName: member.workspace.name });
+}
+
+async function findMessage(db: Db, workspaceId: Id, ticketId: Id, messageId: Id): Promise<Message> {
+  const thread = await selectThread(db, workspaceId, ticketId);
+  const message = thread.find((candidate) => candidate.id === messageId);
+  if (!message) {
+    throw new Error(`Message ${messageId} wasn't saved.`);
+  }
+  return message;
+}
+
+/**
+ * Adds a reply or a note. A reply on a closed ticket waits for the customer again, so
+ * the ticket goes to Pending; a note leaves the status alone. A reply that goes by
+ * email is sent to the customer.
+ */
+export async function addAgentMessage(env: Env, db: Db, member: SignedInMember, ticketId: Id, input: NewMessageInput, now: Date): Promise<Message> {
+  const workspaceId = member.workspace.id;
+  const before = await getTicketSummary(db, workspaceId, ticketId);
+  checkNotMerged(before);
+  checkNotTrashed(before);
+  checkHasContent(input.body, input.attachmentIds);
+  const files = await findUploadedFiles(db, workspaceId, input.attachmentIds);
+  const signature = await signatureFor(db, member, before.chat, input.kind);
+
+  const added = addThreadMessage(
+    db,
+    workspaceId,
+    { ticketId, kind: input.kind, authorId: member.agent.id, authorName: member.agent.name, body: input.body, signature, files },
+    now,
+  );
+  const statements: Statement[] = [...added.statements];
+  if (input.kind === "reply" && before.status === "closed") {
+    statements.push(
+      db
+        .update(tickets)
+        .set({ status: "pending" })
+        .where(and(eq(tickets.workspaceId, workspaceId), eq(tickets.id, ticketId))),
+    );
+  }
+  await runTogether(db, statements);
+
+  const after = await getTicketSummary(db, workspaceId, ticketId);
+  if (input.kind === "reply") {
+    await emitConversationEvent(env, db, workspaceId, "conversation.agent_replied", after, { messageId: added.messageId });
+  }
+  if (input.kind === "reply" && replyGoesByEmail(before.chat)) {
+    await sendReplyEmail(env, db, workspaceId, ticketId, added.messageId);
+  }
+  await afterTicketChange(env, db, workspaceId, member.agent, before, after, now);
+  return findMessage(db, workspaceId, ticketId, added.messageId);
+}

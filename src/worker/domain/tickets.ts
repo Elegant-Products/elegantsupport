@@ -7,6 +7,7 @@ import type { SignedInMember } from "../env";
 import { notFound, RequestError } from "../lib/errors";
 import { getFullTicket, getTicketSummary, selectTicketSummaries } from "./ticket-records";
 import { endChat } from "./live-chat";
+import { afterTicketChange } from "./ticket-effects";
 
 /**
  * The inbox: listing tickets by view, the views' counts, opening a ticket and
@@ -103,6 +104,13 @@ export function checkNotMerged(ticket: TicketSummary): void {
   }
 }
 
+/** A ticket in Trash has to be restored before it can be worked on. */
+export function checkNotTrashed(ticket: TicketSummary): void {
+  if (ticket.trashedAt !== null) {
+    throw new RequestError(409, "It's in Trash. Restore it first.");
+  }
+}
+
 /** Snoozing needs a time that hasn't passed yet. */
 function checkSnoozeTime(patch: TicketPatch, now: Date): void {
   const until = patch.snoozedUntil;
@@ -112,7 +120,7 @@ function checkSnoozeTime(patch: TicketPatch, now: Date): void {
 }
 
 /** A ticket can only go to an agent of its own workspace who isn't in Trash. */
-async function checkAssignee(db: Db, workspaceId: Id, assignee: Assignee | undefined): Promise<void> {
+export async function checkAssignee(db: Db, workspaceId: Id, assignee: Assignee | undefined): Promise<void> {
   if (!assignee || assignee.kind !== "agent") {
     return;
   }
@@ -125,7 +133,7 @@ async function checkAssignee(db: Db, workspaceId: Id, assignee: Assignee | undef
 }
 
 /** Only the workspace's own tags, and none from Trash. */
-async function checkTags(db: Db, workspaceId: Id, tagIds: Id[] | undefined): Promise<void> {
+export async function checkTags(db: Db, workspaceId: Id, tagIds: Id[] | undefined): Promise<void> {
   if (!tagIds || tagIds.length === 0) {
     return;
   }
@@ -176,18 +184,19 @@ function replaceTags(db: Db, workspaceId: Id, ticketId: Id, tagIds: Id[]): State
 
 /**
  * Changes a ticket's status, priority, assignee, tags or snooze, the way the mock
- * does. However a ticket is closed, a chat that is still live ends first.
+ * does. However a ticket is closed, a chat that is still live ends first. The ticket's
+ * header and bulk actions both change tickets through here.
  */
-export async function updateTicket(db: Db, member: SignedInMember, ticketId: Id, patch: TicketPatch, now: Date): Promise<Ticket> {
+export async function changeTicket(env: Env, db: Db, member: SignedInMember, ticketId: Id, patch: TicketPatch, now: Date): Promise<TicketSummary> {
   const workspaceId = member.workspace.id;
-  const current = await getTicketSummary(db, workspaceId, ticketId);
-  checkNotMerged(current);
+  const before = await getTicketSummary(db, workspaceId, ticketId);
+  checkNotMerged(before);
   checkSnoozeTime(patch, now);
   await checkAssignee(db, workspaceId, patch.assignee);
   await checkTags(db, workspaceId, patch.tagIds);
 
   const statements: Statement[] = [];
-  const chatIsLive = current.chat !== null && current.chat.status !== "ended";
+  const chatIsLive = before.chat !== null && before.chat.status !== "ended";
   if (patch.status === "closed" && chatIsLive) {
     statements.push(...endChat(db, member, ticketId, now));
   }
@@ -205,7 +214,12 @@ export async function updateTicket(db: Db, member: SignedInMember, ticketId: Id,
   }
   await runTogether(db, statements);
 
-  // Not built yet: when the status changed, closing asks the customer for a rating
-  // (satisfaction) and "status_changed" automation rules run. Both hook in here.
-  return getFullTicket(db, workspaceId, ticketId);
+  const after = await getTicketSummary(db, workspaceId, ticketId);
+  await afterTicketChange(env, db, workspaceId, member.agent, before, after, now);
+  return after;
+}
+
+export async function updateTicket(env: Env, db: Db, member: SignedInMember, ticketId: Id, patch: TicketPatch, now: Date): Promise<Ticket> {
+  await changeTicket(env, db, member, ticketId, patch, now);
+  return getFullTicket(db, member.workspace.id, ticketId);
 }

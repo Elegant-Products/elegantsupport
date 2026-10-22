@@ -1,5 +1,6 @@
 import type { LiveEvent, NotificationKind, Ticket } from "../../../shared/types";
 import * as data from "./fixtures";
+import { firstLine } from "../../../shared/message-preview";
 import { deliverNotification } from "./notifications";
 import { endSnooze, snoozesDue } from "./snooze";
 import { startsAsNewWorkspace } from "./new-workspace";
@@ -65,7 +66,7 @@ function reopenByCustomerReply(ticket: Ticket, body: string): void {
   appendMessage(ticket, { kind: "event", authorId: ticket.customerId, authorName: ticket.customerName, body: "", event: "reopened" });
   // The mock only holds the signed-in agent's notifications, so a ticket assigned to someone else adds none here.
   if (isAssignedToMe(ticket)) {
-    notify("ticket_reopened", ticket, `${ticket.customerName} replied to a closed ticket`, data.firstLine(body));
+    notify("ticket_reopened", ticket, `${ticket.customerName} replied to a closed ticket`, firstLine(body));
   }
 }
 

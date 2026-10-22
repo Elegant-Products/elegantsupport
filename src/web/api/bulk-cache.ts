@@ -1,7 +1,6 @@
 import type { QueryClient, QueryKey } from "@tanstack/react-query";
-import type { Id, TicketFilter, TicketSummary } from "../../shared/types";
+import type { BulkTicketChange, Id, TicketFilter, TicketSummary } from "../../shared/types";
 import { isInView } from "../../shared/inbox-views";
-import type { BulkTicketChange } from "./client";
 
 /**
  * How a bulk change shows in the loaded ticket lists before the server

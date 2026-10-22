@@ -2,6 +2,7 @@ import type { Agent, AgentAvailability, AgentPreferences, ConversationEvent, Id,
 import { readStored, writeStored } from "../../lib/storage";
 import { ApiError } from "../client";
 import * as data from "./fixtures";
+import { firstLine } from "../../../shared/message-preview";
 import { emptyForNewWorkspace, startsAsNewWorkspace } from "./new-workspace";
 
 /**
@@ -141,7 +142,7 @@ export function appendMessage(ticket: Ticket, input: NewMessage): Message {
   ticket.messages = [...ticket.messages, message];
   ticket.messageCount = ticket.messages.length;
   if (input.kind === "reply" || input.kind === "customer") {
-    ticket.preview = data.firstLine(input.body);
+    ticket.preview = firstLine(input.body);
     ticket.lastMessageAt = message.createdAt;
   }
   return message;

@@ -1,3 +1,4 @@
+import { endSnoozeJob, SNOOZE_END_JOB } from "../domain/snooze";
 import type { JobHandler } from "./run-jobs";
 
 /**
@@ -5,4 +6,6 @@ import type { JobHandler } from "./run-jobs";
  * a job whose run fails is tried again later. Features add their kinds here, like
  * "snooze.end" or "satisfaction.ask".
  */
-export const jobHandlers: Record<string, JobHandler> = {};
+export const jobHandlers: Record<string, JobHandler> = {
+  [SNOOZE_END_JOB]: endSnoozeJob,
+};
