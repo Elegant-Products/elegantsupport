@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useRef, useState, type ReactNode } from "react";
 import { useBlocker, useNavigate } from "react-router";
 import { useTranslation } from "react-i18next";
 import { useQueryClient } from "@tanstack/react-query";
@@ -14,6 +14,7 @@ import { ConfirmDialog } from "../../components/modal";
 import { InlineMessage } from "../../components/states";
 import { useToast } from "../../components/toast";
 import { relativeTime } from "../../lib/format";
+import { HelpfulStats } from "./helpful-votes";
 import { errorMessage, focusFirstError, hasErrors } from "../../lib/validation";
 import { useTrashActions } from "../../trash/use-trash-actions";
 import { ArticleStatusBadge } from "./article-status-badge";
@@ -151,7 +152,20 @@ export function ArticleForm({ article, categories }: ArticleFormProps) {
     categoryOptions.push({ value: category.id, label: category.name });
   }
 
-  const description = savedArticle ? t("editor.meta", { time: relativeTime(savedArticle.updatedAt, t), author: savedArticle.authorName }) : undefined;
+  let description: ReactNode;
+  if (savedArticle) {
+    description = (
+      <span className="flex flex-col gap-0.5">
+        <span>{t("editor.meta", { time: relativeTime(savedArticle.updatedAt, t), author: savedArticle.authorName })}</span>
+        {/* Votes come from the help centre, not this form, so they follow the latest loaded article. */}
+        {article ? (
+          <span className="text-[13px]">
+            <HelpfulStats votes={article.helpfulVotes} />
+          </span>
+        ) : null}
+      </span>
+    );
+  }
 
   return (
     <>

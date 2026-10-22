@@ -349,6 +349,7 @@ export function createMockApi(): ApiClient {
           slug,
           updatedAt,
           views: 0,
+          helpfulVotes: { helpful: 0, notHelpful: 0 },
           authorName: data.authorNameFor(data.currentAgentId),
           trashedAt: null,
         };

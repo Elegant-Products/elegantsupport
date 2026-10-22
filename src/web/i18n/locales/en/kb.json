@@ -25,7 +25,8 @@
       "status": "Status",
       "views": "Views",
       "updated": "Updated",
-      "author": "Author"
+      "author": "Author",
+      "helpful": "Helpful"
     },
     "empty": {
       "title": "No articles yet",
@@ -36,7 +37,8 @@
       "title": "No articles match these filters",
       "body": "Try a different category or status.",
       "action": "Show all articles"
-    }
+    },
+    "noVotes": "No votes"
   },
   "status": {
     "draft": "Draft",
@@ -76,5 +78,11 @@
     },
     "what": "Article",
     "categoriesWhat": "Categories"
+  },
+  "votes": {
+    "count_one": "{{count}} vote",
+    "count_other": "{{count}} votes",
+    "stats": "{{percent}}% found this helpful · {{votes}}",
+    "none": "No “Was this helpful?” votes yet"
   }
 }

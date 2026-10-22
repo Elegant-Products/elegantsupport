@@ -25,6 +25,7 @@ src/
   shared/trash.ts        How long Trash keeps things (30 days) and the days-left sum. Web and Worker share it.
   shared/attachments.ts  What can be attached: the 20 MB limit and the blocked program types. Web and Worker share it.
   shared/satisfaction.ts Satisfaction ratings: the email delays, where a conversation's rating lives, and the CSAT sum. Web and Worker share it.
+  shared/helpful-votes.ts "Was this helpful?" answers: the total and the share that said Yes. Web and Worker share it.
   shared/markdown.ts     Article Markdown as plain text, for the widget's previews and the help centre's excerpts. Web and Worker share it.
   shared/inbox-views.ts  Which inbox view a ticket belongs in. Web and Worker share it.
   web/

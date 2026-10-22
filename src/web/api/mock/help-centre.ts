@@ -88,9 +88,6 @@ const EXCERPT_LENGTH = 160;
 const RELATED_COUNT = 3;
 const MIN_SEARCH_LENGTH = 2;
 
-/** "Was this helpful?" answers, by article id. Nothing shows them yet; the backend will report on them. */
-const votes = new Map<Id, { helpful: number; notHelpful: number }>();
-
 function isPublicCategory(categoryId: Id): boolean {
   return settings.publicCategoryIds.includes(categoryId);
 }
@@ -283,11 +280,10 @@ export function searchHelpCentre(query: string): HelpCentreArticleSummary[] {
 
 export function rateHelpCentreArticle(articleId: Id, helpful: boolean): void {
   const article = publicArticles().find((candidate) => candidate.id === articleId) ?? notFound("article");
-  const tally = votes.get(article.id) ?? { helpful: 0, notHelpful: 0 };
+  // Stored on the article, where agents read them in the knowledge base.
   if (helpful) {
-    tally.helpful += 1;
+    article.helpfulVotes.helpful += 1;
   } else {
-    tally.notHelpful += 1;
+    article.helpfulVotes.notHelpful += 1;
   }
-  votes.set(article.id, tally);
 }

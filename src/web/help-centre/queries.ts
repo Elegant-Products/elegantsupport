@@ -1,7 +1,7 @@
-import { useMutation, useQuery, type QueryKey } from "@tanstack/react-query";
+import { useQuery, type QueryKey } from "@tanstack/react-query";
 import type { Id } from "../../shared/types";
 import { api } from "../api";
-import { useApiMutation } from "../api/queries";
+import { keys, useApiMutation } from "../api/queries";
 
 /** The help centre's data: its settings for agents, and the public pages customers read. */
 
@@ -44,6 +44,7 @@ export function useHelpCentreSearch(query: string) {
 }
 
 /** Nothing on the page needs refreshing after a vote. */
+/** A vote shows in the knowledge base's Helpful column, so the knowledge base refreshes. */
 export function useRateHelpCentreArticle() {
-  return useMutation({ mutationFn: (input: { articleId: Id; helpful: boolean }) => api.rateHelpCentreArticle(input.articleId, input.helpful) });
+  return useApiMutation((input: { articleId: Id; helpful: boolean }) => api.rateHelpCentreArticle(input.articleId, input.helpful), [keys.kb]);
 }

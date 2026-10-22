@@ -10,6 +10,7 @@ import { RowLink, Table, TableBody, TableHeader, TableRow, Td, Th } from "../../
 import { Segmented } from "../../components/toggles";
 import { cx } from "../../lib/cx";
 import { formatNumber, relativeTime } from "../../lib/format";
+import { HelpfulCell } from "./helpful-votes";
 import { ArticleStatusBadge } from "./article-status-badge";
 import { ShortcutHint } from "../../shortcuts/shortcut-hint";
 import { HelpCentreLink } from "../../help-centre/help-centre-link";
@@ -226,6 +227,7 @@ function ArticleTable({ articles }: { articles: KbArticle[] }) {
         <Th>{t("list.columns.title")}</Th>
         <Th>{t("list.columns.status")}</Th>
         <Th align="right">{t("list.columns.views")}</Th>
+        <Th align="right">{t("list.columns.helpful")}</Th>
         <Th>{t("list.columns.updated")}</Th>
         <Th>{t("list.columns.author")}</Th>
       </TableHeader>
@@ -253,6 +255,9 @@ function ArticleRow({ article }: { article: KbArticle }) {
       </Td>
       <Td align="right" numeric>
         {formatNumber(article.views)}
+      </Td>
+      <Td align="right" numeric nowrap>
+        <HelpfulCell votes={article.helpfulVotes} />
       </Td>
       <Td muted nowrap>
         {relativeTime(article.updatedAt, t)}

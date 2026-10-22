@@ -511,9 +511,17 @@ export interface KbArticle {
   status: ArticleStatus;
   updatedAt: string;
   views: number;
+  /** What readers answered to "Was this helpful?" on the help centre. */
+  helpfulVotes: HelpfulVotes;
   authorName: string;
   /** When it was moved to Trash; null while it isn't in Trash. */
   trashedAt: string | null;
+}
+
+/** How many readers answered Yes and No to "Was this helpful?". */
+export interface HelpfulVotes {
+  helpful: number;
+  notHelpful: number;
 }
 
 // ---------- Help centre ----------
