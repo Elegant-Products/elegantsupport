@@ -66,6 +66,7 @@ export * from "./lib/agent-avatar";
 export * from "./lib/cx";
 export * from "./lib/format";
 export * from "./lib/timezone";
+export { useDebouncedValue } from "./lib/use-debounced-value";
 export * from "./lib/validation";
 
 // ---------- Pieces of open screens that extensions reuse ----------
