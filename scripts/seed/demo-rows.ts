@@ -1,0 +1,297 @@
+import type { Agent, Message, Ticket } from "../../src/shared/types";
+import * as data from "../../src/web/api/mock/fixtures";
+import { autoClose, automationRules, businessHours } from "../../src/web/api/mock/automation-fixtures";
+import { satisfactionSettings } from "../../src/web/api/mock/rating-fixtures";
+import { hashPassword } from "../../src/worker/auth/passwords";
+import { hashToken, randomToken } from "../../src/worker/auth/tokens";
+import * as schema from "../../src/worker/db/schema";
+
+/**
+ * The mock's "Lumen Plugins" example data as database rows, so the real backend shows
+ * the same demo as the mock. Times stay relative to now, like the mock's.
+ *
+ * Not seeded yet: webhooks (their example data lives inside the mock's webhooks.ts)
+ * and the mock's demo invitee. Whoever builds those areas moves their fixtures where
+ * this file can read them.
+ */
+
+type Insert<Table extends { $inferInsert: unknown }> = Table["$inferInsert"];
+
+export interface DemoRows {
+  workspaces: Insert<typeof schema.workspaces>[];
+  roles: Insert<typeof schema.roles>[];
+  users: Insert<typeof schema.users>[];
+  agents: Insert<typeof schema.agents>[];
+  teams: Insert<typeof schema.teams>[];
+  teamMembers: Insert<typeof schema.teamMembers>[];
+  mailboxes: Insert<typeof schema.mailboxes>[];
+  tags: Insert<typeof schema.tags>[];
+  customers: Insert<typeof schema.customers>[];
+  tickets: Insert<typeof schema.tickets>[];
+  ticketTags: Insert<typeof schema.ticketTags>[];
+  messages: Insert<typeof schema.messages>[];
+  attachments: Insert<typeof schema.attachments>[];
+  notifications: Insert<typeof schema.notifications>[];
+  savedReplies: Insert<typeof schema.savedReplies>[];
+  kbCategories: Insert<typeof schema.kbCategories>[];
+  kbArticles: Insert<typeof schema.kbArticles>[];
+  workspaceSettings: Insert<typeof schema.workspaceSettings>[];
+  automationRules: Insert<typeof schema.automationRules>[];
+  apiKeys: Insert<typeof schema.apiKeys>[];
+  mcpConnections: Insert<typeof schema.mcpConnections>[];
+}
+
+/** Every active teammate signs in with this password on a seeded local database. */
+export const DEMO_PASSWORD = "lumen-demo-2026";
+
+const workspaceId = data.workspace.id;
+const seededAt = new Date().toISOString();
+
+function userIdOf(agent: Agent): string {
+  return `us_${agent.id.replace(/^ag_/, "")}`;
+}
+
+function agentIdByName(name: string): string | null {
+  const agent = data.agents.find((candidate) => candidate.name === name);
+  return agent ? agent.id : null;
+}
+
+async function people(): Promise<Pick<DemoRows, "users" | "agents">> {
+  const users: DemoRows["users"] = [];
+  const agents: DemoRows["agents"] = [];
+  const demoHash = await hashPassword(DEMO_PASSWORD);
+  for (const agent of data.agents) {
+    const isMe = agent.id === data.currentAgentId;
+    users.push({
+      id: userIdOf(agent),
+      email: agent.email.toLowerCase(),
+      name: agent.name,
+      jobTitle: isMe ? data.profile.jobTitle : "",
+      avatarUrl: agent.avatarUrl,
+      pendingEmail: null,
+      // An invited teammate hasn't set a password yet.
+      passwordHash: agent.status === "active" ? demoHash : null,
+      createdAt: seededAt,
+    });
+    agents.push({
+      id: agent.id,
+      workspaceId,
+      userId: userIdOf(agent),
+      roleId: agent.roleId,
+      status: agent.status,
+      availability: agent.availability,
+      signature: isMe ? data.profile.signature : "",
+      preferences: data.preferences,
+      setupChecklistDismissed: data.setupChecklistHiddenBy.includes(agent.id),
+      createdAt: seededAt,
+      trashedAt: agent.trashedAt,
+    });
+  }
+  return { users, agents };
+}
+
+function ticketRow(ticket: Ticket): Insert<typeof schema.tickets> {
+  let assigneeAgentId: string | null = null;
+  if (ticket.assignee.kind === "agent") {
+    assigneeAgentId = ticket.assignee.agentId;
+  }
+  return {
+    id: ticket.id,
+    workspaceId,
+    number: ticket.number,
+    subject: ticket.subject,
+    status: ticket.status,
+    priority: ticket.priority,
+    assigneeKind: ticket.assignee.kind,
+    assigneeAgentId,
+    mailboxId: ticket.mailboxId,
+    channel: ticket.channel,
+    customerId: ticket.customerId,
+    preview: ticket.preview,
+    lastMessageAt: ticket.lastMessageAt,
+    messageCount: ticket.messages.length,
+    unread: ticket.unread,
+    chatStatus: ticket.chat ? ticket.chat.status : null,
+    chatCustomerOnline: ticket.chat ? ticket.chat.customerOnline : false,
+    chatWaitingSince: ticket.chat ? ticket.chat.waitingSince : null,
+    chatCustomerTyping: false,
+    snoozedUntil: ticket.snoozedUntil,
+    mergedIntoTicketId: ticket.mergedInto ? ticket.mergedInto.id : null,
+    createdAt: ticket.createdAt,
+    trashedAt: ticket.trashedAt,
+  };
+}
+
+function messageRow(message: Message): Insert<typeof schema.messages> {
+  return {
+    id: message.id,
+    workspaceId,
+    ticketId: message.ticketId,
+    kind: message.kind,
+    authorId: message.authorId,
+    authorName: message.authorName,
+    body: message.body,
+    event: message.event,
+    eventTicketId: message.eventTicket ? message.eventTicket.id : null,
+    eventDetail: message.eventDetail,
+    ratingScore: message.rating ? message.rating.score : null,
+    ratingComment: message.rating ? message.rating.comment : null,
+    signature: message.signature,
+    createdAt: message.createdAt,
+  };
+}
+
+function conversations(): Pick<DemoRows, "tickets" | "ticketTags" | "messages" | "attachments"> {
+  const rows: Pick<DemoRows, "tickets" | "ticketTags" | "messages" | "attachments"> = { tickets: [], ticketTags: [], messages: [], attachments: [] };
+  for (const ticket of data.tickets) {
+    rows.tickets.push(ticketRow(ticket));
+    for (const tagId of ticket.tagIds) {
+      rows.ticketTags.push({ workspaceId, ticketId: ticket.id, tagId });
+    }
+    for (const message of ticket.messages) {
+      rows.messages.push(messageRow(message));
+      for (const file of message.attachments) {
+        rows.attachments.push({
+          id: file.id,
+          workspaceId,
+          messageId: message.id,
+          fileName: file.fileName,
+          sizeBytes: file.sizeBytes,
+          contentType: file.contentType,
+          width: file.width,
+          height: file.height,
+          // The demo's files are in public/demo-files, not R2.
+          storageKey: `demo-files/${file.fileName}`,
+          createdAt: message.createdAt,
+        });
+      }
+    }
+  }
+  return rows;
+}
+
+function knowledgeBase(): Pick<DemoRows, "kbCategories" | "kbArticles"> {
+  const kbCategories: DemoRows["kbCategories"] = [];
+  data.kbCategories.forEach((category, position) => {
+    kbCategories.push({
+      id: category.id,
+      workspaceId,
+      name: category.name,
+      slug: category.slug,
+      description: category.description,
+      icon: category.icon,
+      position,
+    });
+  });
+  const kbArticles: DemoRows["kbArticles"] = [];
+  for (const article of data.kbArticles) {
+    kbArticles.push({
+      id: article.id,
+      workspaceId,
+      categoryId: article.categoryId,
+      title: article.title,
+      slug: article.slug,
+      body: article.body,
+      status: article.status,
+      authorAgentId: agentIdByName(article.authorName),
+      views: article.views,
+      helpfulCount: 0,
+      notHelpfulCount: 0,
+      updatedAt: article.updatedAt,
+      trashedAt: article.trashedAt,
+    });
+  }
+  return { kbCategories, kbArticles };
+}
+
+function settings(): DemoRows["workspaceSettings"] {
+  const documents: Record<string, unknown> = {
+    helpCentre: data.helpCentreSettings,
+    widget: data.widgetSettings,
+    ai: data.aiSettings,
+    satisfaction: satisfactionSettings,
+    businessHours,
+    autoClose,
+  };
+  const rows: DemoRows["workspaceSettings"] = [];
+  for (const [kind, value] of Object.entries(documents)) {
+    rows.push({ workspaceId, kind, value, updatedAt: seededAt });
+  }
+  return rows;
+}
+
+async function developerAccess(): Promise<Pick<DemoRows, "apiKeys" | "mcpConnections">> {
+  const apiKeys: DemoRows["apiKeys"] = [];
+  for (const key of data.apiKeys) {
+    // The demo keys' secrets were never shown to anyone, so they are random and unusable.
+    apiKeys.push({ ...key, workspaceId, agentId: data.currentAgentId, secretHash: await hashToken(randomToken()) });
+  }
+  const mcpConnections: DemoRows["mcpConnections"] = [];
+  for (const connection of data.mcpConnections) {
+    const agentId = agentIdByName(connection.agentName) ?? data.currentAgentId;
+    mcpConnections.push({
+      id: connection.id,
+      workspaceId,
+      agentId,
+      clientName: connection.clientName,
+      connectedAt: connection.connectedAt,
+      lastUsedAt: connection.lastUsedAt,
+    });
+  }
+  return { apiKeys, mcpConnections };
+}
+
+export async function demoRows(): Promise<DemoRows> {
+  const { users, agents } = await people();
+  const { tickets, ticketTags, messages, attachments } = conversations();
+  const { kbCategories, kbArticles } = knowledgeBase();
+  const { apiKeys, mcpConnections } = await developerAccess();
+
+  const teamMembers: DemoRows["teamMembers"] = [];
+  for (const team of data.teams) {
+    for (const agentId of team.memberIds) {
+      teamMembers.push({ workspaceId, teamId: team.id, agentId });
+    }
+  }
+
+  return {
+    workspaces: [{ ...data.workspace, createdAt: seededAt }],
+    roles: data.roles.map((role) => ({ ...role, workspaceId })),
+    users,
+    agents,
+    teams: data.teams.map((team) => ({
+      id: team.id,
+      workspaceId,
+      name: team.name,
+      description: team.description,
+      createdAt: seededAt,
+      trashedAt: team.trashedAt,
+    })),
+    teamMembers,
+    mailboxes: data.mailboxes.map((mailbox) => ({ ...mailbox, workspaceId, createdAt: seededAt })),
+    tags: data.tags.map((tag) => ({ ...tag, workspaceId })),
+    customers: data.customers.map((customer) => ({
+      id: customer.id,
+      workspaceId,
+      name: customer.name,
+      email: customer.email.toLowerCase(),
+      company: customer.company,
+      licence: customer.licence,
+      createdAt: customer.createdAt,
+      lastSeenAt: customer.lastSeenAt,
+      trashedAt: customer.trashedAt,
+    })),
+    tickets,
+    ticketTags,
+    messages,
+    attachments,
+    notifications: data.notifications.map((notification) => ({ ...notification, workspaceId, agentId: data.currentAgentId })),
+    savedReplies: data.savedReplies.map((reply) => ({ ...reply, workspaceId, createdAt: seededAt })),
+    kbCategories,
+    kbArticles,
+    workspaceSettings: settings(),
+    automationRules: automationRules.map((rule, position) => ({ ...rule, workspaceId, position })),
+    apiKeys,
+    mcpConnections,
+  };
+}
