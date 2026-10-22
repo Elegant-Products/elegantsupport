@@ -356,8 +356,13 @@ export type LiveEvent =
   | { type: "ticket_changed"; ticketId: Id }
   | { type: "chat_arrived"; ticketId: Id; customerName: string }
   | { type: "notification_created"; notification: Notification; delivery: NotificationDelivery }
+  /** A list other than the tickets changed: tags, saved replies, or what is in Trash. */
+  | { type: "records_changed"; records: LiveRecords }
   /** The connection was down longer than the server keeps events, so some were missed: fetch everything again. */
   | { type: "resync" };
+
+/** Lists a "records_changed" live event can refresh. */
+export type LiveRecords = "tags" | "savedReplies" | "trash";
 
 // ---------- Notifications ----------
 

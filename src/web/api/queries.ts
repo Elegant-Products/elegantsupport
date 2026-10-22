@@ -7,6 +7,7 @@ import type {
   CoreSetupStepId,
   Id,
   LiveEvent,
+  LiveRecords,
   Message,
   Notification,
   Ticket,
@@ -409,6 +410,17 @@ export const useEndChat = () => useApiMutation(api.endChat, [keys.tickets, keys.
  * notification), and passes each event on.
  * Mount it once, in the app frame.
  */
+/** The queries a "records_changed" live event refreshes. Trash covers every kind's tab. */
+function keyForRecords(records: LiveRecords): QueryKey {
+  if (records === "tags") {
+    return keys.tags;
+  }
+  if (records === "savedReplies") {
+    return keys.savedReplies;
+  }
+  return ["trash"];
+}
+
 export function useLiveEvents(onEvent: (event: LiveEvent) => void) {
   const queryClient = useQueryClient();
   const onEventRef = useRef(onEvent);
@@ -427,6 +439,8 @@ export function useLiveEvents(onEvent: (event: LiveEvent) => void) {
         if (event.delivery.inApp) {
           void queryClient.invalidateQueries({ queryKey: keys.notifications });
         }
+      } else if (event.type === "records_changed") {
+        void queryClient.invalidateQueries({ queryKey: keyForRecords(event.records) });
       } else {
         void queryClient.invalidateQueries({ queryKey: keys.tickets });
         void queryClient.invalidateQueries({ queryKey: keys.inboxCounts });
