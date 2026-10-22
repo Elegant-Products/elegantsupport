@@ -5,7 +5,7 @@ import { Bot, ChevronDown, Globe, Inbox, Info, Plus, Settings, ShieldCheck, Spar
 import { Button, ButtonLink, IconButton } from "../../components/button";
 import { Callout } from "../../components/callout";
 import { ChoiceGroup } from "../../components/choice-group";
-import { Textarea, TextInput } from "../../components/fields";
+import { FieldMessage, Textarea, TextInput } from "../../components/fields";
 import { PropertyList, PropertyRow, PropertyTextRow } from "../../components/property-list";
 import { SidebarCard, SidebarCardFootnote } from "../../components/sidebar-card";
 import { MultiSelect, Select } from "../../components/select";
@@ -156,6 +156,31 @@ function FieldsSection() {
           placeholder={t("sample.placeholder")}
         />
       </div>
+      <Row label={t("labels.rowError")}>
+        <div className="flex flex-col gap-1">
+          <div className="flex items-center gap-2">
+            <TextInput
+              type="time"
+              aria-label={t("sample.opens")}
+              value="17:00"
+              onChange={() => undefined}
+              invalid
+              aria-describedby="gallery-row-error-error"
+              fieldClassName="w-32"
+            />
+            <TextInput
+              type="time"
+              aria-label={t("sample.closes")}
+              value="09:00"
+              onChange={() => undefined}
+              invalid
+              aria-describedby="gallery-row-error-error"
+              fieldClassName="w-32"
+            />
+          </div>
+          <FieldMessage id="gallery-row-error" error={t("sample.rowError")} />
+        </div>
+      </Row>
       <Row label={t("labels.compact")}>
         <TextInput search compact placeholder={t("sample.search")} aria-label={t("sample.search")} fieldClassName="w-64" />
         <Select
