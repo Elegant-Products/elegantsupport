@@ -215,10 +215,13 @@ export function getTrashKind(kind: TrashKind): TrashKindDisplay | undefined {
  *   The cloud edition adds its Create role button.
  * - "people.customRole.actions": on each custom role's card on that page,
  *   with the role and the people who have it. The cloud edition adds Edit and Move to trash.
+ * - "settings.helpCentre.address": under the help centre's address in
+ *   Settings → Help centre. The cloud edition links to its custom domain.
  */
 export interface SlotProps {
   "people.roles.actions": object;
   "people.customRole.actions": { role: Role; members: Agent[] };
+  "settings.helpCentre.address": object;
 }
 
 export type SlotName = keyof SlotProps;
@@ -228,6 +231,7 @@ type SlotComponents = { [Name in SlotName]: ComponentType<SlotProps[Name]>[] };
 const slots: SlotComponents = {
   "people.roles.actions": [],
   "people.customRole.actions": [],
+  "settings.helpCentre.address": [],
 };
 
 export function registerSlot<Name extends SlotName>(name: Name, component: ComponentType<SlotProps[Name]>): void {

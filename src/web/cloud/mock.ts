@@ -2,6 +2,7 @@ import type { ImportJob, ImportSource } from "../../shared/types";
 import { ApiError } from "../api/client";
 import { respond } from "../api/mock/simulate";
 import { newId, notFound } from "../api/mock/store";
+import { setHelpCentreHost } from "../api/mock/help-centre";
 import type { CloudApiClient, ImportCredentials, WorkspaceMembership } from "./api";
 import { addDemoCustomRoles, registerCustomRoleTrash, saveCustomRole } from "./mock-custom-roles";
 import { buildReportSummary, connectedAccountNames, importSizes, registeredEmails, sourceNames, type MockImport } from "./mock-fixtures";
@@ -16,6 +17,7 @@ import { store } from "./mock-store";
  * - A running import moves forward each time the import list is fetched.
  * - An API key that starts with "bad" makes the import fail part-way through.
  * - A new custom domain moves from waiting for DNS to active over a few polls.
+ *   Once active it becomes the help centre's address in Settings → Help centre.
  * - Signing up with sara@lumenplugins.com shows the "already registered" error.
  * - Jonas Berg has the custom role Support lead, so moving it to Trash is refused until he has another role.
  */
@@ -91,6 +93,7 @@ function advanceDomain(): void {
   store.domainPolls += 1;
   if (store.domainPolls > POLLS_PER_DOMAIN_STEP * 2) {
     domain.status = "active";
+    setHelpCentreHost(domain.hostname);
   } else if (store.domainPolls > POLLS_PER_DOMAIN_STEP) {
     domain.status = "issuing_certificate";
   }
@@ -170,6 +173,7 @@ export function createCloudMockApi(): CloudApiClient {
       respond("removeCustomDomain", () => {
         store.domain = { hostname: null, status: "not_set", cnameTarget: store.domain.cnameTarget };
         store.domainPolls = 0;
+        setHelpCentreHost(null);
         return store.domain;
       }),
 

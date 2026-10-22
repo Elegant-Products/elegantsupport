@@ -1,0 +1,42 @@
+{
+  "settings": {
+    "nav": "Help centre",
+    "description": "The public site where customers read your knowledge base.",
+    "saved": "Help centre settings saved",
+    "site": {
+      "title": "Your help centre",
+      "description": "Customers search and read your published articles here before they write to you.",
+      "enabled": "Help centre is on",
+      "enabledHint": "When it's off, customers see a page saying the help centre isn't available.",
+      "address": "Address",
+      "addressHint": "Customers find your help centre at this address.",
+      "preview": "Preview",
+      "previewHint": "Opens your saved help centre in a new tab, even while it's off."
+    },
+    "home": {
+      "title": "Home page",
+      "description": "The name and welcome line at the top of every page.",
+      "titleLabel": "Title",
+      "titleHint": "Shown at the top of the help centre, in the browser tab and in the website widget.",
+      "titleRequired": "Enter a title for your help centre.",
+      "intro": "Intro",
+      "introHint": "One line under the search box, like what customers can find here."
+    },
+    "collections": {
+      "title": "Collections",
+      "description": "The knowledge base categories customers can see. Only published articles show; drafts and articles in Trash never do.",
+      "empty": "You don't have any knowledge base categories yet.",
+      "count_one": "{{count}} article",
+      "count_other": "{{count}} articles"
+    },
+    "contact": {
+      "title": "Contact us",
+      "description": "A way to reach your team when the articles don't answer the question.",
+      "enabled": "Show Contact us",
+      "enabledHint": "Opens the website widget's contact form. Messages arrive in your inbox."
+    }
+  },
+  "agent": {
+    "linkFailed": "The help centre's address didn't load."
+  }
+}

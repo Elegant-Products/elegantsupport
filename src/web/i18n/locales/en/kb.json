@@ -2,8 +2,7 @@
   "page": {
     "description": "The articles in your help centre.",
     "newArticle": "New article",
-    "viewHelpCentre": "View help centre",
-    "helpCentreFailed": "The help centre link didn't load."
+    "viewHelpCentre": "View help centre"
   },
   "categories": {
     "label": "Categories",

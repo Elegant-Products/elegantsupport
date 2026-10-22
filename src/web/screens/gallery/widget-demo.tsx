@@ -6,6 +6,7 @@ import { PageFrame, PageHeader } from "../../components/layout";
 import { SectionError, Skeleton } from "../../components/states";
 import { Segmented } from "../../components/toggles";
 import { WidgetPreview } from "../../widget/widget-preview";
+import { useHelpCentreSettings } from "../../help-centre/queries";
 
 /**
  * /dev/widget: the widget on a pretend customer website, to try the whole
@@ -16,6 +17,7 @@ export function WidgetDemoPage() {
   const { t } = useTranslation("gallery");
   const widget = useWidgetSettings();
   const workspace = useWorkspace();
+  const helpCentre = useHelpCentreSettings();
   const articles = useKbArticles(null);
   const [teamOnline, setTeamOnline] = useState(true);
   const isLoading = widget.isPending || workspace.isPending;
@@ -53,7 +55,7 @@ export function WidgetDemoPage() {
               key={String(teamOnline)}
               settings={widget.data}
               brandColor={workspace.data.brandColor}
-              helpCentreName={workspace.data.helpCentreName}
+              helpCentreName={helpCentre.data?.title ?? ""}
               articles={articles.data ?? []}
               teamOnline={teamOnline}
               startOpen={false}

@@ -12,6 +12,7 @@ import { useToast } from "../../components/toast";
 import { Segmented, Switch } from "../../components/toggles";
 import { errorMessage } from "../../lib/validation";
 import { WidgetPreview } from "../../widget/widget-preview";
+import { useHelpCentreSettings } from "../../help-centre/queries";
 import { FormFooter } from "./settings-parts";
 import { SectionPage } from "../../components/section-layout";
 import { WidgetDomains } from "./widget-domains";
@@ -233,6 +234,7 @@ function ContactFormPanel({ settings, onChange }: { settings: EditableSettings; 
 function LivePreview({ settings }: { settings: WidgetSettings }) {
   const { t } = useTranslation("settings");
   const workspace = useWorkspace();
+  const helpCentre = useHelpCentreSettings();
   const articles = useKbArticles(null);
   const [teamOnline, setTeamOnline] = useState(true);
 
@@ -258,7 +260,7 @@ function LivePreview({ settings }: { settings: WidgetSettings }) {
             key={`${settings.liveChat}-${settings.aiFirstResponder}-${settings.chatEmail}-${teamOnline}`}
             settings={settings}
             brandColor={workspace.data.brandColor}
-            helpCentreName={workspace.data.helpCentreName}
+            helpCentreName={helpCentre.data?.title ?? ""}
             articles={articles.data ?? []}
             teamOnline={teamOnline}
           />

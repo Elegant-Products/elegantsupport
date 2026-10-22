@@ -11,8 +11,6 @@ export type Id = string;
 export interface Workspace {
   id: Id;
   name: string;
-  helpCentreName: string;
-  helpCentreUrl: string;
   defaultLanguage: string;
   timezone: string;
   /** The customer-facing colour for the help centre, portal and widget, as #rrggbb. */
@@ -360,6 +358,28 @@ export interface KbArticle {
   authorName: string;
   /** When it was moved to Trash; null while it isn't in Trash. */
   trashedAt: string | null;
+}
+
+// ---------- Help centre ----------
+
+/** The public help centre's settings: Settings → Help centre. */
+export interface HelpCentreSettings {
+  /** When off, customers see a "not available" page instead of the help centre. */
+  enabled: boolean;
+  /** The name at the top of every help-centre page and in the widget's header, e.g. "Lumen Help Centre". */
+  title: string;
+  /** The line under the search box on the help centre's home page. */
+  intro: string;
+  /** The knowledge base categories customers can see. The help centre calls them collections. */
+  publicCategoryIds: Id[];
+  /** Shows "Contact us", which opens the widget's contact form. */
+  contactUs: boolean;
+  /**
+   * Where customers reach the help centre. Not editable in these settings:
+   * a self-hosted install serves it at its own /help, and on cloud the
+   * Help centre domain screen sets it.
+   */
+  url: string;
 }
 
 // ---------- Trash ----------

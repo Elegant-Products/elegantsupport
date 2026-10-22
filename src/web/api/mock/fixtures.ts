@@ -21,6 +21,7 @@ import type {
   WidgetSettings,
   Workspace,
 } from "../../../shared/types";
+import type { HelpCentreSettingsInput } from "../client";
 
 /**
  * Example data for the dummy frontend: a small WordPress plugin company,
@@ -48,8 +49,6 @@ function agoOrNull(ms: number | null): string | null {
 export const workspace: Workspace = {
   id: "ws_lumen",
   name: "Lumen Plugins",
-  helpCentreName: "Lumen Help Centre",
-  helpCentreUrl: "https://help.lumenplugins.com",
   defaultLanguage: "en",
   timezone: "Europe/London",
   brandColor: "#2563a8",
@@ -1123,6 +1122,15 @@ export const widgetSettings: WidgetSettings = {
   liveChat: true,
   aiFirstResponder: true,
   chatEmail: "required",
+};
+
+/** The help centre's address isn't seeded: the mock works it out (see help-centre.ts). */
+export const helpCentreSettings: HelpCentreSettingsInput = {
+  enabled: true,
+  title: "Lumen Help Centre",
+  intro: "Guides and answers for Lumen Forms and Lumen Checkout, from the team that builds them.",
+  publicCategoryIds: ["kc_start", "kc_licence", "kc_forms", "kc_checkout"],
+  contactUs: true,
 };
 
 export const mcpServerUrl = "https://app.elegantsupport.ai/mcp";

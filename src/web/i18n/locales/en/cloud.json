@@ -160,6 +160,8 @@
   "domain": {
     "title": "Help centre domain",
     "description": "Where your data is stored and the address your help centre uses.",
+    "helpCentreSettings": "Help centre settings",
+    "helpCentreAddress": "Use your own address with a custom domain:",
     "region": {
       "title": "Data region",
       "stored": "Stored in",

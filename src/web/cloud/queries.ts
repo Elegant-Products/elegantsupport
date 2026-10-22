@@ -1,6 +1,8 @@
-import { useMutation, useQuery, type QueryKey } from "@tanstack/react-query";
+import { useEffect } from "react";
+import { useMutation, useQuery, useQueryClient, type QueryKey } from "@tanstack/react-query";
 import type { BillingAddOn, ImportJob, ImportSource } from "../../shared/types";
 import { keys, useApiMutation } from "../api/queries";
+import { helpCentreKeys } from "../help-centre/queries";
 import type { CloudApiClient, ImportCredentials, ReportRange } from "./api";
 import { createCloudMockApi } from "./mock";
 
@@ -55,7 +57,8 @@ export function useImportJobs() {
 
 /** Checks again every 3 seconds while the domain is waiting to go live. */
 export function useCustomDomain() {
-  return useQuery({
+  const queryClient = useQueryClient();
+  const domain = useQuery({
     queryKey: cloudKeys.customDomain,
     queryFn: cloudApi.getCustomDomain,
     refetchInterval: (query) => {
@@ -64,6 +67,16 @@ export function useCustomDomain() {
       return isWaiting ? DOMAIN_POLL_MS : false;
     },
   });
+
+  // A domain going live becomes the help centre's address, shown in Settings → Help centre.
+  const status = domain.data?.status;
+  useEffect(() => {
+    if (status === "active") {
+      void queryClient.invalidateQueries({ queryKey: helpCentreKeys.settings });
+    }
+  }, [status, queryClient]);
+
+  return domain;
 }
 
 // ---------- Writes ----------
@@ -81,7 +94,7 @@ export const useConnectIntegration = () => useApiMutation(cloudApi.connectIntegr
 export const useDisconnectIntegration = () => useApiMutation(cloudApi.disconnectIntegration, [cloudKeys.integrations]);
 
 export const useSetCustomDomain = () => useApiMutation(cloudApi.setCustomDomain, [cloudKeys.customDomain]);
-export const useRemoveCustomDomain = () => useApiMutation(() => cloudApi.removeCustomDomain(), [cloudKeys.customDomain]);
+export const useRemoveCustomDomain = () => useApiMutation(() => cloudApi.removeCustomDomain(), [cloudKeys.customDomain, helpCentreKeys.settings]);
 
 export const useSignUp = () => useMutation({ mutationFn: cloudApi.signUp });
 

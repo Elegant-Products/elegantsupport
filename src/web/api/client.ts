@@ -6,6 +6,7 @@ import type {
   ApiKey,
   Attachment,
   Customer,
+  HelpCentreSettings,
   Id,
   InboxCounts,
   KbArticle,
@@ -131,6 +132,11 @@ export interface ApiClient {
    */
   readAttachment(attachment: Attachment): Promise<Blob>;
 
+  // Help centre settings
+  getHelpCentreSettings(): Promise<HelpCentreSettings>;
+  /** Saves everything but the address, which self-hosted installs and the cloud's custom domain decide. */
+  saveHelpCentreSettings(input: HelpCentreSettingsInput): Promise<HelpCentreSettings>;
+
   // Website widget
   getWidgetSettings(): Promise<WidgetSettings>;
   saveWidgetSettings(settings: Omit<WidgetSettings, "embedKey">): Promise<WidgetSettings>;
@@ -206,6 +212,8 @@ export interface KbArticleInput {
   body: string;
   status: KbArticle["status"];
 }
+
+export type HelpCentreSettingsInput = Omit<HelpCentreSettings, "url">;
 
 export interface AiSettingsInput extends Omit<AiSettings, "keyHint"> {
   /** Only sent when the agent pastes a new key. */

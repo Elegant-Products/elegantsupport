@@ -16,6 +16,7 @@ import { checkNameIsFree } from "./names";
 import { startConversation } from "./conversations";
 import { reportTicketPresence, subscribeTicketPresence } from "./presence";
 import { readAttachment, uploadAttachment, uploadedAttachments } from "./attachments";
+import { helpCentreSettings, saveHelpCentreSettings } from "./help-centre";
 
 /**
  * In-memory ApiClient for the dummy frontend. Each call waits a little like
@@ -340,6 +341,10 @@ export function createMockApi(): ApiClient {
     // ---------- Attachments ----------
     uploadAttachment,
     readAttachment,
+
+    // ---------- Help centre settings ----------
+    getHelpCentreSettings: () => respond("getHelpCentreSettings", helpCentreSettings),
+    saveHelpCentreSettings: (input) => respond("saveHelpCentreSettings", () => saveHelpCentreSettings(input)),
 
     // ---------- Website widget ----------
     getWidgetSettings: () => respond("getWidgetSettings", () => store.widgetSettings),
