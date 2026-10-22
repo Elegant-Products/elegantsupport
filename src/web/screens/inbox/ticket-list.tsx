@@ -12,7 +12,7 @@ import { formatDateTime, relativeTime } from "../../lib/format";
 import { cx } from "../../lib/cx";
 import { ChannelIcon } from "./channel-badge";
 import { ReplyingIndicator } from "./ticket-presence";
-import { waitingSince } from "../../lib/live-chat";
+import { waitingSince } from "../../../shared/inbox-views";
 import { WaitingChip } from "./chat-status";
 import { PresenceAvatar } from "../../components/presence";
 import { inboxPath } from "./links";

@@ -1,9 +1,8 @@
 import type { InboxView, Ticket, TicketFilter } from "../../../shared/types";
-import { waitingSince } from "../../lib/live-chat";
-import { isInView } from "../../../shared/inbox-views";
+import { isInView, orderForView } from "../../../shared/inbox-views";
 import * as data from "./fixtures";
 
-/** Which tickets each inbox view shows, and in what order. Which view a ticket belongs in is shared/inbox-views.ts. */
+/** Which tickets each inbox view shows. Which view a ticket belongs in, and the order, is shared/inbox-views.ts. */
 
 function matchesView(ticket: Ticket, view: InboxView): boolean {
   return isInView(ticket, view, data.currentAgentId);
@@ -34,41 +33,6 @@ function matchesFilter(ticket: Ticket, filter: TicketFilter): boolean {
   return matchesSearch(ticket, filter.search ?? "");
 }
 
-export function newestFirst(a: { lastMessageAt: string }, b: { lastMessageAt: string }): number {
-  return b.lastMessageAt.localeCompare(a.lastMessageAt);
-}
-
-/** Live chats: waiting ones first, longest wait first, then the rest newest first. */
-function chatQueueOrder(a: Ticket, b: Ticket): number {
-  const aWaiting = waitingSince(a);
-  const bWaiting = waitingSince(b);
-  if (aWaiting !== null && bWaiting !== null) {
-    return aWaiting.localeCompare(bWaiting);
-  }
-  if (aWaiting !== null) {
-    return -1;
-  }
-  if (bWaiting !== null) {
-    return 1;
-  }
-  return newestFirst(a, b);
-}
-
-/** Snoozed: the one coming back soonest first. */
-function wakesSoonestFirst(a: Ticket, b: Ticket): number {
-  return (a.snoozedUntil ?? "").localeCompare(b.snoozedUntil ?? "");
-}
-
-function orderFor(view: InboxView): (a: Ticket, b: Ticket) => number {
-  if (view === "chats") {
-    return chatQueueOrder;
-  }
-  if (view === "snoozed") {
-    return wakesSoonestFirst;
-  }
-  return newestFirst;
-}
-
 /** The tickets a view and its filters show, in the order the list shows them. */
 export function ticketsMatching(tickets: Ticket[], filter: TicketFilter): Ticket[] {
   const matching: Ticket[] = [];
@@ -77,15 +41,5 @@ export function ticketsMatching(tickets: Ticket[], filter: TicketFilter): Ticket
       matching.push(ticket);
     }
   }
-  return matching.sort(orderFor(filter.view));
-}
-
-export function countInView(tickets: Ticket[], view: InboxView): number {
-  let count = 0;
-  for (const ticket of tickets) {
-    if (matchesView(ticket, view)) {
-      count += 1;
-    }
-  }
-  return count;
+  return matching.sort(orderForView(filter.view));
 }

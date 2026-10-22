@@ -8,7 +8,7 @@ import { useToast } from "../../components/toast";
 import { firstName } from "../../lib/format";
 import { useShortcut } from "../../shortcuts/handlers";
 import { ShortcutHint } from "../../shortcuts/shortcut-hint";
-import { waitingSince } from "../../lib/live-chat";
+import { waitingSince } from "../../../shared/inbox-views";
 import { WaitingChip } from "./chat-status";
 
 /**
