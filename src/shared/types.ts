@@ -19,7 +19,7 @@ export interface Workspace {
   logoUrl: string | null;
 }
 
-/** The roles every workspace has. Self-hosted installs have only these; the cloud edition adds custom roles. */
+/** The roles every workspace has. An extension can add roles of its own. */
 export type BuiltInRoleId = "owner" | "admin" | "agent";
 
 /** What a person may do in the workspace. Everyone has exactly one role. */
@@ -72,7 +72,7 @@ export interface Team {
 
 /**
  * What a role lets its people do. Owner, Admin and Agent each have a fixed
- * set; the cloud edition adds custom roles that pick their own.
+ * set; roles an extension adds pick their own.
  */
 export type Permission = "manageBilling" | "manageTeam" | "manageSettings" | "editKnowledgeBase" | "viewReports" | "workTickets" | "deleteTickets";
 
@@ -542,8 +542,8 @@ export interface HelpCentreSettings {
   contactUs: boolean;
   /**
    * Where customers reach the help centre. Not editable in these settings:
-   * a self-hosted install serves it at its own /help, and on cloud the
-   * Help centre domain screen sets it.
+   * the install serves it at its own /help, unless an extension sets up a
+   * custom domain for it.
    */
   url: string;
 }
@@ -608,7 +608,7 @@ export interface HelpCentreCollectionPage {
 
 /**
  * Every kind of record that goes to Trash, and the shape listTrash returns
- * for it. "customRole" exists only in the cloud edition.
+ * for it. An extension adds its own kinds by augmenting this interface.
  */
 export interface TrashRecords {
   conversation: TicketSummary;
@@ -618,7 +618,6 @@ export interface TrashRecords {
   tag: Tag;
   team: Team;
   agent: Agent;
-  customRole: Role;
   webhookEndpoint: WebhookEndpoint;
   automationRule: AutomationRule;
 }
@@ -732,81 +731,6 @@ export interface WebhookDelivery extends WebhookDeliveryResult {
   responseBody: string;
 }
 
-// ---------- Cloud only (moves to the private repo with src/web/cloud) ----------
-
-export type DataRegion = "us" | "eu";
-
-export interface Billing {
-  planName: string;
-  pricePerMonth: number;
-  status: "trialing" | "active" | "past_due";
-  trialEndsAt: string | null;
-  renewsAt: string | null;
-  cardLast4: string | null;
-  addOns: BillingAddOn[];
-  invoices: Invoice[];
-}
-
-export interface BillingAddOn {
-  id: "ai_teammate" | "advanced_reports";
-  name: string;
-  description: string;
-  /** null while the add-on has no price yet. It cannot be bought until it does. */
-  pricePerMonth: number | null;
-  active: boolean;
-}
-
-export interface Invoice {
-  id: Id;
-  number: string;
-  issuedAt: string;
-  amount: number;
-  status: "paid" | "open";
-}
-
-export type ImportSource = "helpscout" | "fluentsupport" | "freshdesk" | "zendesk";
-
-export interface ImportJob {
-  id: Id;
-  source: ImportSource;
-  status: "running" | "completed" | "failed";
-  startedAt: string;
-  ticketsImported: number;
-  ticketsTotal: number;
-  customersImported: number;
-  articlesImported: number;
-  error: string | null;
-}
-
-export interface Integration {
-  id: "slack" | "github" | "stripe" | "fluentcart" | "edd" | "freemius";
-  name: string;
-  description: string;
-  connected: boolean;
-  connectedAccount: string | null;
-}
-
-export interface CustomDomain {
-  hostname: string | null;
-  status: "not_set" | "pending_dns" | "issuing_certificate" | "active";
-  /** The CNAME target the customer points their hostname at. */
-  cnameTarget: string;
-}
-
-export interface ReportSummary {
-  rangeDays: number;
-  ticketsCreated: number;
-  ticketsResolved: number;
-  medianFirstResponseMinutes: number;
-  /** The share of ratings in the range that were Good, 0–100. Null when nobody rated a conversation in the range. */
-  csatPercent: number | null;
-  slaBreaches: number;
-  aiResolutionRate: number;
-  /** One point per day, oldest first. */
-  dailyCreated: number[];
-  dailyResolved: number[];
-}
-
 // ---------- Website widget ----------
 
 /** How a ticket reached the inbox. */
@@ -842,7 +766,7 @@ export interface WidgetSettings {
 
 // ---------- Setup checklist ----------
 
-/** The open app's first-run steps. The cloud edition adds its own steps on the dashboard, through registerSetupStep. */
+/** The open app's first-run steps. Extensions add their own steps on the dashboard, through registerSetupStep. */
 export type CoreSetupStepId = "connectEmail" | "installWidget" | "inviteTeam" | "publishArticle" | "setUpProfile" | "sendFirstReply";
 
 /** The signed-in agent's first-run checklist. */

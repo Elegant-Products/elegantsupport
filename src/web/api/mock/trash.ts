@@ -6,8 +6,8 @@ import { notFound } from "./store";
 /**
  * Trash in the mock. Each kind registers where its records live and what
  * follows them in and out of Trash; moving, restoring, deleting and listing
- * then work the same way for every kind. The cloud mock registers its own
- * kinds here too.
+ * then work the same way for every kind. An extension's mock registers its
+ * own kinds here too.
  */
 
 interface Trashable {

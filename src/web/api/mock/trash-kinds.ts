@@ -7,7 +7,7 @@ import { registerMockTrashKind } from "./trash";
 
 /**
  * The open app's kinds of Trash in the mock: where each kind's records live,
- * and what follows them in and out of Trash. The cloud mock registers its own.
+ * and what follows them in and out of Trash. An extension's mock registers its own.
  */
 
 function without<Item extends { id: Id }>(items: Item[], id: Id): Item[] {

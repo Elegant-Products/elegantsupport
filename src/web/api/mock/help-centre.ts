@@ -27,8 +27,8 @@ import { notTrashed } from "./trash";
  * The dashboard opens the help centre in a new tab, and every tab has its own
  * in-memory mock. So the settings an agent saves are kept in this browser,
  * the way appearance is, or the preview tab would show the seeded ones.
- * The address isn't kept: it follows the cloud's custom domain, which resets
- * on reload like the rest of the mock.
+ * The address isn't kept: an extension's custom domain can change it, and
+ * that resets on reload like the rest of the mock.
  */
 
 const SETTINGS_KEY = "es-mock-help-centre";
@@ -62,7 +62,7 @@ export function saveHelpCentreSettings(input: HelpCentreSettingsInput): HelpCent
   return settings;
 }
 
-/** The cloud's custom domain moves the help centre to its own host once it is live; removing it moves the help centre back. */
+/** For an extension's custom domain: moves the help centre to its own host once it is live; null moves the help centre back. */
 export function setHelpCentreHost(hostname: string | null): void {
   if (hostname === null) {
     settings = { ...settings, url: defaultAddress() };

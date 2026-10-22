@@ -64,7 +64,7 @@ export function SidebarContent({ headerAction }: { headerAction?: ReactNode }) {
   );
 }
 
-/** The workspace's name, unless an extension (the cloud's workspace switcher) replaces it. */
+/** The workspace's name, unless an extension replaces it with setSidebarHeader. */
 function SidebarHeader() {
   const Replacement = getSidebarHeader();
   if (Replacement) {

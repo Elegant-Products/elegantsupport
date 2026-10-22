@@ -6,7 +6,7 @@ import { readUrlSwitch } from "./url-switch";
  * network request, and the calls named in ?fail= fail, so anyone can see a
  * screen's loading and error states. ?fail=listTickets,getCustomer fails
  * those calls until the tab is closed; ?fail= with nothing after it clears
- * the list. The open app's mock and the cloud mock both answer through respond().
+ * the list. The open app's mock and any extension's mock answer through respond().
  */
 
 const STORAGE_KEY = "es-mock-fail";

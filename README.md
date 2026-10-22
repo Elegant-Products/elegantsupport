@@ -47,10 +47,30 @@ src/
     help-centre/         The public help centre at /help (production serves it at the workspace's help-centre host), and Settings → Help centre.
     extensions.ts        Extension points: nav items, settings sections, routes, commands, shortcuts, notification kinds, Trash kinds, setup checklist steps, slots.
     core.tsx             Registers the open-source app's own nav, settings, commands and shortcuts.
-    cloud/               Cloud-edition screens. Moves to the private repo before launch.
+    start.tsx            Starts the dashboard: styles, strings, core.tsx, then the app.
+    index.ts             The import surface for extensions (see below).
     i18n/locales/en/     Every user-facing string, one JSON file per area.
     styles/tokens.css    Every colour and size. The only file allowed to hold a hex value.
 ```
+
+## What's in this repository
+
+Everything a team needs to run its own helpdesk: one workspace, the Owner, Admin and Agent roles, the inbox, people, the knowledge base and help centre, Trash, the setup checklist, every workspace setting, the REST API and MCP server. No feature here is locked or waits for an upgrade.
+
+The hosted edition at elegantsupport.ai lives in a separate private repository. It builds on this app through the extension points below and adds what only a hosted service needs, like billing. Nothing in this repository imports from it.
+
+## Building on this app
+
+`package.json` exports a small import surface. Use these entries, never paths into `src`:
+
+| Import                     | What it gives you                                                                                                                                                                                                                                                                                                   |
+| -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `elegantsupport/web/start` | `startApp()`. Importing it loads the styles and strings and registers the open app's screens.                                                                                                                                                                                                                       |
+| `elegantsupport/web`       | The extension points (`registerNavItem`, `registerSettingsGroup`, `registerSettingsSection`, `registerRoute`, `registerSlot`, `registerTrashKind`, `registerSetupStep`…), `addLocaleFiles` for your own string namespaces, the shared components, the API client and query hooks, and the helpers extensions reuse. |
+| `elegantsupport/web/mock`  | What an extension's mock may use from the open mock: `respond()`, the in-memory store and the Trash registry.                                                                                                                                                                                                       |
+| `elegantsupport/shared`    | The data shapes and the rules the web app and the Worker share. Add a kind of Trash by augmenting `TrashRecords`.                                                                                                                                                                                                   |
+
+An extension's entry file imports `elegantsupport/web/start`, then its own registrations, then calls `startApp()`.
 
 ## Rules for contributors
 

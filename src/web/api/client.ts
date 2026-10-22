@@ -73,7 +73,7 @@ export interface ApiClient {
   listAgents(): Promise<Agent[]>;
   inviteAgent(input: { email: string; roleId: Id }): Promise<Agent>;
   updateAgentRole(agentId: Id, roleId: Id): Promise<Agent>;
-  /** Every role the workspace has: Owner, Admin and Agent, plus any custom roles (cloud edition). */
+  /** Every role the workspace has: Owner, Admin and Agent, plus any roles an extension adds. */
   listRoles(): Promise<Role[]>;
 
   // Profile: the signed-in agent's own details
@@ -167,7 +167,7 @@ export interface ApiClient {
 
   // Help centre settings
   getHelpCentreSettings(): Promise<HelpCentreSettings>;
-  /** Saves everything but the address, which self-hosted installs and the cloud's custom domain decide. */
+  /** Saves everything but the address, which the install (or an extension's custom domain) decides. */
   saveHelpCentreSettings(input: HelpCentreSettingsInput): Promise<HelpCentreSettings>;
 
   // The public help centre. Production answers these without signing in, and

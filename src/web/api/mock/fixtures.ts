@@ -130,7 +130,7 @@ export const agents: Agent[] = [
   },
 ];
 
-/** Owner, Admin and Agent. The cloud edition's mock adds its custom roles to the same list. */
+/** Owner, Admin and Agent. An extension's mock adds its own roles to the same list. */
 export const roles: Role[] = [
   {
     id: "owner",

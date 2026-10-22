@@ -1,8 +1,7 @@
 {
   "title": "Settings",
   "groups": {
-    "workspace": "Workspace",
-    "account": "Account and billing"
+    "workspace": "Workspace"
   },
   "nav": {
     "workspace": "General",

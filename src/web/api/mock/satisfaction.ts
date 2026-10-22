@@ -9,7 +9,7 @@ import { notTrashed } from "./trash";
 /**
  * Satisfaction ratings in the mock. A rating is a "rated" event in its
  * ticket's thread, so the thread, the Overview card, the customer's page and
- * the cloud reports all read the same data.
+ * any reports read the same data.
  *
  * Try it: close a ticket that has no rating yet. In the demo the customer
  * answers the rating email about 12 seconds later, whatever delay is set;
@@ -75,7 +75,7 @@ export function listCustomerRatings(customerId: string): CustomerRating[] {
   return ratings.sort(newestFirst);
 }
 
-/** Every score given since the date, for the cloud reports. Conversations in Trash don't count. */
+/** Every score given since the date, for reports. Conversations in Trash don't count. */
 export function scoresSince(since: Date): SatisfactionScore[] {
   const scores: SatisfactionScore[] = [];
   for (const ticket of notTrashed(store.tickets)) {

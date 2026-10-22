@@ -17,8 +17,8 @@ import { useHelpCentreSite } from "./queries";
 /**
  * The public help centre's frame: no agent shell, the workspace's name,
  * colour and logo, and Contact us. The dummy serves it at /help; production
- * serves the same pages at the workspace's help-centre host (the custom
- * domain on cloud, or wherever a self-hosted install serves /help).
+ * serves the same pages at the workspace's help-centre host (wherever the
+ * install serves /help, or a custom domain an extension sets up).
  *
  * It is customer-facing, like the widget: always light and coloured with the
  * workspace's brand colour, whatever the agent's own theme in this browser.
