@@ -1,7 +1,8 @@
-import type { WidgetChat, WidgetChatEvent, WidgetChatRating, WidgetChatSession, WidgetChatStart } from "../../shared/types";
+import type { WidgetAiAnswer, WidgetAiQuestion, WidgetChat, WidgetChatEvent, WidgetChatRating, WidgetChatSession, WidgetChatStart } from "../../shared/types";
 
 /**
- * The widget's own calls to the Worker's public chat API. Not the dashboard's
+ * The widget's own calls to the Worker's public widget API: live chat, and the AI
+ * teammate's answer. Not the dashboard's
  * ApiClient: no cookie, a session token instead, and errors stay in the widget.
  * The demo runs inside the helpdesk, so the API is at /api; the production widget
  * bundle will point this at the helpdesk's address.
@@ -50,6 +51,11 @@ export const widgetChatApi = {
   typing: (token: string, typing: boolean) => call<void>("POST", "/widget/chat/typing", token, { typing }),
   end: (token: string) => call<WidgetChat>("POST", "/widget/chat/end", token, {}),
   rate: (token: string, rating: WidgetChatRating) => call<WidgetChat>("POST", "/widget/chat/rating", token, rating),
+};
+
+/** The AI teammate's answer from the help centre, before the contact form. Needs no chat. */
+export const widgetAnswerApi = {
+  ask: (input: WidgetAiQuestion) => call<WidgetAiAnswer>("POST", "/widget/answers", null, input),
 };
 
 // ---------- The chat's event stream ----------

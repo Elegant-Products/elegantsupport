@@ -14,8 +14,9 @@ import { WidgetPanel } from "./widget-panel";
 /**
  * A working preview of the website widget: launcher → search with article
  * suggestions → AI answer → contact form → "We got your message".
- * Nothing is sent anywhere; it shows customers' experience before the
- * backend exists. Used on Settings → Website widget and at /dev/widget.
+ * In the settings preview nothing is sent anywhere; the demo against the
+ * Worker passes `liveChat` and uses the real chat and AI answer.
+ * Used on Settings → Website widget and at /dev/widget.
  */
 
 type Step = "home" | "article" | "answer" | "form" | "sent" | "solved" | "chat";
@@ -38,7 +39,7 @@ interface WidgetPreviewProps {
   teammateName?: string;
   /** When the team opens again, while it is outside business hours; null while it is open. */
   awayUntil: Date | null;
-  /** Use the Worker's real chat API with this embed key instead of simulated replies (the demo page against the Worker). */
+  /** Use the Worker's real widget API with this embed key, for the chat and the AI answer, instead of simulating them (the demo page against the Worker). */
   liveChat?: { embedKey: string };
 }
 
@@ -117,6 +118,7 @@ export function WidgetPreview({
               question={question}
               articles={publishedArticles}
               brandColor={brandColor}
+              live={liveChat}
               onSolved={() => setStep("solved")}
               onStillNeedHelp={() => setStep("form")}
               onBack={restart}

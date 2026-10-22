@@ -32,6 +32,7 @@ import { ratingPageRoutes } from "./routes/rating-pages";
 import { satisfactionRoutes } from "./routes/satisfaction";
 import { webhookRoutes } from "./routes/webhooks";
 import { ticketRoutes } from "./routes/tickets";
+import { widgetAnswerRoutes } from "./routes/widget-answers";
 import { widgetSettingsRoutes } from "./routes/widget-settings";
 // ---------- Tickets area: tags, saved replies, search and Trash ----------
 import { purgeExpiredTrash } from "./domain/trash";
@@ -82,6 +83,8 @@ app.route("/", ratingPageRoutes);
 
 // Realtime: the website widget's live chat, public and called from customers' sites.
 app.route("/", widgetChatRoutes);
+// The AI teammate: the widget's AI answer, public like the chat (its CORS rule covers /widget/*).
+app.route("/", widgetAnswerRoutes);
 
 // Everything below needs a signed-in member of the workspace.
 const memberRoutes = new Hono<AppEnv>();

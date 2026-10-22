@@ -947,6 +947,28 @@ export interface WidgetChatRating {
   comment: string;
 }
 
+// ---------- Website widget: AI answers (public API) ----------
+
+/** The customer's question, asked from the widget before the contact form. */
+export interface WidgetAiQuestion {
+  embedKey: string;
+  question: string;
+}
+
+/** A help-centre article the AI teammate's answer is based on. */
+export interface WidgetAiSource {
+  id: Id;
+  title: string;
+  /** The article on the help centre. */
+  url: string;
+}
+
+/** The AI teammate's answer from published articles. `answer` is null when it doesn't know, and then there are no sources. */
+export interface WidgetAiAnswer {
+  answer: string | null;
+  sources: WidgetAiSource[];
+}
+
 /** Pushed to the widget's open chat over its event stream. On "changed" the widget fetches the chat again. */
 export type WidgetChatEvent = { type: "changed" } | { type: "agent_typing"; agentName: string | null };
 
