@@ -7,6 +7,7 @@ import { DoneStep } from "../widget/done-step";
 import { FormStep } from "../widget/form-step";
 import { WidgetButton } from "../widget/widget-ui";
 import { WidgetPanel } from "../widget/widget-panel";
+import { useAwayUntil } from "../widget/use-away-until";
 
 interface ContactPanelProps {
   open: boolean;
@@ -26,6 +27,7 @@ interface ContactPanelProps {
 export function ContactPanel({ open, initialMessage, helpCentreTitle, brandColor, onClose }: ContactPanelProps) {
   const { t } = useTranslation("helpCentre");
   const widget = useWidgetSettings();
+  const awayUntil = useAwayUntil();
   const panelRef = useRef<HTMLDivElement>(null);
   const [sentTo, setSentTo] = useState<string | null>(null);
 
@@ -75,7 +77,13 @@ export function ContactPanel({ open, initialMessage, helpCentreTitle, brandColor
     >
       {open ? (
         <div ref={panelRef}>
-          <WidgetPanel brandColor={brandColor} helpCentreName={helpCentreTitle} welcome={widget.data?.welcomeMessage ?? ""} onClose={close}>
+          <WidgetPanel
+            brandColor={brandColor}
+            helpCentreName={helpCentreTitle}
+            welcome={widget.data?.welcomeMessage ?? ""}
+            awayUntil={awayUntil}
+            onClose={close}
+          >
             {body()}
           </WidgetPanel>
         </div>

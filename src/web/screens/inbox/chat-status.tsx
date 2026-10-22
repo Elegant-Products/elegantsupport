@@ -63,6 +63,10 @@ function eventText(message: Message, t: TFunction): string {
       return t("events.mergedFrom", { number });
     case "snoozeEnded":
       return t("events.snoozeEnded");
+    case "assignedByRule":
+      return t("events.assignedByRule", { rule: message.authorName, name: message.eventDetail });
+    case "autoClosed":
+      return t("events.autoClosed", { count: Number(message.eventDetail) });
     default:
       return t("events.ended");
   }

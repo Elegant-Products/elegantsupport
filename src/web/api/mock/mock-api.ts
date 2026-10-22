@@ -30,6 +30,11 @@ import {
   saveHelpCentreSettings,
   searchHelpCentre,
 } from "./help-centre";
+import { automationStore } from "./automations-store";
+import { saveBusinessHours } from "./business-hours";
+import { listRules, registerAutomationRuleTrashKind, reorderRules, saveRule } from "./automation-rules";
+import { runAutomations } from "./automation-engine";
+import { closeStalePendingTickets, saveAutoClose } from "./auto-close";
 
 /**
  * In-memory ApiClient for the dummy frontend. Each call waits a little like
@@ -91,6 +96,8 @@ export function createMockApi(): ApiClient {
   registerCoreTrashKinds();
   addDemoInvitees();
   webhooks.registerWebhookTrashKind();
+  registerAutomationRuleTrashKind();
+  closeStalePendingTickets();
   return {
     // ---------- Workspace and team ----------
     getWorkspace: () => respond("getWorkspace", () => store.workspace),
@@ -220,15 +227,18 @@ export function createMockApi(): ApiClient {
           endLiveChat(ticket, chat);
         }
         checkSnoozeTime(patch);
-        const wasClosed = ticket.status === "closed";
+        const statusBefore = ticket.status;
         applyTicketPatch(ticket, patch);
         // A closed ticket has nothing to come back for.
         if (patch.status === "closed") {
           ticket.snoozedUntil = null;
         }
         // Closing a ticket asks the customer to rate it (satisfaction.ts).
-        if (!wasClosed && ticket.status === "closed") {
+        if (statusBefore !== "closed" && ticket.status === "closed") {
           askForRating(ticket);
+        }
+        if (ticket.status !== statusBefore) {
+          runAutomations("status_changed", ticket);
         }
         return presentTicket(ticket);
       }),
@@ -247,6 +257,7 @@ export function createMockApi(): ApiClient {
         // A reply on a closed ticket waits for the customer again. A note leaves the status alone.
         if (kind === "reply" && ticket.status === "closed") {
           ticket.status = "pending";
+          runAutomations("status_changed", ticket);
         }
         if (kind === "reply") {
           simulateCustomerReply(ticket);
@@ -400,6 +411,14 @@ export function createMockApi(): ApiClient {
     getSatisfactionSettings: () => respond("getSatisfactionSettings", getSatisfactionSettings),
     saveSatisfactionSettings: (settings) => respond("saveSatisfactionSettings", () => saveSatisfactionSettings(settings)),
     listCustomerRatings: (customerId) => respond("listCustomerRatings", () => listCustomerRatings(customerId)),
+    // ---------- Business hours and automations ----------
+    getBusinessHours: () => respond("getBusinessHours", () => automationStore.businessHours),
+    saveBusinessHours: (hours) => respond("saveBusinessHours", () => saveBusinessHours(hours)),
+    listAutomationRules: () => respond("listAutomationRules", listRules),
+    saveAutomationRule: (input) => respond("saveAutomationRule", () => saveRule(input)),
+    reorderAutomationRules: (ruleIds) => respond("reorderAutomationRules", () => reorderRules(ruleIds)),
+    getAutoClose: () => respond("getAutoClose", () => automationStore.autoClose),
+    saveAutoClose: (settings) => respond("saveAutoClose", () => saveAutoClose(settings)),
 
     // ---------- AI teammate ----------
     getAiSettings: () => respond("getAiSettings", () => store.aiSettings),

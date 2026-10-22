@@ -7,6 +7,7 @@ import { SectionError, Skeleton } from "../../components/states";
 import { Segmented } from "../../components/toggles";
 import { WidgetPreview } from "../../widget/widget-preview";
 import { useHelpCentreSettings } from "../../help-centre/queries";
+import { useAwayUntil } from "../../widget/use-away-until";
 
 /**
  * /dev/widget: the widget on a pretend customer website, to try the whole
@@ -21,6 +22,7 @@ export function WidgetDemoPage() {
   const articles = useKbArticles(null);
   const satisfaction = useSatisfactionSettings();
   const [teamOnline, setTeamOnline] = useState(true);
+  const awayUntil = useAwayUntil();
   const isLoading = widget.isPending || workspace.isPending || satisfaction.isPending;
   const failed = widget.isError || workspace.isError || satisfaction.isError;
   const retrying = widget.isFetching || workspace.isFetching || satisfaction.isFetching;
@@ -68,6 +70,7 @@ export function WidgetDemoPage() {
               articles={articles.data ?? []}
               teamOnline={teamOnline}
               startOpen={false}
+              awayUntil={awayUntil}
             />
           </div>
         </div>

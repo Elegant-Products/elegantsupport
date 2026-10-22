@@ -169,7 +169,10 @@
     "reopened": "Reopened by {{name}}'s reply",
     "mergedInto": "Merged into #{{number}}",
     "mergedFrom": "Merged #{{number}} into this ticket",
-    "snoozeEnded": "Snooze ended"
+    "snoozeEnded": "Snooze ended",
+    "assignedByRule": "Assigned by rule: {{rule}} to {{name}}",
+    "autoClosed_one": "Closed automatically after {{count}} day in Pending",
+    "autoClosed_other": "Closed automatically after {{count}} days in Pending"
   },
   "channels": {
     "email": "Email",

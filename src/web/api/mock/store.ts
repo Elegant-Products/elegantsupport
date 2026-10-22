@@ -132,6 +132,7 @@ export function appendMessage(ticket: Ticket, input: NewMessage): Message {
     body: input.body,
     event: input.event,
     eventTicket: null,
+    eventDetail: null,
     createdAt: new Date().toISOString(),
     attachments: [],
     rating: null,

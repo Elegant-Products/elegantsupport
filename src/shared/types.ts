@@ -184,8 +184,10 @@ export type MessageKind = "customer" | "reply" | "note" | "event";
  * - "mergedInto": this ticket was merged into eventTicket. "mergedFrom": eventTicket was merged into this one.
  * - "snoozeEnded": the snooze ran out, or the customer replied; authorName is empty.
  * - "rated": the customer rated the conversation; authorName is the customer and the message's rating holds the score and comment.
+ * - "assignedByRule": an automation rule assigned the ticket; authorName is the rule and eventDetail the assignee's first name.
+ * - "autoClosed": auto-close closed a ticket left in Pending; eventDetail is how many days it waited.
  */
-export type ConversationEvent = "joined" | "ended" | "reopened" | "mergedInto" | "mergedFrom" | "snoozeEnded" | "rated";
+export type ConversationEvent = "joined" | "ended" | "reopened" | "mergedInto" | "mergedFrom" | "snoozeEnded" | "rated" | "assignedByRule" | "autoClosed";
 
 export interface Attachment {
   id: Id;
@@ -201,7 +203,7 @@ export interface Message {
   id: Id;
   ticketId: Id;
   kind: MessageKind;
-  /** Agent id for replies and notes; customer id for customer messages; "ai" for the AI teammate. */
+  /** Agent id for replies and notes; customer id for customer messages; "ai" for the AI teammate; a rule's id for what a rule did or sent; "automation" for auto-close and the out-of-hours reply. */
   authorId: Id;
   authorName: string;
   body: string;
@@ -209,6 +211,8 @@ export interface Message {
   event: ConversationEvent | null;
   /** The other ticket of a merge event. Null for every other message. */
   eventTicket: TicketRef | null;
+  /** The event's own words, like the assignee for "assignedByRule". Null when the event has none, and for every other kind. */
+  eventDetail: string | null;
   createdAt: string;
   attachments: Attachment[];
   /** Set for an event "rated"; null for every other message. */
@@ -521,6 +525,7 @@ export interface TrashRecords {
   agent: Agent;
   customRole: Role;
   webhookEndpoint: WebhookEndpoint;
+  automationRule: AutomationRule;
 }
 
 export type TrashKind = keyof TrashRecords;
@@ -751,4 +756,88 @@ export interface SetupChecklist {
   completedSteps: CoreSetupStepId[];
   /** This agent hid the checklist. Each agent hides it for themselves; it comes back from the account menu. */
   dismissed: boolean;
+}
+
+// ---------- Business hours ----------
+
+export type Weekday = "monday" | "tuesday" | "wednesday" | "thursday" | "friday" | "saturday" | "sunday";
+
+/** Open from start to end on one day, as 24-hour "HH:MM" times in the business hours' timezone. End is after start. */
+export interface TimeRange {
+  start: string;
+  end: string;
+}
+
+/** A day the team is closed, whatever its weekday, like Christmas Day. */
+export interface Holiday {
+  /** "YYYY-MM-DD" in the business hours' timezone. */
+  date: string;
+  name: string;
+}
+
+/** When the team answers. The "business hours" automation condition, the out-of-hours reply and the widget's "We're away" line all read it. */
+export interface BusinessHours {
+  /** An IANA timezone, like "Europe/London". */
+  timezone: string;
+  /** Each weekday's opening hours, earliest first, never overlapping. A day without any is closed. */
+  days: Record<Weekday, TimeRange[]>;
+  holidays: Holiday[];
+  /** Sent as a reply when a customer writes in by email or the widget's form while the team is closed. */
+  awayReply: { enabled: boolean; body: string };
+}
+
+// ---------- Automation rules ----------
+
+/** What starts a rule. A customer's first message is "conversation_created"; every later one is "customer_replied". */
+export type AutomationTrigger = "conversation_created" | "customer_replied" | "status_changed";
+
+/** One thing a conversation has to match for a rule to act. A rule's conditions must all match. */
+export type AutomationCondition =
+  | { kind: "mailbox"; mailboxId: Id }
+  | { kind: "channel"; channel: TicketChannel }
+  | { kind: "tag"; tagId: Id }
+  | { kind: "subjectContains"; text: string }
+  /** The customer's email address ends in this domain, like "acme.com". */
+  | { kind: "emailDomain"; domain: string }
+  /** True: only while the team is open. False: only while it's closed. */
+  | { kind: "businessHours"; open: boolean };
+
+export type AutomationConditionKind = AutomationCondition["kind"];
+
+/** Who an assign action gives the conversation to. A team means its members take turns (round-robin). */
+export type AutomationAssignee = { kind: "agent"; agentId: Id } | { kind: "team"; teamId: Id };
+
+/** One thing a rule does, in the order listed. Actions a rule takes never start other rules. */
+export type AutomationAction =
+  | { kind: "assign"; to: AutomationAssignee }
+  | { kind: "addTag"; tagId: Id }
+  | { kind: "setPriority"; priority: TicketPriority }
+  | { kind: "setStatus"; status: TicketStatus }
+  /** Sends the saved reply to the customer, as the workspace. */
+  | { kind: "sendSavedReply"; savedReplyId: Id };
+
+export type AutomationActionKind = AutomationAction["kind"];
+
+/** "When <trigger> and <conditions>, do <actions>." Rules run top to bottom in the order the list returns them. */
+export interface AutomationRule {
+  id: Id;
+  name: string;
+  enabled: boolean;
+  trigger: AutomationTrigger;
+  conditions: AutomationCondition[];
+  actions: AutomationAction[];
+  /** Null until the rule first acts on a conversation. */
+  lastRunAt: string | null;
+  runCount: number;
+  /** When it was moved to Trash; null while it isn't in Trash. */
+  trashedAt: string | null;
+}
+
+// ---------- Auto-close ----------
+
+/** Closes tickets left in Pending: no reply from anyone for `days` days. The thread then reads "Closed automatically after 7 days in Pending". */
+export interface AutoCloseSettings {
+  enabled: boolean;
+  /** 1 to 365. */
+  days: number;
 }

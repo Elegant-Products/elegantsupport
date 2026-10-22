@@ -4,6 +4,7 @@ import { addNotification } from "./notifications";
 import { endSnooze, snoozesDue } from "./snooze";
 import { startsAsNewWorkspace } from "./new-workspace";
 import { appendMessage, currentAgent, newId, nextTicketNumber, store } from "./store";
+import { runAutomations } from "./automation-engine";
 
 /**
  * The live side of the mock: what the Worker will push over a WebSocket.
@@ -63,13 +64,19 @@ function reopenByCustomerReply(ticket: Ticket, body: string): void {
 
 /**
  * Adds a message from the ticket's customer. Every customer message comes
- * through here, so a reply to a closed ticket always reopens it, and a reply
- * to a snoozed one always brings it back early.
+ * through here, so a reply to a closed ticket always reopens it, a reply
+ * to a snoozed one always brings it back early, and every reply after the
+ * first message runs the "customer replied" automations.
  */
 function appendCustomerMessage(ticket: Ticket, body: string): void {
+  const isReply = ticket.messages.length > 0;
   appendMessage(ticket, { kind: "customer", authorId: ticket.customerId, authorName: ticket.customerName, body, event: null });
   if (ticket.status === "closed") {
     reopenByCustomerReply(ticket, body);
+    runAutomations("status_changed", ticket);
+  }
+  if (isReply) {
+    runAutomations("customer_replied", ticket);
   }
   if (ticket.snoozedUntil !== null) {
     endSnooze(ticket);
@@ -152,6 +159,7 @@ function deliverWhenOnline(): void {
   const ticket = buildArrivingChat();
   store.customers = [...store.customers, data.arrivingChatCustomer];
   store.tickets = [ticket, ...store.tickets];
+  runAutomations("conversation_created", ticket);
   publish({ type: "chat_arrived", ticketId: ticket.id, customerName: ticket.customerName });
   notify("chat_started", ticket, `${ticket.customerName} started a chat`, ticket.subject);
 }

@@ -50,6 +50,8 @@ import { KeyboardShortcutSettings } from "./screens/settings/keyboard-shortcuts"
 import { SatisfactionSettingsPage } from "./screens/settings/satisfaction";
 import { HelpCentreSettingsPage } from "./help-centre/settings-page";
 import { inboxViews } from "./screens/inbox/links";
+import { AutomationSettings } from "./screens/settings/automations/automations-page";
+import { automationRuleTrash } from "./screens/settings/automations/rule-trash";
 import { agentTrash, articleTrash, conversationTrash, customerTrash, savedReplyTrash, tagTrash, teamTrash } from "./trash/core-kinds";
 import { coreSetupSteps } from "./setup/core-steps";
 import { SetupPage } from "./setup/setup-page";
@@ -112,6 +114,15 @@ registerSettingsSection({
   group: "workspace",
   element: <SatisfactionSettingsPage />,
   order: 55,
+});
+// Automations: rules, auto-close and business hours.
+registerSettingsSection({
+  id: "automations",
+  labelKey: "automations:nav",
+  path: "automations",
+  group: "workspace",
+  element: <AutomationSettings />,
+  order: 52,
 });
 registerSettingsSection({ id: "ai", labelKey: "settings:nav.aiTeammate", path: "ai", group: "workspace", element: <AiTeammateSettings />, order: 60 });
 registerSettingsSection({ id: "api", labelKey: "settings:nav.apiAndMcp", path: "api", group: "workspace", element: <ApiAndMcpSettings />, order: 70 });
@@ -265,3 +276,4 @@ for (const step of coreSetupSteps) {
   registerSetupStep(step);
 }
 registerRoute({ path: "/setup", element: <SetupPage />, insideShell: true });
+registerTrashKind(automationRuleTrash);

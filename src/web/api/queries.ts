@@ -251,6 +251,7 @@ function pendingMessage(input: NewMessageInput, author: Agent | undefined): Mess
     body: input.body,
     event: null,
     eventTicket: null,
+    eventDetail: null,
     createdAt: new Date().toISOString(),
     attachments: input.attachments,
     rating: null,

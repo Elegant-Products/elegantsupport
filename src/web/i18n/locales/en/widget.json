@@ -86,5 +86,9 @@
     "leaveMessage": "Leave a message",
     "endedTitle": "Chat ended",
     "endedBody": "We've emailed you a copy of the conversation."
+  },
+  "away": {
+    "today": "We're away. We reply from {{time}}.",
+    "later": "We're away. We reply from {{day}} at {{time}}."
   }
 }

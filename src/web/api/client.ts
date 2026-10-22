@@ -45,6 +45,9 @@ import type {
   WebhookDelivery,
   WebhookEndpoint,
   WebhookEvent,
+  AutoCloseSettings,
+  AutomationRule,
+  BusinessHours,
   WidgetSettings,
   Workspace,
 } from "../../shared/types";
@@ -171,6 +174,19 @@ export interface ApiClient {
   saveSatisfactionSettings(settings: SatisfactionSettings): Promise<SatisfactionSettings>;
   /** The customer's ratings, newest first. Conversations in Trash are left out. */
   listCustomerRatings(customerId: Id): Promise<CustomerRating[]>;
+  // Business hours and automations
+  getBusinessHours(): Promise<BusinessHours>;
+  /** Refuses ranges that end before they start or overlap, and an out-of-hours reply with no text. */
+  saveBusinessHours(hours: BusinessHours): Promise<BusinessHours>;
+  /** Every rule not in Trash, in the order they run. Rules go to Trash through moveToTrash("automationRule", id). */
+  listAutomationRules(): Promise<AutomationRule[]>;
+  /** Creates a rule at the bottom of the list, or updates it when `id` is given. */
+  saveAutomationRule(input: AutomationRuleInput): Promise<AutomationRule>;
+  /** Puts the rules in this order. `ruleIds` lists every rule that isn't in Trash. */
+  reorderAutomationRules(ruleIds: Id[]): Promise<AutomationRule[]>;
+  getAutoClose(): Promise<AutoCloseSettings>;
+  /** Refuses days outside 1 to 365. Closes any ticket already past the new limit straight away. */
+  saveAutoClose(settings: AutoCloseSettings): Promise<AutoCloseSettings>;
 
   // AI teammate
   getAiSettings(): Promise<AiSettings>;
@@ -263,6 +279,15 @@ export interface NewConversationInput {
   status: TicketStatus;
   assignee: Assignee;
   tagIds: Id[];
+}
+
+export interface AutomationRuleInput {
+  id?: Id;
+  name: string;
+  enabled: boolean;
+  trigger: AutomationRule["trigger"];
+  conditions: AutomationRule["conditions"];
+  actions: AutomationRule["actions"];
 }
 
 export interface TeamInput {

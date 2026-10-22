@@ -33,6 +33,8 @@ interface WidgetPreviewProps {
   teamOnline?: boolean;
   /** The teammate who joins chats in the preview. */
   teammateName?: string;
+  /** When the team opens again, while it is outside business hours; null while it is open. */
+  awayUntil: Date | null;
 }
 
 export function WidgetPreview({
@@ -44,6 +46,7 @@ export function WidgetPreview({
   startOpen = true,
   teamOnline = true,
   teammateName = "Sara Malik",
+  awayUntil,
 }: WidgetPreviewProps) {
   const { t } = useTranslation("widget");
   const [open, setOpen] = useState(startOpen);
@@ -72,7 +75,13 @@ export function WidgetPreview({
   return (
     <div className={cx("flex max-w-full flex-col gap-3", placeOnLeft ? "items-start" : "items-end")}>
       {open ? (
-        <WidgetPanel brandColor={brandColor} helpCentreName={helpCentreName} welcome={settings.welcomeMessage} onClose={() => setOpen(false)}>
+        <WidgetPanel
+          brandColor={brandColor}
+          helpCentreName={helpCentreName}
+          welcome={settings.welcomeMessage}
+          awayUntil={awayUntil}
+          onClose={() => setOpen(false)}
+        >
           {step === "home" ? (
             <HomeStep
               settings={settings}

@@ -24,6 +24,7 @@ import type {
 } from "../../../shared/types";
 import { ratingsByMessage } from "./rating-fixtures";
 import type { HelpCentreSettingsInput } from "../client";
+import { automationRules } from "./automation-fixtures";
 
 /**
  * Example data for the dummy frontend: a small WordPress plugin company,
@@ -509,6 +510,7 @@ const ticketSeeds: TicketSeed[] = [
         "Hi, I bought Lumen Forms Pro Personal but I actually need it for my two bakery sites. Can I get a refund and buy Business instead? Order #88213.",
         3 * HOUR,
       ],
+      ["event", "ar_refunds", "assignedByRule", 3 * HOUR],
       [
         "note",
         "ag_daniel",
@@ -624,7 +626,7 @@ const ticketSeeds: TicketSeed[] = [
     subject: "Invoice needs our VAT number",
     status: "pending",
     priority: "low",
-    assignee: { kind: "agent", agentId: "ag_daniel" },
+    assignee: { kind: "agent", agentId: "ag_mei" },
     mailboxId: "mb_billing",
     channel: "email",
     chat: null,
@@ -635,7 +637,8 @@ const ticketSeeds: TicketSeed[] = [
     createdMsAgo: 3 * DAY,
     thread: [
       ["customer", "cu_marco", "Can you reissue invoice LP-2026-0412 with our VAT number IT01234567890?", 3 * DAY],
-      ["reply", "ag_daniel", "Done, Marco. The new invoice is attached. Anything else?", 3 * DAY - 3 * HOUR],
+      ["event", "ar_billing", "assignedByRule", 3 * DAY],
+      ["reply", "ag_mei", "Done, Marco. The new invoice is attached. Anything else?", 3 * DAY - 3 * HOUR],
     ],
   },
   {
@@ -723,13 +726,40 @@ const ticketSeeds: TicketSeed[] = [
       ["reply", "ag_leo", "Got it, Noah. The form works. Closing this one.", 29 * DAY - 2 * HOUR],
     ],
   },
+  // Auto-close closed this one after a week in Pending with no answer from Ava.
+  {
+    id: "tk_1030",
+    number: 1030,
+    subject: "Form fields look squashed after switching themes",
+    status: "closed",
+    priority: "normal",
+    assignee: { kind: "agent", agentId: "ag_sara" },
+    mailboxId: "mb_support",
+    channel: "email",
+    chat: null,
+    tagIds: ["tg_howto"],
+    customerId: "cu_ava",
+    unread: false,
+    trashedMsAgo: null,
+    createdMsAgo: 13 * DAY,
+    thread: [
+      ["customer", "cu_ava", "Since we switched to the Astra theme, the fields on our booking form look squashed together. Is that a known issue?", 13 * DAY],
+      [
+        "reply",
+        "ag_sara",
+        "Hi Ava, the theme's own form styles are probably overriding ours. Could you send me the page's address so I can check which rule wins?",
+        12 * DAY,
+      ],
+      ["event", "automation", "autoClosed", 5 * DAY],
+    ],
+  },
 ];
 
 function conversationEventFrom(kind: Message["kind"], text: string): ConversationEvent | null {
   if (kind !== "event") {
     return null;
   }
-  if (text === "joined" || text === "ended" || text === "rated") {
+  if (text === "joined" || text === "ended" || text === "rated" || text === "assignedByRule" || text === "autoClosed") {
     return text;
   }
   throw new Error(`Unknown conversation event in the fixtures: ${text}`);
@@ -745,7 +775,7 @@ const attachmentsByMessage: Record<string, Attachment[]> = {
     { id: "at_2", fileName: "checkout-greyed-out.jpg", sizeBytes: 76_891, contentType: "image/jpeg", width: 1200, height: 650 },
     { id: "at_3", fileName: "cache-settings.png", sizeBytes: 67_860, contentType: "image/png", width: 1200, height: 600 },
   ],
-  tk_1035_m2: [{ id: "at_4", fileName: "invoice-LP-2026-0412.pdf", sizeBytes: 44_678, contentType: "application/pdf", width: null, height: null }],
+  tk_1035_m3: [{ id: "at_4", fileName: "invoice-LP-2026-0412.pdf", sizeBytes: 44_678, contentType: "application/pdf", width: null, height: null }],
   tk_1039_m1: [
     { id: "at_5", fileName: "debug.log", sizeBytes: 2_857, contentType: "text/plain", width: null, height: null },
     { id: "at_6", fileName: "site-health-info.zip", sizeBytes: 509, contentType: "application/zip", width: null, height: null },
@@ -763,6 +793,12 @@ function ratingFor(messageId: string, event: ConversationEvent | null): Satisfac
   }
   return rating;
 }
+/** The words some events carry, by message id: who a rule assigned the ticket to, or how many days auto-close waited. */
+const eventDetailsByMessage: Record<string, string> = {
+  tk_1040_m2: "Sara",
+  tk_1035_m2: "Mei",
+  tk_1030_m3: "7",
+};
 
 function buildMessage(ticketId: string, entry: ThreadEntry, index: number): Message {
   const [kind, authorId, text, msAgo] = entry;
@@ -781,6 +817,7 @@ function buildMessage(ticketId: string, entry: ThreadEntry, index: number): Mess
     body,
     event,
     eventTicket: null,
+    eventDetail: eventDetailsByMessage[id] ?? null,
     createdAt: ago(msAgo),
     attachments: attachmentsByMessage[id] ?? [],
     rating: ratingFor(id, event),
@@ -862,6 +899,13 @@ function buildTicket(seed: TicketSeed): Ticket {
 export function authorNameFor(authorId: string): string {
   if (authorId === "ai") {
     return "AI teammate";
+  }
+  const rule = automationRules.find((candidate) => candidate.id === authorId);
+  if (rule) {
+    return rule.name;
+  }
+  if (authorId === "automation") {
+    return "";
   }
   const agent = agents.find((a) => a.id === authorId);
   if (agent) {
