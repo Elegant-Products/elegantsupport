@@ -177,6 +177,10 @@ export function createMockApi(): ApiClient {
         const ticket = findTicket(ticketId);
         const me = currentAgent();
         const message = appendMessage(ticket, { kind, authorId: me.id, authorName: me.name, body, event: null });
+        // A reply on a closed ticket waits for the customer again. A note leaves the status alone.
+        if (kind === "reply" && ticket.status === "closed") {
+          ticket.status = "pending";
+        }
         if (kind === "reply") {
           simulateCustomerReply(ticket);
         }

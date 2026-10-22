@@ -26,10 +26,14 @@ export function Composer({ ticket }: { ticket: Ticket }) {
   return <ReplyComposer ticket={ticket} />;
 }
 
+/** What happens once a message is saved: nothing more, close the ticket, or end the chat. */
+type AfterSend = "nothing" | "close" | "endChat";
+
 /**
  * Write a reply or an internal note. Drafts with AI and inserts saved replies.
  * In an active chat, Enter sends and "End chat" takes the place of "Send and
- * close". Once a chat has ended, replies go by email like any ticket.
+ * close". Once a chat has ended, replies go by email like any ticket. A reply
+ * on a closed ticket moves it to Pending.
  */
 function ReplyComposer({ ticket }: { ticket: Ticket }) {
   const { t } = useTranslation("inbox");
@@ -48,13 +52,14 @@ function ReplyComposer({ ticket }: { ticket: Ticket }) {
   const customerFirstName = firstName(ticket.customerName);
   const chatStatus = ticket.chat?.status;
   const inLiveChat = chatStatus === "active";
+  const ticketClosed = ticket.status === "closed";
   const enterSends = inLiveChat && mode === "reply";
 
   useEffect(() => {
     saveDraft(ticket.id, { body, mode });
   }, [ticket.id, body, mode]);
 
-  function send(afterSend?: () => void) {
+  function send(afterSend: AfterSend = "nothing") {
     if (body.trim() === "") {
       setValidationError(t("composer.empty"));
       return;
@@ -67,22 +72,39 @@ function ReplyComposer({ ticket }: { ticket: Ticket }) {
       { ticketId: ticket.id, kind: mode, body: sentText.trim() },
       {
         onSuccess: () => {
-          announceSent();
-          afterSend?.();
+          announceSent(afterSend);
+          finishAfterSend(afterSend);
         },
         onError: () => setBody(sentText),
       },
     );
   }
 
-  /** In a live chat the message shows up in the thread straight away, so only notes get a toast. */
-  function announceSent() {
+  /**
+   * In a live chat the message shows up in the thread straight away, so only notes get a toast.
+   * A reply on a closed ticket says it moved to Pending, unless the ticket is being closed again.
+   */
+  function announceSent(afterSend: AfterSend) {
     if (mode === "note") {
       showToast(t("composer.noteAdded"));
       return;
     }
-    if (!inLiveChat) {
-      showToast(t("composer.sent"));
+    if (inLiveChat) {
+      return;
+    }
+    if (ticketClosed && afterSend !== "close") {
+      showToast(t("composer.sentNowPending"));
+      return;
+    }
+    showToast(t("composer.sent"));
+  }
+
+  function finishAfterSend(afterSend: AfterSend) {
+    if (afterSend === "close") {
+      closeTicket();
+    }
+    if (afterSend === "endChat") {
+      finishChat();
     }
   }
 
@@ -100,7 +122,7 @@ function ReplyComposer({ ticket }: { ticket: Ticket }) {
       finishChat();
       return;
     }
-    send(finishChat);
+    send("endChat");
   }
 
   function insert(text: string) {
@@ -127,12 +149,22 @@ function ReplyComposer({ ticket }: { ticket: Ticket }) {
     draftAiReply.mutate(ticket.id, { onSuccess: (draft) => insert(draft) });
   }
 
-  /** Shown in the footer row, not under the field, so switching Reply/Note never changes the composer's height. */
+  /**
+   * Shown in the footer row, not under the field, so switching Reply/Note never changes the composer's height.
+   * A note never changes the status, so the closed-ticket line shows only for replies.
+   */
   function modeHint(): string | null {
     if (mode === "note") {
       return t("composer.noteHint");
     }
-    if (chatStatus === "ended") {
+    const chatEnded = chatStatus === "ended";
+    if (ticketClosed && chatEnded) {
+      return t("composer.closedEmailHint", { name: customerFirstName });
+    }
+    if (ticketClosed) {
+      return t("composer.closedHint");
+    }
+    if (chatEnded) {
       return t("chat.emailHint", { name: customerFirstName });
     }
     return null;
@@ -169,7 +201,7 @@ function ReplyComposer({ ticket }: { ticket: Ticket }) {
       );
     }
     return (
-      <Button onClick={() => send(closeTicket)} disabled={addMessage.isPending}>
+      <Button onClick={() => send("close")} disabled={addMessage.isPending}>
         {t("composer.sendAndClose")}
       </Button>
     );
@@ -181,6 +213,9 @@ function ReplyComposer({ ticket }: { ticket: Ticket }) {
   const rows = inLiveChat ? 2 : 4;
 
   const hint = modeHint();
+  // With a hint, the text keeps 12rem beside the buttons and wraps there. On a closed ticket in a narrow
+  // composer it takes its own line in Reply and Note alike, so switching between them keeps the height.
+  const footerTextClasses = cx("flex min-w-0 flex-1 flex-col text-xs text-muted", hint && "basis-48", ticketClosed && "@max-3xl:basis-full");
 
   return (
     <div className={cx("border-t px-6 py-4 @max-lg:px-4", mode === "note" ? "border-note-line bg-note-bg" : "border-line bg-surface")}>
@@ -226,7 +261,7 @@ function ReplyComposer({ ticket }: { ticket: Ticket }) {
         {endError ? <InlineMessage tone="error">{endError}</InlineMessage> : null}
 
         <div className="flex flex-wrap items-center justify-end gap-2">
-          <p className="mr-auto flex flex-col text-xs text-muted">
+          <p className={footerTextClasses}>
             {hint ? <span id={hintId}>{hint}</span> : null}
             <span className="@max-lg:hidden">{keysHint()}</span>
           </p>

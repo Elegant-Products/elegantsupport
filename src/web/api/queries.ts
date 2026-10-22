@@ -200,6 +200,15 @@ interface NewMessageInput {
   body: string;
 }
 
+/** The ticket as it will look once the message is saved: a reply on a closed ticket moves it to Pending, as the server does. */
+function withPendingMessage(ticket: Ticket, input: NewMessageInput, author: Agent | undefined): Ticket {
+  const shown: Ticket = { ...ticket, messages: [...ticket.messages, pendingMessage(input, author)] };
+  if (input.kind === "reply" && ticket.status === "closed") {
+    shown.status = "pending";
+  }
+  return shown;
+}
+
 /** The message as it will look once saved, so it can show in the thread before the server answers. */
 function pendingMessage(input: NewMessageInput, author: Agent | undefined): Message {
   return {
@@ -217,7 +226,8 @@ function pendingMessage(input: NewMessageInput, author: Agent | undefined): Mess
 
 /**
  * Sends a reply or note. The message appears in the thread straight away
- * (which is what makes chat feel instant); if sending fails, it's taken back
+ * (which is what makes chat feel instant), and a reply on a closed ticket
+ * shows it as Pending straight away too; if sending fails, it's taken back
  * out and the screen shows the error. The ticket and lists refresh afterwards.
  */
 export function useAddMessage() {
@@ -230,8 +240,7 @@ export function useAddMessage() {
       const previous = queryClient.getQueryData<Ticket>(ticketKey);
       if (previous) {
         const author = queryClient.getQueryData<Agent>(keys.currentAgent);
-        const shown: Ticket = { ...previous, messages: [...previous.messages, pendingMessage(input, author)] };
-        queryClient.setQueryData(ticketKey, shown);
+        queryClient.setQueryData(ticketKey, withPendingMessage(previous, input, author));
       }
       return { previous };
     },
@@ -240,7 +249,11 @@ export function useAddMessage() {
         queryClient.setQueryData(keys.ticket(input.ticketId), context.previous);
       }
     },
-    onSettled: () => queryClient.invalidateQueries({ queryKey: keys.tickets }),
+    onSettled: async () => {
+      // A reply can move a closed ticket to Pending, which changes the inbox counts too.
+      await queryClient.invalidateQueries({ queryKey: keys.tickets });
+      await queryClient.invalidateQueries({ queryKey: keys.inboxCounts });
+    },
   });
 }
 

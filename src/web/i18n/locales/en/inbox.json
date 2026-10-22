@@ -96,6 +96,8 @@
     "replyPlaceholder": "Write your reply to {{name}}…",
     "notePlaceholder": "Write a note only your team can see…",
     "noteHint": "Notes are only visible to your team.",
+    "closedHint": "This ticket is closed. Replying moves it to Pending.",
+    "closedEmailHint": "This ticket is closed. Replying emails {{name}} and moves it to Pending.",
     "send": "Send reply",
     "sendAndClose": "Send and close",
     "addNote": "Add note",
@@ -107,6 +109,7 @@
     "empty": "Write a message before sending.",
     "sendFailed": "Your reply wasn't sent. Check your connection and try again.",
     "sent": "Reply sent",
+    "sentNowPending": "Reply sent. The ticket is now Pending.",
     "noteAdded": "Note added",
     "shortcut": "{{keys}} to send"
   },
