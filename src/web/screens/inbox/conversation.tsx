@@ -165,7 +165,7 @@ function MessageBlock({ message }: { message: Message }) {
           {relativeTime(message.createdAt, t)}
         </time>
       </header>
-      <MessageBody body={message.body} />
+      {message.body !== "" ? <MessageBody body={message.body} /> : null}
       {message.attachments.length > 0 ? <AttachmentList attachments={message.attachments} /> : null}
     </article>
   );

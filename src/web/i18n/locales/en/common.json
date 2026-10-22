@@ -134,6 +134,16 @@
     "previous": "Previous file",
     "next": "Next file",
     "loadFailed": "This file couldn't be loaded.",
-    "loadFailedHint": "Download it to open it on your device."
+    "loadFailedHint": "Download it to open it on your device.",
+    "attach": "Attach files",
+    "dropHere": "Drop files to attach them",
+    "uploading": "Uploading {{name}}",
+    "remove": "Remove {{name}}",
+    "retry": "Try uploading {{name}} again",
+    "tooLarge": "{{name}} is over the {{limit}} limit, so it wasn't attached.",
+    "blocked": "{{name}} wasn't attached: programs and scripts can't be sent, to keep customers safe.",
+    "uploadFailed": "{{name}} didn't upload. Try again, or remove it.",
+    "stillUploading": "Wait for the files to finish uploading, or remove them.",
+    "failedUploads": "Some files didn't upload. Try them again, or remove them."
   }
 }

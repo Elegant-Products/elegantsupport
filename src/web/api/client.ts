@@ -72,7 +72,8 @@ export interface ApiClient {
   listTickets(filter: TicketFilter): Promise<TicketSummary[]>;
   getTicket(ticketId: Id): Promise<Ticket>;
   updateTicket(ticketId: Id, patch: TicketPatch): Promise<Ticket>;
-  addMessage(ticketId: Id, input: { kind: "reply" | "note"; body: string }): Promise<Message>;
+  /** Adds a reply or note. `attachmentIds` are files uploaded with uploadAttachment first. */
+  addMessage(ticketId: Id, input: NewMessageInput): Promise<Message>;
   draftAiReply(ticketId: Id): Promise<string>;
 
   // Live chat
@@ -107,6 +108,12 @@ export interface ApiClient {
   uploadImage(file: File): Promise<{ url: string }>;
 
   // Attachments
+  /**
+   * Uploads a file for a reply, note or new conversation, calling `onProgress`
+   * with how much has gone up (0 to 1). The returned attachment's id goes with
+   * the message. Files over MAX_ATTACHMENT_BYTES and programs are refused.
+   */
+  uploadAttachment(file: File, onProgress: (fraction: number) => void): Promise<Attachment>;
   /**
    * A file's contents, for the viewer's text and PDF previews. Fetching the
    * file first gives those previews a loading and an error state, which an
@@ -152,6 +159,12 @@ export interface TicketPatch {
   priority?: TicketPriority;
   assignee?: Assignee;
   tagIds?: Id[];
+}
+
+export interface NewMessageInput {
+  kind: "reply" | "note";
+  body: string;
+  attachmentIds: Id[];
 }
 
 export interface TeamInput {

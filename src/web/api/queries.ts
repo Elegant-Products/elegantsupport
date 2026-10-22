@@ -198,6 +198,16 @@ interface NewMessageInput {
   ticketId: Id;
   kind: "reply" | "note";
   body: string;
+  /** Files already uploaded with useUploadAttachment. */
+  attachments: Attachment[];
+}
+
+function idsOf(attachments: Attachment[]): Id[] {
+  const ids: Id[] = [];
+  for (const attachment of attachments) {
+    ids.push(attachment.id);
+  }
+  return ids;
 }
 
 /** The ticket as it will look once the message is saved: a reply on a closed ticket moves it to Pending, as the server does. */
@@ -220,7 +230,7 @@ function pendingMessage(input: NewMessageInput, author: Agent | undefined): Mess
     body: input.body,
     event: null,
     createdAt: new Date().toISOString(),
-    attachments: [],
+    attachments: input.attachments,
   };
 }
 
@@ -233,7 +243,7 @@ function pendingMessage(input: NewMessageInput, author: Agent | undefined): Mess
 export function useAddMessage() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (input: NewMessageInput) => api.addMessage(input.ticketId, { kind: input.kind, body: input.body }),
+    mutationFn: (input: NewMessageInput) => api.addMessage(input.ticketId, { kind: input.kind, body: input.body, attachmentIds: idsOf(input.attachments) }),
     onMutate: async (input) => {
       const ticketKey = keys.ticket(input.ticketId);
       await queryClient.cancelQueries({ queryKey: ticketKey });
@@ -362,6 +372,14 @@ export const useSaveSavedReply = () => useApiMutation(api.saveSavedReply, [keys.
 
 export const useSaveKbArticle = () => useApiMutation(api.saveKbArticle, [keys.kb]);
 export const useUploadImage = () => useMutation({ mutationFn: api.uploadImage });
+
+interface UploadAttachmentInput {
+  file: File;
+  onProgress: (fraction: number) => void;
+}
+
+/** Uploads one file for a message. Several can run at once with mutateAsync; each reports its own progress. */
+export const useUploadAttachment = () => useMutation({ mutationFn: (input: UploadAttachmentInput) => api.uploadAttachment(input.file, input.onProgress) });
 
 /** An attachment's contents, loaded when the viewer shows it. */
 export function useAttachmentFile(attachment: Attachment) {

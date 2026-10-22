@@ -1,4 +1,4 @@
-import type { Agent, KbArticle, LiveChat, Ticket, TrashKind } from "../../../shared/types";
+import type { Agent, Attachment, KbArticle, LiveChat, Ticket, TrashKind } from "../../../shared/types";
 import { firstName } from "../../lib/format";
 import { ApiError, type ApiClient } from "../client";
 import * as data from "./fixtures";
@@ -13,7 +13,7 @@ import { deleteForever, listTrash, moveToTrash, notTrashed, restoreAllFromTrash,
 import { registerCoreTrashKinds } from "./trash-kinds";
 import { countInView, newestFirst, ticketsMatching } from "./ticket-views";
 import { checkNameIsFree } from "./names";
-import { readAttachment } from "./attachments";
+import { readAttachment, uploadAttachment, uploadedAttachments } from "./attachments";
 
 /**
  * In-memory ApiClient for the dummy frontend. Each call waits a little like
@@ -36,6 +36,14 @@ function articlesIn(categoryId: string): KbArticle[] {
 
 function visibleTickets(): Ticket[] {
   return notTrashed(store.tickets);
+}
+
+function fileNames(attachments: Attachment[]): string {
+  const names: string[] = [];
+  for (const attachment of attachments) {
+    names.push(attachment.fileName);
+  }
+  return names.join(", ");
 }
 
 function chatOf(ticket: Ticket): LiveChat {
@@ -187,11 +195,17 @@ export function createMockApi(): ApiClient {
         applyTicketPatch(ticket, patch);
         return presentTicket(ticket);
       }),
-    addMessage: (ticketId, { kind, body }) =>
+    addMessage: (ticketId, { kind, body, attachmentIds }) =>
       respond("addMessage", () => {
         const ticket = findTicket(ticketId);
         const me = currentAgent();
+        const attachments = uploadedAttachments(attachmentIds);
         const message = appendMessage(ticket, { kind, authorId: me.id, authorName: me.name, body, event: null });
+        message.attachments = attachments;
+        // A message that is only files previews as their names.
+        if (body.trim() === "" && attachments.length > 0) {
+          ticket.preview = fileNames(attachments);
+        }
         // A reply on a closed ticket waits for the customer again. A note leaves the status alone.
         if (kind === "reply" && ticket.status === "closed") {
           ticket.status = "pending";
@@ -318,6 +332,7 @@ export function createMockApi(): ApiClient {
     },
 
     // ---------- Attachments ----------
+    uploadAttachment,
     readAttachment,
 
     // ---------- Website widget ----------

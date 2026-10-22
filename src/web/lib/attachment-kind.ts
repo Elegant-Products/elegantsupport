@@ -1,3 +1,4 @@
+import { extensionOf } from "../../shared/attachments";
 import type { Attachment } from "../../shared/types";
 
 /** How an attachment is shown: in the viewer as one of these, or "none" for a file that only downloads. */
@@ -34,14 +35,6 @@ const KIND_BY_EXTENSION: Record<string, PreviewKind> = {
 const NEVER_PREVIEW_TYPES = new Set(["image/svg+xml", "text/html", "application/xhtml+xml"]);
 const NEVER_PREVIEW_EXTENSIONS = new Set(["svg", "svgz", "html", "htm", "xhtml"]);
 
-function extensionOf(fileName: string): string {
-  const dot = fileName.lastIndexOf(".");
-  if (dot === -1) {
-    return "";
-  }
-  return fileName.slice(dot + 1).toLowerCase();
-}
-
 function kindFromContentType(contentType: string): PreviewKind | null {
   if (IMAGE_TYPES.has(contentType)) {
     return "image";
@@ -62,7 +55,7 @@ function kindFromContentType(contentType: string): PreviewKind | null {
 }
 
 /** Picks the preview from the content type, and from the file extension when the type says nothing useful. */
-export function previewKind(attachment: Attachment): PreviewKind {
+export function previewKind(attachment: Pick<Attachment, "fileName" | "contentType">): PreviewKind {
   const contentType = attachment.contentType.toLowerCase();
   const extension = extensionOf(attachment.fileName);
   if (NEVER_PREVIEW_TYPES.has(contentType) || NEVER_PREVIEW_EXTENSIONS.has(extension)) {

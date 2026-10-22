@@ -13,7 +13,7 @@ import { RowLink, Table, TableBody, TableHeader, TableRow, Td, Th } from "../../
 import { Checkbox, Segmented, Switch } from "../../components/toggles";
 import { Avatar, Badge, PriorityBadge, StatusBadge, TagChip } from "../../components/badges";
 import { ConfirmDialog, Modal } from "../../components/modal";
-import { AttachmentList } from "../../components/attachment";
+import { AttachmentList, AttachmentUpload } from "../../components/attachment";
 import { Menu, MenuDivider, MenuItem, MenuLabel } from "../../components/menu";
 import { CopyField, DetailList, PageFrame, PageHeader, Panel } from "../../components/layout";
 import { CopyButton } from "../../components/copy";
@@ -435,6 +435,11 @@ function AttachmentsSection() {
         <p className="text-xs text-muted">{t("labels.attachments")}</p>
         <AttachmentList attachments={sampleAttachments} />
       </div>
+      <Row label={t("labels.attachmentUploads")}>
+        <AttachmentUpload file={sampleAttachments[3]} status="uploading" progress={0.4} onRemove={() => undefined} onRetry={() => undefined} />
+        <AttachmentUpload file={sampleAttachments[2]} status="failed" progress={0.5} onRemove={() => undefined} onRetry={() => undefined} />
+        <AttachmentUpload file={sampleAttachments[0]} status="ready" progress={1} onRemove={() => undefined} onRetry={() => undefined} />
+      </Row>
     </Specimen>
   );
 }

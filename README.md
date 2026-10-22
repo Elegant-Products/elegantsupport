@@ -13,7 +13,7 @@ npm run typecheck
 npm run format
 ```
 
-To see a screen's error state, add `?fail=` with the API method names to the URL, for example `http://localhost:5182/inbox/all?fail=listTickets,getCustomer`. Those mock calls fail until the tab is closed; `?fail=` on its own clears the list. `?fail=attachmentUrl` breaks every attachment's file, to see the thumbnails' and the file viewer's error states.
+To see a screen's error state, add `?fail=` with the API method names to the URL, for example `http://localhost:5182/inbox/all?fail=listTickets,getCustomer`. Those mock calls fail until the tab is closed; `?fail=` on its own clears the list. `?fail=attachmentUrl` breaks every attachment's file, to see the thumbnails' and the file viewer's error states. `?fail=uploadAttachment` stops every upload in the composer halfway.
 
 ## How the code is laid out
 
@@ -21,6 +21,7 @@ To see a screen's error state, add `?fail=` with the API method names to the URL
 src/
   shared/types.ts        The data shapes the API returns. Web and Worker both import these.
   shared/trash.ts        How long Trash keeps things (30 days) and the days-left sum. Web and Worker share it.
+  shared/attachments.ts  What can be attached: the 20 MB limit and the blocked program types. Web and Worker share it.
   web/
     api/client.ts        ApiClient: everything the dashboard can ask the backend.
     api/index.ts         Picks the implementation (the mock today, the Worker client later).

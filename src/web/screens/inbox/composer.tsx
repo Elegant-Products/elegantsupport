@@ -17,6 +17,8 @@ import { useShortcut } from "../../shortcuts/handlers";
 import { useShortcutBindings } from "../../shortcuts/use-shortcut-bindings";
 import { AcceptChatBar } from "./accept-chat-bar";
 import { useReplyInserter } from "./reply-insert";
+import { AttachButton, AttachmentTray, DropOverlay, useFileDrop } from "./attachment-picker";
+import { useMessageAttachments } from "./use-message-attachments";
 import { useTicketChanges } from "./use-ticket-changes";
 
 /** A waiting chat shows the Accept bar; everything else gets the reply box. */
@@ -40,9 +42,14 @@ function ReplyComposer({ ticket }: { ticket: Ticket }) {
   const { t } = useTranslation("inbox");
   const { showToast } = useToast();
   // Each ticket keeps its own unsent reply (the composer is remounted per ticket).
-  const [mode, setMode] = useState<DraftMode>(() => readDraft(ticket.id).mode);
-  const [body, setBody] = useState(() => readDraft(ticket.id).body);
+  const [initialDraft] = useState(() => readDraft(ticket.id));
+  const [mode, setMode] = useState<DraftMode>(initialDraft.mode);
+  const [body, setBody] = useState(initialDraft.body);
   const [validationError, setValidationError] = useState<string | null>(null);
+  const attachments = useMessageAttachments(initialDraft.attachments);
+  // Sending was stopped by a file still uploading or one that failed.
+  const [filesHeldSend, setFilesHeldSend] = useState(false);
+  const fileDrop = useFileDrop(addFiles);
   const addMessage = useAddMessage();
   const changes = useTicketChanges(ticket.id);
   const endChat = useEndChat();
@@ -56,27 +63,56 @@ function ReplyComposer({ ticket }: { ticket: Ticket }) {
   const ticketClosed = ticket.status === "closed";
   const enterSends = inLiveChat && mode === "reply";
 
+  const uploadedFiles = attachments.uploaded;
   useEffect(() => {
-    saveDraft(ticket.id, { body, mode });
-  }, [ticket.id, body, mode]);
+    saveDraft(ticket.id, { body, mode, attachments: uploadedFiles });
+  }, [ticket.id, body, mode, attachments.files]);
+
+  const hasContent = body.trim() !== "" || attachments.files.length > 0;
+
+  function addFiles(files: File[]) {
+    setFilesHeldSend(false);
+    attachments.add(files);
+  }
+
+  /** Why the message can't go yet, or null when it can. Files have to finish uploading first. */
+  function blockingFilesError(): string | null {
+    if (attachments.uploading) {
+      return t("common:attachments.stillUploading");
+    }
+    if (attachments.failed) {
+      return t("common:attachments.failedUploads");
+    }
+    return null;
+  }
 
   function send(afterSend: AfterSend = "nothing") {
-    if (body.trim() === "") {
+    if (!hasContent) {
       setValidationError(t("composer.empty"));
       return;
     }
     setValidationError(null);
-    // Clear the box straight away; the message is already in the thread. Put the text back if sending fails.
+    const filesNotReady = blockingFilesError() !== null;
+    setFilesHeldSend(filesNotReady);
+    if (filesNotReady) {
+      return;
+    }
+    // Clear the box straight away; the message is already in the thread. Put the text and files back if sending fails.
     const sentText = body;
+    const sentFiles = uploadedFiles;
     setBody("");
+    attachments.clear();
     addMessage.mutate(
-      { ticketId: ticket.id, kind: mode, body: sentText.trim() },
+      { ticketId: ticket.id, kind: mode, body: sentText.trim(), attachments: sentFiles },
       {
         onSuccess: () => {
           announceSent(afterSend);
           finishAfterSend(afterSend);
         },
-        onError: () => setBody(sentText),
+        onError: () => {
+          setBody(sentText);
+          attachments.restore(sentFiles);
+        },
       },
     );
   }
@@ -115,7 +151,7 @@ function ReplyComposer({ ticket }: { ticket: Ticket }) {
 
   /** Sends what's written, if anything, then ends the chat. */
   function sendAndEndChat() {
-    if (body.trim() === "") {
+    if (!hasContent) {
       finishChat();
       return;
     }
@@ -207,6 +243,8 @@ function ReplyComposer({ ticket }: { ticket: Ticket }) {
   const sendError = addMessage.isError ? t("composer.sendFailed") : null;
   const aiError = draftAiReply.isError ? t("composer.aiDraftFailed") : null;
   const endError = endChat.isError ? t("chat.endFailed") : null;
+  // Gone by itself once the files finish uploading or the failed ones are removed.
+  const filesError = filesHeldSend ? blockingFilesError() : null;
   // The reply went out; only the close that follows it failed.
   const closeError = changes.failed ? t("composer.closeFailed") : null;
   const rows = inLiveChat ? 2 : 4;
@@ -217,7 +255,11 @@ function ReplyComposer({ ticket }: { ticket: Ticket }) {
   const footerTextClasses = cx("flex min-w-0 flex-1 flex-col text-xs text-muted", hint && "basis-48", ticketClosed && "@max-3xl:basis-full");
 
   return (
-    <div className={cx("border-t px-6 py-4 @max-lg:px-4", mode === "note" ? "border-note-line bg-note-bg" : "border-line bg-surface")}>
+    <div
+      {...fileDrop.dropProps}
+      className={cx("relative border-t px-6 py-4 @max-lg:px-4", mode === "note" ? "border-note-line bg-note-bg" : "border-line bg-surface")}
+    >
+      <DropOverlay visible={fileDrop.dragging} />
       <div className="mx-auto flex max-w-3xl flex-col gap-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <Segmented
@@ -230,6 +272,7 @@ function ReplyComposer({ ticket }: { ticket: Ticket }) {
             ]}
           />
           <div className="flex items-center gap-1">
+            <AttachButton onFiles={addFiles} />
             <SavedRepliesMenu onPick={insert} />
             {mode === "reply" ? (
               <ToolbarAction
@@ -258,6 +301,8 @@ function ReplyComposer({ ticket }: { ticket: Ticket }) {
           aria-describedby={hintDescribedBy()}
         />
 
+        <AttachmentTray attachments={attachments} />
+        {filesError ? <InlineMessage tone="error">{filesError}</InlineMessage> : null}
         {sendError ? <InlineMessage tone="error">{sendError}</InlineMessage> : null}
         {aiError ? <InlineMessage tone="error">{aiError}</InlineMessage> : null}
         {endError ? <InlineMessage tone="error">{endError}</InlineMessage> : null}

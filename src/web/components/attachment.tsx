@@ -1,12 +1,13 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Download, File, FileCode, FileImage, FileMusic, FileText, FileVideoCamera, type LucideIcon } from "lucide-react";
+import { Download, File, FileCode, FileImage, FileMusic, FileText, FileVideoCamera, RotateCcw, X, type LucideIcon } from "lucide-react";
 import type { Attachment as AttachmentFile } from "../../shared/types";
 import { attachmentUrl } from "../api";
 import { previewKind, previewableAttachments, type PreviewKind } from "../lib/attachment-kind";
 import { formatBytes } from "../lib/format";
 import { AttachmentViewer } from "./attachment-viewer";
-import { Button, DownloadLink } from "./button";
+import { Button, DownloadLink, IconButton } from "./button";
+import { cx } from "../lib/cx";
 
 const ICON_BY_KIND: Record<PreviewKind, LucideIcon> = {
   image: FileImage,
@@ -46,7 +47,7 @@ export function Attachment({ attachment, onOpen }: AttachmentProps) {
 }
 
 /** The file name, cut short when the chip runs out of room, and the size beside it. */
-function NameAndSize({ attachment }: { attachment: AttachmentFile }) {
+function NameAndSize({ attachment }: { attachment: Pick<AttachmentFile, "fileName" | "sizeBytes"> }) {
   return (
     <>
       <span className="min-w-0 truncate">{attachment.fileName}</span>
@@ -147,6 +148,67 @@ export function AttachmentList({ attachments }: { attachments: AttachmentFile[] 
       {images.length > 0 ? <ul className="flex flex-wrap gap-3">{images.map(renderItem)}</ul> : null}
       {files.length > 0 ? <ul className="flex flex-wrap gap-2">{files.map(renderItem)}</ul> : null}
       <AttachmentViewer attachments={previewable} index={openIndex} onIndexChange={setOpenIndex} onClose={() => setOpenIndex(null)} />
+    </div>
+  );
+}
+
+// ---------- A file being attached ----------
+
+/** Where a file being attached stands: going up, failed, or uploaded and ready to send. */
+export type UploadStatus = "uploading" | "failed" | "ready";
+
+interface AttachmentUploadProps {
+  file: Pick<AttachmentFile, "fileName" | "sizeBytes" | "contentType">;
+  status: UploadStatus;
+  /** How much has gone up, 0 to 1, while uploading. */
+  progress: number;
+  onRemove: () => void;
+  /** Uploads it again after it failed. */
+  onRetry: () => void;
+}
+
+/**
+ * A file attached to a message that hasn't been sent yet: its name and size,
+ * a progress bar while it uploads, Try again when the upload failed, and ×
+ * to take it off the message.
+ */
+export function AttachmentUpload({ file, status, progress, onRemove, onRetry }: AttachmentUploadProps) {
+  const { t } = useTranslation();
+  const failed = status === "failed";
+  return (
+    <div className={cx("flex w-64 max-w-full flex-col overflow-hidden rounded-control border bg-surface", failed ? "border-danger" : "border-line")}>
+      <div className="flex h-control-sm min-w-0 items-center gap-1.5 pr-0.5 pl-2.5 text-[13px] text-text">
+        <FileTypeIcon kind={previewKind(file)} />
+        <NameAndSize attachment={file} />
+        <span className="flex-1" />
+        {failed ? (
+          <IconButton size="small" label={t("attachments.retry", { name: file.fileName })} onClick={onRetry}>
+            <RotateCcw className="size-3.5" aria-hidden="true" />
+          </IconButton>
+        ) : null}
+        <IconButton size="small" label={t("attachments.remove", { name: file.fileName })} onClick={onRemove}>
+          <X className="size-3.5" aria-hidden="true" />
+        </IconButton>
+      </div>
+      {status === "uploading" ? <UploadProgress fileName={file.fileName} progress={progress} /> : null}
+    </div>
+  );
+}
+
+/** A thin bar along the chip's bottom edge. */
+function UploadProgress({ fileName, progress }: { fileName: string; progress: number }) {
+  const { t } = useTranslation();
+  const percent = Math.round(progress * 100);
+  return (
+    <div
+      role="progressbar"
+      aria-label={t("attachments.uploading", { name: fileName })}
+      aria-valuemin={0}
+      aria-valuemax={100}
+      aria-valuenow={percent}
+      className="h-1 w-full bg-line"
+    >
+      <div className="h-full bg-brand-500 transition-[width] duration-200" style={{ width: `${percent}%` }} />
     </div>
   );
 }
