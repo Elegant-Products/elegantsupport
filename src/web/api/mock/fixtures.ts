@@ -21,7 +21,7 @@ import type {
   Team,
   Ticket,
   TicketChannel,
-  WidgetSettings,
+  StoredWidgetSettings,
   Workspace,
 } from "../../../shared/types";
 import { fillSignature } from "../../../shared/signature";
@@ -1311,7 +1311,7 @@ export const mcpConnections: McpConnection[] = [
   { id: "mcp_codex", clientName: "Codex", agentName: "Mei Tanaka", connectedAt: ago(4 * DAY), lastUsedAt: ago(1 * DAY) },
 ];
 
-export const widgetSettings: WidgetSettings = {
+export const widgetSettings: StoredWidgetSettings = {
   enabled: true,
   embedKey: "wk_lumen_7f3a9c",
   allowedDomains: ["lumenplugins.com", "docs.lumenplugins.com"],

@@ -1,5 +1,5 @@
 import { and, count, eq, isNull } from "drizzle-orm";
-import type { CoreSetupStepId, SetupChecklist, WidgetSettings } from "../../shared/types";
+import type { CoreSetupStepId, SetupChecklist, StoredWidgetSettings } from "../../shared/types";
 import type { Db } from "../db/client";
 import { agents, kbArticles, mailboxes, messages, users, workspaceSettings } from "../db/schema";
 import type { SignedInMember } from "../env";
@@ -25,7 +25,7 @@ async function hasWidgetOnASite(db: Db, member: SignedInMember): Promise<boolean
   if (!row) {
     return false;
   }
-  const widget = row.value as Pick<WidgetSettings, "enabled" | "allowedDomains">;
+  const widget = row.value as Pick<StoredWidgetSettings, "enabled" | "allowedDomains">;
   return widget.enabled && widget.allowedDomains.length > 0;
 }
 

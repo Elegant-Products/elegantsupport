@@ -1,5 +1,5 @@
 import { and, eq, gt, sql } from "drizzle-orm";
-import type { Id, SatisfactionSettings, WidgetSettings } from "../../shared/types";
+import type { Id, SatisfactionSettings, StoredWidgetSettings } from "../../shared/types";
 import { hashToken, randomToken } from "../auth/tokens";
 import type { Db, Statement } from "../db/client";
 import { widgetChatSessions, workspaceSettings } from "../db/schema";
@@ -18,7 +18,7 @@ import { isoTime } from "../lib/time";
 
 export interface WidgetOwner {
   workspaceId: Id;
-  settings: WidgetSettings;
+  settings: StoredWidgetSettings;
 }
 
 /** The workspace whose widget has this embed key, and its widget settings (read through widget-settings.ts, which owns them). */
@@ -30,7 +30,7 @@ export async function findWidgetByEmbedKey(db: Db, embedKey: string, now: Date):
     .limit(1);
   const row = rows[0];
   if (!row) {
-    throw new RequestError(404, "This chat isn't available. Check the widget's install snippet.");
+    throw new RequestError(404, "This widget isn't available. Check the install snippet under Settings → Website widget.");
   }
   return { workspaceId: row.workspaceId, settings: await readWidgetSettings(db, row.workspaceId, now) };
 }
@@ -68,7 +68,7 @@ function isAllowedHost(hostname: string, allowedDomains: string[]): boolean {
  * Origin from another site; without one the call is from the helpdesk's own page (a
  * same-origin GET) or not from a browser at all, where the header would prove nothing.
  */
-export function checkOrigin(origin: string | undefined, appOrigin: string, settings: WidgetSettings): void {
+export function checkOrigin(origin: string | undefined, appOrigin: string, settings: StoredWidgetSettings): void {
   if (origin === undefined || origin === appOrigin) {
     return;
   }

@@ -1,13 +1,13 @@
 import { useId, type ButtonHTMLAttributes, type CSSProperties, type InputHTMLAttributes, type ReactNode, type TextareaHTMLAttributes } from "react";
 import { useTranslation } from "react-i18next";
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, LoaderCircle } from "lucide-react";
 import { cx } from "../lib/cx";
 
 /**
  * The widget's own small set of controls. The widget sits on customers'
  * websites, so it always looks light and takes its accent from the
  * workspace's brand colour, never from an agent's dashboard theme.
- * The production widget will be a separate small bundle; these show its design.
+ * The dashboard's preview and widget.js (embed/) both draw them.
  */
 
 const fieldClasses =
@@ -69,16 +69,20 @@ export function WidgetTextarea({ label, error, required = false, ...rest }: Widg
 interface WidgetButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   brandColor: string;
   variant?: "solid" | "plain";
+  /** A spinner inside the button while its action runs; pressing it again does nothing. */
+  loading?: boolean;
 }
 
 /** Solid buttons use the brand colour with white text; plain ones are text-only. */
-export function WidgetButton({ brandColor, variant = "solid", className, type = "button", children, ...rest }: WidgetButtonProps) {
+export function WidgetButton({ brandColor, variant = "solid", loading = false, className, type = "button", onClick, children, ...rest }: WidgetButtonProps) {
   const solidStyle: CSSProperties = { backgroundColor: brandColor };
   const isSolid = variant === "solid";
   return (
     <button
       type={type}
       style={isSolid ? solidStyle : { color: brandColor }}
+      aria-busy={loading ? true : undefined}
+      onClick={loading ? (event) => event.preventDefault() : onClick}
       className={cx(
         "inline-flex h-9 items-center justify-center gap-1.5 rounded-lg px-3.5 text-[13px] font-medium transition-opacity hover:opacity-90",
         isSolid ? "text-white" : "bg-transparent hover:bg-widget-sunken",
@@ -86,8 +90,27 @@ export function WidgetButton({ brandColor, variant = "solid", className, type = 
       )}
       {...rest}
     >
+      {loading ? <WidgetSpinner /> : null}
       {children}
     </button>
+  );
+}
+
+/** A small turning circle, beside text that says what's happening. */
+export function WidgetSpinner() {
+  return <LoaderCircle className="size-4 shrink-0 animate-spin" aria-hidden="true" />;
+}
+
+/** What failed, and Try again, in place of what couldn't load. */
+export function WidgetFailure({ message, brandColor, onRetry }: { message: string; brandColor: string; onRetry: () => void }) {
+  const { t } = useTranslation("widget");
+  return (
+    <div role="alert" className="flex flex-col items-start gap-1">
+      <p className="text-[13px] text-widget-muted">{message}</p>
+      <WidgetButton brandColor={brandColor} variant="plain" className="px-0" onClick={onRetry}>
+        {t("tryAgain")}
+      </WidgetButton>
+    </div>
   );
 }
 

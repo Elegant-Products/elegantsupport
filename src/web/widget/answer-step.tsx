@@ -1,36 +1,34 @@
 import { useTranslation } from "react-i18next";
 import { BookOpen, Sparkles } from "lucide-react";
-import type { KbArticle } from "../../shared/types";
-import { simulateAnswer, useLiveAnswer, type AnswerSource, type AnswerState } from "./use-answer";
-import { WidgetBackButton, WidgetButton } from "./widget-ui";
+import { failureText } from "./widget-api";
+import type { AnswerSource, WidgetAnswer } from "./widget-source";
+import { useLoad, type Loading } from "./use-widget-content";
+import { WidgetBackButton, WidgetButton, WidgetSpinner } from "./widget-ui";
 
 interface AnswerStepProps {
   question: string;
-  articles: KbArticle[];
+  /** Asks the AI teammate. */
+  answer: (question: string) => Promise<WidgetAnswer>;
   brandColor: string;
-  /** Ask the Worker's AI answer endpoint with this embed key, instead of simulating the answer. */
-  live?: { embedKey: string };
   onSolved: () => void;
   onStillNeedHelp: () => void;
   onBack: () => void;
 }
 
-/** The AI teammate's answer, with the articles it used. In the preview the answer comes from the best-matching article. */
-export function AnswerStep(props: AnswerStepProps) {
-  if (props.live) {
-    return <LiveAnswer {...props} embedKey={props.live.embedKey} />;
-  }
-  return <AnswerView {...props} state={simulateAnswer(props.articles, props.question)} />;
+function isAnswered(result: Loading<WidgetAnswer>): boolean {
+  return result.state === "loaded" && result.data.answer !== null;
 }
 
-function LiveAnswer(props: AnswerStepProps & { embedKey: string }) {
-  const state = useLiveAnswer(props.embedKey, props.question);
-  return <AnswerView {...props} state={state} />;
-}
-
-function AnswerView({ question, brandColor, state, onSolved, onStillNeedHelp, onBack }: AnswerStepProps & { state: AnswerState }) {
+/**
+ * The AI teammate's answer, with the articles it used, then "Did that answer your
+ * question?". When it doesn't know, or the answer can't load, the contact form is
+ * one click away.
+ */
+export function AnswerStep({ question, answer, brandColor, onSolved, onStillNeedHelp, onBack }: AnswerStepProps) {
   const { t } = useTranslation("widget");
-  const answered = state.status === "done" && state.answer !== null;
+  const { result } = useLoad(() => answer(question));
+  const answered = isAnswered(result);
+  const offerContactForm = result.state !== "loading" && !answered;
 
   return (
     <div className="flex flex-col gap-3 p-4">
@@ -41,7 +39,7 @@ function AnswerView({ question, brandColor, state, onSolved, onStillNeedHelp, on
           <Sparkles className="size-3.5" aria-hidden="true" />
           {t("answer.from")}
         </span>
-        <AnswerBody state={state} brandColor={brandColor} />
+        <AnswerBody result={result} brandColor={brandColor} />
       </div>
       {answered ? (
         <>
@@ -56,33 +54,38 @@ function AnswerView({ question, brandColor, state, onSolved, onStillNeedHelp, on
           </div>
         </>
       ) : null}
-      {state.status === "loading" || answered ? null : (
+      {offerContactForm ? (
         <WidgetButton brandColor={brandColor} className="self-start" onClick={onStillNeedHelp}>
           {t("article.contact")}
         </WidgetButton>
-      )}
+      ) : null}
     </div>
   );
 }
 
-function AnswerBody({ state, brandColor }: { state: AnswerState; brandColor: string }) {
+function AnswerBody({ result, brandColor }: { result: Loading<WidgetAnswer>; brandColor: string }) {
   const { t } = useTranslation("widget");
-  if (state.status === "loading") {
-    return <p className="animate-pulse text-widget-muted">{t("answer.finding")}</p>;
+  if (result.state === "loading") {
+    return (
+      <p role="status" className="inline-flex items-center gap-2 text-widget-muted">
+        <WidgetSpinner />
+        {t("answer.finding")}
+      </p>
+    );
   }
-  if (state.status === "failed") {
-    return <p>{state.message}</p>;
+  if (result.state === "failed") {
+    return <p role="alert">{failureText(result.error, t("answer.failed"))}</p>;
   }
-  if (state.answer === null) {
+  if (result.data.answer === null) {
     return <p>{t("answer.noMatch")}</p>;
   }
   return (
     <>
-      <p className="whitespace-pre-line">{state.answer}</p>
-      {state.sources.length > 0 ? (
+      <p className="whitespace-pre-line">{result.data.answer}</p>
+      {result.data.sources.length > 0 ? (
         <div className="flex flex-col gap-1 border-t border-widget-line pt-2">
           <span className="text-xs text-widget-muted">{t("answer.sources")}</span>
-          {state.sources.map((source) => (
+          {result.data.sources.map((source) => (
             <Source key={source.id} source={source} brandColor={brandColor} />
           ))}
         </div>

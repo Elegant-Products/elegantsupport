@@ -1,6 +1,6 @@
 import { and, eq } from "drizzle-orm";
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
-import type { HelpCentreSettingsInput, WidgetSettings } from "../src/shared/types";
+import type { HelpCentreSettingsInput, StoredWidgetSettings } from "../src/shared/types";
 import { customers, kbArticles, messages, tickets } from "../src/worker/db/schema";
 import { writeSettingsDocument } from "../src/worker/domain/workspace-settings";
 import { addHelpCentreWorkspace, addKbArticle, addKbCategory, addMailbox, callHelpCentre, postForm } from "./support/knowledge-base-world";
@@ -178,8 +178,8 @@ describe("a help centre that's off", () => {
 });
 
 describe("contact us", () => {
-  async function useWidget(change: Partial<WidgetSettings>): Promise<void> {
-    const settings: WidgetSettings = {
+  async function useWidget(change: Partial<StoredWidgetSettings>): Promise<void> {
+    const settings: StoredWidgetSettings = {
       enabled: true,
       embedKey: "wk_test",
       allowedDomains: [],

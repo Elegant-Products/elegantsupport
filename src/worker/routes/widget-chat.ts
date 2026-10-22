@@ -1,5 +1,4 @@
 import { Hono, type Context } from "hono";
-import { cors } from "hono/cors";
 import { createMiddleware } from "hono/factory";
 import { z } from "zod";
 import type { WidgetChatRating, WidgetChatStart } from "../../shared/types";
@@ -15,19 +14,14 @@ import { relayAsEventStream } from "../realtime/event-stream";
 /**
  * The website widget's live chat, called from customers' own websites. No cookie:
  * starting a chat returns a session token, sent after that as "Authorization: Bearer".
- * CORS is open to any origin here (and only here), and each request then checks its
- * Origin against the workspace's allowed websites. Cloudflare's rate limiter caps chat
+ * create-worker.ts opens CORS for /api/widget/*; each request then checks its Origin against
+ * the workspace's allowed websites. Cloudflare's rate limiter caps chat
  * starts per IP address and every other call per chat.
  */
 
 type WidgetEnv = AppEnv & { Variables: { chatSession: ChatSession } };
 
 export const widgetChatRoutes = new Hono<WidgetEnv>();
-
-widgetChatRoutes.use(
-  "/widget/*",
-  cors({ origin: (origin) => origin, allowMethods: ["GET", "POST"], allowHeaders: ["Authorization", "Content-Type"], maxAge: 600 }),
-);
 
 function tooMany(): RequestError {
   return new RequestError(429, "That's a lot of messages at once. Wait a minute and try again.");

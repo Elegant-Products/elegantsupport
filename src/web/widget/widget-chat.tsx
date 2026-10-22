@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { Paperclip, SendHorizontal, Sparkles } from "lucide-react";
-import type { SatisfactionSettings, WidgetFieldRule } from "../../shared/types";
+import type { WidgetFieldRule, WidgetRatingSettings } from "../../shared/types";
 import { cx } from "../lib/cx";
 import { initials } from "../lib/format";
 import { AwayState, DetailsStep } from "./chat-steps";
@@ -10,12 +10,13 @@ import { RatingRequest } from "./rating-request";
 import type { ChatConversation, ChatEntry } from "./chat-conversation";
 import { useLiveChat } from "./use-live-chat";
 import { useSimulatedChat } from "./use-simulated-chat";
+import type { WidgetChatMode } from "./widget-source";
 import { WidgetBackButton } from "./widget-ui";
 
 /**
  * Live chat inside the widget, customer side. In the settings preview, and in the
- * demo on mock data, the replies are simulated (useSimulatedChat); the demo against
- * the Worker passes `live` and talks to the real chat API (useLiveChat).
+ * demo on mock data, the replies are simulated (useSimulatedChat); widget.js and the
+ * demo against the Worker talk to the real chat API (useLiveChat).
  */
 
 type ChatStage = "details" | "chatting" | "ended";
@@ -25,12 +26,11 @@ interface WidgetChatProps {
   teamOnline: boolean;
   aiFirstResponder: boolean;
   emailRule: Exclude<WidgetFieldRule, "hidden">;
-  /** Whether and how the "Chat ended" screen asks for a rating. */
-  satisfaction: SatisfactionSettings;
-  /** The teammate who joins in the preview. */
-  teammateName: string;
-  /** Talk to the Worker's widget chat API with this embed key, instead of simulating the replies. */
-  live?: { embedKey: string };
+  /** How the "Chat ended" screen asks for a rating; null when ratings are off. */
+  rating: WidgetRatingSettings | null;
+  mode: WidgetChatMode;
+  /** Show the composer's "Attach a file" button. */
+  canAttachFiles: boolean;
   onBack: () => void;
   /** When the team is away, the chat becomes a message we answer by email. */
   onLeaveMessage: () => void;
@@ -54,10 +54,10 @@ export function WidgetChat(props: WidgetChatProps) {
   }
   const ended = stage === "ended";
   const markEnded = () => setStage("ended");
-  if (props.live) {
-    return <LiveConversation {...props} embedKey={props.live.embedKey} email={email} ended={ended} onEnd={markEnded} />;
+  if (props.mode.kind === "live") {
+    return <LiveConversation {...props} live={props.mode} email={email} ended={ended} onEnd={markEnded} />;
   }
-  return <SimulatedConversation {...props} ended={ended} onEnd={markEnded} />;
+  return <SimulatedConversation {...props} teammateName={props.mode.teammateName} ended={ended} onEnd={markEnded} />;
 }
 
 interface ConversationProps extends WidgetChatProps {
@@ -65,24 +65,24 @@ interface ConversationProps extends WidgetChatProps {
   onEnd: () => void;
 }
 
-function SimulatedConversation(props: ConversationProps) {
+function SimulatedConversation(props: ConversationProps & { teammateName: string }) {
   const conversation = useSimulatedChat({ aiFirstResponder: props.aiFirstResponder, teammateName: props.teammateName });
   return <ConversationView {...props} conversation={conversation} />;
 }
 
-function LiveConversation(props: ConversationProps & { embedKey: string; email: string }) {
-  const conversation = useLiveChat({ embedKey: props.embedKey, email: props.email });
+function LiveConversation(props: ConversationProps & { live: Extract<WidgetChatMode, { kind: "live" }>; email: string }) {
+  const conversation = useLiveChat({ api: props.live.api, embedKey: props.live.embedKey, email: props.email });
   return <ConversationView {...props} conversation={conversation} />;
 }
 
 /** The transcript and composer, then "Chat ended" with the rating question once either side ends it. */
-function ConversationView({ brandColor, satisfaction, ended, onEnd, onBack, conversation }: ConversationProps & { conversation: ChatConversation }) {
+function ConversationView({ brandColor, rating, canAttachFiles, ended, onEnd, onBack, conversation }: ConversationProps & { conversation: ChatConversation }) {
   const { t } = useTranslation("widget");
 
   if (ended || conversation.endedByTeam) {
     return (
       <DoneStep brandColor={brandColor} title={t("chat.endedTitle")} body={t("chat.endedBody")} onBack={onBack} showTick={false}>
-        {satisfaction.enabled ? <RatingRequest brandColor={brandColor} settings={satisfaction} onRate={conversation.rate} /> : null}
+        {rating ? <RatingRequest brandColor={brandColor} settings={rating} onRate={conversation.rate} /> : null}
       </DoneStep>
     );
   }
@@ -106,7 +106,7 @@ function ConversationView({ brandColor, satisfaction, ended, onEnd, onBack, conv
           {conversation.error}
         </p>
       ) : null}
-      <Composer brandColor={brandColor} onSend={conversation.send} onTypingChange={conversation.setTyping} />
+      <Composer brandColor={brandColor} canAttachFiles={canAttachFiles} onSend={conversation.send} onTypingChange={conversation.setTyping} />
     </div>
   );
 }
@@ -170,13 +170,14 @@ function AuthorMark({ name, ai, brandColor }: { name: string; ai: boolean; brand
 
 interface ComposerProps {
   brandColor: string;
+  canAttachFiles: boolean;
   /** Resolves false when the message couldn't be sent. */
   onSend: (text: string) => Promise<boolean>;
   /** The draft has text in it, or is empty again. */
   onTypingChange: (typing: boolean) => void;
 }
 
-function Composer({ brandColor, onSend, onTypingChange }: ComposerProps) {
+function Composer({ brandColor, canAttachFiles, onSend, onTypingChange }: ComposerProps) {
   const { t } = useTranslation("widget");
   const [text, setText] = useState("");
 
@@ -219,13 +220,15 @@ function Composer({ brandColor, onSend, onTypingChange }: ComposerProps) {
 
   return (
     <form onSubmit={(event) => void submit(event)} className="flex items-end gap-1.5 border-t border-widget-line px-2.5 py-2">
-      <button
-        type="button"
-        aria-label={t("form.attach")}
-        className="flex size-8 shrink-0 items-center justify-center rounded-md text-widget-muted hover:bg-widget-sunken"
-      >
-        <Paperclip className="size-4" aria-hidden="true" />
-      </button>
+      {canAttachFiles ? (
+        <button
+          type="button"
+          aria-label={t("form.attach")}
+          className="flex size-8 shrink-0 items-center justify-center rounded-md text-widget-muted hover:bg-widget-sunken"
+        >
+          <Paperclip className="size-4" aria-hidden="true" />
+        </button>
+      ) : null}
       <label htmlFor="widget-chat-input" className="sr-only">
         {t("chat.inputLabel")}
       </label>

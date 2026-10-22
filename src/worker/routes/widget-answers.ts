@@ -9,7 +9,7 @@ import { jsonBody } from "../lib/validation";
 
 /**
  * The widget's AI answer, called from customers' own websites like the widget's chat
- * (routes/widget-chat.ts): no cookie, CORS from the /widget/* rule there, the page's
+ * (routes/widget-chat.ts): no cookie, CORS from the /widget/* rule in create-worker.ts, the page's
  * Origin checked against the workspace's allowed websites, and Cloudflare's rate
  * limiter capping questions per IP address, since each one can cost the workspace a call.
  */

@@ -4,10 +4,11 @@ import { HTTPException } from "hono/http-exception";
 import type { Child } from "hono/jsx";
 import { HELP_CENTRE_ROUTE, helpCentrePaths, PREVIEW_PARAM } from "../../shared/help-centre";
 import type { Workspace } from "../../shared/types";
+import type { ContactFormValues } from "../../shared/widget";
 import { readSessionToken } from "../auth/session-cookie";
 import { findSignedInMember } from "../auth/sessions";
 import { openDb, type Db } from "../db/client";
-import { receiveContactForm, type ContactFormInput } from "../domain/contact-form";
+import { receiveContactForm } from "../domain/contact-form";
 import { helpCentreAddress } from "../domain/help-centre-settings";
 import {
   countArticleView,
@@ -156,7 +157,7 @@ helpCentreApp.get("/search", (context) => {
 
 // ---------- Contact us ----------
 
-const emptyContactForm: ContactFormInput = { name: "", email: "", subject: "", message: "" };
+const emptyContactForm: ContactFormValues = { name: "", email: "", subject: "", message: "" };
 
 function textField(value: unknown): string {
   if (typeof value === "string") {
@@ -181,7 +182,7 @@ helpCentreApp.post("/contact", async (context) => {
     return notFoundPage(context);
   }
   const form = await context.req.parseBody();
-  const values: ContactFormInput = {
+  const values: ContactFormValues = {
     name: textField(form.name),
     email: textField(form.email),
     subject: textField(form.subject),

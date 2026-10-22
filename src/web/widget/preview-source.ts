@@ -1,0 +1,81 @@
+import type { Id, KbArticle, WidgetArticle, WidgetArticleSummary } from "../../shared/types";
+import { stripMarkdown } from "../../shared/markdown";
+import { matchArticles } from "../../shared/widget";
+import type { AnswerSource, LiveWidget, WidgetAnswer, WidgetChatMode, WidgetSource } from "./widget-source";
+
+/**
+ * The dashboard's preview of the widget: articles from the knowledge base the
+ * dashboard already loaded, and a contact form that sends nothing. The AI answer
+ * and the chat are simulated, except on the demo page against the Worker, which
+ * passes `live` and uses the real ones.
+ */
+
+const ANSWER_SOURCES = 2;
+
+function summariesOf(articles: KbArticle[]): WidgetArticleSummary[] {
+  const summaries: WidgetArticleSummary[] = [];
+  for (const article of articles) {
+    summaries.push({ id: article.id, title: article.title });
+  }
+  return summaries;
+}
+
+/** The first two sentences of an article, without Markdown symbols. */
+function summarise(body: string): string {
+  const plain = stripMarkdown(body).replace(/\s+/g, " ").trim();
+  const sentences = plain.match(/[^.!?]+[.!?]/g) ?? [plain];
+  return sentences.slice(0, 2).join(" ").trim();
+}
+
+/** The simulated answer: the best-matching article's first sentences. Its sources open nothing in the preview. */
+function simulatedAnswer(articles: KbArticle[], question: string): WidgetAnswer {
+  const matches = matchArticles(articles, question).slice(0, ANSWER_SOURCES);
+  const first = matches[0];
+  if (!first) {
+    return { answer: null, sources: [] };
+  }
+  const sources: AnswerSource[] = [];
+  for (const article of matches) {
+    sources.push({ id: article.id, title: article.title, url: null });
+  }
+  return { answer: summarise(first.body), sources };
+}
+
+function findArticle(articles: KbArticle[], articleId: Id): Promise<WidgetArticle> {
+  const article = articles.find((candidate) => candidate.id === articleId);
+  if (!article) {
+    return Promise.reject(new Error("That article isn't published."));
+  }
+  return Promise.resolve({ id: article.id, title: article.title, body: article.body });
+}
+
+interface PreviewSourceOptions {
+  /** The Worker's real AI answer and chat (the demo page against the Worker); null simulates both. */
+  live: LiveWidget | null;
+  /** The teammate who joins a simulated chat. */
+  teammateName: string;
+}
+
+function chatModeFor({ live, teammateName }: PreviewSourceOptions): WidgetChatMode {
+  if (live) {
+    return { kind: "live", ...live };
+  }
+  return { kind: "simulated", teammateName };
+}
+
+export function createPreviewSource(articles: KbArticle[], options: PreviewSourceOptions): WidgetSource {
+  const published = articles.filter((article) => article.status === "published");
+  const live = options.live;
+  let answer = (question: string) => Promise.resolve(simulatedAnswer(published, question));
+  if (live) {
+    answer = (question: string) => live.api.askAi({ embedKey: live.embedKey, question });
+  }
+  return {
+    suggestArticles: (question) => Promise.resolve(summariesOf(matchArticles(published, question))),
+    getArticle: (articleId) => findArticle(published, articleId),
+    answer,
+    sendMessage: () => Promise.resolve(),
+    canAttachFiles: true,
+    chat: chatModeFor(options),
+  };
+}

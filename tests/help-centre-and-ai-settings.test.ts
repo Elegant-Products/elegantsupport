@@ -90,6 +90,7 @@ describe("widget settings", () => {
     const { cookie } = await signedInWorkspace();
     const first = await getJson<WidgetSettings>(cookie, "/settings/widget");
     expect(first.embedKey).toMatch(/^wk_/);
+    expect(first.scriptUrl).toBe("https://helpdesk.example.com/widget.js");
     expect(first.allowedDomains).toEqual([]);
     const response = await put(cookie, "/settings/widget", { ...widgetInput, embedKey: "wk_mine" });
     expect(response.status).toBe(200);

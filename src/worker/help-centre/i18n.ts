@@ -4,9 +4,10 @@ import helpCentreSite from "../../web/i18n/locales/en/helpCentreSite.json";
 import widget from "../../web/i18n/locales/en/widget.json";
 
 /**
- * The help centre's strings on the server. They live with every other string
- * in src/web/i18n/locales (helpCentreSite, plus the widget's contact form and
- * a few common words), so translators work in one place.
+ * The help centre's strings on the server, and the website widget's, which
+ * widget.js gets with its config. They live with every other string in
+ * src/web/i18n/locales (helpCentreSite, widget and a few common words), so
+ * translators work in one place.
  *
  * English is the only language so far; a workspace's default language picks
  * the translation once there are others, falling back to English.
@@ -46,4 +47,10 @@ export function helpCentreTranslator(requestedLanguage: string): TFunction {
   });
   translators.set(language, instance.t);
   return instance.t;
+}
+
+/** The widget's strings (the "widget" namespace) in the workspace's language, and the language they're in. */
+export function widgetStrings(requestedLanguage: string): { language: string; strings: Record<string, unknown> } {
+  const language = languageFor(requestedLanguage);
+  return { language, strings: resources[language].widget };
 }

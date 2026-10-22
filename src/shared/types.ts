@@ -922,10 +922,68 @@ export interface WidgetSettings {
   aiFirstResponder: boolean;
   /** Ask for the customer's email before a chat starts. */
   chatEmail: Exclude<WidgetFieldRule, "hidden">;
+  /** Where this install serves the widget's script, for the install snippet: APP_URL's /widget.js. Not a setting. */
+  scriptUrl: string;
 }
 
-/** What Settings → Website widget saves: everything but the embed key, which never changes. */
-export type WidgetSettingsInput = Omit<WidgetSettings, "embedKey">;
+/** The widget's settings as the workspace keeps them: everything but the script's address, which the install decides. */
+export type StoredWidgetSettings = Omit<WidgetSettings, "scriptUrl">;
+
+/** What Settings → Website widget saves: everything but the embed key, which never changes, and the script's address. */
+export type WidgetSettingsInput = Omit<WidgetSettings, "embedKey" | "scriptUrl">;
+
+/** What the widget shows customers and how its forms behave. The allowed sites and the embed key stay private to the dashboard. */
+export type WidgetCustomerSettings = Omit<WidgetSettings, "enabled" | "embedKey" | "allowedDomains" | "scriptUrl">;
+
+// ---------- Website widget: the embedded script (public API) ----------
+// widget.js on the customer's website reads its config with the embed key, then
+// suggests articles, opens them and sends the contact form through these.
+
+/** GET /api/widget/config: everything the widget needs to draw itself on the customer's site. */
+export interface WidgetConfig {
+  settings: WidgetCustomerSettings;
+  workspaceName: string;
+  /** As #rrggbb. */
+  brandColor: string;
+  /** Null shows the workspace's initials. */
+  logoUrl: string | null;
+  /** The help centre's name, shown in the widget's header. */
+  helpCentreName: string;
+  /** The workspace's language, and the widget's strings in it (the "widget" namespace). */
+  language: string;
+  strings: Record<string, unknown>;
+  /** How a chat's "Chat ended" screen asks for a rating; null when ratings are off. */
+  rating: WidgetRatingSettings | null;
+  /** Someone who answers chats is online now. */
+  teamOnline: boolean;
+  /** While the team is outside business hours, when it opens again (ISO); null while it is open. */
+  awayUntil: string | null;
+}
+
+/** How the widget asks for a rating when a chat ends: the satisfaction settings' question, and whether a comment follows. */
+export type WidgetRatingSettings = Pick<SatisfactionSettings, "question" | "askForComment">;
+
+/** An article the widget suggests: published, in one of the help centre's public collections. */
+export interface WidgetArticleSummary {
+  id: Id;
+  title: string;
+}
+
+/** An article opened in the widget, as Markdown. */
+export interface WidgetArticle extends WidgetArticleSummary {
+  body: string;
+}
+
+/** The widget's contact form, as POST /api/widget/conversations takes it. Empty name or subject when the form doesn't ask. */
+export interface WidgetContactMessage {
+  embedKey: string;
+  name: string;
+  email: string;
+  subject: string;
+  message: string;
+  /** A field people never see. Bots fill it in; a message with it filled in is quietly dropped. */
+  website: string;
+}
 
 // ---------- Website widget: live chat (public API) ----------
 // The widget runs on the customer's website, so it calls the Worker without a

@@ -26,6 +26,12 @@ npm run dev:http        # VITE_API=http: the dashboard uses the Worker's /api
 
 Sign in as `sara@lumenplugins.com` with the seed's demo password (`DEMO_PASSWORD` in `scripts/seed/demo-rows.ts`). Screens whose API isn't built yet show their error state. Run the seed again for a fresh demo. How the Worker is organised: `src/worker/README.md`.
 
+### The website widget (widget.js)
+
+Customers paste `<script src="https://<your helpdesk>/widget.js" data-workspace="<embed key>" async></script>` onto their site; Settings → Website widget shows it with your embed key. `widget.js` is its own small build (`vite.widget.config.ts`): the same widget components as the dashboard's preview, with Preact standing in for React, drawn in a shadow root so the site's CSS and the widget's can't touch each other. `npm run build` writes it into `dist/client` and fails if it grows past 60 KB gzipped.
+
+Under the dev server `/widget.js` is built on each request, and `/dev/widget-embed` loads it on a plain page with clashing styles, the way a customer's site would (`?key=<embed key>` for another workspace).
+
 ### Deploy
 
 `npm run deploy` builds the dashboard for the Worker (`VITE_API=http`, so the demo data isn't shipped), applies the D1 migrations, then deploys the Worker with the dashboard as its static assets. Migrations run first so new code never meets an old schema. `wrangler.jsonc` names every resource and sets no account, so it works in any Cloudflare account (and from a Deploy to Cloudflare button).
@@ -49,6 +55,7 @@ src/
   shared/satisfaction.ts Satisfaction ratings: the email delays, where a conversation's rating lives, and the CSAT sum. Web and Worker share it.
   shared/helpful-votes.ts "Was this helpful?" answers: the total and the share that said Yes. Web and Worker share it.
   shared/markdown.ts     Article Markdown as plain text, for the widget's previews and the help centre's excerpts. Web and Worker share it.
+  shared/widget.ts       The widget's rules: settings limits, allowed sites, article suggestions, the contact form's checks. Web and Worker share it.
   shared/inbox-views.ts  Which inbox view a ticket belongs in, each view's order and the counts. Web and Worker share it.
   web/
     api/client.ts        ApiClient: everything the dashboard can ask the backend.
@@ -66,7 +73,7 @@ src/
     shortcuts/           Keyboard shortcuts: bindings, the Shift overlay, per-agent rebinding.
     setup/               The first-run setup checklist: its card, the sidebar's progress ring, the /setup page and the open app's steps.
     theme/               Accent colour and light/dark mode for each agent.
-    widget/              The website widget's design and preview (the production widget will be its own small bundle).
+    widget/              The website widget: its steps (one WidgetFlow), the dashboard's preview, and embed/, the source of widget.js.
     help-centre/         Settings → Help centre and the dashboard's links to the public help centre. The Worker renders the help centre itself (src/worker/help-centre).
     extensions.ts        Extension points: nav items, settings sections, routes, commands, shortcuts, notification kinds, Trash kinds, setup checklist steps, slots.
     core.tsx             Registers the open-source app's own nav, settings, commands and shortcuts.

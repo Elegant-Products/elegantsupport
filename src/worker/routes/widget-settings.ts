@@ -3,7 +3,7 @@ import { z } from "zod";
 import type { WidgetSettingsInput } from "../../shared/types";
 import { isWebsiteHostname, WIDGET_LAUNCHER_LABEL_MAX_LENGTH, WIDGET_WELCOME_MAX_LENGTH } from "../../shared/widget";
 import { requirePermission } from "../auth/middleware";
-import { readWidgetSettings, saveWidgetSettings } from "../domain/widget-settings";
+import { readWidgetSettings, saveWidgetSettings, withScriptUrl } from "../domain/widget-settings";
 import type { AppEnv } from "../env";
 import { jsonBody } from "../lib/validation";
 
@@ -30,10 +30,12 @@ const widgetSettingsSchema = z.object({
 }) satisfies z.ZodType<WidgetSettingsInput>;
 
 widgetSettingsRoutes.get("/settings/widget", async (context) => {
-  return context.json(await readWidgetSettings(context.var.db, context.var.member.workspace.id, new Date()));
+  const settings = await readWidgetSettings(context.var.db, context.var.member.workspace.id, new Date());
+  return context.json(withScriptUrl(settings, context.env.APP_URL));
 });
 
 widgetSettingsRoutes.put("/settings/widget", requirePermission("manageSettings"), jsonBody(widgetSettingsSchema), async (context) => {
   const input = context.req.valid("json");
-  return context.json(await saveWidgetSettings(context.var.db, context.var.member.workspace.id, input, new Date()));
+  const settings = await saveWidgetSettings(context.var.db, context.var.member.workspace.id, input, new Date());
+  return context.json(withScriptUrl(settings, context.env.APP_URL));
 });

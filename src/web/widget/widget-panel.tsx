@@ -5,6 +5,8 @@ import { WorkspaceLogo } from "../components/workspace-logo";
 import { AwayNotice } from "./away-notice";
 
 interface WidgetPanelProps {
+  /** Closed, the panel stays in the page but hidden, so a chat or a half-written message is still there when it opens again. */
+  open: boolean;
   brandColor: string;
   workspaceName: string;
   /** The workspace's logo; null shows its initials. */
@@ -19,18 +21,25 @@ interface WidgetPanelProps {
 
 /**
  * The widget's open panel: the brand-coloured header with the workspace's
- * logo, the help centre's name, a welcome line and ×, over a body that scrolls. The widget preview
- * and the help centre's Contact us both show their steps inside it.
+ * logo, the help centre's name, a welcome line and ×, over a body that scrolls.
+ * The dashboard's preview and widget.js both show their steps inside it. It
+ * shrinks to fit a short window.
  */
-export function WidgetPanel({ brandColor, workspaceName, logoUrl, helpCentreName, welcome, awayUntil, onClose, children }: WidgetPanelProps) {
+export function WidgetPanel({ open, brandColor, workspaceName, logoUrl, helpCentreName, welcome, awayUntil, onClose, children }: WidgetPanelProps) {
   const { t } = useTranslation("widget");
+  const name = helpCentreName || workspaceName;
   return (
-    <div className="flex h-[520px] w-[360px] max-w-full flex-col overflow-hidden rounded-2xl border border-widget-line bg-widget-bg text-widget-text shadow-menu">
+    <div
+      role="dialog"
+      aria-label={name}
+      hidden={!open}
+      className="flex h-[520px] min-h-0 w-[360px] max-w-full shrink flex-col overflow-hidden rounded-2xl border border-widget-line bg-widget-bg text-widget-text shadow-menu"
+    >
       <div className="flex items-start justify-between gap-3 px-5 pt-5 pb-6 text-white" style={{ backgroundColor: brandColor }}>
         <div className="flex min-w-0 flex-col gap-1">
           <div className="flex min-w-0 items-center gap-2.5 pb-1">
             <WorkspaceLogo name={workspaceName} logoUrl={logoUrl} brandColor={brandColor} />
-            <p className="truncate text-xs font-medium opacity-85">{helpCentreName}</p>
+            <p className="truncate text-xs font-medium opacity-85">{name}</p>
           </div>
           <p className="text-[15px] leading-snug font-semibold">{welcome}</p>
           {awayUntil ? <AwayNotice opensAt={awayUntil} /> : null}

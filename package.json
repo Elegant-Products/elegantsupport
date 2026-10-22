@@ -18,7 +18,7 @@
   "scripts": {
     "dev": "vite",
     "dev:http": "VITE_API=http vite",
-    "build": "tsc -b && vite build",
+    "build": "tsc -b && vite build && vite build --config vite.widget.config.ts && tsx scripts/check-widget-size.ts",
     "preview": "vite preview",
     "build:worker": "tsc -b && VITE_API=http vite build",
     "deploy": "npm run build:worker && wrangler d1 migrations apply DB --remote && wrangler deploy",
@@ -45,6 +45,7 @@
     "lucide-react": "^1.61.0",
     "marked": "^17.0.6",
     "postal-mime": "^4.0.5",
+    "preact": "^11.0.1",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "react-i18next": "^17.1.0",

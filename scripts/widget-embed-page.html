@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Widget embed test</title>
+    <!--
+      A pretend customer website for the real widget.js (scripts/widget-dev-server.ts).
+      Its styles are deliberately rude, the way some sites are: a 10px root font size,
+      serif everything, loud buttons and inputs, a big line height. None of it may
+      reach inside the widget, and the widget mustn't change this page.
+    -->
+    <style>
+      html {
+        font-size: 10px;
+      }
+      * {
+        font-family: Georgia, "Times New Roman", serif;
+        line-height: 2.4;
+        letter-spacing: 0.04em;
+      }
+      body {
+        margin: 0;
+        background: #f4efe6;
+        color: #2b2118;
+      }
+      button,
+      input,
+      textarea {
+        border: 3px dashed #c2410c;
+        background: #fde68a;
+        padding: 1.6rem;
+        font-size: 2rem;
+        text-transform: uppercase;
+      }
+      div,
+      p {
+        margin: 1.2rem 0;
+      }
+      header,
+      main {
+        max-width: 72rem;
+        margin: 0 auto;
+        padding: 2.4rem 1.6rem;
+      }
+      h1 {
+        font-size: 4.2rem;
+        margin: 0;
+      }
+      p {
+        font-size: 1.8rem;
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <strong style="font-size: 2rem">Lumen Plugins</strong>
+    </header>
+    <main>
+      <h1>Forms that just work</h1>
+      <p>A plain page with its own clashing styles. The help widget sits in the corner, drawn by the real widget.js.</p>
+      <p><button type="button">A button styled by this site</button></p>
+      <p>Embed key: <code>%EMBED_KEY%</code>. Another workspace: add <code>?key=&lt;embed key&gt;</code> to the address.</p>
+    </main>
+    <script src="/widget.js" data-workspace="%EMBED_KEY%" async></script>
+  </body>
+</html>

@@ -3,7 +3,7 @@ import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
 import type { SatisfactionScore, WidgetChat, WidgetChatEvent, WidgetChatLine } from "../../shared/types";
 import type { ChatConversation, ChatEntry } from "./chat-conversation";
-import { listenToChat, WidgetChatError, widgetChatApi } from "./widget-chat-client";
+import { failureText, type WidgetApi } from "./widget-api";
 
 /**
  * A real chat through the Worker's public widget API. The first message starts the
@@ -15,12 +15,13 @@ import { listenToChat, WidgetChatError, widgetChatApi } from "./widget-chat-clie
 const TYPING_REPEAT_MS = 3_000;
 
 interface LiveChatOptions {
+  api: WidgetApi;
   embedKey: string;
   /** From the details step; empty when the widget doesn't ask. */
   email: string;
 }
 
-export function useLiveChat({ embedKey, email }: LiveChatOptions): ChatConversation {
+export function useLiveChat({ api, embedKey, email }: LiveChatOptions): ChatConversation {
   const { t } = useTranslation("widget");
   const [chat, setChat] = useState<WidgetChat | null>(null);
   const [pending, setPending] = useState<string[]>([]);
@@ -31,10 +32,7 @@ export function useLiveChat({ embedKey, email }: LiveChatOptions): ChatConversat
   const typingSentAt = useRef(0);
 
   function describe(failure: unknown): string {
-    if (failure instanceof WidgetChatError && failure.serverMessage) {
-      return failure.serverMessage;
-    }
-    return t("chat.failed");
+    return failureText(failure, t("chat.failed"));
   }
 
   // Listen while the chat is open; leaving the widget closes the stream, which shows the customer offline.
@@ -46,7 +44,7 @@ export function useLiveChat({ embedKey, email }: LiveChatOptions): ChatConversat
     const stop = new AbortController();
     // A failed fetch is left alone: the next change fetches again.
     function fetchChat() {
-      widgetChatApi.get(chatToken).then(setChat, () => undefined);
+      api.getChat(chatToken).then(setChat, () => undefined);
     }
     function onEvent(event: WidgetChatEvent) {
       if (event.type === "agent_typing") {
@@ -55,9 +53,9 @@ export function useLiveChat({ embedKey, email }: LiveChatOptions): ChatConversat
       }
       fetchChat();
     }
-    void listenToChat(chatToken, onEvent, fetchChat, stop.signal);
+    void api.listenToChat(chatToken, onEvent, fetchChat, stop.signal);
     return () => stop.abort();
-  }, [token]);
+  }, [api, token]);
 
   function showResult(next: WidgetChat) {
     setChat(next);
@@ -68,9 +66,9 @@ export function useLiveChat({ embedKey, email }: LiveChatOptions): ChatConversat
   /** The first message starts the chat; later ones go to it. */
   function deliver(text: string): Promise<WidgetChat> {
     if (token) {
-      return widgetChatApi.send(token, text);
+      return api.sendChatMessage(token, text);
     }
-    return widgetChatApi.start({ embedKey, name: "", email, message: text }).then((session) => {
+    return api.startChat({ embedKey, name: "", email, message: text }).then((session) => {
       setToken(session.token);
       return session.chat;
     });
@@ -99,13 +97,13 @@ export function useLiveChat({ embedKey, email }: LiveChatOptions): ChatConversat
       return;
     }
     typingSentAt.current = typing ? now : 0;
-    widgetChatApi.typing(token, typing).catch(() => undefined);
+    api.setTyping(token, typing).catch(() => undefined);
   }
 
   function end() {
     setEndedByMe(true);
     if (token) {
-      widgetChatApi.end(token).catch(() => undefined);
+      api.endChat(token).catch(() => undefined);
     }
   }
 
@@ -114,7 +112,7 @@ export function useLiveChat({ embedKey, email }: LiveChatOptions): ChatConversat
       return;
     }
     try {
-      await widgetChatApi.rate(token, { score, comment });
+      await api.rateChat(token, { score, comment });
     } catch (failure) {
       throw new Error(describe(failure));
     }
