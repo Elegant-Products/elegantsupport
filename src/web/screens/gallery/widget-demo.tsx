@@ -1,11 +1,13 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { useKbArticles, useWidgetSettings, useWorkspace } from "../../api/queries";
+import { useKbArticles, useSatisfactionSettings, useWidgetSettings, useWorkspace } from "../../api/queries";
 import { ButtonLink } from "../../components/button";
 import { PageFrame, PageHeader } from "../../components/layout";
 import { SectionError, Skeleton } from "../../components/states";
 import { Segmented } from "../../components/toggles";
 import { WidgetPreview } from "../../widget/widget-preview";
+import { useHelpCentreSettings } from "../../help-centre/queries";
+import { useAwayUntil } from "../../widget/use-away-until";
 
 /**
  * /dev/widget: the widget on a pretend customer website, to try the whole
@@ -16,10 +18,20 @@ export function WidgetDemoPage() {
   const { t } = useTranslation("gallery");
   const widget = useWidgetSettings();
   const workspace = useWorkspace();
+  const helpCentre = useHelpCentreSettings();
   const articles = useKbArticles(null);
+  const satisfaction = useSatisfactionSettings();
   const [teamOnline, setTeamOnline] = useState(true);
-  const isLoading = widget.isPending || workspace.isPending;
-  const failed = widget.isError || workspace.isError;
+  const awayUntil = useAwayUntil();
+  const isLoading = widget.isPending || workspace.isPending || satisfaction.isPending;
+  const failed = widget.isError || workspace.isError || satisfaction.isError;
+  const retrying = widget.isFetching || workspace.isFetching || satisfaction.isFetching;
+
+  function retry() {
+    void widget.refetch();
+    void workspace.refetch();
+    void satisfaction.refetch();
+  }
 
   return (
     <PageFrame width="wide">
@@ -44,19 +56,21 @@ export function WidgetDemoPage() {
         }
       />
       {isLoading ? <Skeleton className="h-[640px] w-full" /> : null}
-      {failed ? <SectionError what={t("widgetDemo.title")} onRetry={() => void widget.refetch()} retrying={widget.isFetching} /> : null}
-      {widget.data && workspace.data ? (
+      {failed ? <SectionError what={t("widgetDemo.title")} onRetry={retry} retrying={retrying} /> : null}
+      {widget.data && workspace.data && satisfaction.data ? (
         <div className="relative min-h-[640px] overflow-hidden rounded-panel border border-line bg-widget-page">
           <PretendWebsite name={workspace.data.name} />
           <div className={widget.data.position === "left" ? "absolute bottom-5 left-5" : "absolute right-5 bottom-5"}>
             <WidgetPreview
               key={String(teamOnline)}
               settings={widget.data}
+              satisfaction={satisfaction.data}
               brandColor={workspace.data.brandColor}
-              helpCentreName={workspace.data.helpCentreName}
+              helpCentreName={helpCentre.data?.title ?? ""}
               articles={articles.data ?? []}
               teamOnline={teamOnline}
               startOpen={false}
+              awayUntil={awayUntil}
             />
           </div>
         </div>

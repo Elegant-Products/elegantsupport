@@ -14,8 +14,9 @@ import { TrashedNotice } from "../../../trash/trashed-notice";
 import { useTrashActions } from "../../../trash/use-trash-actions";
 import { ticketPath } from "../../inbox/links";
 import { LicenceBadge, licenceSourceName } from "./licence-badge";
+import { CustomerRatingsPanel } from "./customer-ratings-panel";
 
-/** One customer: who they are, their licence, and every ticket they have opened. Each panel loads on its own. */
+/** One customer: who they are, their licence, every ticket they have opened and the ratings they gave. Each panel loads on its own. */
 export function CustomerPage() {
   const params = useParams();
   const customerId = params.customerId ?? "";
@@ -34,6 +35,7 @@ export function CustomerPage() {
         <LicencePanel customerId={customerId} />
       </div>
       <TicketsPanel customerId={customerId} />
+      <CustomerRatingsPanel customerId={customerId} />
     </div>
   );
 }
@@ -219,7 +221,10 @@ function TicketsPanel({ customerId }: { customerId: string }) {
       <ul className="-my-2 flex flex-col divide-y divide-line">
         {ticketList.map((ticket) => (
           <li key={ticket.id}>
-            <Link to={ticketPath(ticket.id, ticket.status)} className="flex flex-wrap items-center gap-x-3 gap-y-1 py-3 hover:text-brand-ink">
+            <Link
+              to={ticketPath(ticket.id, ticket.status, ticket.snoozedUntil)}
+              className="flex flex-wrap items-center gap-x-3 gap-y-1 py-3 hover:text-brand-ink"
+            >
               <span className="min-w-0 flex-1 truncate text-[13px] font-medium text-ink">{ticket.subject}</span>
               <StatusBadge status={ticket.status} />
               <span className="w-24 shrink-0 text-right text-xs text-muted">{relativeTime(ticket.lastMessageAt, t)}</span>

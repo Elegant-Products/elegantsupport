@@ -88,18 +88,21 @@ interface ButtonLinkLook {
   children: ReactNode;
 }
 
-/** Where a ButtonLink goes: a route inside the app (`to`), or another site (`href`, opens in a new tab). */
-type ButtonLinkTarget = { to: string; href?: never } | { href: string; to?: never };
+/**
+ * Where a ButtonLink goes: a route inside the app (`to`, with optional router
+ * `state` for the next page), or another site (`href`, opens in a new tab).
+ */
+type ButtonLinkTarget = { to: string; state?: unknown; href?: never } | { href: string; to?: never; state?: never };
 
 type ButtonLinkProps = ButtonLinkLook & ButtonLinkTarget;
 
 /** Looks like a Button but navigates. Use it instead of a Button whose click handler only changes the page. */
-export function ButtonLink({ variant = "secondary", size = "default", icon, className, children, to, href }: ButtonLinkProps) {
+export function ButtonLink({ variant = "secondary", size = "default", icon, className, children, to, state, href }: ButtonLinkProps) {
   const classes = buttonClasses(variant, size, className);
 
   if (to !== undefined) {
     return (
-      <Link to={to} className={classes}>
+      <Link to={to} state={state} className={classes}>
         {icon}
         {children}
       </Link>

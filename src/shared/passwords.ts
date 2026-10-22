@@ -1,7 +1,7 @@
 /**
- * The rules a new password has to meet. Sign-up and Settings → Profile show
- * them as a checklist while the person types, and the Worker checks them
- * again, so both accept the same passwords.
+ * What a new password needs. Sign-up, resetting a password and accepting an
+ * invite all check the same rules, and the screens tick them off as the
+ * person types. The web app and (later) the Worker both use this.
  */
 
 export const MIN_PASSWORD_LENGTH = 10;
@@ -21,11 +21,6 @@ export function checkPasswordRules(password: string): PasswordRule[] {
   ];
 }
 
-export function meetsPasswordRules(password: string): boolean {
-  for (const rule of checkPasswordRules(password)) {
-    if (!rule.met) {
-      return false;
-    }
-  }
-  return true;
+export function isStrongPassword(password: string): boolean {
+  return checkPasswordRules(password).every((rule) => rule.met);
 }

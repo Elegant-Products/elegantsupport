@@ -95,6 +95,11 @@ interface TextInputProps extends Omit<ComponentProps<"input">, "size"> {
   label?: string;
   hint?: ReactNode;
   error?: string | null;
+  /**
+   * Marks the field as wrong when its message shows somewhere else, like one
+   * message under a row of fields. Give the message's id as aria-describedby.
+   */
+  invalid?: boolean;
   compact?: boolean;
   /** Adds a search icon and a search input type. */
   search?: boolean;
@@ -108,6 +113,7 @@ export function TextInput({
   label,
   hint,
   error,
+  invalid = false,
   compact = false,
   search = false,
   trailing,
@@ -125,6 +131,7 @@ export function TextInput({
   const searchIcon = search ? <Search className="size-4" aria-hidden="true" /> : null;
   const length = typeof value === "string" ? value.length : 0;
   const counter = maxLength && label ? <CharacterCount length={length} max={maxLength} /> : null;
+  const showsError = Boolean(error) || invalid;
 
   return (
     <FieldShell id={inputId} label={label} hint={hint} error={error} required={required} counter={counter} labelAside={labelAside} className={fieldClassName}>
@@ -136,11 +143,11 @@ export function TextInput({
           required={required}
           maxLength={maxLength}
           value={value}
-          aria-invalid={error ? true : undefined}
+          aria-invalid={showsError ? true : undefined}
           aria-describedby={describedBy(inputId, error, hint)}
           className={cx(
             controlBase,
-            borderFor(Boolean(error)),
+            borderFor(showsError),
             compact ? "h-control-sm text-[13px]" : "h-control text-sm",
             searchIcon ? "pl-9" : "pl-3",
             trailing ? "pr-10" : "pr-3",

@@ -10,6 +10,7 @@ import { Menu, MenuDivider, MenuItem, MenuLabel } from "../components/menu";
 import { Skeleton } from "../components/states";
 import { NotificationBell } from "../notifications/notification-bell";
 import { SearchTrigger } from "../search/search-trigger";
+import { SetupChecklistMenuItem } from "../setup/setup-menu-item";
 import { shortcutsReference } from "../shortcuts/shortcuts-modal";
 import { useShortcutBindings } from "../shortcuts/use-shortcut-bindings";
 import { useAppearance } from "../theme/use-appearance";
@@ -95,6 +96,7 @@ function AccountMenu() {
       <MenuItem icon={<Keyboard className="size-4" />} hint={shortcutsCombo ? <Keys combo={shortcutsCombo} /> : undefined} onSelect={shortcutsReference.open}>
         {t("shortcuts:reference.menuItem")}
       </MenuItem>
+      <SetupChecklistMenuItem />
       <MenuDivider />
       <MenuLabel>{t("availability.label")}</MenuLabel>
       <AvailabilityChoices availability={availability} onChange={changeAvailability} />

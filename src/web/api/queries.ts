@@ -1,7 +1,20 @@
 import { useEffect, useRef, useState } from "react";
 import { useMutation, useQueries, useQuery, useQueryClient, type QueryClient, type QueryKey } from "@tanstack/react-query";
-import type { Agent, AgentPreferences, Attachment, Id, LiveEvent, Message, Notification, Ticket, TicketFilter, TrashKind } from "../../shared/types";
-import { api, type TicketPatch } from "./index";
+import type {
+  Agent,
+  AgentPreferences,
+  Attachment,
+  CoreSetupStepId,
+  Id,
+  LiveEvent,
+  Message,
+  Notification,
+  Ticket,
+  TicketFilter,
+  TrashKind,
+} from "../../shared/types";
+import { api, type AcceptInviteInput, type BulkTicketChange, type TicketPatch } from "./index";
+import { putBackLists, showChangeInLists, snapshotLists } from "./bulk-cache";
 
 /**
  * Every screen reads and writes data through these hooks. Each section of a
@@ -41,6 +54,15 @@ export const keys = {
   notifications: ["notifications"] as QueryKey,
   trashList: (kind: TrashKind) => ["trash", kind] as QueryKey,
   profile: ["profile"] as QueryKey,
+  satisfactionSettings: ["satisfaction-settings"] as QueryKey,
+  // Ratings come from tickets, so they sit under "tickets" and refresh whenever a ticket changes.
+  customerRatings: (customerId: Id) => ["tickets", "customer-ratings", customerId] as QueryKey,
+  passwordResetLink: (token: string) => ["password-reset-link", token] as QueryKey,
+  invite: (token: string) => ["invite", token] as QueryKey,
+  webhooks: ["webhooks"] as QueryKey,
+  webhookEndpoints: ["webhooks", "endpoints"] as QueryKey,
+  webhookDeliveries: (endpointId: Id) => ["webhooks", "deliveries", endpointId] as QueryKey,
+  setupChecklist: ["setup-checklist"] as QueryKey,
 };
 
 // ---------- Reads ----------
@@ -240,8 +262,11 @@ function pendingMessage(input: NewMessageInput, author: Agent | undefined): Mess
     authorName: author?.name ?? "",
     body: input.body,
     event: null,
+    eventTicket: null,
+    eventDetail: null,
     createdAt: new Date().toISOString(),
     attachments: input.attachments,
+    rating: null,
     // The server adds the signature; the thread shows it once the ticket refreshes.
     signature: null,
   };
@@ -282,6 +307,10 @@ export function useAddMessage() {
 
 export const useDraftAiReply = () => useMutation({ mutationFn: api.draftAiReply });
 
+/** A merge changes both tickets and the customer's list of conversations. */
+export const useMergeTicket = () =>
+  useApiMutation((input: { sourceId: Id; targetId: Id }) => api.mergeTicket(input.sourceId, input.targetId), [keys.tickets, keys.inboxCounts, keys.customers]);
+
 /** Starting a conversation can add a customer as well as a ticket, so both refresh. */
 export const useStartConversation = () => useApiMutation(api.startConversation, [keys.tickets, keys.inboxCounts, keys.customers]);
 
@@ -293,6 +322,68 @@ export function useLookUpTicket() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (ticketId: Id) => queryClient.fetchQuery({ queryKey: keys.ticket(ticketId), queryFn: () => api.getTicket(ticketId) }),
+  });
+}
+
+// ---------- Bulk actions in the ticket list ----------
+
+interface BulkUpdateInput {
+  ticketIds: Id[];
+  change: BulkTicketChange;
+}
+
+function succeededIds(ticketIds: Id[], failedIds: Set<Id>): Set<Id> {
+  const succeeded = new Set<Id>();
+  for (const ticketId of ticketIds) {
+    if (!failedIds.has(ticketId)) {
+      succeeded.add(ticketId);
+    }
+  }
+  return succeeded;
+}
+
+/**
+ * One change to many tickets. The lists show it straight away (bulk-cache.ts);
+ * if the call fails they go back, and if some tickets fail only those go back.
+ * Moving to Trash and back reaches the Trash lists too, so every query refreshes then.
+ */
+export function useBulkUpdateTickets() {
+  const queryClient = useQueryClient();
+
+  function currentAgentId(): Id {
+    return queryClient.getQueryData<Agent>(keys.currentAgent)?.id ?? "";
+  }
+
+  return useMutation({
+    mutationFn: (input: BulkUpdateInput) => api.bulkUpdateTickets(input.ticketIds, input.change),
+    onMutate: async (input) => {
+      await queryClient.cancelQueries({ queryKey: keys.tickets });
+      const snapshot = snapshotLists(queryClient);
+      showChangeInLists(queryClient, new Set(input.ticketIds), input.change, currentAgentId());
+      return { snapshot };
+    },
+    onSuccess: (result, input, context) => {
+      if (result.failed.length === 0) {
+        return;
+      }
+      const failedIds = new Set(result.failed.map((failure) => failure.ticketId));
+      putBackLists(queryClient, context.snapshot);
+      showChangeInLists(queryClient, succeededIds(input.ticketIds, failedIds), input.change, currentAgentId());
+    },
+    onError: (_error, _input, context) => {
+      if (context) {
+        putBackLists(queryClient, context.snapshot);
+      }
+    },
+    // Not awaited, so the screen can say what happened as soon as the server answers.
+    onSettled: (_result, _error, input) => {
+      if (input.change.kind === "trash" || input.change.kind === "restore") {
+        void queryClient.invalidateQueries();
+        return;
+      }
+      void queryClient.invalidateQueries({ queryKey: keys.tickets });
+      void queryClient.invalidateQueries({ queryKey: keys.inboxCounts });
+    },
   });
 }
 
@@ -416,6 +507,15 @@ export function useAttachmentText(attachment: Attachment) {
 }
 
 export const useSaveWidgetSettings = () => useApiMutation(api.saveWidgetSettings, [keys.widgetSettings]);
+
+// ---------- Satisfaction ratings ----------
+
+export const useSatisfactionSettings = () => useQuery({ queryKey: keys.satisfactionSettings, queryFn: api.getSatisfactionSettings });
+export const useSaveSatisfactionSettings = () => useApiMutation(api.saveSatisfactionSettings, [keys.satisfactionSettings]);
+
+export function useCustomerRatings(customerId: Id) {
+  return useQuery({ queryKey: keys.customerRatings(customerId), queryFn: () => api.listCustomerRatings(customerId) });
+}
 export const useSaveAiSettings = () => useApiMutation(api.saveAiSettings, [keys.aiSettings]);
 
 export const useCreateApiKey = () => useApiMutation(api.createApiKey, [keys.apiKeys]);
@@ -469,3 +569,56 @@ function useTrashMutation<TInput>(mutationFn: (input: TInput) => Promise<void>) 
 export const useRestoreFromTrash = () => useTrashMutation((item: TrashItemRef) => api.restoreFromTrash(item.kind, item.id));
 export const useDeleteForever = () => useTrashMutation((item: TrashItemRef) => api.deleteForever(item.kind, item.id));
 export const useRestoreAllFromTrash = () => useTrashMutation((kind: TrashKind) => api.restoreAllFromTrash(kind));
+
+// ---------- Account: password reset and invites ----------
+
+export const useRequestPasswordReset = () => useMutation({ mutationFn: api.requestPasswordReset });
+export const usePasswordResetLink = (token: string) => useQuery({ queryKey: keys.passwordResetLink(token), queryFn: () => api.getPasswordResetLink(token) });
+export const useResetPassword = () => useMutation({ mutationFn: api.resetPassword });
+export const useInvite = (token: string) => useQuery({ queryKey: keys.invite(token), queryFn: () => api.getInvite(token) });
+export const useAcceptInvite = () =>
+  useApiMutation((input: { token: string; details: AcceptInviteInput }) => api.acceptInvite(input.token, input.details), [keys.agents]);
+
+// ---------- Webhooks ----------
+
+export const useWebhookEndpoints = () => useQuery({ queryKey: keys.webhookEndpoints, queryFn: api.listWebhookEndpoints });
+export const useWebhookDeliveries = (endpointId: Id) =>
+  useQuery({ queryKey: keys.webhookDeliveries(endpointId), queryFn: () => api.listWebhookDeliveries(endpointId) });
+export const useCreateWebhookEndpoint = () => useApiMutation(api.createWebhookEndpoint, [keys.webhookEndpoints]);
+export const useSetWebhookEndpointEnabled = () =>
+  useApiMutation((input: { endpointId: Id; enabled: boolean }) => api.setWebhookEndpointEnabled(input.endpointId, input.enabled), [keys.webhookEndpoints]);
+export const useRollWebhookSecret = () => useApiMutation(api.rollWebhookSecret, [keys.webhookEndpoints]);
+/** Sending or resending adds a delivery and changes the endpoint's last delivery, so both refresh. */
+export const useSendWebhookTestEvent = () => useApiMutation(api.sendWebhookTestEvent, [keys.webhooks]);
+export const useResendWebhookDelivery = () => useApiMutation(api.resendWebhookDelivery, [keys.webhooks]);
+// ---------- Setup checklist ----------
+
+export const useSetupChecklist = () => useQuery({ queryKey: keys.setupChecklist, queryFn: api.getSetupChecklist });
+
+/** Whether one of the open app's setup steps is done. Every step reads the same cached checklist, so all six share one request. */
+export function useCoreSetupStepDone(stepId: CoreSetupStepId) {
+  return useQuery({
+    queryKey: keys.setupChecklist,
+    queryFn: api.getSetupChecklist,
+    select: (checklist) => checklist.completedSteps.includes(stepId),
+  });
+}
+
+export const useSetSetupChecklistDismissed = () => useApiMutation(api.setSetupChecklistDismissed, [keys.setupChecklist]);
+
+/**
+ * Almost any write can finish a setup step (adding a mailbox, inviting a
+ * teammate, sending a reply), so the checklist refreshes after every write
+ * that succeeds, wherever it came from. The app shell mounts this once.
+ */
+export function useRefreshSetupChecklistOnWrites() {
+  const queryClient = useQueryClient();
+  useEffect(() => {
+    const mutationCache = queryClient.getMutationCache();
+    return mutationCache.subscribe((event) => {
+      if (event.type === "updated" && event.action.type === "success") {
+        void queryClient.invalidateQueries({ queryKey: keys.setupChecklist });
+      }
+    });
+  }, [queryClient]);
+}

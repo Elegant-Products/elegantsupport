@@ -1,7 +1,7 @@
 import type { ComponentType } from "react";
 import { matchPath, useLocation, useSearchParams } from "react-router";
 import { useTranslation } from "react-i18next";
-import { Bot, CheckCircle2, Clock, Inbox, Layers, MessagesSquare, User } from "lucide-react";
+import { AlarmClock, Bot, CheckCircle2, Clock, Inbox, Layers, MessagesSquare, User } from "lucide-react";
 import type { InboxView } from "../../../shared/types";
 import { useInboxCounts, useMailboxes, useTags } from "../../api/queries";
 import { TagDot } from "../../components/badges";
@@ -15,6 +15,7 @@ const viewIcons: Record<InboxView, ComponentType<{ className?: string }>> = {
   ai: Bot,
   all: Layers,
   pending: Clock,
+  snoozed: AlarmClock,
   closed: CheckCircle2,
 };
 

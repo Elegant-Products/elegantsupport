@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import { resolveExtensions, type JSONContent } from "@tiptap/react";
 import { MarkdownManager } from "@tiptap/markdown";
 import { cx } from "../lib/cx";
-import { compactFormatting } from "./rich-text-extensions";
+import { compactExtensions } from "./rich-text-extensions";
 
 /**
  * Shows short Markdown written in the compact editor (an email signature):
@@ -16,7 +16,7 @@ let parser: MarkdownManager | null = null;
 /** The editor's own Markdown reader, made the first time it's needed. */
 function parse(markdown: string): JSONContent {
   if (!parser) {
-    parser = new MarkdownManager({ extensions: resolveExtensions(compactFormatting()) });
+    parser = new MarkdownManager({ extensions: resolveExtensions(compactExtensions()) });
   }
   return parser.parse(markdown);
 }

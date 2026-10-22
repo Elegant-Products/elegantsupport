@@ -1,4 +1,5 @@
 import { createElement, Fragment, type ComponentType, type ReactNode } from "react";
+import type { UseQueryResult } from "@tanstack/react-query";
 import type { Agent, NotificationKind, Role, TrashKind, TrashRecords } from "../shared/types";
 
 /**
@@ -220,6 +221,42 @@ export function getTrashKind(kind: TrashKind): TrashKindDisplay | undefined {
   return trashKinds.find((display) => display.kind === kind);
 }
 
+// ---------- Setup checklist ----------
+
+/**
+ * One step of the first-run setup checklist (the card on a new workspace
+ * and the ring at the top of the sidebar). The open app registers its six
+ * steps in core.tsx; the cloud edition adds "Choose your plan".
+ */
+export interface SetupStep {
+  /** Stable, e.g. "connectEmail". */
+  id: string;
+  titleKey: string;
+  /** One line under the title: what to do and why it helps. */
+  descriptionKey: string;
+  /** The screen where the agent does the step. */
+  path: string;
+  icon: ComponentType<{ className?: string }>;
+  /** Lower comes first. Core steps use 10, 20, 30…; extensions fit between. */
+  order: number;
+  /**
+   * A hook that says whether the workspace has done the step, from the data
+   * that shows it, so the step ticks itself. The checklist calls every
+   * registered step's hook on each render, in order.
+   */
+  useDone: () => UseQueryResult<boolean>;
+}
+
+const setupSteps: SetupStep[] = [];
+
+export function registerSetupStep(step: SetupStep): void {
+  setupSteps.push(step);
+}
+
+export function getSetupSteps(): SetupStep[] {
+  return [...setupSteps].sort((a, b) => a.order - b.order);
+}
+
 // ---------- Slots ----------
 
 /**
@@ -230,10 +267,13 @@ export function getTrashKind(kind: TrashKind): TrashKindDisplay | undefined {
  *   The cloud edition adds its Create role button.
  * - "people.customRole.actions": on each custom role's card on that page,
  *   with the role and the people who have it. The cloud edition adds Edit and Move to trash.
+ * - "settings.helpCentre.address": under the help centre's address in
+ *   Settings → Help centre. The cloud edition links to its custom domain.
  */
 export interface SlotProps {
   "people.roles.actions": object;
   "people.customRole.actions": { role: Role; members: Agent[] };
+  "settings.helpCentre.address": object;
 }
 
 export type SlotName = keyof SlotProps;
@@ -243,6 +283,7 @@ type SlotComponents = { [Name in SlotName]: ComponentType<SlotProps[Name]>[] };
 const slots: SlotComponents = {
   "people.roles.actions": [],
   "people.customRole.actions": [],
+  "settings.helpCentre.address": [],
 };
 
 export function registerSlot<Name extends SlotName>(name: Name, component: ComponentType<SlotProps[Name]>): void {

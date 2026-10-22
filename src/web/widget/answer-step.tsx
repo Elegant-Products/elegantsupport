@@ -1,7 +1,8 @@
 import { useTranslation } from "react-i18next";
 import { BookOpen, Sparkles } from "lucide-react";
 import type { KbArticle } from "../../shared/types";
-import { matchArticles, stripMarkdown } from "./article-matching";
+import { stripMarkdown } from "../../shared/markdown";
+import { matchArticles } from "./article-matching";
 import { WidgetBackButton, WidgetButton } from "./widget-ui";
 
 interface AnswerStepProps {

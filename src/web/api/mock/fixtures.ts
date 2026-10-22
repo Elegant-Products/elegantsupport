@@ -14,6 +14,7 @@ import type {
   Message,
   Notification,
   Role,
+  SatisfactionRating,
   SavedReply,
   Tag,
   Team,
@@ -23,6 +24,9 @@ import type {
   Workspace,
 } from "../../../shared/types";
 import { fillSignature } from "../../../shared/signature";
+import { ratingsByMessage } from "./rating-fixtures";
+import type { HelpCentreSettingsInput } from "../client";
+import { automationRules } from "./automation-fixtures";
 
 /**
  * Example data for the dummy frontend: a small WordPress plugin company,
@@ -50,8 +54,6 @@ function agoOrNull(ms: number | null): string | null {
 export const workspace: Workspace = {
   id: "ws_lumen",
   name: "Lumen Plugins",
-  helpCentreName: "Lumen Help Centre",
-  helpCentreUrl: "https://help.lumenplugins.com",
   defaultLanguage: "en",
   timezone: "Europe/London",
   brandColor: "#2563a8",
@@ -370,7 +372,8 @@ interface TicketSeed {
   createdMsAgo: number;
   /**
    * Oldest first. Each entry is [kind, author id, body, ms ago]. For an
-   * "event" entry the body slot holds the event ("joined" or "ended").
+   * "event" entry the body slot holds the event ("joined", "ended" or
+   * "rated"); a "rated" event's score and comment are in rating-fixtures.ts.
    */
   thread: ThreadEntry[];
 }
@@ -412,6 +415,7 @@ const ticketSeeds: TicketSeed[] = [
       ["customer", "cu_kwame", "It isn't. Our developer will need to add it, so I'll get back to you.", 3 * MINUTE],
       ["reply", "ag_sara", "No problem. I'll keep this open, and you can reply to the email copy of this chat when you're ready.", 150_000],
       ["event", "ag_sara", "ended", 2 * MINUTE],
+      ["event", "cu_kwame", "rated", 100_000],
     ],
   },
   {
@@ -532,6 +536,7 @@ const ticketSeeds: TicketSeed[] = [
         "Hi, I bought Lumen Forms Pro Personal but I actually need it for my two bakery sites. Can I get a refund and buy Business instead? Order #88213.",
         3 * HOUR,
       ],
+      ["event", "ar_refunds", "assignedByRule", 3 * HOUR],
       [
         "note",
         "ag_daniel",
@@ -647,7 +652,7 @@ const ticketSeeds: TicketSeed[] = [
     subject: "Invoice needs our VAT number",
     status: "pending",
     priority: "low",
-    assignee: { kind: "agent", agentId: "ag_daniel" },
+    assignee: { kind: "agent", agentId: "ag_mei" },
     mailboxId: "mb_billing",
     channel: "email",
     chat: null,
@@ -658,7 +663,8 @@ const ticketSeeds: TicketSeed[] = [
     createdMsAgo: 3 * DAY,
     thread: [
       ["customer", "cu_marco", "Can you reissue invoice LP-2026-0412 with our VAT number IT01234567890?", 3 * DAY],
-      ["reply", "ag_daniel", "Done, Marco. The new invoice is attached. Anything else?", 3 * DAY - 3 * HOUR],
+      ["event", "ar_billing", "assignedByRule", 3 * DAY],
+      ["reply", "ag_mei", "Done, Marco. The new invoice is attached. Anything else?", 3 * DAY - 3 * HOUR],
     ],
   },
   {
@@ -685,6 +691,7 @@ const ticketSeeds: TicketSeed[] = [
         4 * DAY - 10 * MINUTE,
       ],
       ["customer", "cu_tom", "Perfect, thanks.", 4 * DAY - 2 * HOUR],
+      ["event", "cu_tom", "rated", 3 * DAY - 1 * HOUR],
     ],
   },
   {
@@ -705,6 +712,7 @@ const ticketSeeds: TicketSeed[] = [
     thread: [
       ["customer", "cu_ava", "Exporting 4,300 entries gives me a CSV with exactly 1,000 rows.", 6 * DAY],
       ["reply", "ag_sara", "Fixed in 4.1.1: exports now run in batches. Update and try again, and let me know if it's still short.", 5 * DAY],
+      ["event", "cu_ava", "rated", 4 * DAY - 6 * HOUR],
     ],
   },
   {
@@ -744,13 +752,40 @@ const ticketSeeds: TicketSeed[] = [
       ["reply", "ag_leo", "Got it, Noah. The form works. Closing this one.", 29 * DAY - 2 * HOUR],
     ],
   },
+  // Auto-close closed this one after a week in Pending with no answer from Ava.
+  {
+    id: "tk_1030",
+    number: 1030,
+    subject: "Form fields look squashed after switching themes",
+    status: "closed",
+    priority: "normal",
+    assignee: { kind: "agent", agentId: "ag_sara" },
+    mailboxId: "mb_support",
+    channel: "email",
+    chat: null,
+    tagIds: ["tg_howto"],
+    customerId: "cu_ava",
+    unread: false,
+    trashedMsAgo: null,
+    createdMsAgo: 13 * DAY,
+    thread: [
+      ["customer", "cu_ava", "Since we switched to the Astra theme, the fields on our booking form look squashed together. Is that a known issue?", 13 * DAY],
+      [
+        "reply",
+        "ag_sara",
+        "Hi Ava, the theme's own form styles are probably overriding ours. Could you send me the page's address so I can check which rule wins?",
+        12 * DAY,
+      ],
+      ["event", "automation", "autoClosed", 5 * DAY],
+    ],
+  },
 ];
 
 function conversationEventFrom(kind: Message["kind"], text: string): ConversationEvent | null {
   if (kind !== "event") {
     return null;
   }
-  if (text === "joined" || text === "ended") {
+  if (text === "joined" || text === "ended" || text === "rated" || text === "assignedByRule" || text === "autoClosed") {
     return text;
   }
   throw new Error(`Unknown conversation event in the fixtures: ${text}`);
@@ -766,11 +801,29 @@ const attachmentsByMessage: Record<string, Attachment[]> = {
     { id: "at_2", fileName: "checkout-greyed-out.jpg", sizeBytes: 76_891, contentType: "image/jpeg", width: 1200, height: 650 },
     { id: "at_3", fileName: "cache-settings.png", sizeBytes: 67_860, contentType: "image/png", width: 1200, height: 600 },
   ],
-  tk_1035_m2: [{ id: "at_4", fileName: "invoice-LP-2026-0412.pdf", sizeBytes: 44_678, contentType: "application/pdf", width: null, height: null }],
+  tk_1035_m3: [{ id: "at_4", fileName: "invoice-LP-2026-0412.pdf", sizeBytes: 44_678, contentType: "application/pdf", width: null, height: null }],
   tk_1039_m1: [
     { id: "at_5", fileName: "debug.log", sizeBytes: 2_857, contentType: "text/plain", width: null, height: null },
     { id: "at_6", fileName: "site-health-info.zip", sizeBytes: 509, contentType: "application/zip", width: null, height: null },
   ],
+};
+
+/** A "rated" event's score and comment. Every "rated" event in the threads needs one in rating-fixtures.ts. */
+function ratingFor(messageId: string, event: ConversationEvent | null): SatisfactionRating | null {
+  if (event !== "rated") {
+    return null;
+  }
+  const rating = ratingsByMessage[messageId];
+  if (!rating) {
+    throw new Error(`No rating in rating-fixtures.ts for ${messageId}`);
+  }
+  return rating;
+}
+/** The words some events carry, by message id: who a rule assigned the ticket to, or how many days auto-close waited. */
+const eventDetailsByMessage: Record<string, string> = {
+  tk_1040_m2: "Sara",
+  tk_1035_m2: "Mei",
+  tk_1030_m3: "7",
 };
 
 /**
@@ -801,8 +854,11 @@ function buildMessage(ticketId: string, channel: TicketChannel, entry: ThreadEnt
     authorName: authorNameFor(authorId),
     body,
     event,
+    eventTicket: null,
+    eventDetail: eventDetailsByMessage[id] ?? null,
     createdAt: ago(msAgo),
     attachments: attachmentsByMessage[id] ?? [],
+    rating: ratingFor(id, event),
     signature: seededSignature(kind, authorId, channel),
   };
 }
@@ -832,6 +888,23 @@ function latestCustomerVisible(messages: Message[]): Message {
   return messages[messages.length - 1];
 }
 
+/**
+ * Snoozed tickets, by ticket id, with how long after the page loads each
+ * comes back. Hannah's refund ticket comes back after a minute, so the demo
+ * shows a snooze ending.
+ */
+const snoozeEndsInMs: Record<string, number> = {
+  tk_1040: MINUTE,
+};
+
+function snoozedUntilFor(ticketId: string): string | null {
+  const endsInMs = snoozeEndsInMs[ticketId];
+  if (endsInMs === undefined) {
+    return null;
+  }
+  return ago(-endsInMs);
+}
+
 function buildTicket(seed: TicketSeed): Ticket {
   const messages: Message[] = seed.thread.map((entry, index) => buildMessage(seed.id, seed.channel, entry, index));
   const latest = latestCustomerVisible(messages);
@@ -847,6 +920,8 @@ function buildTicket(seed: TicketSeed): Ticket {
     mailboxId: seed.mailboxId,
     channel: seed.channel,
     chat: buildChat(seed.chat),
+    snoozedUntil: snoozedUntilFor(seed.id),
+    mergedInto: null,
     tagIds: seed.tagIds,
     customerId: seed.customerId,
     customerName: customer ? customer.name : "Unknown customer",
@@ -863,6 +938,13 @@ function buildTicket(seed: TicketSeed): Ticket {
 export function authorNameFor(authorId: string): string {
   if (authorId === "ai") {
     return "AI teammate";
+  }
+  const rule = automationRules.find((candidate) => candidate.id === authorId);
+  if (rule) {
+    return rule.name;
+  }
+  if (authorId === "automation") {
+    return "";
   }
   const agent = agents.find((a) => a.id === authorId);
   if (agent) {
@@ -1004,11 +1086,34 @@ export const savedReplies: SavedReply[] = [
   },
 ];
 
+/** "Beta features" isn't public on the help centre (see helpCentreSettings), so its article only shows to agents. */
 export const kbCategories: KbCategory[] = [
-  { id: "kc_start", name: "Getting started", description: "Install, activate and set up your first form or checkout.", articleCount: 0 },
-  { id: "kc_licence", name: "Licences and billing", description: "Activations, renewals, upgrades and refunds.", articleCount: 0 },
-  { id: "kc_forms", name: "Lumen Forms", description: "Building forms, notifications and entries.", articleCount: 0 },
-  { id: "kc_checkout", name: "Lumen Checkout", description: "Payment gateways, WooCommerce and checkout pages.", articleCount: 0 },
+  {
+    id: "kc_start",
+    name: "Getting started",
+    slug: "getting-started",
+    description: "Install, activate and set up your first form or checkout.",
+    icon: "rocket",
+    articleCount: 0,
+  },
+  {
+    id: "kc_licence",
+    name: "Licences and billing",
+    slug: "licences-and-billing",
+    description: "Activations, renewals, upgrades and refunds.",
+    icon: "key",
+    articleCount: 0,
+  },
+  { id: "kc_forms", name: "Lumen Forms", slug: "lumen-forms", description: "Building forms, notifications and entries.", icon: "form", articleCount: 0 },
+  {
+    id: "kc_checkout",
+    name: "Lumen Checkout",
+    slug: "lumen-checkout",
+    description: "Payment gateways, WooCommerce and checkout pages.",
+    icon: "cart",
+    articleCount: 0,
+  },
+  { id: "kc_beta", name: "Beta features", slug: "beta-features", description: "Early features for testers. Not public yet.", icon: "flask", articleCount: 0 },
 ];
 
 export const kbArticles: KbArticle[] = [
@@ -1120,6 +1225,54 @@ export const kbArticles: KbArticle[] = [
     authorName: "Mei Tanaka",
     trashedAt: ago(12 * DAY),
   },
+  {
+    id: "ka_emails",
+    categoryId: "kc_forms",
+    title: "Form notification emails aren't arriving",
+    slug: "notification-emails-not-arriving",
+    body: [
+      "Most missing notifications come down to how your site sends email, not to Lumen Forms. Work through these checks in order.",
+      "## Check the notification is turned on",
+      "Open the form and go to **Settings → Notifications**. Make sure the notification is switched on and that **Send to** holds the right address. If you use a field value like `{field:email}`, test with a real submission.",
+      "## Look in your spam folder",
+      "Notifications sent from your own domain without authentication often land in spam. Mark one as **Not spam** so future ones arrive, then fix sending with the steps below.",
+      "## Send through an SMTP plugin",
+      "WordPress sends email through your web host by default, and many hosts block or limit it. Install an SMTP plugin and connect it to a sending service such as Postmark, Mailgun or Amazon SES.\n\n1. Install and activate the SMTP plugin.\n2. Enter your sending service's details.\n3. Send a test email from the plugin's settings.",
+      "## Check the email log",
+      "Lumen Forms keeps a log of every notification it tries to send under **Lumen → Tools → Email log**. A **Failed** entry shows the error your server returned, which tells you what to fix.",
+      "## Still not arriving?",
+      "Send us the newest entry from the email log and the name of your SMTP plugin, and we'll look into it.",
+    ].join("\n\n"),
+    status: "published",
+    updatedAt: ago(2 * DAY),
+    views: 2140,
+    authorName: "Mei Tanaka",
+    trashedAt: null,
+  },
+  {
+    id: "ka_paypal",
+    categoryId: "kc_checkout",
+    title: "Accept PayPal payments",
+    slug: "accept-paypal-payments",
+    body: "Go to **Lumen Checkout → Payments → PayPal** and click **Connect PayPal**. Sign in to your PayPal business account and approve the connection. Test it in sandbox mode before you go live.",
+    status: "published",
+    updatedAt: ago(11 * DAY),
+    views: 870,
+    authorName: "Daniel Ortiz",
+    trashedAt: null,
+  },
+  {
+    id: "ka_ai_builder",
+    categoryId: "kc_beta",
+    title: "Try the AI form builder",
+    slug: "try-the-ai-form-builder",
+    body: "Describe the form you need and the AI form builder drafts its fields. Turn it on under **Lumen → Settings → Beta**.",
+    status: "published",
+    updatedAt: ago(6 * DAY),
+    views: 54,
+    authorName: "Sara Malik",
+    trashedAt: null,
+  },
 ];
 
 for (const category of kbCategories) {
@@ -1164,4 +1317,18 @@ export const widgetSettings: WidgetSettings = {
   chatEmail: "required",
 };
 
+/** The help centre's address isn't seeded: the mock works it out (see help-centre.ts). */
+export const helpCentreSettings: HelpCentreSettingsInput = {
+  enabled: true,
+  title: "Lumen Help Centre",
+  intro: "Guides and answers for Lumen Forms and Lumen Checkout, from the team that builds them.",
+  publicCategoryIds: ["kc_start", "kc_licence", "kc_forms", "kc_checkout"],
+  contactUs: true,
+};
+
 export const mcpServerUrl = "https://app.elegantsupport.ai/mcp";
+
+// ---------- Setup checklist ----------
+
+/** Sara set the workspace up long ago and hid the setup checklist. */
+export const setupChecklistHiddenBy: string[] = [currentAgentId];

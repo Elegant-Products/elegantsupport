@@ -11,7 +11,8 @@
     "navigation": "Navigation",
     "create": "Create",
     "ticket": "Ticket",
-    "liveChat": "Live chat"
+    "liveChat": "Live chat",
+    "list": "Ticket list"
   },
   "actions": {
     "global": {
@@ -42,6 +43,11 @@
     },
     "chat": {
       "accept": { "label": "Accept chat", "description": "Join the open chat when a customer is waiting for someone from the team." }
+    },
+    "list": {
+      "select": { "label": "Select the open ticket", "description": "Tick or untick the open ticket in the list, for a bulk action." },
+      "extendDown": { "label": "Select the next ticket too", "description": "Tick the open ticket and the one below it, and open that one." },
+      "extendUp": { "label": "Select the previous ticket too", "description": "Tick the open ticket and the one above it, and open that one." }
     }
   },
   "keys": {

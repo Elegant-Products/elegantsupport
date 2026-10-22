@@ -53,6 +53,18 @@
   "done": {
     "back": "Back to start"
   },
+  "rating": {
+    "choices": "Your rating",
+    "scores": {
+      "good": "Good",
+      "okay": "Okay",
+      "bad": "Bad"
+    },
+    "comment": "Anything you'd like to add?",
+    "send": "Send",
+    "thanksTitle": "Thanks for your feedback",
+    "thanksBody": "It helps us get better."
+  },
   "chat": {
     "aiName": "AI teammate",
     "aiGreeting": "Hi! I'm the AI teammate. Ask me anything and I'll answer from the help centre, or bring in a person.",
@@ -72,11 +84,11 @@
     "awayTitle": "We're away right now",
     "awayBody": "Leave a message and we'll reply by email as soon as we're back.",
     "leaveMessage": "Leave a message",
-    "rateTitle": "How was this chat?",
-    "rateGood": "Good",
-    "rateBad": "Not good",
-    "skipRating": "Skip",
     "endedTitle": "Chat ended",
     "endedBody": "We've emailed you a copy of the conversation."
+  },
+  "away": {
+    "today": "We're away. We reply from {{time}}.",
+    "later": "We're away. We reply from {{day}} at {{time}}."
   }
 }

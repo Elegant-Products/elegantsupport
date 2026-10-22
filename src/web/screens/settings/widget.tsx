@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
 import type { WidgetFieldRule, WidgetSettings } from "../../../shared/types";
-import { useAiSettings, useKbArticles, useSaveWidgetSettings, useWidgetSettings, useWorkspace } from "../../api/queries";
+import { useAiSettings, useKbArticles, useSatisfactionSettings, useSaveWidgetSettings, useWidgetSettings, useWorkspace } from "../../api/queries";
 import { Button, ButtonLink } from "../../components/button";
 import { Callout } from "../../components/callout";
 import { Textarea, TextInput } from "../../components/fields";
@@ -12,9 +12,11 @@ import { useToast } from "../../components/toast";
 import { Segmented, Switch } from "../../components/toggles";
 import { errorMessage } from "../../lib/validation";
 import { WidgetPreview } from "../../widget/widget-preview";
+import { useHelpCentreSettings } from "../../help-centre/queries";
 import { FormFooter } from "./settings-parts";
 import { SectionPage } from "../../components/section-layout";
 import { WidgetDomains } from "./widget-domains";
+import { useAwayUntil } from "../../widget/use-away-until";
 
 type EditableSettings = Omit<WidgetSettings, "embedKey">;
 
@@ -233,8 +235,11 @@ function ContactFormPanel({ settings, onChange }: { settings: EditableSettings; 
 function LivePreview({ settings }: { settings: WidgetSettings }) {
   const { t } = useTranslation("settings");
   const workspace = useWorkspace();
+  const helpCentre = useHelpCentreSettings();
   const articles = useKbArticles(null);
+  const satisfaction = useSatisfactionSettings();
   const [teamOnline, setTeamOnline] = useState(true);
+  const awayUntil = useAwayUntil();
 
   return (
     <aside className="flex flex-col gap-3 @3xl:sticky @3xl:top-6">
@@ -253,14 +258,16 @@ function LivePreview({ settings }: { settings: WidgetSettings }) {
         ) : null}
       </div>
       <div className="flex justify-center rounded-panel border border-line bg-widget-page p-4">
-        {workspace.data ? (
+        {workspace.data && satisfaction.data ? (
           <WidgetPreview
             key={`${settings.liveChat}-${settings.aiFirstResponder}-${settings.chatEmail}-${teamOnline}`}
             settings={settings}
+            satisfaction={satisfaction.data}
             brandColor={workspace.data.brandColor}
-            helpCentreName={workspace.data.helpCentreName}
+            helpCentreName={helpCentre.data?.title ?? ""}
             articles={articles.data ?? []}
             teamOnline={teamOnline}
+            awayUntil={awayUntil}
           />
         ) : null}
       </div>

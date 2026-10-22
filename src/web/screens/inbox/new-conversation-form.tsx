@@ -208,7 +208,7 @@ export function NewConversationForm({ mailboxes }: { mailboxes: Mailbox[] }) {
           clearNewConversationDraft();
           queryClient.setQueryData(keys.ticket(ticket.id), ticket);
           showToast(t("newConversation.sent", { name: recipientName }));
-          navigate(ticketPath(ticket.id, ticket.status), { replace: true });
+          navigate(ticketPath(ticket.id, ticket.status, ticket.snoozedUntil), { replace: true });
         },
       },
     );

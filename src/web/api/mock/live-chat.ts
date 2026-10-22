@@ -1,13 +1,17 @@
 import type { LiveEvent, NotificationKind, Ticket } from "../../../shared/types";
 import * as data from "./fixtures";
 import { deliverNotification } from "./notifications";
+import { endSnooze, snoozesDue } from "./snooze";
+import { startsAsNewWorkspace } from "./new-workspace";
 import { appendMessage, currentAgent, newId, nextTicketNumber, store } from "./store";
+import { runAutomations } from "./automation-engine";
 
 /**
  * The live side of the mock: what the Worker will push over a WebSocket.
  * - A customer in an active chat types for a moment, then answers each reply.
  * - One new chat arrives about 20 seconds after the page loads, once the agent is online.
  * - About 40 seconds after the page loads, a customer replies to their closed ticket, which reopens it.
+ * - Every few seconds, snoozed tickets whose time has come return to Open.
  * Each new customer message also adds a notification, so the bell ticks.
  */
 
@@ -21,12 +25,17 @@ function publish(event: LiveEvent): void {
   }
 }
 
-function publishChange(ticket: Ticket): void {
+/** Tells the dashboard a ticket changed. Satisfaction ratings (satisfaction.ts) use it too. */
+export function publishChange(ticket: Ticket): void {
   publish({ type: "ticket_changed", ticketId: ticket.id });
 }
 
-/** Delivers a notification and tells the dashboard, so the bell ticks, the sound plays or the desktop shows it, as the agent chose. */
-function notify(kind: NotificationKind, ticket: Ticket, title: string, body: string): void {
+/**
+ * Delivers a notification and tells the dashboard, so the bell ticks, the
+ * sound plays or the desktop shows it, as the agent chose. Every notification
+ * the mock sends comes through here.
+ */
+export function notify(kind: NotificationKind, ticket: Ticket, title: string, body: string): void {
   const { notification, delivery } = deliverNotification(kind, ticket, title, body);
   const reachesAgent = delivery.inApp || delivery.desktop || delivery.sound;
   if (reachesAgent) {
@@ -38,6 +47,7 @@ export function subscribe(listener: Listener): () => void {
   listeners.add(listener);
   scheduleArrivingChat();
   scheduleClosedTicketReply();
+  scheduleSnoozeChecks();
   return () => {
     listeners.delete(listener);
   };
@@ -45,7 +55,7 @@ export function subscribe(listener: Listener): () => void {
 
 // ---------- Every customer message ----------
 
-function isAssignedToMe(ticket: Ticket): boolean {
+export function isAssignedToMe(ticket: Ticket): boolean {
   return ticket.assignee.kind === "agent" && ticket.assignee.agentId === currentAgent().id;
 }
 
@@ -59,11 +69,24 @@ function reopenByCustomerReply(ticket: Ticket, body: string): void {
   }
 }
 
-/** Adds a message from the ticket's customer. Every customer message comes through here, so a reply to a closed ticket always reopens it. */
+/**
+ * Adds a message from the ticket's customer. Every customer message comes
+ * through here, so a reply to a closed ticket always reopens it, a reply
+ * to a snoozed one always brings it back early, and every reply after the
+ * first message runs the "customer replied" automations.
+ */
 function appendCustomerMessage(ticket: Ticket, body: string): void {
+  const isReply = ticket.messages.length > 0;
   appendMessage(ticket, { kind: "customer", authorId: ticket.customerId, authorName: ticket.customerName, body, event: null });
   if (ticket.status === "closed") {
     reopenByCustomerReply(ticket, body);
+    runAutomations("status_changed", ticket);
+  }
+  if (isReply) {
+    runAutomations("customer_replied", ticket);
+  }
+  if (ticket.snoozedUntil !== null) {
+    endSnooze(ticket);
   }
 }
 
@@ -127,6 +150,10 @@ function scheduleArrivingChat(): void {
   if (arrivalScheduled) {
     return;
   }
+  // A brand-new workspace (?seed=new) has no widget on a site yet, so no chat can arrive.
+  if (startsAsNewWorkspace()) {
+    return;
+  }
   arrivalScheduled = true;
   setTimeout(deliverWhenOnline, ARRIVAL_DELAY_MS);
 }
@@ -139,6 +166,7 @@ function deliverWhenOnline(): void {
   const ticket = buildArrivingChat();
   store.customers = [...store.customers, data.arrivingChatCustomer];
   store.tickets = [ticket, ...store.tickets];
+  runAutomations("conversation_created", ticket);
   publish({ type: "chat_arrived", ticketId: ticket.id, customerName: ticket.customerName });
   notify("chat_started", ticket, `${ticket.customerName} started a chat`, ticket.subject);
 }
@@ -157,6 +185,8 @@ function buildArrivingChat(): Ticket {
     mailboxId: "mb_support",
     channel: "chat",
     chat: { status: "waiting", customerOnline: true, waitingSince: now, customerTyping: false },
+    snoozedUntil: null,
+    mergedInto: null,
     tagIds: ["tg_bug"],
     customerId: customer.id,
     customerName: customer.name,
@@ -199,4 +229,30 @@ function deliverClosedTicketReply(): void {
   }
   appendCustomerMessage(ticket, followUp.body);
   publishChange(ticket);
+}
+
+// ---------- Snoozed tickets come back ----------
+
+const SNOOZE_CHECK_MS = 5_000;
+
+let snoozeChecksScheduled = false;
+
+function scheduleSnoozeChecks(): void {
+  if (snoozeChecksScheduled) {
+    return;
+  }
+  snoozeChecksScheduled = true;
+  setInterval(wakeDueSnoozes, SNOOZE_CHECK_MS);
+}
+
+/** Each ticket whose snooze ran out returns to Open, and its assignee hears about it. */
+function wakeDueSnoozes(): void {
+  for (const ticket of snoozesDue(store.tickets, Date.now())) {
+    endSnooze(ticket);
+    // The mock only holds the signed-in agent's notifications.
+    if (isAssignedToMe(ticket)) {
+      notify("snooze_ended", ticket, `${ticket.customerName}'s ticket is back from Snoozed`, ticket.subject);
+    }
+    publishChange(ticket);
+  }
 }

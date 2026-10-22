@@ -3,14 +3,15 @@ import StarterKit from "@tiptap/starter-kit";
 import Image from "@tiptap/extension-image";
 
 /**
- * What each kind of rich text may hold. The editor and FormattedText build
- * from the same lists, so text written in one always reads back in the other.
+ * What each kind of rich text may hold. The editor writes with these lists
+ * and the readers (the help centre's article body, FormattedText) read with
+ * the same ones, so what the author saw is what everyone else sees.
  */
 
 const LINK_OPTIONS = { openOnClick: false, autolink: true, defaultProtocol: "https" };
 
-/** Articles: headings, lists, quotes, code and images. */
-export function articleFormatting(): Extensions {
+/** Articles: headings (h2, h3), lists, bold, italic, code, quotes, links and images. */
+export function articleExtensions(): Extensions {
   return [
     StarterKit.configure({
       heading: { levels: [2, 3] },
@@ -23,7 +24,7 @@ export function articleFormatting(): Extensions {
 }
 
 /** Short text like an email signature: lines of text with bold, italic, strikethrough and links. */
-export function compactFormatting(): Extensions {
+export function compactExtensions(): Extensions {
   return [
     StarterKit.configure({
       heading: false,

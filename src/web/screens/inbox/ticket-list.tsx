@@ -1,14 +1,14 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { Link, useNavigate } from "react-router";
 import { useTranslation } from "react-i18next";
-import { PartyPopper, SearchX, SquarePen, X } from "lucide-react";
+import { AlarmClock, PartyPopper, SearchX, SquarePen, X } from "lucide-react";
 import type { Tag, TicketFilter, TicketSummary } from "../../../shared/types";
 import { useTags, useTickets } from "../../api/queries";
-import { PriorityBadge, TagChip } from "../../components/badges";
+import { Badge, PriorityBadge, TagChip } from "../../components/badges";
 import { TextInput } from "../../components/fields";
 import { IconButton } from "../../components/button";
 import { EmptyState, SectionError, SkeletonRows } from "../../components/states";
-import { relativeTime } from "../../lib/format";
+import { formatDateTime, relativeTime } from "../../lib/format";
 import { cx } from "../../lib/cx";
 import { ChannelIcon } from "./channel-badge";
 import { ReplyingIndicator } from "./ticket-presence";
@@ -19,6 +19,11 @@ import { inboxPath } from "./links";
 import { useShortcut } from "../../shortcuts/handlers";
 import { ShortcutHint } from "../../shortcuts/shortcut-hint";
 import { hiddenInOnePane, listWidth } from "./inbox-layout";
+import { SelectionCheckbox } from "../../components/toggles";
+import { useTicketSelection, type TicketSelection } from "./use-ticket-selection";
+import { useBulkActions } from "./use-bulk-actions";
+import { useSelectionShortcuts } from "./use-selection-shortcuts";
+import { BulkBar, BulkReportNotice } from "./bulk-bar";
 
 export function TicketList({ filter, selectedTicketId }: { filter: TicketFilter; selectedTicketId: string | undefined }) {
   const { t } = useTranslation("inbox");
@@ -26,19 +31,30 @@ export function TicketList({ filter, selectedTicketId }: { filter: TicketFilter;
   const tags = useTags();
   const activeTag = tags.data?.find((tag) => tag.id === filter.tagId);
   useTicketStepping(filter, tickets.data, selectedTicketId);
+  // Bulk actions: which tickets are ticked, what to do with them, and the keys that tick them.
+  const selection = useTicketSelection(filter, tickets.data ?? []);
+  const bulk = useBulkActions(selection);
+  useSelectionShortcuts(filter, tickets.data ?? [], selectedTicketId, selection);
+  const selecting = selection.selected.length > 0;
 
   return (
     <section
       aria-label={t("list.label")}
       className={cx("flex shrink-0 flex-col border-r border-line bg-surface", listWidth, selectedTicketId && hiddenInOnePane)}
     >
-      <ListHeader filter={filter} count={tickets.data?.length} activeTag={activeTag} />
+      {selecting ? (
+        <BulkBar selection={selection} bulk={bulk} tags={tags.data ?? []} />
+      ) : (
+        <ListHeader filter={filter} count={tickets.data?.length} activeTag={activeTag} selection={selection} />
+      )}
+      {bulk.report ? <BulkReportNotice report={bulk.report} onDismiss={bulk.dismissReport} /> : null}
       <div className="min-h-0 flex-1 overflow-y-auto">
         <ListBody
           filter={filter}
           selectedTicketId={selectedTicketId}
           tickets={tickets.data}
           tags={tags.data ?? []}
+          selection={selection}
           isPending={tickets.isPending}
           error={tickets.isError}
           retry={() => void tickets.refetch()}
@@ -72,7 +88,14 @@ function useTicketStepping(filter: TicketFilter, tickets: TicketSummary[] | unde
   useShortcut("ticket.previous", () => step(-1));
 }
 
-function ListHeader({ filter, count, activeTag }: { filter: TicketFilter; count: number | undefined; activeTag: Tag | undefined }) {
+interface ListHeaderProps {
+  filter: TicketFilter;
+  count: number | undefined;
+  activeTag: Tag | undefined;
+  selection: TicketSelection;
+}
+
+function ListHeader({ filter, count, activeTag, selection }: ListHeaderProps) {
   const { t } = useTranslation("inbox");
   const navigate = useNavigate();
   const [search, setSearch] = useState(filter.search ?? "");
@@ -90,7 +113,10 @@ function ListHeader({ filter, count, activeTag }: { filter: TicketFilter; count:
   return (
     <div className="flex flex-col gap-3 border-b border-line px-4 pt-4 pb-3">
       <div className="flex items-center justify-between gap-2">
-        <h1 className="min-w-0 truncate text-base font-semibold">{t(`views.${filter.view}`)}</h1>
+        <div className="flex min-w-0 items-center gap-1">
+          {count ? <SelectionCheckbox checked={selection.headerState} label={t("bulk:selectAll")} onToggle={() => selection.toggleAll()} /> : null}
+          <h1 className="min-w-0 truncate text-base font-semibold">{t(`views.${filter.view}`)}</h1>
+        </div>
         <div className="flex shrink-0 items-center gap-2">
           {count !== undefined ? <span className="text-xs text-muted">{t("list.count", { count })}</span> : null}
           <IconButton size="small" label={t("list.newConversation")} onClick={() => navigate("/inbox/new")}>
@@ -144,13 +170,14 @@ interface ListBodyProps {
   selectedTicketId: string | undefined;
   tickets: TicketSummary[] | undefined;
   tags: Tag[];
+  selection: TicketSelection;
   isPending: boolean;
   error: boolean;
   retry: () => void;
   retrying: boolean;
 }
 
-function ListBody({ filter, selectedTicketId, tickets, tags, isPending, error, retry, retrying }: ListBodyProps) {
+function ListBody({ filter, selectedTicketId, tickets, tags, selection, isPending, error, retry, retrying }: ListBodyProps) {
   const { t } = useTranslation("inbox");
 
   if (isPending) {
@@ -167,18 +194,80 @@ function ListBody({ filter, selectedTicketId, tickets, tags, isPending, error, r
     return <EmptyState icon={icon} title={t(`empty.${filter.view}.title`)} body={t(`empty.${filter.view}.body`)} />;
   }
 
+  const selecting = selection.selected.length > 0;
   return (
     <ul className="flex flex-col">
       {tickets.map((ticket) => (
-        <li key={ticket.id}>
-          <TicketRow ticket={ticket} tags={tags} selected={ticket.id === selectedTicketId} to={inboxPath(filter, ticket.id)} />
+        <li key={ticket.id} className="group relative">
+          <RowCheckbox ticket={ticket} selection={selection} alwaysShown={selecting} />
+          <TicketRow
+            ticket={ticket}
+            tags={tags}
+            selected={ticket.id === selectedTicketId}
+            ticked={selection.isSelected(ticket.id)}
+            checkboxShown={selecting}
+            to={inboxPath(filter, ticket.id)}
+          />
         </li>
       ))}
     </ul>
   );
 }
 
-function TicketRow({ ticket, tags, selected, to }: { ticket: TicketSummary; tags: Tag[]; selected: boolean; to: string }) {
+/** "Until 23 Oct, 9:00", on a snoozed ticket's row. */
+function SnoozedChip({ until }: { until: string }) {
+  const { t } = useTranslation("inbox");
+  return (
+    <Badge>
+      <AlarmClock className="size-3" aria-hidden="true" />
+      {t("snooze.badge", { time: formatDateTime(until) })}
+    </Badge>
+  );
+}
+
+/**
+ * The row's tick box sits over the avatar: it shows on hover or focus, and on
+ * every row once anything is selected. On a phone, tapping the avatar ticks it.
+ */
+function RowCheckbox({ ticket, selection, alwaysShown }: { ticket: TicketSummary; selection: TicketSelection; alwaysShown: boolean }) {
+  const { t } = useTranslation("bulk");
+  return (
+    <SelectionCheckbox
+      checked={selection.isSelected(ticket.id)}
+      label={t("selectTicket", { number: ticket.number, name: ticket.customerName })}
+      onToggle={(shiftKey) => selection.toggle(ticket.id, shiftKey)}
+      className={cx("absolute top-3 left-4 z-10", !alwaysShown && "opacity-0 group-hover:opacity-100 focus-visible:opacity-100")}
+    />
+  );
+}
+
+/** The avatar steps aside for the tick box whenever the box shows. */
+function avatarClasses(checkboxShown: boolean): string {
+  if (checkboxShown) {
+    return "invisible";
+  }
+  return "group-hover:invisible group-has-[button:focus-visible]:invisible";
+}
+
+function rowBackground(selected: boolean, ticked: boolean): string {
+  if (selected || ticked) {
+    return "bg-brand-50 hover:bg-brand-100";
+  }
+  return "hover:bg-paper";
+}
+
+interface TicketRowProps {
+  ticket: TicketSummary;
+  tags: Tag[];
+  /** The ticket open beside the list. */
+  selected: boolean;
+  /** Ticked for a bulk action. */
+  ticked: boolean;
+  checkboxShown: boolean;
+  to: string;
+}
+
+function TicketRow({ ticket, tags, selected, ticked, checkboxShown, to }: TicketRowProps) {
   const { t } = useTranslation("inbox");
   const ticketTags = tags.filter((tag) => ticket.tagIds.includes(tag.id));
   const since = waitingSince(ticket);
@@ -187,15 +276,15 @@ function TicketRow({ ticket, tags, selected, to }: { ticket: TicketSummary; tags
   const presence = customerOnline ? { online: true, label: t("chat.presence.online") } : null;
   const unreadLabel = ticket.unread ? t("list.unread") : undefined;
   const loudPriority = ticket.priority === "high" || ticket.priority === "urgent";
-  const showBadges = ticketTags.length > 0 || loudPriority || since !== null;
+  const showBadges = ticketTags.length > 0 || loudPriority || since !== null || ticket.snoozedUntil !== null;
 
   return (
     <Link
       to={to}
       aria-current={selected ? "true" : undefined}
-      className={cx("flex gap-3 border-b border-line px-4 py-3 transition-colors", selected ? "bg-brand-50 hover:bg-brand-100" : "hover:bg-paper")}
+      className={cx("flex gap-3 border-b border-line px-4 py-3 transition-colors", rowBackground(selected, ticked))}
     >
-      <div className="self-start">
+      <div className={cx("self-start", avatarClasses(checkboxShown))}>
         <PresenceAvatar name={ticket.customerName} presence={presence} unreadLabel={unreadLabel} />
       </div>
       <div className="flex min-w-0 flex-1 flex-col gap-0.5">
@@ -212,6 +301,7 @@ function TicketRow({ ticket, tags, selected, to }: { ticket: TicketSummary; tags
         {showBadges ? (
           <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
             {since ? <WaitingChip since={since} /> : null}
+            {ticket.snoozedUntil ? <SnoozedChip until={ticket.snoozedUntil} /> : null}
             <PriorityBadge priority={ticket.priority} />
             {ticketTags.map((tag) => (
               <TagChip key={tag.id} name={tag.name} color={tag.color} />

@@ -15,16 +15,10 @@
     "widget": "Website widget"
   },
   "workspace": {
-    "description": "Your workspace name, help centre and regional defaults.",
+    "description": "Your workspace name and regional defaults.",
     "what": "Workspace settings",
     "name": "Workspace name",
     "nameRequired": "Enter a workspace name.",
-    "helpCentreName": "Help centre name",
-    "helpCentreNameHint": "The title customers see on your help centre.",
-    "helpCentreUrl": "Help centre URL",
-    "helpCentreUrlHint": "The web address where your help centre lives.",
-    "helpCentreUrlPlaceholder": "https://help.yourcompany.com",
-    "helpCentreUrlInvalid": "Enter a full web address, like https://help.yourcompany.com.",
     "language": "Default language",
     "languageHint": "More languages arrive as the community adds translations.",
     "languages": {

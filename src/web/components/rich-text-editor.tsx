@@ -7,7 +7,7 @@ import { useUploadImage } from "../api/queries";
 import { errorMessage } from "../lib/validation";
 import { cx } from "../lib/cx";
 import { RequiredMark } from "./fields";
-import { articleFormatting, compactFormatting } from "./rich-text-extensions";
+import { compactExtensions, articleExtensions } from "./rich-text-extensions";
 import { Toolbar, type EditorVariable } from "./rich-text-toolbar";
 
 /**
@@ -161,9 +161,9 @@ export function RichTextEditor({
 
 function formattingFor(compact: boolean) {
   if (compact) {
-    return compactFormatting();
+    return compactExtensions();
   }
-  return articleFormatting();
+  return articleExtensions();
 }
 
 function altFromFileName(fileName: string): string {

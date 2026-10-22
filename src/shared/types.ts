@@ -11,8 +11,6 @@ export type Id = string;
 export interface Workspace {
   id: Id;
   name: string;
-  helpCentreName: string;
-  helpCentreUrl: string;
   defaultLanguage: string;
   timezone: string;
   /** The customer-facing colour for the help centre, portal and widget, as #rrggbb. */
@@ -155,6 +153,12 @@ export interface Tag {
 
 export type TagColor = "claret" | "amber" | "green" | "blue" | "slate" | "violet";
 
+/** Another ticket, by its id and the number people know it by. */
+export interface TicketRef {
+  id: Id;
+  number: number;
+}
+
 export interface TicketSummary {
   id: Id;
   number: number;
@@ -176,6 +180,10 @@ export interface TicketSummary {
   messageCount: number;
   /** The live side of a chat ticket. Null for email and widget-form tickets. */
   chat: LiveChat | null;
+  /** While set, the ticket waits in the Snoozed view; at this time it returns to Open. A customer reply wakes it sooner. */
+  snoozedUntil: string | null;
+  /** Set once this ticket was merged into another: its messages moved there and it closed. */
+  mergedInto: TicketRef | null;
   /** When it was moved to Trash; null while it isn't in Trash. */
   trashedAt: string | null;
 }
@@ -195,8 +203,16 @@ export interface LiveChat {
 /** "event" is a line about the conversation itself, like "Sara Malik joined the chat" or "Reopened by Marco Rossi's reply". */
 export type MessageKind = "customer" | "reply" | "note" | "event";
 
-/** What happened, for a message of kind "event". "reopened": a customer's reply reopened a closed ticket; authorName is the customer. */
-export type ConversationEvent = "joined" | "ended" | "reopened";
+/**
+ * What happened, for a message of kind "event".
+ * - "reopened": a customer's reply reopened a closed ticket; authorName is the customer.
+ * - "mergedInto": this ticket was merged into eventTicket. "mergedFrom": eventTicket was merged into this one.
+ * - "snoozeEnded": the snooze ran out, or the customer replied; authorName is empty.
+ * - "rated": the customer rated the conversation; authorName is the customer and the message's rating holds the score and comment.
+ * - "assignedByRule": an automation rule assigned the ticket; authorName is the rule and eventDetail the assignee's first name.
+ * - "autoClosed": auto-close closed a ticket left in Pending; eventDetail is how many days it waited.
+ */
+export type ConversationEvent = "joined" | "ended" | "reopened" | "mergedInto" | "mergedFrom" | "snoozeEnded" | "rated" | "assignedByRule" | "autoClosed";
 
 export interface Attachment {
   id: Id;
@@ -212,14 +228,20 @@ export interface Message {
   id: Id;
   ticketId: Id;
   kind: MessageKind;
-  /** Agent id for replies and notes; customer id for customer messages; "ai" for the AI teammate. */
+  /** Agent id for replies and notes; customer id for customer messages; "ai" for the AI teammate; a rule's id for what a rule did or sent; "automation" for auto-close and the out-of-hours reply. */
   authorId: Id;
   authorName: string;
   body: string;
   /** Set for kind "event", whose body is empty; authorName is who did it and may be empty. Null for every other kind. */
   event: ConversationEvent | null;
+  /** The other ticket of a merge event. Null for every other message. */
+  eventTicket: TicketRef | null;
+  /** The event's own words, like the assignee for "assignedByRule". Null when the event has none, and for every other kind. */
+  eventDetail: string | null;
   createdAt: string;
   attachments: Attachment[];
+  /** Set for an event "rated"; null for every other message. */
+  rating: SatisfactionRating | null;
   /** The agent's email signature as it went out under this reply, as Markdown with its variables filled in. Null for everything else. */
   signature: string | null;
 }
@@ -229,7 +251,8 @@ export interface Ticket extends TicketSummary {
 }
 
 /** "chats" holds open live chats: waiting ones first, longest wait first, then active ones. */
-export type InboxView = "unassigned" | "chats" | "mine" | "ai" | "all" | "pending" | "closed";
+/** Every view but Snoozed leaves snoozed tickets out. */
+export type InboxView = "unassigned" | "chats" | "mine" | "ai" | "all" | "pending" | "snoozed" | "closed";
 
 export interface TicketFilter {
   view: InboxView;
@@ -245,6 +268,21 @@ export interface InboxCounts {
   ai: number;
   all: number;
   pending: number;
+  snoozed: number;
+}
+
+// Bulk changes from the ticket list
+/** What a bulk change did: the tickets it changed, and the ones it couldn't, each with why. */
+export interface BulkTicketResult {
+  /** The changed tickets, as they are now. */
+  updated: TicketSummary[];
+  failed: BulkTicketFailure[];
+}
+
+export interface BulkTicketFailure {
+  ticketId: Id;
+  /** A sentence the dashboard shows as-is, like "It was merged into #1040." */
+  reason: string;
 }
 
 /** What a teammate is doing on a ticket right now. */
@@ -277,8 +315,10 @@ export type LiveEvent =
  * - "ticket_assigned": a ticket was assigned to you.
  * - "mention": a teammate @mentioned you in an internal note.
  * - "ticket_reopened": a customer replied to a closed ticket assigned to you, which reopened it.
+ * - "snooze_ended": a ticket assigned to you came back from Snoozed.
+ * - "rating_bad": a customer rated a conversation assigned to you as Bad.
  */
-export type NotificationKind = "chat_started" | "customer_message" | "ticket_assigned" | "mention" | "ticket_reopened";
+export type NotificationKind = "chat_started" | "customer_message" | "ticket_assigned" | "mention" | "ticket_reopened" | "snooze_ended" | "rating_bad";
 
 /** Where a notification can reach the agent: the bell, their inbox, or the operating system's notifications. */
 export type NotificationChannel = "inApp" | "email" | "desktop";
@@ -330,6 +370,47 @@ export interface SavedReply {
   trashedAt: string | null;
 }
 
+// ---------- Satisfaction ratings ----------
+
+/**
+ * How a customer rated a conversation. Three choices rather than a 1–5
+ * scale: one tap answers it straight from the email, and every choice means
+ * the same to everyone, where a 3 out of 5 doesn't.
+ */
+export type SatisfactionScore = "good" | "okay" | "bad";
+
+export interface SatisfactionRating {
+  score: SatisfactionScore;
+  /** What the customer wrote with the rating; empty when they wrote nothing. */
+  comment: string;
+}
+
+/** One of a customer's ratings with the conversation it is about, for their page. */
+export interface CustomerRating extends SatisfactionRating {
+  ticketId: Id;
+  ticketNumber: number;
+  ticketSubject: string;
+  ticketStatus: TicketStatus;
+  /** So the rating's link opens a snoozed ticket in Snoozed. */
+  ticketSnoozedUntil: string | null;
+  ratedAt: string;
+}
+
+/**
+ * Asking customers to rate their conversations. A closed ticket's customer is
+ * emailed the question; a customer who ends a live chat sees it in the widget
+ * straight away. Each conversation is rated once.
+ */
+export interface SatisfactionSettings {
+  enabled: boolean;
+  /** The question customers see, like "How would you rate the help you received?". */
+  question: string;
+  /** After picking a rating, the customer can add a comment. */
+  askForComment: boolean;
+  /** How long after a ticket is closed the email goes out: one of SATISFACTION_DELAY_HOURS. 0 sends it straight away. */
+  delayHours: number;
+}
+
 // ---------- Search ----------
 
 /** One result in the command palette. */
@@ -344,6 +425,8 @@ export interface SearchHit {
 export interface TicketSearchHit extends SearchHit {
   number: number;
   status: TicketStatus;
+  /** Same as TicketSummary.snoozedUntil, so the hit opens in the Snoozed view while it is snoozed. */
+  snoozedUntil: string | null;
 }
 
 /** A message that matched; choosing it opens its ticket. */
@@ -351,6 +434,8 @@ export interface MessageSearchHit extends SearchHit {
   ticketId: Id;
   ticketNumber: number;
   ticketStatus: TicketStatus;
+  /** The ticket's snoozedUntil, so the hit opens in the Snoozed view while it is snoozed. */
+  ticketSnoozedUntil: string | null;
 }
 
 /** Carries the body, so choosing it can copy or insert the reply. */
@@ -398,9 +483,16 @@ export interface CustomerLicence {
 export interface KbCategory {
   id: Id;
   name: string;
+  /** Its address on the help centre: /collections/<slug>. */
+  slug: string;
   description: string;
+  /** The picture on its card on the help centre. */
+  icon: KbCategoryIcon;
   articleCount: number;
 }
+
+/** The icons a category can show on the help centre. */
+export type KbCategoryIcon = "rocket" | "key" | "form" | "cart" | "plug" | "flask" | "book";
 
 export type ArticleStatus = "draft" | "published";
 
@@ -419,6 +511,82 @@ export interface KbArticle {
   trashedAt: string | null;
 }
 
+// ---------- Help centre ----------
+
+/** The public help centre's settings: Settings → Help centre. */
+export interface HelpCentreSettings {
+  /** When off, customers see a "not available" page instead of the help centre. */
+  enabled: boolean;
+  /** The name at the top of every help-centre page and in the widget's header, e.g. "Lumen Help Centre". */
+  title: string;
+  /** The line under the search box on the help centre's home page. */
+  intro: string;
+  /** The knowledge base categories customers can see. The help centre calls them collections. */
+  publicCategoryIds: Id[];
+  /** Shows "Contact us", which opens the widget's contact form. */
+  contactUs: boolean;
+  /**
+   * Where customers reach the help centre. Not editable in these settings:
+   * a self-hosted install serves it at its own /help, and on cloud the
+   * Help centre domain screen sets it.
+   */
+  url: string;
+}
+
+/**
+ * What the public help centre shows. It comes from a public endpoint, so it
+ * only ever holds published articles in public collections: drafts, articles
+ * in Trash and private categories never reach it.
+ */
+export interface HelpCentreSite {
+  enabled: boolean;
+  title: string;
+  intro: string;
+  contactUs: boolean;
+  /** The help centre's own address, for canonical links. */
+  url: string;
+  workspaceName: string;
+  /** The workspace's brand colour, as #rrggbb. */
+  brandColor: string;
+  /** Public collections with at least one published article, in the knowledge base's order. */
+  collections: HelpCentreCollection[];
+}
+
+/** A public knowledge base category, as customers see it. */
+export interface HelpCentreCollection {
+  id: Id;
+  slug: string;
+  name: string;
+  description: string;
+  icon: KbCategoryIcon;
+  /** Published articles only. */
+  articleCount: number;
+}
+
+export interface HelpCentreArticleSummary {
+  id: Id;
+  slug: string;
+  title: string;
+  /** A sentence or two of the article as plain text. In search results, the part around the first match. */
+  excerpt: string;
+  updatedAt: string;
+  collectionSlug: string;
+  collectionName: string;
+}
+
+export interface HelpCentreArticle extends HelpCentreArticleSummary {
+  /** Markdown. */
+  body: string;
+  /** Up to three other articles from the same collection, most read first. */
+  related: HelpCentreArticleSummary[];
+}
+
+export interface HelpCentreCollectionPage {
+  collection: HelpCentreCollection;
+  /** Most read first. */
+  articles: HelpCentreArticleSummary[];
+}
+
 // ---------- Trash ----------
 
 /**
@@ -434,12 +602,32 @@ export interface TrashRecords {
   team: Team;
   agent: Agent;
   customRole: Role;
+  webhookEndpoint: WebhookEndpoint;
+  automationRule: AutomationRule;
 }
 
 export type TrashKind = keyof TrashRecords;
 
 /** A record as listTrash returns it: in Trash, so its trashedAt is always set. */
 export type InTrash<Item> = Item & { trashedAt: string };
+
+// ---------- Account: password reset and invites ----------
+
+/** A password reset link from the email. It works once, for an hour. */
+export type PasswordResetLink = { status: "valid"; email: string } | { status: "expired" };
+
+/** "pending" can still be accepted; "accepted" has been used. */
+export type InviteStatus = "pending" | "expired" | "accepted";
+
+/** An invite to join a workspace, as its link shows it before anyone signs in. */
+export interface Invite {
+  workspaceName: string;
+  inviterName: string;
+  email: string;
+  status: InviteStatus;
+  /** The email already has an account, so the person signs in to join instead of creating one. */
+  hasAccount: boolean;
+}
 
 // ---------- AI teammate ----------
 
@@ -473,6 +661,58 @@ export interface McpConnection {
   agentName: string;
   connectedAt: string;
   lastUsedAt: string | null;
+}
+
+// ---------- Webhooks ----------
+
+/** Something that happened in the helpdesk, sent to every endpoint that subscribes to it. The list in order is WEBHOOK_EVENTS (shared/webhooks.ts). */
+export type WebhookEvent =
+  | "conversation.created"
+  | "conversation.customer_replied"
+  | "conversation.agent_replied"
+  | "conversation.status_changed"
+  | "conversation.assigned"
+  | "conversation.tag_added"
+  | "conversation.rated"
+  | "customer.created";
+
+/** How one delivery went. `responseCode` is null when the endpoint didn't answer in time. */
+export interface WebhookDeliveryResult {
+  at: string;
+  succeeded: boolean;
+  responseCode: number | null;
+}
+
+/** A URL that receives the workspace's events, signed with its own secret. */
+export interface WebhookEndpoint {
+  id: Id;
+  /** Always https. */
+  url: string;
+  events: WebhookEvent[];
+  /** A disabled endpoint keeps its settings but is sent nothing. */
+  enabled: boolean;
+  /** The secret's last four characters; the secret itself is shown once, when it is created or rolled. */
+  secretHint: string;
+  createdAt: string;
+  lastDelivery: WebhookDeliveryResult | null;
+  /** When it was moved to Trash; null while it isn't in Trash. */
+  trashedAt: string | null;
+}
+
+/** "event" is a real event; "test" came from Send test event; "resend" repeats an earlier delivery. */
+export type WebhookDeliveryTrigger = "event" | "test" | "resend";
+
+/** One request sent to an endpoint, and what came back. */
+export interface WebhookDelivery extends WebhookDeliveryResult {
+  id: Id;
+  endpointId: Id;
+  event: WebhookEvent;
+  trigger: WebhookDeliveryTrigger;
+  durationMs: number;
+  /** The JSON that was sent. */
+  requestBody: string;
+  /** What the endpoint answered, as text; empty when it didn't answer. */
+  responseBody: string;
 }
 
 // ---------- Cloud only (moves to the private repo with src/web/cloud) ----------
@@ -541,7 +781,8 @@ export interface ReportSummary {
   ticketsCreated: number;
   ticketsResolved: number;
   medianFirstResponseMinutes: number;
-  csatPercent: number;
+  /** The share of ratings in the range that were Good, 0–100. Null when nobody rated a conversation in the range. */
+  csatPercent: number | null;
   slaBreaches: number;
   aiResolutionRate: number;
   /** One point per day, oldest first. */
@@ -580,4 +821,101 @@ export interface WidgetSettings {
   aiFirstResponder: boolean;
   /** Ask for the customer's email before a chat starts. */
   chatEmail: Exclude<WidgetFieldRule, "hidden">;
+}
+
+// ---------- Setup checklist ----------
+
+/** The open app's first-run steps. The cloud edition adds its own steps on the dashboard, through registerSetupStep. */
+export type CoreSetupStepId = "connectEmail" | "installWidget" | "inviteTeam" | "publishArticle" | "setUpProfile" | "sendFirstReply";
+
+/** The signed-in agent's first-run checklist. */
+export interface SetupChecklist {
+  /** The steps that are done, worked out from the workspace's own data, so a step ticks itself however it got done. */
+  completedSteps: CoreSetupStepId[];
+  /** This agent hid the checklist. Each agent hides it for themselves; it comes back from the account menu. */
+  dismissed: boolean;
+}
+
+// ---------- Business hours ----------
+
+export type Weekday = "monday" | "tuesday" | "wednesday" | "thursday" | "friday" | "saturday" | "sunday";
+
+/** Open from start to end on one day, as 24-hour "HH:MM" times in the business hours' timezone. End is after start. */
+export interface TimeRange {
+  start: string;
+  end: string;
+}
+
+/** A day the team is closed, whatever its weekday, like Christmas Day. */
+export interface Holiday {
+  /** "YYYY-MM-DD" in the business hours' timezone. */
+  date: string;
+  name: string;
+}
+
+/** When the team answers. The "business hours" automation condition, the out-of-hours reply and the widget's "We're away" line all read it. */
+export interface BusinessHours {
+  /** An IANA timezone, like "Europe/London". */
+  timezone: string;
+  /** Each weekday's opening hours, earliest first, never overlapping. A day without any is closed. */
+  days: Record<Weekday, TimeRange[]>;
+  holidays: Holiday[];
+  /** Sent as a reply when a customer writes in by email or the widget's form while the team is closed. */
+  awayReply: { enabled: boolean; body: string };
+}
+
+// ---------- Automation rules ----------
+
+/** What starts a rule. A customer's first message is "conversation_created"; every later one is "customer_replied". */
+export type AutomationTrigger = "conversation_created" | "customer_replied" | "status_changed";
+
+/** One thing a conversation has to match for a rule to act. A rule's conditions must all match. */
+export type AutomationCondition =
+  | { kind: "mailbox"; mailboxId: Id }
+  | { kind: "channel"; channel: TicketChannel }
+  | { kind: "tag"; tagId: Id }
+  | { kind: "subjectContains"; text: string }
+  /** The customer's email address ends in this domain, like "acme.com". */
+  | { kind: "emailDomain"; domain: string }
+  /** True: only while the team is open. False: only while it's closed. */
+  | { kind: "businessHours"; open: boolean };
+
+export type AutomationConditionKind = AutomationCondition["kind"];
+
+/** Who an assign action gives the conversation to. A team means its members take turns (round-robin). */
+export type AutomationAssignee = { kind: "agent"; agentId: Id } | { kind: "team"; teamId: Id };
+
+/** One thing a rule does, in the order listed. Actions a rule takes never start other rules. */
+export type AutomationAction =
+  | { kind: "assign"; to: AutomationAssignee }
+  | { kind: "addTag"; tagId: Id }
+  | { kind: "setPriority"; priority: TicketPriority }
+  | { kind: "setStatus"; status: TicketStatus }
+  /** Sends the saved reply to the customer, as the workspace. */
+  | { kind: "sendSavedReply"; savedReplyId: Id };
+
+export type AutomationActionKind = AutomationAction["kind"];
+
+/** "When <trigger> and <conditions>, do <actions>." Rules run top to bottom in the order the list returns them. */
+export interface AutomationRule {
+  id: Id;
+  name: string;
+  enabled: boolean;
+  trigger: AutomationTrigger;
+  conditions: AutomationCondition[];
+  actions: AutomationAction[];
+  /** Null until the rule first acts on a conversation. */
+  lastRunAt: string | null;
+  runCount: number;
+  /** When it was moved to Trash; null while it isn't in Trash. */
+  trashedAt: string | null;
+}
+
+// ---------- Auto-close ----------
+
+/** Closes tickets left in Pending: no reply from anyone for `days` days. The thread then reads "Closed automatically after 7 days in Pending". */
+export interface AutoCloseSettings {
+  enabled: boolean;
+  /** 1 to 365. */
+  days: number;
 }

@@ -2,14 +2,14 @@ import { useState, type FormEvent } from "react";
 import { Link, useNavigate } from "react-router";
 import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
-import { meetsPasswordRules, MIN_PASSWORD_LENGTH } from "../../shared/password";
 import type { DataRegion } from "../../shared/types";
+import { isStrongPassword, MIN_PASSWORD_LENGTH } from "../../shared/passwords";
 import { Button } from "../components/button";
 import { TextInput } from "../components/fields";
-import { PasswordRules } from "../components/password-rules";
 import { InlineMessage } from "../components/states";
 import { errorMessage, focusFirstError, hasErrors, isValidEmail } from "../lib/validation";
 import { AuthCard } from "../screens/auth/auth-card";
+import { PasswordRules } from "../screens/auth/password-rules";
 import { RegionChoice } from "./region-choice";
 import { useSignUp } from "./queries";
 
@@ -42,8 +42,8 @@ function findErrors(values: SignUpValues, t: TFunction): FieldErrors {
   if (!isValidEmail(values.email)) {
     errors.email = t("cloud:signUp.errors.email");
   }
-  if (!meetsPasswordRules(values.password)) {
-    errors.password = t("cloud:signUp.errors.password", { min: MIN_PASSWORD_LENGTH });
+  if (!isStrongPassword(values.password)) {
+    errors.password = t("account:passwordRules.error", { min: MIN_PASSWORD_LENGTH });
   }
   if (values.workspaceName.trim() === "") {
     errors.workspaceName = t("cloud:signUp.errors.workspaceName");

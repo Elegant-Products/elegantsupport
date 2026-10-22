@@ -5,25 +5,28 @@ import { Bot, ChevronDown, Globe, Inbox, Info, Plus, Settings, ShieldCheck, Spar
 import { Button, ButtonLink, IconButton } from "../../components/button";
 import { Callout } from "../../components/callout";
 import { ChoiceGroup } from "../../components/choice-group";
-import { Textarea, TextInput } from "../../components/fields";
-import { PasswordRules } from "../../components/password-rules";
+import { FieldMessage, Textarea, TextInput } from "../../components/fields";
 import { PropertyList, PropertyRow, PropertyTextRow } from "../../components/property-list";
 import { SidebarCard, SidebarCardFootnote } from "../../components/sidebar-card";
 import { MultiSelect, Select } from "../../components/select";
 import { RowLink, Table, TableBody, TableHeader, TableRow, Td, Th } from "../../components/table";
-import { Checkbox, Segmented, Switch } from "../../components/toggles";
+import { Checkbox, Segmented, SelectionCheckbox, Switch, type SelectionState } from "../../components/toggles";
 import { Avatar, Badge, PriorityBadge, StatusBadge, TagChip } from "../../components/badges";
+import { RatingBadge } from "../../components/rating-badge";
 import { ConfirmDialog, Modal } from "../../components/modal";
 import { AttachmentList, AttachmentUpload } from "../../components/attachment";
 import { Menu, MenuDivider, MenuItem, MenuLabel } from "../../components/menu";
 import { CopyField, DetailList, PageFrame, PageHeader, Panel } from "../../components/layout";
 import { CopyButton } from "../../components/copy";
+import { CodeBlock } from "../../components/code-block";
+import { DisclosureRow } from "../../components/disclosure-row";
 import { EmptyState, InlineMessage, SectionError, Skeleton, SkeletonRows, Spinner } from "../../components/states";
 import { useToast } from "../../components/toast";
 import { RichTextEditor } from "../../components/rich-text-editor";
 import { FormattedText } from "../../components/formatted-text";
 import { SwatchGroup } from "../../components/swatch-group";
 import { Keys } from "../../components/keys";
+import { ProgressRing } from "../../components/progress-ring";
 import { AvailabilityPill, PresenceAvatar, PresenceDot, TeammatePresence, TypingIndicator } from "../../components/presence";
 import { SectionLayout } from "../../components/section-layout";
 import { ShortcutHint } from "../../shortcuts/shortcut-hint";
@@ -144,7 +147,6 @@ function FieldsSection() {
   const [name, setName] = useState("Lumen Plugins");
   const [message, setMessage] = useState("");
   const [role, setRole] = useState<"agent" | "admin">("agent");
-  const [password, setPassword] = useState("lumen2026");
   return (
     <Specimen title={t("sections.fields")}>
       <div className="grid grid-cols-1 gap-4 @2xl:grid-cols-2">
@@ -159,6 +161,31 @@ function FieldsSection() {
           placeholder={t("sample.placeholder")}
         />
       </div>
+      <Row label={t("labels.rowError")}>
+        <div className="flex flex-col gap-1">
+          <div className="flex items-center gap-2">
+            <TextInput
+              type="time"
+              aria-label={t("sample.opens")}
+              value="17:00"
+              onChange={() => undefined}
+              invalid
+              aria-describedby="gallery-row-error-error"
+              fieldClassName="w-32"
+            />
+            <TextInput
+              type="time"
+              aria-label={t("sample.closes")}
+              value="09:00"
+              onChange={() => undefined}
+              invalid
+              aria-describedby="gallery-row-error-error"
+              fieldClassName="w-32"
+            />
+          </div>
+          <FieldMessage id="gallery-row-error" error={t("sample.rowError")} />
+        </div>
+      </Row>
       <Row label={t("labels.compact")}>
         <TextInput search compact placeholder={t("sample.search")} aria-label={t("sample.search")} fieldClassName="w-64" />
         <Select
@@ -174,13 +201,30 @@ function FieldsSection() {
         />
         <Button size="small">{t("sample.secondary")}</Button>
       </Row>
-      <Row label={t("labels.passwordRules")}>
-        <div className="flex w-full max-w-sm flex-col gap-2">
-          <TextInput type="password" label={t("sample.newPassword")} value={password} onChange={(event) => setPassword(event.target.value)} />
-          <PasswordRules password={password} />
-        </div>
-      </Row>
     </Specimen>
+  );
+}
+
+/** The list-row checkbox: off, part of the list ("some"), and on. Click to cycle. */
+function SelectionSample() {
+  const { t } = useTranslation("gallery");
+  const [state, setState] = useState<SelectionState>("some");
+
+  function cycle() {
+    if (state === false) {
+      setState("some");
+    } else if (state === "some") {
+      setState(true);
+    } else {
+      setState(false);
+    }
+  }
+
+  return (
+    <div className="-ml-2 flex items-center gap-1 text-[13px] text-muted">
+      <SelectionCheckbox checked={state} label={t("sample.selectRow")} onToggle={cycle} />
+      {t("sample.selectRowHint")}
+    </div>
   );
 }
 
@@ -196,6 +240,7 @@ function TogglesSection() {
       <Row label={t("labels.hiddenLabel")}>
         <Checkbox checked={checked} onChange={setChecked} label={t("sample.checkbox")} hideLabel />
       </Row>
+      <SelectionSample />
       <Switch checked={enabled} onChange={setEnabled} label={t("sample.switch")} description={t("sample.switchHint")} />
       <Segmented
         label={t("sample.segmented")}
@@ -329,6 +374,11 @@ function BadgesSection() {
         <StatusBadge status="closed" />
         <PriorityBadge priority="high" />
         <PriorityBadge priority="urgent" />
+      </Row>
+      <Row label={t("labels.ratings")}>
+        <RatingBadge score="good" />
+        <RatingBadge score="okay" />
+        <RatingBadge score="bad" />
       </Row>
       <Row label={t("labels.tags")}>
         <TagChip name="Bug" color="claret" />
@@ -500,6 +550,14 @@ function StatesSection() {
       <div className="rounded-panel border border-line">
         <SkeletonRows rows={2} />
       </div>
+      <Row label={t("labels.progressRing")}>
+        <ProgressRing done={0} total={6} size={36} label={t("sample.ringLabel", { done: 0, total: 6 })} />
+        <ProgressRing done={2} total={6} size={36} label={t("sample.ringLabel", { done: 2, total: 6 })} />
+        <ProgressRing done={6} total={6} size={36} label={t("sample.ringLabel", { done: 6, total: 6 })} />
+        <span className="flex items-center gap-2 rounded-md bg-deep p-2">
+          <ProgressRing done={3} total={6} size={18} onSidebar label={t("sample.ringLabel", { done: 3, total: 6 })} />
+        </span>
+      </Row>
       <SectionError what={t("sample.tickets")} onRetry={() => undefined} />
       <div className="rounded-panel border border-line">
         <EmptyState
@@ -527,6 +585,8 @@ function StatesSection() {
     </Specimen>
   );
 }
+
+const sampleRequestBody = JSON.stringify({ type: "conversation.created", data: { conversation: { number: 1044, status: "open" } } }, null, 2);
 
 function LayoutSection() {
   const { t } = useTranslation("gallery");
@@ -562,6 +622,25 @@ function LayoutSection() {
           { label: t("sample.company"), value: "Bright Pixel Studio" },
         ]}
       />
+      <Row label={t("labels.disclosureRow")}>
+        <ul className="w-full divide-y divide-line rounded-panel border border-line">
+          <li>
+            <DisclosureRow summary={t("sample.logRowOne")}>
+              <CodeBlock label={t("sample.requestBody")} code={sampleRequestBody} />
+            </DisclosureRow>
+          </li>
+          <li>
+            <DisclosureRow summary={t("sample.logRowTwo")}>
+              <CodeBlock label={t("sample.responseBody")} code="" emptyText={t("sample.emptyResponse")} />
+            </DisclosureRow>
+          </li>
+        </ul>
+      </Row>
+      <Row label={t("labels.codeBlock")}>
+        <div className="w-full">
+          <CodeBlock label={t("sample.requestBody")} code={sampleRequestBody} />
+        </div>
+      </Row>
     </Specimen>
   );
 }

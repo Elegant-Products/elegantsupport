@@ -1,30 +1,12 @@
 import type { InboxView, Ticket, TicketFilter } from "../../../shared/types";
 import { waitingSince } from "../../lib/live-chat";
+import { isInView } from "../../../shared/inbox-views";
 import * as data from "./fixtures";
 
-/** Which tickets each inbox view shows, and in what order. */
-
-function isOpenChat(ticket: Ticket): boolean {
-  return ticket.status !== "closed" && ticket.chat !== null && ticket.chat.status !== "ended";
-}
+/** Which tickets each inbox view shows, and in what order. Which view a ticket belongs in is shared/inbox-views.ts. */
 
 function matchesView(ticket: Ticket, view: InboxView): boolean {
-  switch (view) {
-    case "unassigned":
-      return ticket.status !== "closed" && ticket.assignee.kind === "none";
-    case "chats":
-      return isOpenChat(ticket);
-    case "mine":
-      return ticket.status !== "closed" && ticket.assignee.kind === "agent" && ticket.assignee.agentId === data.currentAgentId;
-    case "ai":
-      return ticket.status !== "closed" && ticket.assignee.kind === "ai";
-    case "pending":
-      return ticket.status === "pending";
-    case "closed":
-      return ticket.status === "closed";
-    default:
-      return ticket.status !== "closed";
-  }
+  return isInView(ticket, view, data.currentAgentId);
 }
 
 function matchesSearch(ticket: Ticket, search: string): boolean {
@@ -72,9 +54,17 @@ function chatQueueOrder(a: Ticket, b: Ticket): number {
   return newestFirst(a, b);
 }
 
+/** Snoozed: the one coming back soonest first. */
+function wakesSoonestFirst(a: Ticket, b: Ticket): number {
+  return (a.snoozedUntil ?? "").localeCompare(b.snoozedUntil ?? "");
+}
+
 function orderFor(view: InboxView): (a: Ticket, b: Ticket) => number {
   if (view === "chats") {
     return chatQueueOrder;
+  }
+  if (view === "snoozed") {
+    return wakesSoonestFirst;
   }
   return newestFirst;
 }

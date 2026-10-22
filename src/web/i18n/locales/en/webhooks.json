@@ -1,0 +1,85 @@
+{
+  "nav": "Webhooks",
+  "description": "Send events to your own systems as they happen. Each request is signed, so your server can check it came from ElegantSupport.",
+  "what": "Webhook endpoints",
+  "add": "Add endpoint",
+  "empty": {
+    "title": "No webhook endpoints yet",
+    "body": "Add an endpoint to send events like new conversations and customer replies to Zapier, Slack or your own server.",
+    "action": "Add your first endpoint"
+  },
+  "events": {
+    "conversationCreated": "Conversation created",
+    "customerReplied": "Customer replied",
+    "agentReplied": "Agent replied",
+    "statusChanged": "Status changed",
+    "assigned": "Assigned",
+    "tagAdded": "Tag added",
+    "ratingReceived": "Rating received",
+    "customerCreated": "Customer created"
+  },
+  "endpoint": {
+    "enabled": "Enabled",
+    "enabledLabel": "Send events to {{url}}",
+    "eventCount_one": "{{count}} event",
+    "eventCount_other": "{{count}} events",
+    "secret": "Signing secret ends in {{hint}}",
+    "lastDelivery": "Last delivery",
+    "noDeliveries": "Nothing sent yet",
+    "sendTest": "Send test event",
+    "testSucceeded": "Test event delivered: {{code}}",
+    "testFailed": "The test event wasn't delivered: {{result}}. Check the delivery log.",
+    "showDeliveries": "Delivery log",
+    "hideDeliveries": "Hide delivery log",
+    "actions": "Actions for {{url}}",
+    "rollSecret": "Roll secret",
+    "moveToTrash": "Move to Trash"
+  },
+  "result": {
+    "noResponse": "No response",
+    "timedOut": "No response within {{seconds}} seconds"
+  },
+  "deliveries": {
+    "what": "Deliveries",
+    "emptyTitle": "No deliveries yet",
+    "emptyBody": "Events show here as they're sent. Send a test event to see one now.",
+    "durationMs": "{{count}} ms",
+    "durationSeconds": "{{seconds}} s",
+    "test": "Test",
+    "resend": "Resent",
+    "request": "Request body",
+    "responseBody": "Response body",
+    "emptyResponse": "The endpoint sent nothing back.",
+    "resendAction": "Resend",
+    "resent": "Resent: {{result}}"
+  },
+  "addModal": {
+    "title": "Add a webhook endpoint",
+    "description": "ElegantSupport sends a POST request with a JSON body to this URL each time one of the chosen events happens.",
+    "url": "Endpoint URL",
+    "urlPlaceholder": "https://example.com/webhooks/elegantsupport",
+    "urlError": "Enter an https address, like https://example.com/webhooks.",
+    "events": "Events to send",
+    "eventsPlaceholder": "Choose events",
+    "eventsError": "Choose at least one event to send.",
+    "submit": "Add endpoint"
+  },
+  "secretModal": {
+    "createdTitle": "Endpoint added",
+    "rolledTitle": "New signing secret",
+    "warning": "Copy the signing secret now. You won't see it again. Your server uses it to check the signature on each request.",
+    "secret": "Signing secret",
+    "done": "Done"
+  },
+  "roll": {
+    "title": "Roll the signing secret?",
+    "body": "The current secret stops working straight away, so requests fail your server's signature check until you give it the new one.",
+    "confirm": "Roll secret"
+  },
+  "trash": {
+    "label": "Webhooks",
+    "empty": "No webhook endpoints in Trash",
+    "endpoint": "Endpoint",
+    "events": "Events"
+  }
+}

@@ -8,15 +8,36 @@ import { appendMessage, currentAgent, findRole, findTicket, newId, notFound, rem
 import { simulateCustomerReply, subscribe } from "./live-chat";
 import { markAllRead, markRead, notificationsNewestFirst } from "./notifications";
 import { presentTeam, saveTeam } from "./teams";
-import { applyTicketPatch, presentTicket, summarise } from "./tickets";
+import { presentTicket, summarise } from "./tickets";
+import { endLiveChat, updateTicketFields } from "./ticket-update";
+import { bulkUpdateTickets } from "./bulk";
 import { deleteForever, listTrash, moveToTrash, notTrashed, restoreAllFromTrash, restoreFromTrash } from "./trash";
 import { registerCoreTrashKinds } from "./trash-kinds";
 import { countInView, newestFirst, ticketsMatching } from "./ticket-views";
 import { checkNameIsFree } from "./names";
 import { startConversation } from "./conversations";
+import { mergeTickets } from "./merge";
 import { reportTicketPresence, subscribeTicketPresence } from "./presence";
 import { readAttachment, uploadAttachment, uploadedAttachments } from "./attachments";
 import { cancelEmailChange, changePassword, presentProfile, requestEmailChange, resendEmailChange, signatureForMessage, updateProfile } from "./profile";
+import { getSatisfactionSettings, listCustomerRatings, saveSatisfactionSettings } from "./satisfaction";
+import * as webhooks from "./webhooks";
+import { acceptInvite, addDemoInvitees, getInvite, getPasswordResetLink, requestPasswordReset, resetPassword } from "./account";
+import { setSetupChecklistDismissed, setupChecklist } from "./setup-checklist";
+import {
+  helpCentreArticle,
+  helpCentreCollection,
+  helpCentreSettings,
+  helpCentreSite,
+  rateHelpCentreArticle,
+  saveHelpCentreSettings,
+  searchHelpCentre,
+} from "./help-centre";
+import { automationStore } from "./automations-store";
+import { saveBusinessHours } from "./business-hours";
+import { listRules, registerAutomationRuleTrashKind, reorderRules, saveRule } from "./automation-rules";
+import { runAutomations } from "./automation-engine";
+import { closeStalePendingTickets, saveAutoClose } from "./auto-close";
 
 /**
  * In-memory ApiClient for the dummy frontend. Each call waits a little like
@@ -56,18 +77,12 @@ function chatOf(ticket: Ticket): LiveChat {
   return ticket.chat;
 }
 
-/** Ends a waiting or active chat the way End chat does: the customer goes offline and sees "Chat ended" in the thread. */
-function endLiveChat(ticket: Ticket, chat: LiveChat): void {
-  const me = currentAgent();
-  chat.status = "ended";
-  chat.waitingSince = null;
-  chat.customerOnline = false;
-  chat.customerTyping = false;
-  appendMessage(ticket, { kind: "event", authorId: me.id, authorName: me.name, body: "", event: "ended" });
-}
-
 export function createMockApi(): ApiClient {
   registerCoreTrashKinds();
+  addDemoInvitees();
+  webhooks.registerWebhookTrashKind();
+  registerAutomationRuleTrashKind();
+  closeStalePendingTickets();
   return {
     // ---------- Workspace and team ----------
     getWorkspace: () => respond("getWorkspace", () => store.workspace),
@@ -186,6 +201,7 @@ export function createMockApi(): ApiClient {
         ai: countInView(visibleTickets(), "ai"),
         all: countInView(visibleTickets(), "all"),
         pending: countInView(visibleTickets(), "pending"),
+        snoozed: countInView(visibleTickets(), "snoozed"),
       })),
     listTickets: (filter) => respond("listTickets", () => ticketsMatching(visibleTickets(), filter).map(summarise)),
     getTicket: (ticketId) =>
@@ -198,14 +214,12 @@ export function createMockApi(): ApiClient {
     updateTicket: (ticketId, patch) =>
       respond("updateTicket", () => {
         const ticket = findTicket(ticketId);
-        // However the ticket is closed (header, Overview, shortcut, palette), a chat that is still live ends first.
-        const chat = ticket.chat;
-        if (patch.status === "closed" && chat && chat.status !== "ended") {
-          endLiveChat(ticket, chat);
-        }
-        applyTicketPatch(ticket, patch);
+        updateTicketFields(ticket, patch);
         return presentTicket(ticket);
       }),
+    mergeTicket: (sourceId, targetId) => respond("mergeTicket", () => presentTicket(mergeTickets(sourceId, targetId))),
+    // Bulk actions in the ticket list
+    bulkUpdateTickets: (ticketIds, change) => respond("bulkUpdateTickets", () => bulkUpdateTickets(ticketIds, change)),
     addMessage: (ticketId, { kind, body, attachmentIds }) =>
       respond("addMessage", () => {
         const ticket = findTicket(ticketId);
@@ -221,6 +235,7 @@ export function createMockApi(): ApiClient {
         // A reply on a closed ticket waits for the customer again. A note leaves the status alone.
         if (kind === "reply" && ticket.status === "closed") {
           ticket.status = "pending";
+          runAutomations("status_changed", ticket);
         }
         if (kind === "reply") {
           simulateCustomerReply(ticket);
@@ -351,6 +366,17 @@ export function createMockApi(): ApiClient {
     uploadAttachment,
     readAttachment,
 
+    // ---------- Help centre settings ----------
+    getHelpCentreSettings: () => respond("getHelpCentreSettings", helpCentreSettings),
+    saveHelpCentreSettings: (input) => respond("saveHelpCentreSettings", () => saveHelpCentreSettings(input)),
+
+    // ---------- The public help centre ----------
+    getHelpCentreSite: () => respond("getHelpCentreSite", helpCentreSite),
+    getHelpCentreCollection: (slug) => respond("getHelpCentreCollection", () => helpCentreCollection(slug)),
+    getHelpCentreArticle: (slug) => respond("getHelpCentreArticle", () => helpCentreArticle(slug)),
+    searchHelpCentre: (query) => respond("searchHelpCentre", () => searchHelpCentre(query)),
+    rateHelpCentreArticle: (articleId, helpful) => respond("rateHelpCentreArticle", () => rateHelpCentreArticle(articleId, helpful)),
+
     // ---------- Website widget ----------
     getWidgetSettings: () => respond("getWidgetSettings", () => store.widgetSettings),
     saveWidgetSettings: (settings) =>
@@ -358,6 +384,19 @@ export function createMockApi(): ApiClient {
         store.widgetSettings = { ...settings, embedKey: store.widgetSettings.embedKey };
         return store.widgetSettings;
       }),
+
+    // ---------- Satisfaction ratings ----------
+    getSatisfactionSettings: () => respond("getSatisfactionSettings", getSatisfactionSettings),
+    saveSatisfactionSettings: (settings) => respond("saveSatisfactionSettings", () => saveSatisfactionSettings(settings)),
+    listCustomerRatings: (customerId) => respond("listCustomerRatings", () => listCustomerRatings(customerId)),
+    // ---------- Business hours and automations ----------
+    getBusinessHours: () => respond("getBusinessHours", () => automationStore.businessHours),
+    saveBusinessHours: (hours) => respond("saveBusinessHours", () => saveBusinessHours(hours)),
+    listAutomationRules: () => respond("listAutomationRules", listRules),
+    saveAutomationRule: (input) => respond("saveAutomationRule", () => saveRule(input)),
+    reorderAutomationRules: (ruleIds) => respond("reorderAutomationRules", () => reorderRules(ruleIds)),
+    getAutoClose: () => respond("getAutoClose", () => automationStore.autoClose),
+    saveAutoClose: (settings) => respond("saveAutoClose", () => saveAutoClose(settings)),
 
     // ---------- AI teammate ----------
     getAiSettings: () => respond("getAiSettings", () => store.aiSettings),
@@ -411,5 +450,24 @@ export function createMockApi(): ApiClient {
       respond("revokeMcpConnection", () => {
         store.mcpConnections = store.mcpConnections.filter((connection) => connection.id !== connectionId);
       }),
+
+    // ---------- Account: password reset and invites ----------
+    requestPasswordReset: (email) => respond("requestPasswordReset", () => requestPasswordReset(email)),
+    getPasswordResetLink: (token) => respond("getPasswordResetLink", () => getPasswordResetLink(token)),
+    resetPassword: ({ token, password }) => respond("resetPassword", () => resetPassword(token, password)),
+    getInvite: (token) => respond("getInvite", () => getInvite(token)),
+    acceptInvite: (token, input) => respond("acceptInvite", () => acceptInvite(token, input)),
+
+    // ---------- Webhooks ----------
+    listWebhookEndpoints: () => respond("listWebhookEndpoints", webhooks.listWebhookEndpoints),
+    createWebhookEndpoint: ({ url, events }) => respond("createWebhookEndpoint", () => webhooks.createWebhookEndpoint(url, events)),
+    setWebhookEndpointEnabled: (endpointId, enabled) => respond("setWebhookEndpointEnabled", () => webhooks.setWebhookEndpointEnabled(endpointId, enabled)),
+    rollWebhookSecret: (endpointId) => respond("rollWebhookSecret", () => webhooks.rollWebhookSecret(endpointId)),
+    sendWebhookTestEvent: (endpointId) => respond("sendWebhookTestEvent", () => webhooks.sendWebhookTestEvent(endpointId)),
+    listWebhookDeliveries: (endpointId) => respond("listWebhookDeliveries", () => webhooks.listWebhookDeliveries(endpointId)),
+    resendWebhookDelivery: (deliveryId) => respond("resendWebhookDelivery", () => webhooks.resendWebhookDelivery(deliveryId)),
+    // ---------- Setup checklist ----------
+    getSetupChecklist: () => respond("getSetupChecklist", setupChecklist),
+    setSetupChecklistDismissed: (dismissed) => respond("setSetupChecklistDismissed", () => setSetupChecklistDismissed(dismissed)),
   };
 }

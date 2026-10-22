@@ -1,12 +1,12 @@
 import { useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
-import { meetsPasswordRules } from "../../../shared/password";
+import { isStrongPassword } from "../../../shared/passwords";
 import { ApiError } from "../../api";
 import { useChangePassword } from "../../api/queries";
 import { Button } from "../../components/button";
 import { TextInput } from "../../components/fields";
 import { Panel } from "../../components/layout";
-import { PasswordRules } from "../../components/password-rules";
+import { PasswordRules } from "../auth/password-rules";
 import { useToast } from "../../components/toast";
 import { errorMessage, focusFirstError, hasErrors } from "../../lib/validation";
 import { FormFooter } from "./settings-parts";
@@ -42,7 +42,7 @@ export function ProfilePassword() {
     if (values.current === "") {
       found.current = t("password.currentRequired");
     }
-    if (!meetsPasswordRules(values.next)) {
+    if (!isStrongPassword(values.next)) {
       found.next = t("password.rulesNotMet");
     }
     if (values.confirm !== values.next) {

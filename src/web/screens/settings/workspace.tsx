@@ -8,44 +8,24 @@ import { Select, type SelectOption } from "../../components/select";
 import { LoadingCard, Panel } from "../../components/layout";
 import { SectionError } from "../../components/states";
 import { useToast } from "../../components/toast";
-import { errorMessage, focusFirstError, hasErrors, isValidUrl } from "../../lib/validation";
+import { errorMessage, focusFirstError, hasErrors } from "../../lib/validation";
 import { FormFooter } from "./settings-parts";
 import { SectionPage } from "../../components/section-layout";
+import { timezoneOptions } from "./timezone-options";
 
-type WorkspaceValues = Pick<Workspace, "name" | "helpCentreName" | "helpCentreUrl" | "defaultLanguage" | "timezone">;
+type WorkspaceValues = Pick<Workspace, "name" | "defaultLanguage" | "timezone">;
 type WorkspaceField = keyof WorkspaceValues;
 type WorkspaceErrors = Partial<Record<WorkspaceField, string>>;
 
 /** In the order the fields appear on screen, so the first error gets the focus. */
 const FIELD_IDS: Record<WorkspaceField, string> = {
   name: "workspace-name",
-  helpCentreName: "workspace-help-centre-name",
-  helpCentreUrl: "workspace-help-centre-url",
   defaultLanguage: "workspace-language",
   timezone: "workspace-timezone",
 };
 const FIELDS = Object.keys(FIELD_IDS) as WorkspaceField[];
 
 const LANGUAGES = ["en"];
-
-const TIMEZONES = [
-  "UTC",
-  "America/Los_Angeles",
-  "America/Denver",
-  "America/Chicago",
-  "America/New_York",
-  "America/Sao_Paulo",
-  "Europe/London",
-  "Europe/Berlin",
-  "Africa/Cairo",
-  "Asia/Dubai",
-  "Asia/Karachi",
-  "Asia/Kolkata",
-  "Asia/Singapore",
-  "Asia/Tokyo",
-  "Australia/Sydney",
-  "Pacific/Auckland",
-];
 
 export function WorkspaceSettings() {
   const { t } = useTranslation("settings");
@@ -66,8 +46,6 @@ function WorkspaceForm({ workspace }: { workspace: Workspace }) {
   const updateWorkspace = useUpdateWorkspace();
   const [values, setValues] = useState<WorkspaceValues>({
     name: workspace.name,
-    helpCentreName: workspace.helpCentreName,
-    helpCentreUrl: workspace.helpCentreUrl,
     defaultLanguage: workspace.defaultLanguage,
     timezone: workspace.timezone,
   });
@@ -76,9 +54,6 @@ function WorkspaceForm({ workspace }: { workspace: Workspace }) {
   function findError(field: WorkspaceField, value: string): string | undefined {
     if (field === "name" && value.trim() === "") {
       return t("workspace.nameRequired");
-    }
-    if (field === "helpCentreUrl" && value.trim() !== "" && !isValidUrl(value)) {
-      return t("workspace.helpCentreUrlInvalid");
     }
     return undefined;
   }
@@ -105,8 +80,6 @@ function WorkspaceForm({ workspace }: { workspace: Workspace }) {
     }
     const patch: WorkspaceValues = {
       name: values.name.trim(),
-      helpCentreName: values.helpCentreName.trim(),
-      helpCentreUrl: values.helpCentreUrl.trim(),
       defaultLanguage: values.defaultLanguage,
       timezone: values.timezone,
     };
@@ -114,16 +87,7 @@ function WorkspaceForm({ workspace }: { workspace: Workspace }) {
   }
 
   const languageOptions: SelectOption[] = LANGUAGES.map((language) => ({ value: language, label: t(`workspace.languages.${language}`) }));
-  const timezoneOptions = buildTimezoneOptions();
-
-  function buildTimezoneOptions(): SelectOption[] {
-    const options: SelectOption[] = TIMEZONES.map((zone) => ({ value: zone, label: t(`workspace.timezones.${zone}`) }));
-    const isListed = TIMEZONES.includes(workspace.timezone);
-    if (!isListed) {
-      options.push({ value: workspace.timezone, label: workspace.timezone });
-    }
-    return options;
-  }
+  const timezoneChoices = timezoneOptions(t, workspace.timezone);
 
   const saveError = errorMessage(updateWorkspace.error, t("common:states.saveFailed"));
 
@@ -139,24 +103,6 @@ function WorkspaceForm({ workspace }: { workspace: Workspace }) {
           onChange={(event) => changeValue("name", event.target.value)}
           onBlur={() => checkField("name")}
         />
-        <TextInput
-          id={FIELD_IDS.helpCentreName}
-          label={t("workspace.helpCentreName")}
-          hint={t("workspace.helpCentreNameHint")}
-          value={values.helpCentreName}
-          onChange={(event) => changeValue("helpCentreName", event.target.value)}
-        />
-        <TextInput
-          id={FIELD_IDS.helpCentreUrl}
-          type="url"
-          label={t("workspace.helpCentreUrl")}
-          hint={t("workspace.helpCentreUrlHint")}
-          placeholder={t("workspace.helpCentreUrlPlaceholder")}
-          value={values.helpCentreUrl}
-          error={errors.helpCentreUrl}
-          onChange={(event) => changeValue("helpCentreUrl", event.target.value)}
-          onBlur={() => checkField("helpCentreUrl")}
-        />
         <div className="grid gap-4 @lg:grid-cols-2">
           <Select
             id={FIELD_IDS.defaultLanguage}
@@ -169,7 +115,7 @@ function WorkspaceForm({ workspace }: { workspace: Workspace }) {
           <Select
             id={FIELD_IDS.timezone}
             label={t("workspace.timezone")}
-            options={timezoneOptions}
+            options={timezoneChoices}
             value={values.timezone}
             onChange={(value) => changeValue("timezone", value)}
           />

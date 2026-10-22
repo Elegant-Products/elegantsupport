@@ -35,6 +35,14 @@
     "ticket_reopened": {
       "label": "Reopened tickets",
       "description": "A customer replies to a closed ticket assigned to you."
+    },
+    "snooze_ended": {
+      "label": "Snoozes ending",
+      "description": "A ticket assigned to you comes back from Snoozed."
+    },
+    "rating_bad": {
+      "label": "Bad ratings",
+      "description": "A customer rates a conversation assigned to you as Bad."
     }
   },
   "desktop": {

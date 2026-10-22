@@ -1,11 +1,15 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router";
-import { Check, ChevronDown, Trash2 } from "lucide-react";
+import { AlarmClock, Check, ChevronDown, Ellipsis, Merge, Trash2 } from "lucide-react";
 import type { Ticket } from "../../../shared/types";
 import { useCurrentAgent, useTickets } from "../../api/queries";
 import { Button, IconButton } from "../../components/button";
 import { InlineMessage } from "../../components/states";
+import { Menu, MenuItem } from "../../components/menu";
+import { formatDateTime } from "../../lib/format";
+import { MergeModal } from "./merge-modal";
+import { SnoozeModal } from "./snooze-modal";
 import { cx } from "../../lib/cx";
 import { useShortcut } from "../../shortcuts/handlers";
 import { ShortcutHint } from "../../shortcuts/shortcut-hint";
@@ -21,7 +25,8 @@ import { hiddenWhenWide } from "./inbox-layout";
 
 /**
  * One line: the subject and number, the channel and the customer's presence,
- * then Close (or Reopen) and Move to trash. The ticket's properties live in
+ * then Close (or Reopen), Move to trash and the ⋯ menu (Snooze, Merge). While
+ * the ticket is snoozed, a line under the title says until when. The ticket's properties live in
  * the conversation sidebar; while the inbox is too narrow for it, the Details
  * button opens the same card under the header.
  */
@@ -34,6 +39,7 @@ export function TicketHeader({ ticket }: { ticket: Ticket }) {
   const listedTickets = useTickets(filter);
   const trash = useTrashActions();
   const [detailsOpen, setDetailsOpen] = useState(false);
+  const [openModal, setOpenModal] = useState<"snooze" | "merge" | null>(null);
 
   function assignToMe() {
     if (me.data) {
@@ -47,6 +53,13 @@ export function TicketHeader({ ticket }: { ticket: Ticket }) {
       return;
     }
     changes.setStatus("closed");
+  }
+
+  /** Snoozing moves on to the next ticket, as the snoozed one leaves this view. In Snoozed itself it stays. */
+  function afterSnoozing(nextPath: string) {
+    if (filter.view !== "snoozed") {
+      navigate(nextPath);
+    }
   }
 
   function moveToTrash() {
@@ -76,9 +89,11 @@ export function TicketHeader({ ticket }: { ticket: Ticket }) {
           <IconButton size="small" label={t("trash:actions.move")} onClick={moveToTrash} disabled={trash.isMoving}>
             <Trash2 className="size-4" aria-hidden="true" />
           </IconButton>
+          <TicketActionsMenu onSnooze={() => setOpenModal("snooze")} onMerge={() => setOpenModal("merge")} />
           <DetailsToggle open={detailsOpen} onToggle={() => setDetailsOpen((value) => !value)} />
         </div>
       </div>
+      {ticket.snoozedUntil ? <SnoozedNotice until={ticket.snoozedUntil} onWake={changes.unsnooze} /> : null}
       {detailsOpen ? (
         <div className={cx("max-w-sm", hiddenWhenWide)}>
           <TicketProperties ticket={ticket} />
@@ -86,6 +101,53 @@ export function TicketHeader({ ticket }: { ticket: Ticket }) {
       ) : null}
       {changes.failed ? <InlineMessage tone="error">{t("ticket.updateFailed")}</InlineMessage> : null}
       {trash.error ? <InlineMessage tone="error">{trash.error}</InlineMessage> : null}
+      {openModal === "snooze" ? (
+        <SnoozeModal
+          ticket={ticket}
+          open
+          onClose={() => setOpenModal(null)}
+          onSnoozed={() => afterSnoozing(pathAfterLeaving(filter, listedTickets.data ?? [], ticket.id))}
+        />
+      ) : null}
+      {openModal === "merge" ? <MergeModal tickets={[ticket]} open onClose={() => setOpenModal(null)} /> : null}
+    </div>
+  );
+}
+
+/** The ⋯ menu: the less frequent things to do with a ticket. */
+function TicketActionsMenu({ onSnooze, onMerge }: { onSnooze: () => void; onMerge: () => void }) {
+  const { t } = useTranslation("inbox");
+  return (
+    <Menu
+      align="end"
+      trigger={(props) => (
+        <IconButton {...props} size="small" label={t("ticket.moreActions")}>
+          <Ellipsis className="size-4" aria-hidden="true" />
+        </IconButton>
+      )}
+    >
+      <MenuItem icon={<AlarmClock className="size-4" />} onSelect={onSnooze}>
+        {t("snooze.menu")}
+      </MenuItem>
+      <MenuItem icon={<Merge className="size-4" />} onSelect={onMerge}>
+        {t("merge.menu")}
+      </MenuItem>
+    </Menu>
+  );
+}
+
+/** Under the title while the ticket is snoozed: until when, and Unsnooze to bring it back now. */
+function SnoozedNotice({ until, onWake }: { until: string; onWake: () => void }) {
+  const { t } = useTranslation("inbox");
+  return (
+    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px] text-text">
+      <span className="inline-flex items-center gap-1.5">
+        <AlarmClock className="size-4 text-muted" aria-hidden="true" />
+        {t("snooze.until", { time: formatDateTime(until) })}
+      </span>
+      <Button size="small" variant="ghost" onClick={onWake}>
+        {t("snooze.wake")}
+      </Button>
     </div>
   );
 }

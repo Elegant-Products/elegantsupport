@@ -1,4 +1,4 @@
-import { meetsPasswordRules } from "../../../shared/password";
+import { isStrongPassword } from "../../../shared/passwords";
 import { fillSignature, replyGoesByEmail } from "../../../shared/signature";
 import type { Profile, Ticket } from "../../../shared/types";
 import { isValidEmail } from "../../lib/validation";
@@ -97,7 +97,7 @@ export function changePassword(currentPassword: string, newPassword: string): vo
   if (!isCurrentPassword(currentPassword)) {
     throw new ApiError("That isn't your current password. Check it and try again.", 403);
   }
-  if (!meetsPasswordRules(newPassword)) {
+  if (!isStrongPassword(newPassword)) {
     throw new ApiError("Your new password doesn't meet the rules listed under it.", 400);
   }
   if (newPassword === currentPassword) {

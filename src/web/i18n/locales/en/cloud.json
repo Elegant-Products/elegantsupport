@@ -19,6 +19,7 @@
       "resolved": "Tickets resolved",
       "firstResponse": "Median first response",
       "csat": "Customer satisfaction",
+      "csatNone": "No ratings yet",
       "slaBreaches": "SLA breaches",
       "aiResolution": "AI resolution rate"
     },
@@ -160,6 +161,8 @@
   "domain": {
     "title": "Help centre domain",
     "description": "Where your data is stored and the address your help centre uses.",
+    "helpCentreSettings": "Help centre settings",
+    "helpCentreAddress": "Use your own address with a custom domain:",
     "region": {
       "title": "Data region",
       "stored": "Stored in",
@@ -226,7 +229,6 @@
     "errors": {
       "name": "Enter your name.",
       "email": "Enter your email address, like name@company.com.",
-      "password": "Your password needs at least {{min}} characters, a letter and a number.",
       "workspaceName": "Enter a name for your workspace.",
       "region": "Choose where your data is stored."
     },
@@ -303,6 +305,12 @@
       "empty": "No custom roles in Trash",
       "role": "Role",
       "description": "Description"
+    }
+  },
+  "setup": {
+    "choosePlan": {
+      "title": "Choose your plan",
+      "description": "Add a payment method before your free trial ends, so your inbox keeps working."
     }
   }
 }

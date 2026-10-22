@@ -6,8 +6,15 @@ import type {
   ApiKey,
   Attachment,
   Customer,
+  CustomerRating,
+  HelpCentreArticle,
+  HelpCentreArticleSummary,
+  HelpCentreCollectionPage,
+  HelpCentreSettings,
+  HelpCentreSite,
   Id,
   InboxCounts,
+  Invite,
   KbArticle,
   LiveEvent,
   KbCategory,
@@ -15,10 +22,13 @@ import type {
   McpConnection,
   Message,
   Notification,
+  PasswordResetLink,
   PresenceActivity,
   Profile,
   Role,
+  SatisfactionSettings,
   SavedReply,
+  SetupChecklist,
   SearchResults,
   Tag,
   TagColor,
@@ -33,6 +43,13 @@ import type {
   TrashKind,
   TrashRecords,
   Assignee,
+  WebhookDelivery,
+  WebhookEndpoint,
+  WebhookEvent,
+  AutoCloseSettings,
+  AutomationRule,
+  BusinessHours,
+  BulkTicketResult,
   WidgetSettings,
   Workspace,
 } from "../../shared/types";
@@ -87,6 +104,10 @@ export interface ApiClient {
   listTickets(filter: TicketFilter): Promise<TicketSummary[]>;
   getTicket(ticketId: Id): Promise<Ticket>;
   updateTicket(ticketId: Id, patch: TicketPatch): Promise<Ticket>;
+  /** Moves every message of the source ticket into the target (same customer) and closes the source. Can't be undone. Returns the target. */
+  mergeTicket(sourceId: Id, targetId: Id): Promise<Ticket>;
+  /** Makes one change to many tickets at once. Tickets that can't take it are listed in `failed`; the rest still change. */
+  bulkUpdateTickets(ticketIds: Id[], change: BulkTicketChange): Promise<BulkTicketResult>;
   /** Adds a reply or note. `attachmentIds` are files uploaded with uploadAttachment first. A reply that goes by email gets the agent's signature. */
   addMessage(ticketId: Id, input: NewMessageInput): Promise<Message>;
   draftAiReply(ticketId: Id): Promise<string>;
@@ -144,9 +165,44 @@ export interface ApiClient {
    */
   readAttachment(attachment: Attachment): Promise<Blob>;
 
+  // Help centre settings
+  getHelpCentreSettings(): Promise<HelpCentreSettings>;
+  /** Saves everything but the address, which self-hosted installs and the cloud's custom domain decide. */
+  saveHelpCentreSettings(input: HelpCentreSettingsInput): Promise<HelpCentreSettings>;
+
+  // The public help centre. Production answers these without signing in, and
+  // only ever with published articles in public collections.
+  getHelpCentreSite(): Promise<HelpCentreSite>;
+  getHelpCentreCollection(slug: string): Promise<HelpCentreCollectionPage>;
+  /** Counts a view, like the knowledge base's view count. */
+  getHelpCentreArticle(slug: string): Promise<HelpCentreArticle>;
+  /** Articles that contain every word of the query, best match first. Needs at least 2 characters. */
+  searchHelpCentre(query: string): Promise<HelpCentreArticleSummary[]>;
+  /** A reader's answer to "Was this helpful?". */
+  rateHelpCentreArticle(articleId: Id, helpful: boolean): Promise<void>;
+
   // Website widget
   getWidgetSettings(): Promise<WidgetSettings>;
   saveWidgetSettings(settings: Omit<WidgetSettings, "embedKey">): Promise<WidgetSettings>;
+
+  // Satisfaction ratings
+  getSatisfactionSettings(): Promise<SatisfactionSettings>;
+  saveSatisfactionSettings(settings: SatisfactionSettings): Promise<SatisfactionSettings>;
+  /** The customer's ratings, newest first. Conversations in Trash are left out. */
+  listCustomerRatings(customerId: Id): Promise<CustomerRating[]>;
+  // Business hours and automations
+  getBusinessHours(): Promise<BusinessHours>;
+  /** Refuses ranges that end before they start or overlap, and an out-of-hours reply with no text. */
+  saveBusinessHours(hours: BusinessHours): Promise<BusinessHours>;
+  /** Every rule not in Trash, in the order they run. Rules go to Trash through moveToTrash("automationRule", id). */
+  listAutomationRules(): Promise<AutomationRule[]>;
+  /** Creates a rule at the bottom of the list, or updates it when `id` is given. */
+  saveAutomationRule(input: AutomationRuleInput): Promise<AutomationRule>;
+  /** Puts the rules in this order. `ruleIds` lists every rule that isn't in Trash. */
+  reorderAutomationRules(ruleIds: Id[]): Promise<AutomationRule[]>;
+  getAutoClose(): Promise<AutoCloseSettings>;
+  /** Refuses days outside 1 to 365. Closes any ticket already past the new limit straight away. */
+  saveAutoClose(settings: AutoCloseSettings): Promise<AutoCloseSettings>;
 
   // AI teammate
   getAiSettings(): Promise<AiSettings>;
@@ -175,17 +231,65 @@ export interface ApiClient {
   getMcpServerUrl(): Promise<string>;
   listMcpConnections(): Promise<McpConnection[]>;
   revokeMcpConnection(connectionId: Id): Promise<void>;
+
+  // Account: password reset and invites. Their pages sit outside the app frame, before anyone is signed in.
+  /** Emails a reset link when the address has an account. It answers the same either way, so nobody can find out who has one. */
+  requestPasswordReset(email: string): Promise<void>;
+  /** Whether a reset link still works, and whose it is. An unknown link is a 404. */
+  getPasswordResetLink(token: string): Promise<PasswordResetLink>;
+  /** Sets a new password from a reset link. The link stops working after that. */
+  resetPassword(input: { token: string; password: string }): Promise<void>;
+  /** An invite as its link shows it. An unknown link is a 404. */
+  getInvite(token: string): Promise<Invite>;
+  /** Joins the workspace the invite is for, by creating the account or signing in to the one the email already has. */
+  acceptInvite(token: string, input: AcceptInviteInput): Promise<Agent>;
+
+  // Webhooks. An endpoint goes to Trash through the Trash calls, as the kind "webhookEndpoint".
+  listWebhookEndpoints(): Promise<WebhookEndpoint[]>;
+  /** Returns the signing secret once; afterwards only its last four characters come back. */
+  createWebhookEndpoint(input: { url: string; events: WebhookEvent[] }): Promise<{ endpoint: WebhookEndpoint; secret: string }>;
+  setWebhookEndpointEnabled(endpointId: Id, enabled: boolean): Promise<WebhookEndpoint>;
+  /** Replaces the signing secret straight away and returns the new one, once. */
+  rollWebhookSecret(endpointId: Id): Promise<{ endpoint: WebhookEndpoint; secret: string }>;
+  /** Sends a sample event to the endpoint now and returns how it went. */
+  sendWebhookTestEvent(endpointId: Id): Promise<WebhookDelivery>;
+  /** The endpoint's recent deliveries, newest first. */
+  listWebhookDeliveries(endpointId: Id): Promise<WebhookDelivery[]>;
+  /** Sends a delivery's request again and returns the new delivery. */
+  resendWebhookDelivery(deliveryId: Id): Promise<WebhookDelivery>;
+  // Setup checklist
+  /** Which first-run steps the workspace has done, and whether the signed-in agent hid the checklist. */
+  getSetupChecklist(): Promise<SetupChecklist>;
+  /** Hides the checklist for the signed-in agent, or shows it again. */
+  setSetupChecklistDismissed(dismissed: boolean): Promise<SetupChecklist>;
 }
 
 /** The profile fields updateProfile saves; any left out stay as they are. */
 export type ProfilePatch = Partial<Pick<Profile, "name" | "jobTitle" | "avatarUrl" | "signature">>;
+/** A new account sets its name and password; an existing one signs in with its password. */
+export type AcceptInviteInput = { kind: "newAccount"; name: string; password: string } | { kind: "existingAccount"; password: string };
 
 export interface TicketPatch {
   status?: TicketStatus;
   priority?: TicketPriority;
   assignee?: Assignee;
   tagIds?: Id[];
+  /** A time in the future snoozes the ticket until then; null brings it back now. */
+  snoozedUntil?: string | null;
 }
+
+/**
+ * One change to many tickets, from the ticket list's bulk actions. "removeTag"
+ * and "restore" are how Undo takes back "addTag" and "trash".
+ */
+export type BulkTicketChange =
+  | { kind: "assign"; assignee: Assignee }
+  | { kind: "status"; status: TicketStatus }
+  | { kind: "priority"; priority: TicketPriority }
+  | { kind: "addTag"; tagId: Id }
+  | { kind: "removeTag"; tagId: Id }
+  | { kind: "trash" }
+  | { kind: "restore" };
 
 export interface NewMessageInput {
   kind: "reply" | "note";
@@ -208,6 +312,15 @@ export interface NewConversationInput {
   tagIds: Id[];
 }
 
+export interface AutomationRuleInput {
+  id?: Id;
+  name: string;
+  enabled: boolean;
+  trigger: AutomationRule["trigger"];
+  conditions: AutomationRule["conditions"];
+  actions: AutomationRule["actions"];
+}
+
 export interface TeamInput {
   id?: Id;
   name: string;
@@ -222,6 +335,8 @@ export interface KbArticleInput {
   body: string;
   status: KbArticle["status"];
 }
+
+export type HelpCentreSettingsInput = Omit<HelpCentreSettings, "url">;
 
 export interface AiSettingsInput extends Omit<AiSettings, "keyHint"> {
   /** Only sent when the agent pastes a new key. */

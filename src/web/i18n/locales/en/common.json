@@ -146,13 +146,5 @@
     "uploadFailed": "{{name}} didn't upload. Try again, or remove it.",
     "stillUploading": "Wait for the files to finish uploading, or remove them.",
     "failedUploads": "Some files didn't upload. Try them again, or remove them."
-  },
-  "passwordRules": {
-    "label": "Password rules",
-    "length": "At least {{min}} characters",
-    "number": "A number",
-    "letter": "A letter",
-    "met": "(done)",
-    "notMet": "(not yet)"
   }
 }

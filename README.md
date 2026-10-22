@@ -13,7 +13,9 @@ npm run typecheck
 npm run format
 ```
 
-To see a screen's error state, add `?fail=` with the API method names to the URL, for example `http://localhost:5182/inbox/all?fail=listTickets,getCustomer`. Those mock calls fail until the tab is closed; `?fail=` on its own clears the list. `?fail=attachmentUrl` breaks every attachment's file, to see the thumbnails' and the file viewer's error states. `?fail=uploadAttachment` stops every upload in the composer halfway.
+To see a screen's error state, add `?fail=` with the API method names to the URL, for example `http://localhost:5182/inbox/all?fail=listTickets,getCustomer`. Those mock calls fail until the tab is closed; `?fail=` on its own clears the list. `?fail=attachmentUrl` breaks every attachment's file, to see the thumbnails' and the file viewer's error states. `?fail=uploadAttachment` stops every upload in the composer halfway. `?fail=bulkPartial` makes a bulk action in the ticket list fail for its first ticket, to see the partial-failure report.
+
+To see the app as a brand-new workspace (no mailbox, teammates, articles or conversations, and the setup checklist showing), add `?seed=new`, for example `http://localhost:5182/inbox?seed=new`. The tab remembers it until it is closed; `?seed=` goes back to the Lumen Plugins example.
 
 ## How the code is laid out
 
@@ -22,6 +24,9 @@ src/
   shared/types.ts        The data shapes the API returns. Web and Worker both import these.
   shared/trash.ts        How long Trash keeps things (30 days) and the days-left sum. Web and Worker share it.
   shared/attachments.ts  What can be attached: the 20 MB limit and the blocked program types. Web and Worker share it.
+  shared/satisfaction.ts Satisfaction ratings: the email delays, where a conversation's rating lives, and the CSAT sum. Web and Worker share it.
+  shared/markdown.ts     Article Markdown as plain text, for the widget's previews and the help centre's excerpts. Web and Worker share it.
+  shared/inbox-views.ts  Which inbox view a ticket belongs in. Web and Worker share it.
   web/
     api/client.ts        ApiClient: everything the dashboard can ask the backend.
     api/index.ts         Picks the implementation (the mock today, the Worker client later).
@@ -35,9 +40,11 @@ src/
     notifications/       The top bar's bell and notifications panel, how notifications about one ticket group, and marking them read when the ticket opens.
     trash/               Trash: moving to Trash with Undo, the Trash page and its tabs, and the notice on a trashed record.
     shortcuts/           Keyboard shortcuts: bindings, the Shift overlay, per-agent rebinding.
+    setup/               The first-run setup checklist: its card, the sidebar's progress ring, the /setup page and the open app's steps.
     theme/               Accent colour and light/dark mode for each agent.
     widget/              The website widget's design and preview (the production widget will be its own small bundle).
-    extensions.ts        Extension points: nav items, settings sections, routes, commands, shortcuts, notification kinds, Trash kinds, slots.
+    help-centre/         The public help centre at /help (production serves it at the workspace's help-centre host), and Settings → Help centre.
+    extensions.ts        Extension points: nav items, settings sections, routes, commands, shortcuts, notification kinds, Trash kinds, setup checklist steps, slots.
     core.tsx             Registers the open-source app's own nav, settings, commands and shortcuts.
     cloud/               Cloud-edition screens. Moves to the private repo before launch.
     i18n/locales/en/     Every user-facing string, one JSON file per area.

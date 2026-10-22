@@ -1,4 +1,6 @@
 import {
+  AlarmClock,
+  Frown,
   AtSign,
   BookOpen,
   Headset,
@@ -26,7 +28,9 @@ import {
   registerNavItem,
   type CommandContext,
   registerNotificationKind,
+  registerRoute,
   registerSettingsSection,
+  registerSetupStep,
   registerShortcutAction,
   registerTrashKind,
 } from "./extensions";
@@ -36,6 +40,8 @@ import { TagSettings } from "./screens/settings/tags";
 import { SavedReplySettings } from "./screens/settings/saved-replies";
 import { AiTeammateSettings } from "./screens/settings/ai-teammate";
 import { ApiAndMcpSettings } from "./screens/settings/api-and-mcp";
+import { WebhookSettings } from "./screens/settings/webhooks";
+import { webhookEndpointTrash } from "./screens/settings/webhook-trash";
 import { InboxSubnav } from "./screens/inbox/inbox-subnav";
 import { AppearanceSettings } from "./screens/settings/appearance";
 import { BrandingSettings } from "./screens/settings/branding";
@@ -43,9 +49,15 @@ import { WidgetSettingsPage } from "./screens/settings/widget";
 import { KeyboardShortcutSettings } from "./screens/settings/keyboard-shortcuts";
 import { ProfileSettings } from "./screens/settings/profile";
 import { NotificationSettings } from "./screens/settings/notification-settings";
+import { SatisfactionSettingsPage } from "./screens/settings/satisfaction";
+import { HelpCentreSettingsPage } from "./help-centre/settings-page";
 import { inboxViews } from "./screens/inbox/links";
+import { AutomationSettings } from "./screens/settings/automations/automations-page";
+import { automationRuleTrash } from "./screens/settings/automations/rule-trash";
 import type { NotificationKind } from "../shared/types";
 import { agentTrash, articleTrash, conversationTrash, customerTrash, savedReplyTrash, tagTrash, teamTrash } from "./trash/core-kinds";
+import { coreSetupSteps } from "./setup/core-steps";
+import { SetupPage } from "./setup/setup-page";
 
 /** The open-source app's own navigation and settings sections. */
 
@@ -71,6 +83,15 @@ registerSettingsSection({
   element: <MailboxSettings />,
   order: 20,
 });
+// The public help centre's settings. The help centre itself is at /help (app.tsx).
+registerSettingsSection({
+  id: "help-centre",
+  labelKey: "helpCentre:settings.nav",
+  path: "help-centre",
+  group: "workspace",
+  element: <HelpCentreSettingsPage />,
+  order: 23,
+});
 registerSettingsSection({
   id: "widget",
   labelKey: "settings:nav.widget",
@@ -88,6 +109,24 @@ registerSettingsSection({
   element: <SavedReplySettings />,
   order: 50,
 });
+// Satisfaction ratings: collecting them is part of the open app; the CSAT report is cloud-only.
+registerSettingsSection({
+  id: "satisfaction",
+  labelKey: "satisfaction:nav",
+  path: "satisfaction",
+  group: "workspace",
+  element: <SatisfactionSettingsPage />,
+  order: 55,
+});
+// Automations: rules, auto-close and business hours.
+registerSettingsSection({
+  id: "automations",
+  labelKey: "automations:nav",
+  path: "automations",
+  group: "workspace",
+  element: <AutomationSettings />,
+  order: 52,
+});
 registerSettingsSection({ id: "ai", labelKey: "settings:nav.aiTeammate", path: "ai", group: "workspace", element: <AiTeammateSettings />, order: 60 });
 registerSettingsSection({ id: "api", labelKey: "settings:nav.apiAndMcp", path: "api", group: "workspace", element: <ApiAndMcpSettings />, order: 70 });
 // Profile comes first in the personal group.
@@ -100,6 +139,8 @@ registerSettingsSection({
   element: <NotificationSettings />,
   order: 15,
 });
+// Webhooks: their own section beside API and MCP, since each endpoint carries a delivery log.
+registerSettingsSection({ id: "webhooks", labelKey: "webhooks:nav", path: "webhooks", group: "workspace", element: <WebhookSettings />, order: 75 });
 registerSettingsSection({ id: "appearance", labelKey: "appearance:nav", path: "appearance", group: "personal", element: <AppearanceSettings />, order: 10 });
 registerSettingsSection({ id: "branding", labelKey: "settings:nav.branding", path: "branding", group: "workspace", element: <BrandingSettings />, order: 15 });
 registerSettingsSection({
@@ -145,6 +186,10 @@ coreShortcut("ticket.assignToMe", "ticket", "shift+m", 340);
 coreShortcut("ticket.next", "ticket", "alt+arrowdown", 350);
 coreShortcut("ticket.previous", "ticket", "alt+arrowup", 360);
 coreShortcut("chat.accept", "liveChat", "shift+a", 410);
+// Selecting tickets in the list for bulk actions
+coreShortcut("list.select", "list", "shift+space", 370);
+coreShortcut("list.extendDown", "list", "shift+arrowdown", 380);
+coreShortcut("list.extendUp", "list", "shift+arrowup", 390);
 
 // ---------- Command palette quick actions ----------
 // Every settings section is added to the palette by itself; these are the rest.
@@ -237,6 +282,8 @@ coreNotificationKind("customer_message", MessageCircle, 20);
 coreNotificationKind("ticket_assigned", UserCheck, 30);
 coreNotificationKind("mention", AtSign, 40);
 coreNotificationKind("ticket_reopened", RotateCcw, 50);
+coreNotificationKind("snooze_ended", AlarmClock, 60);
+coreNotificationKind("rating_bad", Frown, 70);
 
 // ---------- Trash ----------
 // The cloud edition registers its own kinds, like custom roles.
@@ -248,3 +295,13 @@ registerTrashKind(customerTrash);
 registerTrashKind(tagTrash);
 registerTrashKind(teamTrash);
 registerTrashKind(agentTrash);
+registerTrashKind(webhookEndpointTrash);
+
+// ---------- Setup checklist ----------
+// The cloud edition adds its own step ("Choose your plan") the same way.
+
+for (const step of coreSetupSteps) {
+  registerSetupStep(step);
+}
+registerRoute({ path: "/setup", element: <SetupPage />, insideShell: true });
+registerTrashKind(automationRuleTrash);
