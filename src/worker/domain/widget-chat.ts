@@ -3,12 +3,11 @@ import { AI_AUTHOR_ID } from "../ai/author";
 import type { Id, WidgetChat, WidgetChatLine, WidgetChatRating } from "../../shared/types";
 import { runTogether, type Db } from "../db/client";
 import { customers, messages, tickets } from "../db/schema";
-import { notifyAgent, publishLiveEvent } from "../hooks/realtime";
+import { publishLiveEvent } from "../hooks/realtime";
 import { RequestError } from "../lib/errors";
 import { addCustomerMessage } from "./customer-messages";
-import { addEvent, addRatingEvent } from "./thread";
-import { emitConversationEvent } from "./ticket-effects";
-import { getTicketSummary } from "./ticket-records";
+import { addEvent } from "./thread";
+import { recordRating } from "./satisfaction";
 import { findSatisfactionSettings, type ChatSession } from "./widget-access";
 
 /**
@@ -177,6 +176,8 @@ function checkComment(comment: string, askForComment: boolean): string {
   return trimmed;
 }
 
+const ALREADY_RATED = "You've already rated this conversation. Thank you!";
+
 /**
  * The customer rates the conversation on the widget's "Chat ended" screen. Like a
  * rating from the email, it is a "rated" event in the thread, and a Bad one tells the assignee.
@@ -193,22 +194,12 @@ export async function rateWidgetChat(env: Env, db: Db, session: ChatSession, rat
   }
   const chat = await getWidgetChat(db, session);
   if (chat.rated) {
-    throw new RequestError(409, "You've already rated this conversation. Thank you!");
+    throw new RequestError(409, ALREADY_RATED);
   }
   const comment = checkComment(rating.comment, settings.askForComment);
-  const ratingInput = { ticketId: ticket.id, customerId: ticket.customerId, customerName: ticket.customerName, score: rating.score, comment };
-  await runTogether(db, addRatingEvent(db, workspaceId, ratingInput, now));
-  await publishLiveEvent(env, workspaceId, { type: "ticket_changed", ticketId: ticket.id });
-  await emitConversationEvent(env, db, workspaceId, "conversation.rated", await getTicketSummary(db, workspaceId, ticket.id), {
-    rating: { score: rating.score, comment },
-  });
-  if (rating.score === "bad" && ticket.assigneeAgentId !== null) {
-    let body = ticket.subject;
-    if (comment !== "") {
-      body = comment;
-    }
-    const title = `${ticket.customerName} rated the conversation Bad`;
-    await notifyAgent(env, db, workspaceId, { agentId: ticket.assigneeAgentId, kind: "rating_bad", ticketId: ticket.id, title, body });
+  const recorded = await recordRating(env, db, workspaceId, ticket.id, { score: rating.score, comment }, now);
+  if (!recorded) {
+    throw new RequestError(409, ALREADY_RATED);
   }
   return { ...chat, rated: true };
 }

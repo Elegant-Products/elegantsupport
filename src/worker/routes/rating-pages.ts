@@ -100,7 +100,11 @@ ratingPageRoutes.post("/rate/:token", async (context) => {
     const { title, message } = REFUSAL_PAGES[refusal];
     return sendPage(context, messagePage(frame, title, message), frame.nonce, 409);
   }
-  await recordRating(context.env, db, request.workspaceId, request.ticketId, { score, comment: "" }, new Date());
+  const recorded = await recordRating(context.env, db, request.workspaceId, request.ticketId, { score, comment: "" }, new Date());
+  if (!recorded) {
+    const { title, message } = REFUSAL_PAGES.alreadyRated;
+    return sendPage(context, messagePage(frame, title, message), frame.nonce, 409);
+  }
   const settings = await getSatisfactionSettings(db, request.workspaceId);
   return sendPage(context, thanksPage(frame, token, score, settings.askForComment), frame.nonce);
 });

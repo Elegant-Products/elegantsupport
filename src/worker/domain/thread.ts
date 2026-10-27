@@ -1,7 +1,7 @@
 import { and, eq, inArray, isNull, sql } from "drizzle-orm";
 import type { SQLiteUpdateSetSource } from "drizzle-orm/sqlite-core";
 import { messagePreview } from "../../shared/message-preview";
-import type { ConversationEvent, Id, SatisfactionRating, SatisfactionScore } from "../../shared/types";
+import type { ConversationEvent, Id, SatisfactionScore } from "../../shared/types";
 import { chunkIds, selectByIds, type Db, type Statement } from "../db/client";
 import { attachments, messages, tickets } from "../db/schema";
 import { RequestError } from "../lib/errors";
@@ -23,8 +23,6 @@ export interface NewEvent {
   eventTicketId?: Id;
   /** The event's own words, like the assignee's first name for "assignedByRule". */
   detail?: string;
-  /** For "rated": the score and comment. */
-  rating?: SatisfactionRating;
 }
 
 /** A line about the conversation itself, like "Sara Malik ended the chat". Events never become the ticket's preview. */
@@ -40,8 +38,8 @@ export function addEvent(db: Db, workspaceId: Id, input: NewEvent, now: Date): S
     event: input.event,
     eventTicketId: input.eventTicketId ?? null,
     eventDetail: input.detail ?? null,
-    ratingScore: input.rating?.score ?? null,
-    ratingComment: input.rating?.comment ?? null,
+    ratingScore: null,
+    ratingComment: null,
     signature: null,
     createdAt: isoTime(now),
   });
@@ -176,27 +174,37 @@ export interface NewRating {
   comment: string;
 }
 
-/** The customer's rating, as a "rated" event in the thread (shared/satisfaction.ts reads it from there). */
-export function addRatingEvent(db: Db, workspaceId: Id, input: NewRating, now: Date): Statement[] {
-  const insertEvent = db.insert(messages).values({
-    id: newId("msg"),
-    workspaceId,
-    ticketId: input.ticketId,
-    kind: "event",
-    authorId: input.customerId,
-    authorName: input.customerName,
-    body: "",
-    event: "rated",
-    eventTicketId: null,
-    eventDetail: null,
-    ratingScore: input.score,
-    ratingComment: input.comment,
-    signature: null,
-    createdAt: isoTime(now),
-  });
+/**
+ * The customer's rating, as a "rated" event in the thread (shared/satisfaction.ts reads
+ * it from there). A ticket takes one: the unique index messages_one_rating turns a
+ * second insert, even one sent at the same moment, into a no-op, and the message count
+ * only goes up when the event was added. Returns the event's id, to check it landed.
+ */
+export function addRatingEvent(db: Db, workspaceId: Id, input: NewRating, now: Date): { messageId: Id; statements: Statement[] } {
+  const messageId = newId("msg");
+  const insertEvent = db
+    .insert(messages)
+    .values({
+      id: messageId,
+      workspaceId,
+      ticketId: input.ticketId,
+      kind: "event",
+      authorId: input.customerId,
+      authorName: input.customerName,
+      body: "",
+      event: "rated",
+      eventTicketId: null,
+      eventDetail: null,
+      ratingScore: input.score,
+      ratingComment: input.comment,
+      signature: null,
+      createdAt: isoTime(now),
+    })
+    .onConflictDoNothing();
+  const eventWasAdded = sql`EXISTS (SELECT 1 FROM ${messages} WHERE ${messages.id} = ${messageId})`;
   const countIt = db
     .update(tickets)
     .set({ messageCount: sql`${tickets.messageCount} + 1` })
-    .where(and(eq(tickets.workspaceId, workspaceId), eq(tickets.id, input.ticketId)));
-  return [insertEvent, countIt];
+    .where(and(eq(tickets.workspaceId, workspaceId), eq(tickets.id, input.ticketId), eventWasAdded));
+  return { messageId, statements: [insertEvent, countIt] };
 }

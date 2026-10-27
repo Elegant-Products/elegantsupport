@@ -349,6 +349,10 @@ export const messages = sqliteTable(
     index("messages_provider_message")
       .on(table.providerMessageId)
       .where(sql`provider_message_id IS NOT NULL`),
+    // A conversation is rated once (domain/thread.ts → addRatingEvent).
+    uniqueIndex("messages_one_rating")
+      .on(table.ticketId)
+      .where(sql`event = 'rated'`),
   ],
 );
 
