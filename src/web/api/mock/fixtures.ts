@@ -27,7 +27,7 @@ import type {
 import { fillSignature } from "../../../shared/signature";
 import { BUILT_IN_ROLES } from "../../../shared/roles";
 import { DEFAULT_AGENT_PREFERENCES } from "../../../shared/agent-preferences";
-import { startingIdentity } from "./starting-identity";
+import { readStartingIdentity } from "./starting-identity";
 import { firstLine } from "../../../shared/message-preview";
 import { ratingsByMessage } from "./rating-fixtures";
 import { automationRules } from "./automation-fixtures";
@@ -40,8 +40,11 @@ import { automationRules } from "./automation-fixtures";
 
 const now = Date.now();
 
+/** The signed-in agent and their workspace (starting-identity.ts). */
+const me = readStartingIdentity();
+
 /** The signed-in agent's first name, for the lines that call them by it. */
-const myFirstName = startingIdentity.agentName.split(" ")[0];
+const myFirstName = me.agentName.split(" ")[0];
 const MINUTE = 60_000;
 const HOUR = 60 * MINUTE;
 const DAY = 24 * HOUR;
@@ -60,7 +63,7 @@ function agoOrNull(ms: number | null): string | null {
 
 export const workspace: Workspace = {
   id: "ws_lumen",
-  name: startingIdentity.workspaceName,
+  name: me.workspaceName,
   defaultLanguage: "en",
   timezone: "Europe/London",
   brandColor: "#2563a8",
@@ -72,8 +75,8 @@ export const workspace: Workspace = {
 export const agents: Agent[] = [
   {
     id: "ag_asad",
-    name: startingIdentity.agentName,
-    email: startingIdentity.agentEmail,
+    name: me.agentName,
+    email: me.agentEmail,
     roleId: "owner",
     status: "active",
     availability: "online",
@@ -1113,7 +1116,7 @@ export const kbArticles: KbArticle[] = [
     updatedAt: ago(20 * DAY),
     views: 4210,
     helpfulVotes: { helpful: 312, notHelpful: 41 },
-    authorName: startingIdentity.agentName,
+    authorName: me.agentName,
     trashedAt: null,
   },
   {
@@ -1139,7 +1142,7 @@ export const kbArticles: KbArticle[] = [
     updatedAt: ago(45 * DAY),
     views: 960,
     helpfulVotes: { helpful: 37, notHelpful: 0 },
-    authorName: startingIdentity.agentName,
+    authorName: me.agentName,
     trashedAt: null,
   },
   {
@@ -1191,7 +1194,7 @@ export const kbArticles: KbArticle[] = [
     updatedAt: ago(1 * DAY),
     views: 0,
     helpfulVotes: { helpful: 0, notHelpful: 0 },
-    authorName: startingIdentity.agentName,
+    authorName: me.agentName,
     trashedAt: null,
   },
   {
@@ -1290,7 +1293,7 @@ export const kbArticles: KbArticle[] = [
     updatedAt: ago(6 * DAY),
     views: 54,
     helpfulVotes: { helpful: 0, notHelpful: 0 },
-    authorName: startingIdentity.agentName,
+    authorName: me.agentName,
     trashedAt: null,
   },
 ];
@@ -1315,7 +1318,7 @@ export const apiKeys: ApiKey[] = [
 ];
 
 export const mcpConnections: McpConnection[] = [
-  { id: "mcp_claude", clientName: "Claude", agentName: startingIdentity.agentName, connectedAt: ago(10 * DAY), lastUsedAt: ago(30 * MINUTE) },
+  { id: "mcp_claude", clientName: "Claude", agentName: me.agentName, connectedAt: ago(10 * DAY), lastUsedAt: ago(30 * MINUTE) },
   { id: "mcp_codex", clientName: "Codex", agentName: "Mei Tanaka", connectedAt: ago(4 * DAY), lastUsedAt: ago(1 * DAY) },
 ];
 
@@ -1340,7 +1343,7 @@ export const widgetSettings: StoredWidgetSettings = {
 /** The help centre's address isn't seeded: the mock works it out (see help-centre.ts). */
 export const helpCentreSettings: HelpCentreSettingsInput = {
   enabled: true,
-  title: `${startingIdentity.workspaceName} Help Centre`,
+  title: `${me.workspaceName} Help Centre`,
   intro: "Guides and answers for Lumen Forms and Lumen Checkout, from the team that builds them.",
   publicCategoryIds: ["kc_start", "kc_licence", "kc_forms", "kc_checkout"],
   contactUs: true,

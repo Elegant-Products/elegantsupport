@@ -15,10 +15,23 @@ import type { Attachment } from "../../shared/types";
  */
 export const usesMockApi = import.meta.env.VITE_API !== "http";
 
+/**
+ * The mock starts with someone signed in: the demo's own Asad, or the person a
+ * personal demo link (?demo=<token>) is for. It's chosen before the mock loads,
+ * because the mock builds its data around that name and workspace, and the
+ * dashboard renders once it's in.
+ */
+async function createMockApi(): Promise<ApiClient> {
+  const { chooseStartingIdentity } = await import("./demo-lookup");
+  const { setStartingIdentity } = await import("./mock/starting-identity");
+  setStartingIdentity(await chooseStartingIdentity());
+  const mock = await import("./mock/mock-api");
+  return mock.createMockApi();
+}
+
 async function createApi(): Promise<ApiClient> {
   if (usesMockApi) {
-    const mock = await import("./mock/mock-api");
-    return mock.createMockApi();
+    return createMockApi();
   }
   return createHttpApi();
 }

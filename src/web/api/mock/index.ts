@@ -11,4 +11,5 @@ export { registerMockTrashKind, type MockTrashKind } from "./trash";
 export { checkNameIsFree } from "./names";
 export { startsAsNewWorkspace } from "./new-workspace";
 export { setHelpCentreHost } from "./help-centre";
+export { readStartingIdentity } from "./starting-identity";
 export { scoresSince } from "./satisfaction";

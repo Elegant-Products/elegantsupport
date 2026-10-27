@@ -3,7 +3,7 @@ import { isStrongPassword, MIN_PASSWORD_LENGTH } from "../../../shared/passwords
 import type { AcceptInviteInput } from "../../../shared/types";
 import { ApiError } from "../client";
 import * as data from "./fixtures";
-import { startingIdentity } from "./starting-identity";
+import { readStartingIdentity } from "./starting-identity";
 import { turnOffAppAccessOf } from "./profile";
 import { notFound, store } from "./store";
 
@@ -34,7 +34,7 @@ interface MockInvite {
 const DEMO_RESET_TOKEN = "rst_demo";
 
 const resetLinks = new Map<string, MockResetLink>([
-  [DEMO_RESET_TOKEN, { email: startingIdentity.agentEmail, expired: false }],
+  [DEMO_RESET_TOKEN, { email: readStartingIdentity().agentEmail, expired: false }],
   ["rst_expired", { email: "daniel@lumenplugins.com", expired: true }],
 ]);
 

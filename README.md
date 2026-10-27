@@ -40,6 +40,8 @@ To see a screen's error state, add `?fail=` with the API method names to the URL
 
 To see the app as a brand-new workspace (no mailbox, teammates, articles or conversations, and the setup checklist showing), add `?seed=new`, for example `http://localhost:5182/inbox?seed=new`. The tab remembers it until it is closed; `?seed=` goes back to the Lumen Plugins example.
 
+A personal demo link, like `http://localhost:5182/inbox/unassigned?demo=AbC123`, starts the demo with someone else signed in: the dashboard looks the token up at `https://elegantsupport.ai/api/demo/<token>`, which answers `{"name": "Lena Fischer", "company": "Acme"}`, and the demo opens as Lena Fischer in an Acme workspace (the customers, conversations and teammates stay the example's). The token leaves the address straight away. When the lookup fails or doesn't know the token, the demo starts as Asad at Lumen Plugins. `VITE_DEMO_LOOKUP_URL` points the lookup somewhere else at build time, for local development. Only the mock does this (`src/web/api/demo-lookup.ts`).
+
 ## How the code is laid out
 
 ```
