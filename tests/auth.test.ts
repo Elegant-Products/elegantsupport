@@ -50,6 +50,28 @@ describe("signing in", () => {
     expect(response.status).toBe(429);
   });
 
+  it("lets no more than five wrong passwords through when they are all sent at once", async () => {
+    const agent = await addAgent(await addWorkspace());
+    const attempts: Promise<Response>[] = [];
+    for (let index = 0; index < 12; index++) {
+      attempts.push(callApi("/auth/sign-in", jsonRequest("POST", { email: agent.email, password: `wrong-${index}` })));
+    }
+    const statuses = (await Promise.all(attempts)).map((response) => response.status);
+    expect(statuses.filter((status) => status === 401)).toHaveLength(5);
+    expect(statuses.filter((status) => status === 429)).toHaveLength(7);
+  });
+
+  it("doesn't count a right password against the limit", async () => {
+    const workspaceId = await addWorkspace();
+    const agent = await addAgent(workspaceId);
+    const cookie = await signInAs(agent);
+    for (let index = 0; index < 6; index++) {
+      const change = await callApi("/me/password", jsonRequest("POST", { currentPassword: PASSWORD, newPassword: PASSWORD }, cookie));
+      // The same password again is refused (400), but only after the current one was checked.
+      expect(change.status).toBe(400);
+    }
+  });
+
   it("refuses an agent who was moved to Trash", async () => {
     const agent = await addAgent(await addWorkspace(), { trashed: true });
     const response = await callApi("/auth/sign-in", jsonRequest("POST", { email: agent.email, password: PASSWORD }));

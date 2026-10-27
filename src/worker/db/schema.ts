@@ -156,7 +156,7 @@ export const sessions = sqliteTable(
   (table) => [index("sessions_user").on(table.userId)],
 );
 
-/** Wrong passwords, kept for the sign-in limit (auth/sign-in-limit.ts). */
+/** Password tries, kept for the sign-in limit (auth/sign-in-limit.ts): each is counted before its password is checked, and a right one is removed. */
 export const signInFailures = sqliteTable(
   "sign_in_failures",
   {

@@ -4,7 +4,7 @@ import type { Db } from "../db/client";
 import { agents, users } from "../db/schema";
 import { RequestError } from "../lib/errors";
 import { hashPassword, verifyPassword } from "../auth/passwords";
-import { clearSignInFailures, recordSignInFailure, SIGN_IN_WINDOW_MINUTES, signInLimitReached } from "../auth/sign-in-limit";
+import { clearSignInFailures, countSignInTry, SIGN_IN_WINDOW_MINUTES } from "../auth/sign-in-limit";
 
 /** Signing in with an email and password. The route turns the result into a session cookie. */
 
@@ -49,13 +49,13 @@ async function chooseMembership(db: Db, userId: Id): Promise<{ agentId: Id; work
 
 export async function signIn(db: Db, input: SignInInput, now: Date): Promise<SignedIn> {
   const email = input.email.trim().toLowerCase();
-  if (await signInLimitReached(db, email, input.ipAddress, now)) {
+  const tryId = await countSignInTry(db, email, input.ipAddress, now);
+  if (tryId === null) {
     throw new RequestError(429, `Too many sign-in attempts. Wait ${SIGN_IN_WINDOW_MINUTES} minutes and try again, or reset your password.`);
   }
   const user = await db.query.users.findFirst({ where: eq(users.email, email) });
   const matches = await passwordMatches(input.password, user?.passwordHash ?? null);
   if (!user || !matches) {
-    await recordSignInFailure(db, email, input.ipAddress, now);
     throw new RequestError(401, WRONG_PASSWORD);
   }
   await clearSignInFailures(db, email);
