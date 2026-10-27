@@ -4,18 +4,23 @@ import { AlertTriangle } from "lucide-react";
 import { cx } from "../lib/cx";
 import { Button } from "./button";
 
-/** Small spinner for buttons and one refreshing section. Never for whole pages: use Skeleton. */
+/**
+ * Small spinner for buttons and one refreshing section. Never for whole pages: use Skeleton.
+ * It appears only after 300 ms, so a quick answer shows no spinner at all.
+ */
 export function Spinner({ size = 16, className }: { size?: number; className?: string }) {
   const { t } = useTranslation();
   return (
-    <svg className={cx("animate-spin", className)} width={size} height={size} viewBox="0 0 24 24" fill="none" role="status" aria-label={t("states.loading")}>
-      <circle cx="12" cy="12" r="9" stroke="currentColor" strokeOpacity="0.25" strokeWidth="3" />
-      <path d="M21 12a9 9 0 0 0-9-9" stroke="currentColor" strokeWidth="3" strokeLinecap="round" />
-    </svg>
+    <span className="es-loading-delay inline-flex shrink-0" role="status" aria-label={t("states.loading")}>
+      <svg className={cx("animate-spin", className)} width={size} height={size} viewBox="0 0 24 24" fill="none" aria-hidden="true">
+        <circle cx="12" cy="12" r="9" stroke="currentColor" strokeOpacity="0.25" strokeWidth="3" />
+        <path d="M21 12a9 9 0 0 0-9-9" stroke="currentColor" strokeWidth="3" strokeLinecap="round" />
+      </svg>
+    </span>
   );
 }
 
-/** A grey placeholder in the shape of the content that is loading. */
+/** A grey placeholder in the shape of the content that is loading. It appears only after 300 ms, then shimmers. */
 export function Skeleton({ className }: { className?: string }) {
   return (
     <div
@@ -25,7 +30,8 @@ export function Skeleton({ className }: { className?: string }) {
         backgroundImage: "linear-gradient(90deg, transparent, rgb(255 255 255 / 0.6), transparent)",
         backgroundSize: "200px 100%",
         backgroundRepeat: "no-repeat",
-        animation: "es-shimmer 1.4s ease-in-out infinite",
+        // The same delayed reveal as .es-loading-delay, then the shimmer.
+        animation: "es-reveal-after-delay 0s linear 300ms both, es-shimmer 1.4s ease-in-out infinite",
       }}
     />
   );
