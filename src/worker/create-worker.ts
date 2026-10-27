@@ -35,6 +35,7 @@ import { postmarkEventRoutes } from "./routes/postmark-events";
 import { ratingPageRoutes } from "./routes/rating-pages";
 import { satisfactionRoutes } from "./routes/satisfaction";
 import { webhookRoutes } from "./routes/webhooks";
+import { dataExportRoutes } from "./routes/data-export";
 import { ticketRoutes } from "./routes/tickets";
 import { widgetAnswerRoutes } from "./routes/widget-answers";
 import { widgetSettingsRoutes } from "./routes/widget-settings";
@@ -44,6 +45,7 @@ import { turnstileFrameRoutes } from "./routes/turnstile-frame";
 import { purgeExpiredTrash } from "./domain/trash";
 import { deleteUnsentUploads } from "./domain/files";
 import { pruneOldRows } from "./domain/pruning";
+import { sweepDataExports } from "./domain/data-export";
 import { allTrashKinds } from "./domain/trash-kinds";
 import { savedReplyRoutes } from "./routes/saved-replies";
 import { searchRoutes } from "./routes/search";
@@ -147,6 +149,8 @@ function createApp(): Hono<AppEnv> {
   memberRoutes.route("/", satisfactionRoutes);
   memberRoutes.route("/", webhookRoutes);
   memberRoutes.route("/", apiKeyRoutes);
+  // Export data: the whole workspace as a ZIP, built in the background.
+  memberRoutes.route("/", dataExportRoutes);
   // MCP: the server's address, connected apps and the connect page.
   memberRoutes.route("/", mcpRoutes);
   // A host's own signed-in routes, after the open app's.
@@ -174,8 +178,9 @@ function createApp(): Hono<AppEnv> {
 
 /**
  * The hourly cron in wrangler.jsonc: queues tickets left in Pending for auto-close,
- * deletes for good what has been in Trash for 30 days, and deletes expired MCP sign-in
- * records and help-centre preview links. Each sweep is bounded, so the run stays within
+ * deletes for good what has been in Trash for 30 days, deletes expired MCP sign-in
+ * records and help-centre preview links, and ends or deletes data exports
+ * (domain/data-export.ts). Each sweep is bounded, so the run stays within
  * D1's queries per invocation.
  */
 const HOURLY_CRON = "0 * * * *";
@@ -227,6 +232,7 @@ export function createWorker() {
         await runSweep("Trash purge", () => purgeExpiredTrash(env, db, allTrashKinds(), now));
         await runSweep("expired MCP sign-in records", () => deleteExpiredOAuthRecords(db));
         await runSweep("expired help centre previews", () => deleteExpiredHelpCentrePreviews(db, now));
+        await runSweep("data exports", () => sweepDataExports(env, db, now));
         return;
       }
       await runDueJobs(db, env, { ...jobHandlers, ...getHostJobHandlers() }, now);

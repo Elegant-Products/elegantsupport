@@ -1,4 +1,4 @@
-import { and, asc, eq, type SQL, sql } from "drizzle-orm";
+import { and, asc, eq, gt, inArray, isNull, type SQL, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/sqlite-core";
 import type { Assignee, Attachment, Id, LiveChat, Message, MessageDelivery, Ticket, TicketRef, TicketSummary } from "../../shared/types";
 import type { Db } from "../db/client";
@@ -185,12 +185,16 @@ function toDelivery(row: MessageRow): MessageDelivery | null {
   return null;
 }
 
-async function attachmentsByMessage(db: Db, workspaceId: Id, ticketId: Id): Promise<Map<Id, Attachment[]>> {
+/**
+ * The files on the given tickets' messages, by message. `ticketIds` is one page of tickets,
+ * kept under D1's 100 bound parameters by its callers (THREADS_PER_QUERY).
+ */
+async function attachmentsByMessage(db: Db, workspaceId: Id, ticketIds: Id[]): Promise<Map<Id, Attachment[]>> {
   const rows = await db
     .select({ attachment: attachments })
     .from(attachments)
     .innerJoin(messages, eq(messages.id, attachments.messageId))
-    .where(and(eq(attachments.workspaceId, workspaceId), eq(messages.ticketId, ticketId)))
+    .where(and(eq(attachments.workspaceId, workspaceId), inArray(messages.ticketId, ticketIds)))
     .orderBy(asc(attachments.createdAt));
   const byMessage = new Map<Id, Attachment[]>();
   for (const { attachment } of rows) {
@@ -204,20 +208,58 @@ async function attachmentsByMessage(db: Db, workspaceId: Id, ticketId: Id): Prom
   return byMessage;
 }
 
-/** The ticket's thread, oldest first. */
-export async function selectThread(db: Db, workspaceId: Id, ticketId: Id): Promise<Message[]> {
+/** The most tickets selectThreads reads in one go, so its ids stay under D1's 100 bound parameters. */
+export const THREADS_PER_QUERY = 50;
+
+/** The threads of up to THREADS_PER_QUERY tickets, by ticket, each oldest first. */
+async function selectThreads(db: Db, workspaceId: Id, ticketIds: Id[]): Promise<Map<Id, Message[]>> {
+  if (ticketIds.length > THREADS_PER_QUERY) {
+    throw new Error(`selectThreads reads at most ${THREADS_PER_QUERY} tickets at a time.`);
+  }
+  const threads = new Map<Id, Message[]>();
+  if (ticketIds.length === 0) {
+    return threads;
+  }
   const rows = await db
     .select({ message: messages, eventTicketNumber: eventTicket.number })
     .from(messages)
     .leftJoin(eventTicket, eq(eventTicket.id, messages.eventTicketId))
-    .where(and(eq(messages.workspaceId, workspaceId), eq(messages.ticketId, ticketId)))
+    .where(and(eq(messages.workspaceId, workspaceId), inArray(messages.ticketId, ticketIds)))
     .orderBy(asc(messages.createdAt), asc(sql`${messages}.rowid`));
-  const files = await attachmentsByMessage(db, workspaceId, ticketId);
-  const thread: Message[] = [];
+  const files = await attachmentsByMessage(db, workspaceId, ticketIds);
   for (const row of rows) {
+    const thread = threads.get(row.message.ticketId) ?? [];
     thread.push(toMessage(row.message, row.eventTicketNumber, files.get(row.message.id) ?? []));
+    threads.set(row.message.ticketId, thread);
   }
-  return thread;
+  return threads;
+}
+
+/** The ticket's thread, oldest first. */
+export async function selectThread(db: Db, workspaceId: Id, ticketId: Id): Promise<Message[]> {
+  const threads = await selectThreads(db, workspaceId, [ticketId]);
+  return threads.get(ticketId) ?? [];
+}
+
+/**
+ * Up to `limit` (at most THREADS_PER_QUERY) tickets not in Trash, each with its whole
+ * thread, in the order of their numbers after `afterNumber`. For the data export.
+ */
+export async function ticketPage(db: Db, workspaceId: Id, afterNumber: number, limit: number): Promise<Ticket[]> {
+  const rows = await ticketSummaryQuery(db, workspaceId, and(isNull(tickets.trashedAt), gt(tickets.number, afterNumber)))
+    .orderBy(asc(tickets.number))
+    .limit(limit);
+  const summaries = toTicketSummaries(rows);
+  const ticketIds: Id[] = [];
+  for (const summary of summaries) {
+    ticketIds.push(summary.id);
+  }
+  const threads = await selectThreads(db, workspaceId, ticketIds);
+  const page: Ticket[] = [];
+  for (const summary of summaries) {
+    page.push({ ...summary, messages: threads.get(summary.id) ?? [] });
+  }
+  return page;
 }
 
 export async function getFullTicket(db: Db, workspaceId: Id, ticketId: Id): Promise<Ticket> {

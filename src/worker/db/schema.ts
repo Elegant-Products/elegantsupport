@@ -9,6 +9,7 @@ import type {
   AutomationTrigger,
   ConversationEvent,
   CustomerLicence,
+  DataExportStatus,
   KbCategoryIcon,
   MessageDelivery,
   Mailbox,
@@ -23,6 +24,7 @@ import type {
   WebhookDeliveryTrigger,
   WebhookEvent,
 } from "../../shared/types";
+import type { ZipEntryRecord } from "../../shared/zip";
 
 /**
  * The whole database, one table per entity in src/shared/types.ts. The SQL that
@@ -798,4 +800,47 @@ export const aiFirstAnswers = sqliteTable(
     createdAt: text("created_at").notNull(),
   },
   (table) => [index("ai_first_answers_workspace_created").on(table.workspaceId, table.createdAt)],
+);
+
+// ---------- Data export ----------
+
+/** Where a data export's next file starts (domain/data-export-job.ts). */
+export interface DataExportCursor {
+  /** Which part of the workspace, by its place in EXPORT_PARTS. */
+  partIndex: number;
+  /** The last record already written: a conversation's number, or another record's rowid. */
+  afterPosition: number;
+  /** The number of the part's next file, for parts in several files. */
+  fileNumber: number;
+}
+
+/**
+ * Settings → Export data. Background jobs write the archive one file at a time into
+ * R2, then put the files together; this row is the progress and, once it is ready,
+ * the download. Deleted with the archive DATA_EXPORT_KEEP_DAYS after it finished.
+ */
+export const dataExports = sqliteTable(
+  "data_exports",
+  {
+    id: text("id").primaryKey(),
+    workspaceId: workspaceId(),
+    status: text("status").$type<DataExportStatus>().notNull(),
+    cursor: text("cursor", { mode: "json" }).$type<DataExportCursor>().notNull(),
+    /** The archive's files written so far, in order. Emptied once they are put together. */
+    files: text("files", { mode: "json" }).$type<ZipEntryRecord[]>().notNull(),
+    conversationsTotal: integer("conversations_total").notNull(),
+    conversationsDone: integer("conversations_done").notNull(),
+    sizeBytes: integer("size_bytes"),
+    error: text("error"),
+    startedByName: text("started_by_name").notNull(),
+    startedAt: text("started_at").notNull(),
+    finishedAt: text("finished_at"),
+    expiresAt: text("expires_at"),
+  },
+  (table) => [
+    index("data_exports_workspace").on(table.workspaceId, table.startedAt),
+    index("data_exports_expires")
+      .on(table.expiresAt)
+      .where(sql`expires_at IS NOT NULL`),
+  ],
 );

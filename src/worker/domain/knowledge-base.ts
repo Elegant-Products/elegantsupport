@@ -1,4 +1,4 @@
-import { and, count, desc, eq, isNotNull, isNull, ne, type SQL } from "drizzle-orm";
+import { and, asc, count, desc, eq, gt, isNotNull, isNull, ne, type SQL, sql } from "drizzle-orm";
 import type { Id, KbArticle, KbArticleInput, KbCategory } from "../../shared/types";
 import type { Db } from "../db/client";
 import { agents, kbArticles, kbCategories, users } from "../db/schema";
@@ -84,6 +84,27 @@ async function selectArticles(db: Db, workspaceId: Id, condition: SQL | undefine
     articles.push(toKbArticle(row.article, row.authorName));
   }
   return articles;
+}
+
+/**
+ * Up to `limit` articles not in Trash, drafts included, in the order they were written,
+ * after the one at `afterPosition`. An article's position is its rowid. For the data export.
+ */
+export async function kbArticlePage(db: Db, workspaceId: Id, afterPosition: number, limit: number): Promise<Array<{ position: number; article: KbArticle }>> {
+  const position = sql<number>`${kbArticles}.rowid`;
+  const rows = await db
+    .select({ article: kbArticles, authorName: users.name, position })
+    .from(kbArticles)
+    .leftJoin(agents, eq(agents.id, kbArticles.authorAgentId))
+    .leftJoin(users, eq(users.id, agents.userId))
+    .where(and(eq(kbArticles.workspaceId, workspaceId), isNull(kbArticles.trashedAt), gt(position, afterPosition)))
+    .orderBy(asc(position))
+    .limit(limit);
+  const page: Array<{ position: number; article: KbArticle }> = [];
+  for (const row of rows) {
+    page.push({ position: row.position, article: toKbArticle(row.article, row.authorName) });
+  }
+  return page;
 }
 
 /** Every article not in Trash, or one category's, most recently updated first. */

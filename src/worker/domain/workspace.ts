@@ -35,6 +35,15 @@ function permissionsOf(row: RoleRow): Permission[] {
   return knownPermissions(row.permissions);
 }
 
+/** The workspace by its id, or a 404. */
+export async function getWorkspaceById(db: Db, workspaceId: Id): Promise<Workspace> {
+  const row = await db.query.workspaces.findFirst({ where: eq(workspaces.id, workspaceId) });
+  if (!row) {
+    throw notFound("workspace");
+  }
+  return toWorkspace(row);
+}
+
 export function toRole(row: RoleRow): Role {
   return {
     id: row.id,

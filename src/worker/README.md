@@ -142,6 +142,21 @@ A rating is a `rated` event in the ticket's thread (`domain/satisfaction.ts`), s
 - **SSRF:** endpoints must be https on a public host: `localhost`, `*.localhost`, `*.local`, `*.internal`, private, loopback, link-local and CGNAT IPv4 addresses, IPv6 literals and URLs with credentials are refused when saved and again before each send (`lib/webhook-urls.ts`). A Worker's `fetch` leaves through Cloudflare's network, which can't reach a deployer's private network, so a public name that resolves to a private address gets nowhere either.
 - The secret is kept in plain text, because it signs every delivery; the API shows it once and then only its last four characters.
 
+## Data export
+
+Settings → Export data, for people with the Export data permission (Owner and Admin; a custom role when it is picked): a ZIP of JSON files with everything the workspace holds, so a team can leave with its data. The archive's layout and its README.txt are in `shared/data-export.ts`; every record in it is the contract type the API returns, read through the same domain functions (`domain/data-export-parts.ts`). Records in Trash are left out, as the lists leave them out.
+
+- `GET /api/exports`: the workspace's exports, newest first (`DataExport`), until each expires.
+- `POST /api/exports`: starts one (201). A second while one runs is a 409.
+- `GET /api/exports/:exportId/download`: the finished archive, as `application/zip` with `Content-Disposition: attachment`. Anything else (still running, failed, expired, another workspace's) is a 404.
+
+API keys work on all three, as on every route.
+
+- **How it's built:** starting writes the row and its `dataExport.build` job in one batch. The job (`domain/data-export-job.ts`) writes the archive one file at a time: it reads a file's records a page of 50 at a time, compresses the file into its ZIP entry (`shared/zip.ts`, deflate through `CompressionStream`) and puts the entry in R2 as a piece, then saves the cursor and the list of entries. After 15 seconds or 4 files it queues itself again for the next minute. Conversations, customers and articles are numbered files of at most 1,000 records, and a file ends early at 8 million characters of JSON, so a run holds one file of bounded size and a few hundred D1 queries. Once every part is written, the pieces stream R2 to R2, in order and followed by the central directory, into one object through a `FixedLengthStream`, so the archive never sits in memory; then the pieces are deleted. A run that fails is retried by the jobs runner; on its last try the export is marked failed and its files deleted.
+- **Size:** no ZIP64, so an archive over 4 GB fails with a message saying so. Attachments aren't in it (each message lists its files' ids, names, types and sizes, and README.txt says how to fetch them with `GET /api/attachments/:id`): a workspace's files can be many gigabytes, which would push most archives past what one Worker run can copy and one ZIP can hold.
+- **Keeping:** an archive can be downloaded for 7 days after it finished (`DATA_EXPORT_KEEP_DAYS`); a failed export's record stays as long, with its error. The hourly sweep deletes both, files first, and fails an export whose job died without telling it.
+- **Read-only workspaces:** `POST /api/exports` changes none of the workspace's records, so the member guards are told it is a read (`isWriteRequest` in `auth/member-guards.ts`). A host's read-only workspace can still export and download.
+
 ## Seams for the next pieces
 
 **Cross-area hooks** (`hooks/`): one file per owning area. The owner fills in the bodies; every other area only calls them.

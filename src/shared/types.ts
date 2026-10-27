@@ -1197,6 +1197,30 @@ export interface AutoCloseSettings {
   days: number;
 }
 
+// ---------- Data export ----------
+
+/** "running" while the archive is made; "completed" once it can be downloaded. */
+export type DataExportStatus = "running" | "completed" | "failed";
+
+/** A copy of everything the workspace holds, as a ZIP of JSON files (shared/data-export.ts describes them). */
+export interface DataExport {
+  id: Id;
+  status: DataExportStatus;
+  /** The name of whoever started it. */
+  startedByName: string;
+  startedAt: string;
+  finishedAt: string | null;
+  /** The conversations the workspace had when it started, and how many are in the archive so far. */
+  conversationsTotal: number;
+  conversationsDone: number;
+  /** The archive's size, once it is ready. */
+  sizeBytes: number | null;
+  /** When the archive and this record are deleted: DATA_EXPORT_KEEP_DAYS after it finished. Null while it runs. */
+  expiresAt: string | null;
+  /** Why it stopped, when it failed. */
+  error: string | null;
+}
+
 // ---------- People, the workspace and accounts: request inputs ----------
 
 /** The workspace fields updateWorkspace saves; any left out stay as they are. */

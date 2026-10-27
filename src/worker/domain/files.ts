@@ -113,6 +113,23 @@ export async function deleteStoredFiles(env: Env, keys: string[]): Promise<void>
   }
 }
 
+/** Deletes every file whose key starts with `prefix`, a listing of up to R2_KEYS_PER_DELETE at a time. */
+export async function deleteStoredFilesUnder(env: Env, prefix: string): Promise<void> {
+  for (;;) {
+    const listing = await env.FILES.list({ prefix, limit: R2_KEYS_PER_DELETE });
+    const keys: string[] = [];
+    for (const object of listing.objects) {
+      keys.push(object.key);
+    }
+    if (keys.length > 0) {
+      await env.FILES.delete(keys);
+    }
+    if (!listing.truncated) {
+      return;
+    }
+  }
+}
+
 /**
  * The daily sweep: uploads that no message took within a day, in every workspace. The
  * file goes first, then the row, so a sweep that stops half-way leaves rows to try again.

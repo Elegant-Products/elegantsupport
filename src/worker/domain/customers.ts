@@ -1,4 +1,4 @@
-import { and, asc, eq, isNotNull, isNull, type SQL, sql } from "drizzle-orm";
+import { and, asc, eq, gt, isNotNull, isNull, type SQL, sql } from "drizzle-orm";
 import { newestFirst } from "../../shared/inbox-views";
 import type { Customer, Id, TicketSummary, TrashedCustomer } from "../../shared/types";
 import type { Db } from "../db/client";
@@ -50,6 +50,25 @@ async function selectCustomers(db: Db, workspaceId: Id, condition: SQL | undefin
     list.push(toCustomer(row.customer, row.ticketCount));
   }
   return list;
+}
+
+/**
+ * Up to `limit` customers not in Trash, in the order they were added, after the one at
+ * `afterPosition`. A customer's position is its rowid. For the data export.
+ */
+export async function customerPage(db: Db, workspaceId: Id, afterPosition: number, limit: number): Promise<Array<{ position: number; customer: Customer }>> {
+  const position = sql<number>`${customers}.rowid`;
+  const rows = await db
+    .select({ customer: customers, ticketCount: ticketCountColumn, position })
+    .from(customers)
+    .where(and(eq(customers.workspaceId, workspaceId), isNull(customers.trashedAt), gt(position, afterPosition)))
+    .orderBy(asc(position))
+    .limit(limit);
+  const page: Array<{ position: number; customer: Customer }> = [];
+  for (const row of rows) {
+    page.push({ position: row.position, customer: toCustomer(row.customer, row.ticketCount) });
+  }
+  return page;
 }
 
 /** Customers not in Trash, by name. */

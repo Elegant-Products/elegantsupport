@@ -17,3 +17,23 @@ export function imageStorageKey(workspaceId: string, imageName: string): string 
 export function originalEmailStorageKey(workspaceId: string, emailId: string): string {
   return `${workspaceId}/emails/${emailId}.eml`;
 }
+
+/** Everything one data export keeps: the finished archive, and the archive's files while it is made. */
+export function dataExportStoragePrefix(workspaceId: string, exportId: string): string {
+  return `${workspaceId}/exports/${exportId}/`;
+}
+
+/** The finished archive, served only to members who may export data. */
+export function dataExportArchiveKey(workspaceId: string, exportId: string): string {
+  return `${dataExportStoragePrefix(workspaceId, exportId)}archive.zip`;
+}
+
+/** The archive's files one by one, written by the export's jobs and put together at the end. */
+export function dataExportPiecesPrefix(workspaceId: string, exportId: string): string {
+  return `${dataExportStoragePrefix(workspaceId, exportId)}pieces/`;
+}
+
+/** One of the archive's files: its ZIP entry, header and compressed bytes, by its place in the archive. */
+export function dataExportPieceKey(workspaceId: string, exportId: string, index: number): string {
+  return `${dataExportPiecesPrefix(workspaceId, exportId)}${String(index).padStart(5, "0")}`;
+}

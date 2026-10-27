@@ -115,7 +115,8 @@ export function getExtensionRoutes(access: RouteAccess): Hono<AppEnv>[] {
 export interface GuardedRequest {
   /**
    * True when the request may change something: an /api request other than GET, HEAD
-   * or OPTIONS, or an MCP tool that isn't read-only. Reads are false.
+   * or OPTIONS, or an MCP tool that isn't read-only. Reads are false, and so is starting
+   * a data export (POST /api/exports), which only reads the workspace out.
    */
   isWrite: boolean;
   /** Where it was sent: the /api path, like "/api/tickets/tk_1", or "/mcp" for an MCP tool call. */

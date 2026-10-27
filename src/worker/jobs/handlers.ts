@@ -1,5 +1,6 @@
 import { FIRST_ANSWER_JOB, firstAnswerJob } from "../ai/first-answer";
 import { AUTO_CLOSE_JOB, autoCloseJob } from "../domain/auto-close";
+import { DATA_EXPORT_JOB, dataExportJob } from "../domain/data-export-job";
 import { RATING_JOB_KIND, sendRatingEmail } from "../domain/rating-requests";
 import { endSnoozeJob, SNOOZE_END_JOB } from "../domain/snooze";
 import { deliverWebhookEvent, WEBHOOK_JOB_KIND } from "../domain/webhook-delivery";
@@ -25,4 +26,6 @@ export const jobHandlers: Record<string, JobHandler> = {
   [FIRST_ANSWER_JOB]: firstAnswerJob,
   // Auto-close: one stale Pending ticket the hourly sweep found.
   [AUTO_CLOSE_JOB]: autoCloseJob,
+  // Export data: the archive, a few files a run, then put together.
+  [DATA_EXPORT_JOB]: dataExportJob,
 };

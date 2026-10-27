@@ -5,13 +5,13 @@ import { hasPermission } from "../domain/workspace";
 import type { AppEnv } from "../env";
 import { forbidden, RequestError } from "../lib/errors";
 import { findApiKeyMember, readApiKey } from "./api-key-auth";
-import { isWriteMethod, runMemberGuards } from "./member-guards";
+import { isWriteRequest, runMemberGuards } from "./member-guards";
 import { readSessionToken } from "./session-cookie";
 import { findSignedInMember } from "./sessions";
 
 /** The host's guards, for the member requireMember just put on the context. */
 async function guardRequest(context: Context<AppEnv>): Promise<void> {
-  const request = { isWrite: isWriteMethod(context.req.method), path: context.req.path };
+  const request = { isWrite: isWriteRequest(context.req.method, context.req.path), path: context.req.path };
   await runMemberGuards(context.var.db, context.var.member, request);
 }
 

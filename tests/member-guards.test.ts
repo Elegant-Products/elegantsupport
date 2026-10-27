@@ -41,6 +41,13 @@ describe("member guards", () => {
     expect(seen).toContainEqual({ isWrite: true, path: `/api/tickets/${ticketId}` });
   });
 
+  it("see starting a data export as a read, so a read-only workspace can still leave with its data", async () => {
+    const { adminCookie } = await readOnlyWorkspaceWithKey();
+    const started = await callApi("/exports", jsonRequest("POST", {}, adminCookie));
+    expect(started.status).toBe(201);
+    expect(seen).toContainEqual({ isWrite: false, path: "/api/exports" });
+  });
+
   it("run before MCP tool calls: a read-only tool is a read, any other a write", async () => {
     const { workspaceId, secret } = await readOnlyWorkspaceWithKey();
     const ticketId = await addTicket(workspaceId, { subject: "Refund for order 88" });

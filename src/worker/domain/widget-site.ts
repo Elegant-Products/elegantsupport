@@ -1,4 +1,3 @@
-import { eq } from "drizzle-orm";
 import { nextOpening } from "../../shared/business-hours";
 import type {
   Id,
@@ -13,7 +12,6 @@ import type {
 } from "../../shared/types";
 import { contactFormProblems, matchArticles, type ContactFormValues } from "../../shared/widget";
 import type { Db } from "../db/client";
-import { workspaces } from "../db/schema";
 import { helpCentreTranslator, widgetStrings } from "../help-centre/i18n";
 import { notFound, RequestError } from "../lib/errors";
 import { isoTime } from "../lib/time";
@@ -25,7 +23,7 @@ import { countArticleView, loadPublicHelpCentre } from "./help-centre-site";
 import { helpCentreAddress, readHelpCentreSettings } from "./help-centre-settings";
 import { checkHuman, checkOrigin, findSatisfactionSettings, findWidgetByEmbedKey, type WidgetOwner } from "./widget-access";
 import { someoneIsOnline } from "./widget-chat-start";
-import { toWorkspace } from "./workspace";
+import { getWorkspaceById } from "./workspace";
 
 /**
  * What widget.js reads and sends from a customer's website, besides the live chat
@@ -48,14 +46,6 @@ interface OpenWidget {
   settings: StoredWidgetSettings;
 }
 
-async function loadWorkspace(db: Db, workspaceId: Id): Promise<Workspace> {
-  const row = await db.query.workspaces.findFirst({ where: eq(workspaces.id, workspaceId) });
-  if (!row) {
-    throw notFound("workspace");
-  }
-  return toWorkspace(row);
-}
-
 /** The widget with this embed key, turned on, called from one of its allowed websites. */
 async function findOpenWidget(db: Db, caller: WidgetCaller, now: Date): Promise<OpenWidget> {
   const { workspaceId, settings } = await findWidgetByEmbedKey(db, caller.embedKey, now);
@@ -63,7 +53,7 @@ async function findOpenWidget(db: Db, caller: WidgetCaller, now: Date): Promise<
   if (!settings.enabled) {
     throw new RequestError(409, "This widget is turned off. Turn it on under Settings → Website widget.");
   }
-  return { workspace: await loadWorkspace(db, workspaceId), settings };
+  return { workspace: await getWorkspaceById(db, workspaceId), settings };
 }
 
 // ---------- Config ----------
@@ -206,7 +196,7 @@ export async function getTurnstileFrame(env: Env, db: Db, caller: WidgetCaller, 
   if (siteKey === null) {
     throw new RequestError(404, "Spam protection is off for this widget.");
   }
-  const workspace = await loadWorkspace(db, owner.workspaceId);
+  const workspace = await getWorkspaceById(db, owner.workspaceId);
   return { siteKey, language: widgetStrings(workspace.defaultLanguage).language };
 }
 
