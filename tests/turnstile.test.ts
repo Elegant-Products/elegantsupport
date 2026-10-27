@@ -1,12 +1,18 @@
+import { exports } from "cloudflare:workers";
 import { eq } from "drizzle-orm";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import type { StoredWidgetSettings, WidgetChatStart, WidgetConfig, WidgetContactMessage } from "../src/shared/types";
 import { customers, tickets, widgetChatSessions } from "../src/worker/db/schema";
 import { writeSettingsDocument } from "../src/worker/domain/workspace-settings";
+import { getHelpCentreHosting, setHelpCentreHosting, type HelpCentreHosting } from "../src/worker/extensions";
 import { addHelpCentreWorkspace, callHelpCentre, postForm } from "./support/knowledge-base-world";
 import { stubSiteverify, SITE_KEY, TOKEN, turnTurnstileOff, turnTurnstileOn } from "./support/turnstile-world";
 import { addWidget, callWidget, SITE } from "./support/widget-world";
 import { addAgent, addWorkspace, callApi, db } from "./support/world";
+
+const INSTALL = "https://helpdesk.example.com";
+/** A help centre a host serves on its customer's own domain (setHelpCentreHosting). */
+const HOSTED_HELP_CENTRE = "https://help.lumen-support.com";
 
 /**
  * Cloudflare Turnstile on the public forms: the widget's contact form, starting a
@@ -26,10 +32,38 @@ beforeEach(() => {
   turnTurnstileOn();
 });
 
+const openHosting = getHelpCentreHosting();
+
 afterEach(() => {
   turnTurnstileOff();
   vi.restoreAllMocks();
+  setHelpCentreHosting(openHosting);
 });
+
+/** A host that serves this workspace's help centre on HOSTED_HELP_CENTRE, and every other one at /help on the install. */
+function hostHelpCentreOnOwnDomain(workspaceId: string): void {
+  const hosting: HelpCentreHosting = {
+    workspaceFor: openHosting.workspaceFor,
+    addressOf: async (_db, id, appOrigin) => {
+      if (id === workspaceId) {
+        return `${HOSTED_HELP_CENTRE}/help`;
+      }
+      return `${appOrigin}/help`;
+    },
+  };
+  setHelpCentreHosting(hosting);
+}
+
+/** The pages the frame's Content-Security-Policy lets hold it. */
+function frameAncestorsOf(response: Response): string | null {
+  const policy = response.headers.get("Content-Security-Policy") ?? "";
+  for (const directive of policy.split("; ")) {
+    if (directive.startsWith("frame-ancestors ")) {
+      return directive.slice("frame-ancestors ".length);
+    }
+  }
+  return null;
+}
 
 /** A workspace whose widget has spam protection on (unless changed), with a teammate online for chats. */
 async function protectedWidget(changes: Partial<StoredWidgetSettings> = {}) {
@@ -197,9 +231,8 @@ describe("the spam check's frame", () => {
     const { embedKey } = await protectedWidget();
     const response = await frame(embedKey, SITE);
     expect(response.status).toBe(200);
-    const policy = response.headers.get("Content-Security-Policy") ?? "";
-    expect(policy).toContain(`frame-ancestors ${SITE} https://helpdesk.example.com`);
-    expect(policy).toContain("script-src 'nonce-");
+    expect(frameAncestorsOf(response)).toBe(`${SITE} ${INSTALL}`);
+    expect(response.headers.get("Content-Security-Policy")).toContain("script-src 'nonce-");
     const html = await response.text();
     expect(html).toContain(`sitekey: "${SITE_KEY}"`);
     expect(html).toContain(`window.parent.postMessage({ kind: "elegantsupport:turnstile", token: token }, "${SITE}")`);
@@ -217,16 +250,65 @@ describe("the spam check's frame", () => {
     const { embedKey } = await protectedWidget({ spamProtection: false });
     expect((await frame(embedKey, SITE)).status).toBe(404);
   });
+
+  it("answers for the help centre on the install's own address, which alone may frame it", async () => {
+    const { embedKey } = await protectedWidget();
+    const response = await frame(embedKey, INSTALL);
+    expect(response.status).toBe(200);
+    expect(frameAncestorsOf(response)).toBe(INSTALL);
+    expect(await response.text()).toContain(`token: token }, "${INSTALL}")`);
+  });
+
+  it("answers for a help centre a host serves on another hostname, posting only to it", async () => {
+    const { workspaceId, embedKey } = await protectedWidget();
+    hostHelpCentreOnOwnDomain(workspaceId);
+
+    const response = await frame(embedKey, HOSTED_HELP_CENTRE);
+    expect(response.status).toBe(200);
+    expect(frameAncestorsOf(response)).toBe(`${HOSTED_HELP_CENTRE} ${INSTALL}`);
+    expect(await response.text()).toContain(`token: token }, "${HOSTED_HELP_CENTRE}")`);
+  });
+
+  it("refuses another workspace's help centre, and a page that's neither a help centre nor an allowed website", async () => {
+    const { workspaceId } = await protectedWidget();
+    hostHelpCentreOnOwnDomain(workspaceId);
+    const other = await protectedWidget();
+
+    expect((await frame(other.embedKey, HOSTED_HELP_CENTRE)).status).toBe(403);
+    expect((await frame(other.embedKey, "https://help.copycat.example")).status).toBe(403);
+  });
+
+  it("answers while the widget is turned off, since Contact us follows its spam protection either way", async () => {
+    const { workspaceId, embedKey } = await protectedWidget({ enabled: false });
+    hostHelpCentreOnOwnDomain(workspaceId);
+    expect((await frame(embedKey, HOSTED_HELP_CENTRE)).status).toBe(200);
+  });
 });
 
 describe("the help centre's Contact us with Turnstile", () => {
+  let helpWorkspaceId = "";
+  let helpEmbedKey = "";
+
   // The open app serves the oldest workspace's help centre: this one, dated 1970.
   beforeAll(async () => {
-    const workspaceId = await addHelpCentreWorkspace();
+    helpWorkspaceId = await addHelpCentreWorkspace();
     const helpCentre = { enabled: true, title: "Lumen Help Centre", intro: "", publicCategoryIds: [], contactUs: true };
-    await writeSettingsDocument(db, workspaceId, "helpCentre", helpCentre, new Date());
-    await addWidget(workspaceId, { spamProtection: true, nameField: "optional", subjectField: "hidden" });
+    await writeSettingsDocument(db, helpWorkspaceId, "helpCentre", helpCentre, new Date());
+    helpEmbedKey = await addWidget(helpWorkspaceId, { spamProtection: true, nameField: "optional", subjectField: "hidden" });
   });
+
+  /** The spam check's frame address on a Contact us page, as the page's script reads it. */
+  function frameUrlIn(html: string): string | null {
+    const found = /data-frame-url="([^"]+)"/.exec(html);
+    if (!found) {
+      return null;
+    }
+    return found[1].replaceAll("&amp;", "&");
+  }
+
+  function expectedFrameUrl(pageOrigin: string): string {
+    return `${INSTALL}/api/widget/turnstile-frame?key=${helpEmbedKey}&origin=${encodeURIComponent(pageOrigin)}`;
+  }
 
   function sendForm(email: string, token: string | null, ip = freshIp()): Promise<Response> {
     const fields: Record<string, string> = { name: "Ana", email, message: "My licence key won't activate.", website: "" };
@@ -245,14 +327,31 @@ describe("the help centre's Contact us with Turnstile", () => {
     return db.select().from(tickets).where(eq(tickets.customerId, customer.id));
   }
 
-  it("shows Turnstile in the form while it's on, and not while it's off", async () => {
+  it("shows the install's spam-check frame for the page's origin while it's on, never Turnstile itself, and nothing while it's off", async () => {
     const on = await (await callHelpCentre("/contact")).text();
-    expect(on).toContain(`class="cf-turnstile" data-sitekey="${SITE_KEY}"`);
-    expect(on).toContain("https://challenges.cloudflare.com/turnstile/v0/api.js");
+    expect(frameUrlIn(on)).toBe(expectedFrameUrl(INSTALL));
+    expect(on).toContain('data-message-kind="elegantsupport:turnstile"');
+    expect(on).toContain('<input type="hidden" name="cf-turnstile-response" value=""/>');
+    expect(on).toContain("/help-centre/spam-check.js");
+    expect(on).not.toContain("cf-turnstile\"");
+    expect(on).not.toContain(SITE_KEY);
+    expect(on).not.toContain("challenges.cloudflare.com");
 
     turnTurnstileOff();
     const off = await (await callHelpCentre("/contact")).text();
-    expect(off).not.toContain("cf-turnstile");
+    expect(off).not.toContain("data-spam-check");
+    expect(off).not.toContain("cf-turnstile-response");
+  });
+
+  it("on a host's custom domain, shows a frame that answers for that domain alone", async () => {
+    hostHelpCentreOnOwnDomain(helpWorkspaceId);
+    const page = await exports.default.fetch(new Request(`${HOSTED_HELP_CENTRE}/help/contact`));
+    const frameUrl = frameUrlIn(await page.text());
+    expect(frameUrl).toBe(expectedFrameUrl(HOSTED_HELP_CENTRE));
+
+    const frame = await exports.default.fetch(new Request(frameUrl ?? ""));
+    expect(frame.status).toBe(200);
+    expect(frameAncestorsOf(frame)).toBe(`${HOSTED_HELP_CENTRE} ${INSTALL}`);
   });
 
   it("creates the ticket when Siteverify accepts the token", async () => {
@@ -275,6 +374,16 @@ describe("the help centre's Contact us with Turnstile", () => {
     expect(html).toContain("We couldn&#39;t confirm you&#39;re human. Try again.");
     expect(html).toContain(">My licence key won&#39;t activate.</textarea>");
     expect((await sendForm(email, null)).status).toBe(403);
+    expect(await ticketsFrom(email)).toHaveLength(0);
+  });
+
+  it("refuses a form without a token (as without JavaScript) without asking Siteverify, and shows a fresh check", async () => {
+    const calls = stubSiteverify("pass");
+    const email = `reader-${crypto.randomUUID()}@example.com`;
+    const refused = await sendForm(email, null);
+    expect(refused.status).toBe(403);
+    expect(frameUrlIn(await refused.text())).toBe(expectedFrameUrl(INSTALL));
+    expect(calls).toHaveLength(0);
     expect(await ticketsFrom(email)).toHaveLength(0);
   });
 

@@ -1,7 +1,7 @@
 import type { Child } from "hono/jsx";
 import { helpCentrePaths } from "../../shared/help-centre";
 import type { StoredWidgetSettings, WidgetFieldRule } from "../../shared/types";
-import { contactFormProblems, type ContactFormField, type ContactFormValues } from "../../shared/widget";
+import { contactFormProblems, TURNSTILE_MESSAGE_KIND, type ContactFormField, type ContactFormValues } from "../../shared/widget";
 import { HelpCentrePage } from "./layout";
 import { pageLink, type PageContext } from "./page-context";
 import { Breadcrumbs } from "./parts";
@@ -18,18 +18,24 @@ export type ContactErrors = Partial<Record<ContactFormField, string>>;
 /** A field bots fill in and people never see. A message with it filled in is quietly dropped. */
 export const HONEYPOT_FIELD = "website";
 
-/** The field Turnstile adds to the form, with its token. */
+/** The form's hidden field for Turnstile's token, filled in by /help-centre/spam-check.js. */
 export const TURNSTILE_FIELD = "cf-turnstile-response";
 
-const TURNSTILE_SCRIPT = "https://challenges.cloudflare.com/turnstile/v0/api.js";
-
-/** Cloudflare Turnstile, drawn by its own script into the form (it adds TURNSTILE_FIELD). The help centre is always light. */
-function SpamCheck({ siteKey }: { siteKey: string }) {
+/**
+ * Cloudflare Turnstile, in the same frame as the widget's (routes/turnstile-frame.ts) on
+ * the install's own address, since a site key only works on the hostnames it lists and a
+ * host may serve the help centre on a customer's own domain. /help-centre/spam-check.js
+ * loads the frame and puts each token it posts in TURNSTILE_FIELD. Without JavaScript
+ * the frame stays empty and so does the field, and the form is refused.
+ */
+function SpamCheck({ page, frameUrl }: { page: PageContext; frameUrl: string }) {
   return (
-    <>
-      <div class="cf-turnstile" data-sitekey={siteKey} data-theme="light" data-size="flexible" />
-      <script src={TURNSTILE_SCRIPT} async defer />
-    </>
+    <div data-spam-check="" data-frame-url={frameUrl} data-message-kind={TURNSTILE_MESSAGE_KIND}>
+      {/* Turnstile's flexible size: the form's full width (300px at least), 65px high. */}
+      <iframe title={page.t("widget:check.frameTitle")} class="block h-[65px] w-full border-0" />
+      <input type="hidden" name={TURNSTILE_FIELD} value="" />
+      <script src="/help-centre/spam-check.js" defer />
+    </div>
   );
 }
 
@@ -122,8 +128,8 @@ interface ContactPageProps {
   errors: ContactErrors;
   /** A problem with the whole form, like a workspace that can't take messages yet. */
   formError: string | null;
-  /** Turnstile's site key while the widget's spam protection is on (lib/turnstile.ts); null shows no check. */
-  turnstileSiteKey: string | null;
+  /** The spam check's frame address while the widget's spam protection is on (lib/turnstile.ts); null shows no check. */
+  spamCheckUrl: string | null;
 }
 
 function ContactFrame({ page, children }: { page: PageContext; children: Child }) {
@@ -147,7 +153,7 @@ function ContactFrame({ page, children }: { page: PageContext; children: Child }
 }
 
 /** /contact: the form, with what the reader typed and what's wrong with it after a failed send. */
-export function ContactPage({ page, settings, values, errors, formError, turnstileSiteKey }: ContactPageProps) {
+export function ContactPage({ page, settings, values, errors, formError, spamCheckUrl }: ContactPageProps) {
   const { t, site } = page;
   return (
     <ContactFrame page={page}>
@@ -176,7 +182,7 @@ export function ContactPage({ page, settings, values, errors, formError, turnsti
           <div class="hidden" aria-hidden="true">
             <input type="text" name={HONEYPOT_FIELD} tabindex={-1} autocomplete="off" />
           </div>
-          {turnstileSiteKey ? <SpamCheck siteKey={turnstileSiteKey} /> : null}
+          {spamCheckUrl ? <SpamCheck page={page} frameUrl={spamCheckUrl} /> : null}
           <div>
             <SubmitButton variant="primary">{t("widget:form.send")}</SubmitButton>
           </div>

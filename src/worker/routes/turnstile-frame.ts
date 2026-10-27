@@ -10,15 +10,17 @@ import { escapeHtml } from "../lib/html";
 import { queryParams } from "../lib/validation";
 
 /**
- * The spam check for widget.js. A Turnstile site key only works on the hostnames it
- * lists, and the widget runs on customers' own sites, so the challenge runs here, on the
- * helpdesk's own address, in a frame the widget puts in its form. The site key then
+ * The spam check for widget.js and the help centre's Contact us. A Turnstile site key
+ * only works on the hostnames it lists, and the widget runs on customers' own sites (and
+ * a host may serve the help centre on a customer's own domain), so the challenge runs
+ * here, on the helpdesk's own address, in a frame the form holds. The site key then
  * only needs this install's hostname.
  *
- * The frame names the page that holds it (?origin=), which must be one of the widget's
- * allowed websites, and its frame-ancestors policy makes the browser refuse any other
- * page. It posts each token to that origin only; the widget takes messages from this
- * frame's origin only.
+ * The frame names the page that holds it (?origin=), which must be the workspace's help
+ * centre, one of the widget's allowed websites, or the install's own pages
+ * (domain/widget-site.ts), and its frame-ancestors policy makes the browser refuse any
+ * other page. It posts each token to that origin only; the page takes messages from
+ * this frame's origin only.
  */
 export const turnstileFrameRoutes = new Hono<AppEnv>();
 
@@ -83,7 +85,15 @@ function framePage(frame: TurnstileFrame, parentOrigin: string, nonce: string): 
 </html>`;
 }
 
-/** Only Turnstile's own script and frame, and only inside the widget's page (or the helpdesk's own pages). */
+/** The pages that may hold the frame: the one it names and the install's own, each once. */
+function frameAncestors(parentOrigin: string, appOrigin: string): string {
+  if (parentOrigin === appOrigin) {
+    return appOrigin;
+  }
+  return `${parentOrigin} ${appOrigin}`;
+}
+
+/** Only Turnstile's own script and frame, and only inside the page it names (or the helpdesk's own pages). */
 function contentSecurityPolicy(nonce: string, parentOrigin: string, appOrigin: string): string {
   return [
     "default-src 'none'",
@@ -91,7 +101,7 @@ function contentSecurityPolicy(nonce: string, parentOrigin: string, appOrigin: s
     "frame-src https://challenges.cloudflare.com",
     "style-src 'unsafe-inline'",
     "base-uri 'none'",
-    `frame-ancestors ${parentOrigin} ${appOrigin}`,
+    `frame-ancestors ${frameAncestors(parentOrigin, appOrigin)}`,
   ].join("; ");
 }
 

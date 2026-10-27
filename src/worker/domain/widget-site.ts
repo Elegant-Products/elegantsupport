@@ -22,8 +22,8 @@ import { readAiSettings } from "./ai-settings";
 import { getBusinessHours } from "./business-hours";
 import { receiveContactForm } from "./contact-form";
 import { countArticleView, loadPublicHelpCentre } from "./help-centre-site";
-import { readHelpCentreSettings } from "./help-centre-settings";
-import { checkHuman, checkOrigin, findSatisfactionSettings, findWidgetByEmbedKey } from "./widget-access";
+import { helpCentreAddress, readHelpCentreSettings } from "./help-centre-settings";
+import { checkHuman, checkOrigin, findSatisfactionSettings, findWidgetByEmbedKey, type WidgetOwner } from "./widget-access";
 import { someoneIsOnline } from "./widget-chat-start";
 import { toWorkspace } from "./workspace";
 
@@ -173,16 +173,40 @@ export interface TurnstileFrame {
 }
 
 /**
- * The frame that runs Turnstile for widget.js, for a page on one of the widget's allowed
- * websites (the caller's origin is the page's, from the frame's address). A 404 while
- * spam protection is off, since the widget then never asks for it.
+ * The help centre's own address, as an origin: where the host serves this workspace's
+ * help centre (helpCentreAddress, which a host can move to a custom domain).
+ */
+async function helpCentreOrigin(env: Env, db: Db, workspaceId: Id): Promise<string> {
+  const address = await helpCentreAddress(env, db, workspaceId);
+  return new URL(address).origin;
+}
+
+/**
+ * The page holding the spam check's frame must be the workspace's help centre (its
+ * Contact us), one of the widget's allowed websites, or the install's own pages.
+ */
+async function checkFrameParent(env: Env, db: Db, owner: WidgetOwner, caller: WidgetCaller): Promise<void> {
+  const helpCentre = await helpCentreOrigin(env, db, owner.workspaceId);
+  if (caller.origin === helpCentre) {
+    return;
+  }
+  checkOrigin(caller.origin, caller.appOrigin, owner.settings);
+}
+
+/**
+ * The frame that runs Turnstile for widget.js and for the help centre's Contact us (the
+ * caller's origin is the page's, from the frame's address). It answers whether or not
+ * the widget is turned on, since Contact us follows the widget's spam protection either
+ * way. A 404 while spam protection is off, since no form then asks for it.
  */
 export async function getTurnstileFrame(env: Env, db: Db, caller: WidgetCaller, now: Date): Promise<TurnstileFrame> {
-  const { workspace, settings } = await findOpenWidget(db, caller, now);
-  const siteKey = formsTurnstileKey(env, settings);
+  const owner = await findWidgetByEmbedKey(db, caller.embedKey, now);
+  await checkFrameParent(env, db, owner, caller);
+  const siteKey = formsTurnstileKey(env, owner.settings);
   if (siteKey === null) {
     throw new RequestError(404, "Spam protection is off for this widget.");
   }
+  const workspace = await loadWorkspace(db, owner.workspaceId);
   return { siteKey, language: widgetStrings(workspace.defaultLanguage).language };
 }
 

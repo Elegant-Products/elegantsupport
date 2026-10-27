@@ -3,8 +3,8 @@ import { csrf } from "hono/csrf";
 import { HTTPException } from "hono/http-exception";
 import type { Child } from "hono/jsx";
 import { HELP_CENTRE_ROUTE, helpCentrePaths, PREVIEW_PARAM } from "../../shared/help-centre";
-import type { Id } from "../../shared/types";
-import type { ContactFormValues } from "../../shared/widget";
+import type { Id, StoredWidgetSettings } from "../../shared/types";
+import { turnstileFrameUrl, type ContactFormValues } from "../../shared/widget";
 import { openDb, type Db } from "../db/client";
 import { contactSendAllowed, receiveContactForm } from "../domain/contact-form";
 import { previewExpiry } from "../domain/help-centre-preview";
@@ -21,6 +21,7 @@ import {
   type PublicHelpCentre,
 } from "../domain/help-centre-site";
 import { readWidgetSettings } from "../domain/widget-settings";
+import { appOrigin } from "../lib/app-url";
 import { RequestError } from "../lib/errors";
 import { formsTurnstileKey, verifyTurnstile } from "../lib/turnstile";
 import { ArticlePage } from "./article-page";
@@ -38,7 +39,7 @@ import { readHelpfulAnswer, rememberHelpfulAnswer, type HelpfulAnswer } from "./
  * The public help centre, server-rendered: plain HTML pages that work without
  * JavaScript, so search engines read every page. The open app serves it at
  * /help on the install's own address. Only the image viewer is a script, besides
- * Cloudflare Turnstile's on Contact us while the widget's spam protection is on.
+ * Contact us's spam check while the widget's spam protection is on.
  */
 
 interface HelpCentreEnv {
@@ -205,6 +206,21 @@ function turnstileTokenOf(value: unknown): string | null {
   return token;
 }
 
+/**
+ * Contact us's spam check: the install's Turnstile frame (routes/turnstile-frame.ts) for
+ * this page, on whichever address it was opened on. Null while the widget's spam
+ * protection is off, or the install has no Turnstile keys: then nothing is checked.
+ */
+function spamCheckUrlFor(context: HelpCentreContext, settings: StoredWidgetSettings): string | null {
+  if (formsTurnstileKey(context.env, settings) === null) {
+    return null;
+  }
+  // The API, where create-worker.ts mounts it, on the install's own address.
+  const apiUrl = `${appOrigin(context.env)}/api`;
+  const pageOrigin = new URL(context.req.url).origin;
+  return turnstileFrameUrl(apiUrl, settings.embedKey, pageOrigin);
+}
+
 helpCentreApp.get("/contact", async (context) => {
   const { db, help, page } = context.var;
   if (!page.site.contactUs) {
@@ -212,8 +228,8 @@ helpCentreApp.get("/contact", async (context) => {
   }
   const settings = await readWidgetSettings(db, help.workspace.id, new Date());
   const values = { ...emptyContactForm, message: context.req.query("message") ?? "" };
-  const turnstileSiteKey = formsTurnstileKey(context.env, settings);
-  return sendPage(context, <ContactPage page={page} settings={settings} values={values} errors={{}} formError={null} turnstileSiteKey={turnstileSiteKey} />);
+  const spamCheckUrl = spamCheckUrlFor(context, settings);
+  return sendPage(context, <ContactPage page={page} settings={settings} values={values} errors={{}} formError={null} spamCheckUrl={spamCheckUrl} />);
 });
 
 helpCentreApp.post("/contact", async (context) => {
@@ -233,24 +249,24 @@ helpCentreApp.post("/contact", async (context) => {
     return sendPage(context, <ContactSentPage page={page} email={values.email} />);
   }
   const settings = await readWidgetSettings(db, help.workspace.id, new Date());
-  const turnstileSiteKey = formsTurnstileKey(context.env, settings);
+  const spamCheckUrl = spamCheckUrlFor(context, settings);
   // The widget's contact form shares this limit, per IP address.
   if (!(await contactSendAllowed(context.env, context.req.header("CF-Connecting-IP")))) {
     const formError = page.t("contact.tooMany");
-    const limited = <ContactPage page={page} settings={settings} values={values} errors={{}} formError={formError} turnstileSiteKey={turnstileSiteKey} />;
+    const limited = <ContactPage page={page} settings={settings} values={values} errors={{}} formError={formError} spamCheckUrl={spamCheckUrl} />;
     return sendPage(context, limited, 429);
   }
   const errors = checkContactForm(values, settings, page.t);
   if (Object.keys(errors).length > 0) {
-    const withErrors = <ContactPage page={page} settings={settings} values={values} errors={errors} formError={null} turnstileSiteKey={turnstileSiteKey} />;
+    const withErrors = <ContactPage page={page} settings={settings} values={values} errors={errors} formError={null} spamCheckUrl={spamCheckUrl} />;
     return sendPage(context, withErrors, 422);
   }
   // Checked after the fields, so a form with a mistake in it doesn't spend the token.
-  if (turnstileSiteKey !== null) {
+  if (spamCheckUrl !== null) {
     const human = await verifyTurnstile(context.env, turnstileTokenOf(form[TURNSTILE_FIELD]), context.req.header("CF-Connecting-IP"));
     if (!human) {
       const formError = page.t("widget:check.failed");
-      const refused = <ContactPage page={page} settings={settings} values={values} errors={{}} formError={formError} turnstileSiteKey={turnstileSiteKey} />;
+      const refused = <ContactPage page={page} settings={settings} values={values} errors={{}} formError={formError} spamCheckUrl={spamCheckUrl} />;
       return sendPage(context, refused, 403);
     }
   }
@@ -259,7 +275,7 @@ helpCentreApp.post("/contact", async (context) => {
   } catch (error) {
     if (error instanceof RequestError && error.status === 409) {
       const formError = page.t("contact.notSetUp", { name: page.site.workspaceName });
-      const notSetUp = <ContactPage page={page} settings={settings} values={values} errors={{}} formError={formError} turnstileSiteKey={turnstileSiteKey} />;
+      const notSetUp = <ContactPage page={page} settings={settings} values={values} errors={{}} formError={formError} spamCheckUrl={spamCheckUrl} />;
       return sendPage(context, notSetUp, 409);
     }
     throw error;
