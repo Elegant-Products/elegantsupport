@@ -1,11 +1,11 @@
 import { Hono } from "hono";
 import { z } from "zod";
 import { requirePermission } from "../auth/middleware";
-import { createMailbox, getInboundEmailSetup, getSenderDomain, listMailboxes, verifySenderDomain } from "../domain/mailboxes";
+import { createMailbox, getInboundEmailSetup, getSenderDomain, listMailboxes, resendMailboxConfirmation, verifySenderDomain } from "../domain/mailboxes";
 import type { AppEnv } from "../env";
 import { jsonBody } from "../lib/validation";
 
-/** Mailboxes, where their mail comes in, and the DNS records that let replies go out from them. */
+/** Mailboxes, where their mail comes in, confirming their support address, and the DNS records that let replies go out from them. */
 export const mailboxRoutes = new Hono<AppEnv>();
 
 const canManageSettings = requirePermission("manageSettings");
@@ -27,6 +27,10 @@ mailboxRoutes.post("/mailboxes", canManageSettings, jsonBody(newMailboxSchema), 
 
 mailboxRoutes.get("/mailboxes/inbound-setup", canManageSettings, (context) => {
   return context.json(getInboundEmailSetup(context.env));
+});
+
+mailboxRoutes.post("/mailboxes/:mailboxId/confirmation", canManageSettings, async (context) => {
+  return context.json(await resendMailboxConfirmation(context.env, context.var.db, context.var.member, context.req.param("mailboxId"), new Date()));
 });
 
 mailboxRoutes.get("/mailboxes/:mailboxId/sender-domain", canManageSettings, async (context) => {

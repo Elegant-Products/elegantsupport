@@ -170,6 +170,8 @@ export function createMockApi(): ApiClient {
     cancelEmailChange: () => respond("cancelEmailChange", cancelEmailChange),
     getEmailChangeLink: (token) => respond("getEmailChangeLink", () => getEmailChangeLink(token)),
     confirmEmailChange: (token) => respond("confirmEmailChange", () => confirmEmailChange(token)),
+    getMailboxConfirmationLink: (token) => respond("getMailboxConfirmationLink", () => mailboxes.getMailboxConfirmationLink(token)),
+    confirmMailbox: (token) => respond("confirmMailbox", () => mailboxes.confirmMailbox(token)),
     changePassword: ({ currentPassword, newPassword }) => respond("changePassword", () => changePassword(currentPassword, newPassword)),
 
     // ---------- Teams ----------
@@ -179,6 +181,7 @@ export function createMockApi(): ApiClient {
     // ---------- Mailboxes and tags ----------
     listMailboxes: () => respond("listMailboxes", () => store.mailboxes),
     createMailbox: (input) => respond("createMailbox", () => mailboxes.createMailbox(input)),
+    resendMailboxConfirmation: (mailboxId) => respond("resendMailboxConfirmation", () => mailboxes.resendMailboxConfirmation(mailboxId)),
     getInboundEmailSetup: () => respond("getInboundEmailSetup", mailboxes.inboundEmailSetup),
     getSenderDomain: (mailboxId) => respond("getSenderDomain", () => mailboxes.senderDomain(mailboxId)),
     verifySenderDomain: (mailboxId) => respond("verifySenderDomain", () => mailboxes.verifySenderDomain(mailboxId)),

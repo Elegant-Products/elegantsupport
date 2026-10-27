@@ -87,6 +87,7 @@ export async function addMailbox(workspaceId: Id): Promise<Id> {
     supportAddress: "support@example.com",
     forwardingAddress: `${mailboxId}@inbound.example.com`,
     forwardingVerified: true,
+    supportAddressConfirmed: false,
     outboundStatus: "verified",
     createdAt: NOW,
   });

@@ -19,6 +19,7 @@ import { ForgotPasswordPage } from "./screens/auth/forgot-password";
 import { ResetPasswordPage } from "./screens/auth/reset-password";
 import { AcceptInvitePage } from "./screens/auth/accept-invite";
 import { ConfirmEmailPage } from "./screens/auth/confirm-email";
+import { ConfirmMailboxPage } from "./screens/auth/confirm-mailbox";
 import { InstallPage } from "./screens/auth/install";
 import { ConnectAppPage } from "./screens/auth/connect-app";
 import { AccountScreensPage } from "./screens/gallery/account-screens-page";
@@ -88,6 +89,7 @@ function buildRoutes(): RouteObject[] {
     { path: "/reset-password/:token", element: <ResetPasswordPage /> },
     { path: "/invite/:token", element: <AcceptInvitePage /> },
     { path: "/confirm-email/:token", element: <ConfirmEmailPage /> },
+    { path: "/confirm-mailbox/:token", element: <ConfirmMailboxPage /> },
     { path: "/install", element: <InstallPage /> },
     // An app connecting to the MCP server: its sign-in sends the browser here.
     { path: "/connect", element: <ConnectAppPage /> },

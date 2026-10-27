@@ -150,6 +150,11 @@ export interface Mailbox {
   /** Where the customer's provider forwards mail to us. */
   forwardingAddress: string;
   forwardingVerified: boolean;
+  /**
+   * Whether someone opened the confirmation link emailed to the support address. Until
+   * then replies don't go out from it, but from the install's own address.
+   */
+  supportAddressConfirmed: boolean;
   outboundStatus: "verified" | "pending" | "not_configured";
 }
 
@@ -1196,6 +1201,9 @@ export type AcceptInviteInput = { kind: "newAccount"; name: string; password: st
 
 /** A link that confirms a new email address. It works once, for 24 hours. */
 export type EmailChangeLink = { status: "valid"; newEmail: string } | { status: "expired" };
+
+/** A link, emailed to a new mailbox's support address, that confirms the workspace may send from it. It works once, for 24 hours. */
+export type MailboxConfirmationLink = { status: "valid"; supportAddress: string; workspaceName: string } | { status: "expired" };
 
 /** Whether this install still needs its first workspace. A self-hosted install has one; once it exists, setup is closed for good. */
 export interface InstallStatus {

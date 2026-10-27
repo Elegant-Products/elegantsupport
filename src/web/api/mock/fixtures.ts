@@ -193,6 +193,7 @@ export const mailboxes: Mailbox[] = [
     supportAddress: "support@lumenplugins.com",
     forwardingAddress: "support@inbound.lumenplugins.com",
     forwardingVerified: true,
+    supportAddressConfirmed: true,
     outboundStatus: "verified",
   },
   {
@@ -201,6 +202,7 @@ export const mailboxes: Mailbox[] = [
     supportAddress: "billing@lumenplugins.com",
     forwardingAddress: "billing@inbound.lumenplugins.com",
     forwardingVerified: true,
+    supportAddressConfirmed: true,
     outboundStatus: "verified",
   },
 ];

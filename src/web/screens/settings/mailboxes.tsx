@@ -1,14 +1,16 @@
 import { useId, useState } from "react";
 import { useOpenOnNewParam } from "../../lib/use-open-on-new-param";
 import { useTranslation } from "react-i18next";
-import { ChevronDown, ChevronRight, Mail, Plus } from "lucide-react";
+import { ChevronDown, ChevronRight, Mail, Plus, Send } from "lucide-react";
 import type { Mailbox } from "../../../shared/types";
 import { useMailboxes } from "../../api/queries";
 import { Badge, type BadgeTone } from "../../components/badges";
 import { Button } from "../../components/button";
 import { Card, CopyField, DetailList, EmptyCard, LoadingCard, Panel } from "../../components/layout";
-import { SectionError, Skeleton } from "../../components/states";
-import { useInboundEmailSetup } from "../../api/email-queries";
+import { InlineMessage, SectionError, Skeleton } from "../../components/states";
+import { useToast } from "../../components/toast";
+import { errorMessage } from "../../lib/validation";
+import { useInboundEmailSetup, useResendMailboxConfirmation } from "../../api/email-queries";
 import { SenderDomainSection } from "./mailbox-sender-domain";
 import { AddMailboxModal } from "./mailbox-add-modal";
 import { SectionPage } from "../../components/section-layout";
@@ -118,16 +120,50 @@ function MailboxPanel({ mailbox }: { mailbox: Mailbox }) {
   );
   const outboundBadge = <Badge tone={OUTBOUND_TONES[mailbox.outboundStatus]}>{t(`mailboxes.outbound.${mailbox.outboundStatus}`)}</Badge>;
 
+  const confirmationBadge = mailbox.supportAddressConfirmed ? (
+    <Badge tone="success">{t("mailboxes.confirmation.confirmed")}</Badge>
+  ) : (
+    <Badge tone="warn">{t("mailboxes.confirmation.waiting")}</Badge>
+  );
+
   return (
     <Panel title={mailbox.name} description={mailbox.supportAddress}>
       <CopyField label={t("mailboxes.forwardingAddress")} value={mailbox.forwardingAddress} />
       <DetailList
         items={[
+          { label: t("mailboxes.supportAddress"), value: confirmationBadge },
           { label: t("mailboxes.forwarding"), value: forwardingBadge },
           { label: t("mailboxes.sending"), value: outboundBadge },
         ]}
       />
+      {mailbox.supportAddressConfirmed ? null : <ConfirmationWaiting mailbox={mailbox} />}
       <SenderDomainSection mailboxId={mailbox.id} />
     </Panel>
+  );
+}
+
+/** Until someone opens the link emailed to the support address, replies don't go out from it. */
+function ConfirmationWaiting({ mailbox }: { mailbox: Mailbox }) {
+  const { t } = useTranslation("settings");
+  const { showToast } = useToast();
+  const resend = useResendMailboxConfirmation(mailbox.id);
+  const resendError = errorMessage(resend.error, t("mailboxes.confirmation.resendFailed"));
+
+  function sendAgain() {
+    resend.mutate(undefined, {
+      onSuccess: () => showToast(t("mailboxes.confirmation.sent", { address: mailbox.supportAddress })),
+    });
+  }
+
+  return (
+    <div className="flex flex-col gap-3">
+      <p className="text-[13px] text-muted">{t("mailboxes.confirmation.hint", { address: mailbox.supportAddress })}</p>
+      <div>
+        <Button size="small" icon={<Send className="size-4" aria-hidden="true" />} loading={resend.isPending} onClick={sendAgain}>
+          {t("mailboxes.confirmation.resend")}
+        </Button>
+      </div>
+      {resendError ? <InlineMessage tone="error">{resendError}</InlineMessage> : null}
+    </div>
   );
 }

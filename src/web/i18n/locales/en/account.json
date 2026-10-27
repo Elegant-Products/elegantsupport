@@ -88,6 +88,10 @@
     "confirmEmailDetail": "Confirms the email change waiting on your profile. Start one in Settings → Profile first, or it shows as expired.",
     "confirmEmailExpired": "Confirm new email: expired link",
     "confirmEmailExpiredDetail": "A confirmation link older than 24 hours.",
+    "confirmMailbox": "Confirm a support address",
+    "confirmMailboxDetail": "Confirms the newest mailbox waiting in Settings → Mailboxes. Add one first, or it shows as expired.",
+    "confirmMailboxExpired": "Confirm a support address: expired link",
+    "confirmMailboxExpiredDetail": "A confirmation link older than 24 hours.",
     "install": "First-run setup",
     "installDetail": "A brand-new self-hosted install creates its workspace and owner. Opens as a new install.",
     "installDone": "First-run setup: already set up",
@@ -112,5 +116,18 @@
     "expiredDescription": "Confirmation links work for 24 hours. Change your email again from your profile to get a new one.",
     "invalidTitle": "This link doesn't work",
     "invalidDescription": "Check that you opened the whole link from the email. If you cancelled the change, it no longer works."
+  },
+  "confirmMailbox": {
+    "title": "Confirm your support address",
+    "what": "Your confirmation link",
+    "description": "{{workspace}} added {{address}} as a support address on ElegantSupport. Confirm it so their replies to customers go out from it.",
+    "submit": "Confirm address",
+    "failed": "We couldn't confirm the address. Check your connection and try again.",
+    "doneTitle": "Address confirmed",
+    "doneDescription": "Replies from {{address}} now go out from that address.",
+    "expiredTitle": "This link has expired",
+    "expiredDescription": "Confirmation links work for 24 hours. Send a new one from Settings → Mailboxes.",
+    "invalidTitle": "This link doesn't work",
+    "invalidDescription": "Check that you opened the whole link from the email. A link stops working once the address is confirmed or a newer link is sent."
   }
 }

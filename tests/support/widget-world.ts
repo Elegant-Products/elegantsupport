@@ -39,6 +39,7 @@ export async function addWidget(workspaceId: Id, changes: Partial<StoredWidgetSe
     supportAddress: "support@example.com",
     forwardingAddress: `${mailboxId}@inbound.example.com`,
     forwardingVerified: true,
+    supportAddressConfirmed: false,
     outboundStatus: "verified",
     createdAt: NOW,
   });

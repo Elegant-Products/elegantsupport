@@ -1,5 +1,5 @@
 import { firstFreeAddress, inboundLocalPart } from "../../../shared/inbound-address";
-import type { Id, InboundEmailSetup, Mailbox, SenderDomain } from "../../../shared/types";
+import type { Id, InboundEmailSetup, Mailbox, MailboxConfirmationLink, SenderDomain } from "../../../shared/types";
 import { ApiError } from "../client";
 import * as data from "./fixtures";
 import { newId, notFound, store } from "./store";
@@ -41,6 +41,8 @@ export function createMailbox(input: { name: string; supportAddress: string }): 
     supportAddress,
     forwardingAddress: firstFreeAddress(inboundLocalPart(supportAddress), data.inboundEmailDomain, takenAddresses()),
     forwardingVerified: false,
+    // The confirmation link is emailed to the support address; the demo confirms it with Resend (resendMailboxConfirmation).
+    supportAddressConfirmed: false,
     // The domain is added at the email provider straight away; a new domain's records aren't in DNS yet.
     outboundStatus: verifiedDomains.has(domainOf(supportAddress)) ? "verified" : "pending",
   };
@@ -83,4 +85,47 @@ export function verifySenderDomain(mailboxId: Id): SenderDomain {
     }
   }
   return senderDomain(mailboxId);
+}
+
+// ---------- Confirming a support address ----------
+
+/** The demo has no inbox to email: Resend changes nothing, and /confirm-mailbox/mbc_demo confirms the newest waiting mailbox. */
+export function resendMailboxConfirmation(mailboxId: Id): Mailbox {
+  const mailbox = findMailbox(mailboxId);
+  if (mailbox.supportAddressConfirmed) {
+    throw new ApiError("This address is confirmed already.", 409);
+  }
+  return mailbox;
+}
+
+/**
+ * The confirmation link the mailbox email carries. The mock's demo links:
+ * /confirm-mailbox/mbc_demo confirms the newest mailbox still waiting (and has expired
+ * when none is), and /confirm-mailbox/mbc_expired has expired.
+ */
+const MAILBOX_CONFIRMATION_DEMO_TOKENS = ["mbc_demo", "mbc_expired"];
+
+function newestWaitingMailbox(): Mailbox | undefined {
+  const waiting = store.mailboxes.filter((mailbox) => !mailbox.supportAddressConfirmed);
+  return waiting[waiting.length - 1];
+}
+
+export function getMailboxConfirmationLink(token: string): MailboxConfirmationLink {
+  if (!MAILBOX_CONFIRMATION_DEMO_TOKENS.includes(token)) {
+    throw new ApiError("This link doesn't exist or was deleted.", 404);
+  }
+  const mailbox = newestWaitingMailbox();
+  if (token === "mbc_expired" || mailbox === undefined) {
+    return { status: "expired" };
+  }
+  return { status: "valid", supportAddress: mailbox.supportAddress, workspaceName: store.workspace.name };
+}
+
+export function confirmMailbox(token: string): void {
+  const link = getMailboxConfirmationLink(token);
+  const mailbox = newestWaitingMailbox();
+  if (link.status === "expired" || mailbox === undefined) {
+    throw new ApiError("This link has expired. Send a new one from Settings → Mailboxes.", 410);
+  }
+  mailbox.supportAddressConfirmed = true;
 }

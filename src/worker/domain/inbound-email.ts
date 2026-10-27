@@ -42,23 +42,19 @@ type MailboxRow = typeof mailboxes.$inferSelect;
 
 /**
  * The mailbox by its inbound address, or by its support address when Email Routing
- * delivers the support domain's mail straight here. A support address more than one
- * workspace claims is never guessed at.
+ * delivers the support domain's mail straight here. Only a confirmed support address
+ * counts: one workspace at most has confirmed it, so mail never goes to a workspace
+ * that only claims the address.
  */
 export async function findMailbox(db: Db, recipient: string): Promise<MailboxRow | null> {
   const byInbound = await db.query.mailboxes.findFirst({ where: eq(mailboxes.forwardingAddress, recipient) });
   if (byInbound) {
     return byInbound;
   }
-  const bySupport = await db
-    .select()
-    .from(mailboxes)
-    .where(sql`lower(${mailboxes.supportAddress}) = ${recipient}`)
-    .limit(2);
-  if (bySupport.length === 1) {
-    return bySupport[0];
-  }
-  return null;
+  const bySupport = await db.query.mailboxes.findFirst({
+    where: and(sql`lower(${mailboxes.supportAddress}) = ${recipient}`, eq(mailboxes.supportAddressConfirmed, true)),
+  });
+  return bySupport ?? null;
 }
 
 /** Our own reply coming back to us, from a mailbox's support or inbound address, would start a loop. */

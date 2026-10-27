@@ -10,6 +10,16 @@ export function formatAddress(name: string, address: string): string {
   return `"${quoted}" <${address}>`;
 }
 
+/** The address alone from a header like `ElegantSupport <no-reply@example.com>`; a bare address as it is. */
+export function addressPart(header: string): string {
+  const open = header.lastIndexOf("<");
+  const close = header.lastIndexOf(">");
+  if (open === -1 || close < open) {
+    return header.trim();
+  }
+  return header.slice(open + 1, close).trim();
+}
+
 export function domainOf(address: string): string {
   return address.slice(address.lastIndexOf("@") + 1).toLowerCase();
 }

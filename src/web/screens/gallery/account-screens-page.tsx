@@ -25,6 +25,8 @@ const screens: AccountScreen[] = [
   { key: "inviteUsed", path: "/invite/inv_used" },
   { key: "confirmEmail", path: "/confirm-email/eml_demo" },
   { key: "confirmEmailExpired", path: "/confirm-email/eml_expired" },
+  { key: "confirmMailbox", path: "/confirm-mailbox/mbc_demo" },
+  { key: "confirmMailboxExpired", path: "/confirm-mailbox/mbc_expired" },
   { key: "install", path: "/install?install=new" },
   { key: "installDone", path: "/install?install=" },
   // An app's MCP sign-in. Claude's returns to Settings → API and MCP, where it is then listed.

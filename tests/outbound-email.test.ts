@@ -2,7 +2,8 @@ import { env } from "cloudflare:workers";
 import { and, desc, eq } from "drizzle-orm";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { Id } from "../src/shared/types";
-import { attachments, automationRules, emailMessages, jobs, messages, outbox, tickets } from "../src/worker/db/schema";
+import { attachments, automationRules, emailMessages, jobs, mailboxes, messages, outbox, tickets } from "../src/worker/db/schema";
+import { addressPart } from "../src/worker/email/addresses";
 import { sendReplyEmail, sendSystemEmail } from "../src/worker/hooks/email";
 import { jobHandlers } from "../src/worker/jobs/handlers";
 import { runDueJobs } from "../src/worker/jobs/run-jobs";
@@ -102,6 +103,17 @@ describe("sendReplyEmail without a Postmark token", () => {
     expect(await outboxFor(conversation.customerEmail)).toHaveLength(0);
     const queued = await db.select().from(jobs).where(eq(jobs.workspaceId, conversation.workspaceId));
     expect(queued).toMatchObject([{ kind: "email.reply", status: "pending" }]);
+  });
+
+  it("sends from the install's own address while the mailbox's support address isn't confirmed", async () => {
+    const conversation = await emailConversation();
+    await db.update(mailboxes).set({ supportAddressConfirmed: false }).where(eq(mailboxes.id, conversation.mailbox.mailboxId));
+    const messageId = await addReply(conversation);
+    await sendReplyEmail(env, db, conversation.workspaceId, conversation.ticketId, messageId);
+    await runJobs();
+    const [email] = await outboxFor(conversation.customerEmail);
+    expect(email.fromAddress).toBe(`"Sara Malik" <${addressPart(env.SYSTEM_EMAIL_FROM)}>`);
+    expect(email.replyTo).toBe(`"Lumen Plugins" <${conversation.mailbox.inboundAddress.replace("@", `+${conversation.ticketId}@`)}>`);
   });
 
   it("keeps the reply in the outbox, threaded and signed, and sends it only once", async () => {

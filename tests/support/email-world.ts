@@ -31,6 +31,8 @@ export async function addMailbox(workspaceId: Id): Promise<TestMailbox> {
     supportAddress,
     forwardingAddress: inboundAddress,
     forwardingVerified: false,
+    // Its address is unique to this test, so it can be the one confirmed mailbox that has it.
+    supportAddressConfirmed: true,
     outboundStatus: "not_configured",
     createdAt: new Date().toISOString(),
   });

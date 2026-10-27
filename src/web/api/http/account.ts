@@ -1,8 +1,8 @@
-import type { Agent, EmailChangeLink, InstallStatus, Invite, PasswordResetLink, Profile } from "../../../shared/types";
+import type { Agent, EmailChangeLink, InstallStatus, Invite, MailboxConfirmationLink, PasswordResetLink, Profile } from "../../../shared/types";
 import type { ApiClient } from "../client";
 import { requestJson } from "./request";
 
-/** The signed-in agent's profile and password, the account links (password reset, invites, email change) and first-run setup. */
+/** The signed-in agent's profile and password, the account links (password reset, invites, email change, support-address confirmation) and first-run setup. */
 export const accountApi: Pick<
   ApiClient,
   | "getProfile"
@@ -12,6 +12,8 @@ export const accountApi: Pick<
   | "cancelEmailChange"
   | "getEmailChangeLink"
   | "confirmEmailChange"
+  | "getMailboxConfirmationLink"
+  | "confirmMailbox"
   | "changePassword"
   | "requestPasswordReset"
   | "getPasswordResetLink"
@@ -28,6 +30,8 @@ export const accountApi: Pick<
   cancelEmailChange: () => requestJson<Profile>("DELETE", "/me/email-change"),
   getEmailChangeLink: (token) => requestJson<EmailChangeLink>("GET", `/account/email-change/${encodeURIComponent(token)}`),
   confirmEmailChange: (token) => requestJson<void>("POST", `/account/email-change/${encodeURIComponent(token)}`),
+  getMailboxConfirmationLink: (token) => requestJson<MailboxConfirmationLink>("GET", `/account/mailbox-confirmation/${encodeURIComponent(token)}`),
+  confirmMailbox: (token) => requestJson<void>("POST", `/account/mailbox-confirmation/${encodeURIComponent(token)}`),
   changePassword: (input) => requestJson<void>("POST", "/me/password", input),
   requestPasswordReset: (email) => requestJson<void>("POST", "/account/password-reset", { email }),
   getPasswordResetLink: (token) => requestJson<PasswordResetLink>("GET", `/account/password-reset/${encodeURIComponent(token)}`),

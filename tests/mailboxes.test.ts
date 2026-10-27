@@ -1,9 +1,12 @@
 import { env } from "cloudflare:workers";
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { InboundEmailSetup, Mailbox } from "../src/shared/types";
-import { mailboxes } from "../src/worker/db/schema";
-import { getSenderDomain, verifySenderDomain } from "../src/worker/domain/mailboxes";
+import type { InboundEmailSetup, Mailbox, MailboxConfirmationLink } from "../src/shared/types";
+import { mailboxes, outbox } from "../src/worker/db/schema";
+import { getSenderDomain, resendMailboxConfirmation, verifySenderDomain } from "../src/worker/domain/mailboxes";
+import { findMailbox } from "../src/worker/domain/inbound-email";
+import { jobHandlers } from "../src/worker/jobs/handlers";
+import { runDueJobs } from "../src/worker/jobs/run-jobs";
 import { getInboundAddressPlan, setInboundAddressPlan } from "../src/worker/extensions";
 import { newId } from "../src/worker/lib/ids";
 import { addMailbox, memberFor } from "./support/email-world";
@@ -160,5 +163,78 @@ describe("sender domain", () => {
     const theirs = await addMailbox(await addWorkspace());
     const { cookie } = await signedInAdmin();
     expect((await callApi(`/mailboxes/${theirs.mailboxId}/sender-domain`, withCookie(cookie))).status).toBe(404);
+  });
+});
+
+describe("confirming a support address", () => {
+  /** Sends what's queued, and reads the token from the newest link emailed to the address. */
+  async function linkSentTo(workspaceId: string, supportAddress: string): Promise<string> {
+    await runDueJobs(db, env, jobHandlers, new Date());
+    const sent = await db
+      .select()
+      .from(outbox)
+      .where(and(eq(outbox.workspaceId, workspaceId), eq(outbox.toAddress, supportAddress)));
+    const newest = sent[sent.length - 1];
+    return /\/confirm-mailbox\/([0-9a-f]{64})/.exec(newest.textBody)?.[1] ?? "";
+  }
+
+  async function confirm(token: string): Promise<Response> {
+    return callApi(`/account/mailbox-confirmation/${token}`, jsonRequest("POST", {}));
+  }
+
+  it("emails a link to a new mailbox's address; opening it confirms the address", async () => {
+    const { workspaceId, cookie } = await signedInAdmin();
+    const supportAddress = uniqueSupportAddress();
+    const mailbox = (await (await create(cookie, { name: "Support", supportAddress })).json()) as Mailbox;
+    expect(mailbox.supportAddressConfirmed).toBe(false);
+
+    const token = await linkSentTo(workspaceId, supportAddress);
+    const link = (await (await callApi(`/account/mailbox-confirmation/${token}`)).json()) as MailboxConfirmationLink;
+    expect(link).toEqual({ status: "valid", supportAddress, workspaceName: "Lumen Plugins" });
+    expect((await confirm(token)).status).toBe(204);
+
+    const [listed] = (await (await callApi("/mailboxes", withCookie(cookie))).json()) as Mailbox[];
+    expect(listed.supportAddressConfirmed).toBe(true);
+    expect((await callApi(`/account/mailbox-confirmation/${token}`)).status).toBe(404);
+  });
+
+  it("lets one workspace at most confirm an address, and mail to it finds only that one", async () => {
+    const supportAddress = uniqueSupportAddress();
+    const first = await signedInAdmin();
+    const second = await signedInAdmin();
+    await create(first.cookie, { name: "Support", supportAddress });
+    await create(second.cookie, { name: "Support", supportAddress });
+    // Unconfirmed, the address leads nowhere.
+    expect(await findMailbox(db, supportAddress)).toBeNull();
+
+    const firstToken = await linkSentTo(first.workspaceId, supportAddress);
+    const secondToken = await linkSentTo(second.workspaceId, supportAddress);
+    expect((await confirm(secondToken)).status).toBe(204);
+    const refused = await confirm(firstToken);
+    expect(refused.status).toBe(409);
+    expect(((await refused.json()) as { message: string }).message).toBe("Another workspace has already confirmed this address. Use a different one.");
+    expect((await findMailbox(db, supportAddress))?.workspaceId).toBe(second.workspaceId);
+
+    const third = await signedInAdmin();
+    expect((await create(third.cookie, { name: "Support", supportAddress: supportAddress.toUpperCase() })).status).toBe(409);
+  });
+
+  it("resends a fresh link at most once a minute, and not once it's confirmed", async () => {
+    const { workspaceId, admin, cookie } = await signedInAdmin();
+    const supportAddress = uniqueSupportAddress();
+    const mailbox = (await (await create(cookie, { name: "Support", supportAddress })).json()) as Mailbox;
+    const firstToken = await linkSentTo(workspaceId, supportAddress);
+
+    const tooSoon = await callApi(`/mailboxes/${mailbox.id}/confirmation`, jsonRequest("POST", {}, cookie));
+    expect(tooSoon.status).toBe(429);
+    const member = await memberFor(admin);
+    await resendMailboxConfirmation(env, db, member, mailbox.id, new Date(Date.now() + 2 * 60_000));
+    const secondToken = await linkSentTo(workspaceId, supportAddress);
+    expect(secondToken).not.toBe(firstToken);
+    expect((await confirm(firstToken)).status).toBe(404);
+    expect((await confirm(secondToken)).status).toBe(204);
+
+    const again = await callApi(`/mailboxes/${mailbox.id}/confirmation`, jsonRequest("POST", {}, cookie));
+    expect(again.status).toBe(409);
   });
 });

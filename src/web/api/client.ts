@@ -65,6 +65,7 @@ import type {
   TeamInput,
   AcceptInviteInput,
   EmailChangeLink,
+  MailboxConfirmationLink,
   InstallStatus,
   InstallSetupInput,
 } from "../../shared/types";
@@ -106,6 +107,10 @@ export interface ApiClient {
   getEmailChangeLink(token: string): Promise<EmailChangeLink>;
   /** Makes the new address the account's email. The link stops working after that. Works signed out. */
   confirmEmailChange(token: string): Promise<void>;
+  /** Whether a link from a support-address confirmation email still works, and the address it confirms. An unknown link is a 404. Works signed out. */
+  getMailboxConfirmationLink(token: string): Promise<MailboxConfirmationLink>;
+  /** Confirms the mailbox's support address, so replies go out from it. The link stops working after that. Works signed out. */
+  confirmMailbox(token: string): Promise<void>;
   /** Fails with 403 when the current password is wrong. The new one has to meet the rules in shared/password.ts. */
   changePassword(input: { currentPassword: string; newPassword: string }): Promise<void>;
 
@@ -116,7 +121,10 @@ export interface ApiClient {
 
   // Mailboxes and tags
   listMailboxes(): Promise<Mailbox[]>;
+  /** Adds a mailbox and emails a confirmation link to its support address. */
   createMailbox(input: { name: string; supportAddress: string }): Promise<Mailbox>;
+  /** Emails a fresh confirmation link to the support address; the earlier one stops working. A 429 within a minute of the last one, a 409 once it's confirmed. */
+  resendMailboxConfirmation(mailboxId: Id): Promise<Mailbox>;
   /** The domain mailboxes receive on, and whether its Email Routing still needs setting up. */
   getInboundEmailSetup(): Promise<InboundEmailSetup>;
   /** The DNS records that let replies go out from the mailbox's support address. Null when this install doesn't manage sending domains. */

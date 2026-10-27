@@ -7,6 +7,7 @@ import { getAgent } from "../domain/agents";
 import type { SignedIn } from "../domain/auth";
 import { acceptInvite, getInvite } from "../domain/invites";
 import { getInstallStatus, setUpInstall } from "../domain/install";
+import { confirmMailbox, getMailboxConfirmationLink } from "../domain/mailboxes";
 import { getPasswordResetLink, requestPasswordReset, resetPassword } from "../domain/password-reset";
 import { confirmEmailChange, getEmailChangeLink } from "../domain/profile";
 import type { AppEnv } from "../env";
@@ -16,7 +17,7 @@ import { jsonBody } from "../lib/validation";
 
 /**
  * Pages people open before they're signed in: password reset links, invite links,
- * email-change confirmations, and a self-hosted install's first-run setup. The
+ * email-change and support-address confirmations, and a self-hosted install's first-run setup. The
  * random token in each link is the proof; these sit before the membership check.
  */
 export const accountLinkRoutes = new Hono<AppEnv>();
@@ -91,6 +92,17 @@ accountLinkRoutes.get("/account/email-change/:token", async (context) => {
 
 accountLinkRoutes.post("/account/email-change/:token", async (context) => {
   await confirmEmailChange(context.var.db, context.req.param("token"), new Date());
+  return context.body(null, 204);
+});
+
+// ---------- Confirming a mailbox's support address ----------
+
+accountLinkRoutes.get("/account/mailbox-confirmation/:token", async (context) => {
+  return context.json(await getMailboxConfirmationLink(context.var.db, context.req.param("token"), new Date()));
+});
+
+accountLinkRoutes.post("/account/mailbox-confirmation/:token", async (context) => {
+  await confirmMailbox(context.var.db, context.req.param("token"), new Date());
   return context.body(null, 204);
 });
 

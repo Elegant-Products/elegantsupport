@@ -2,13 +2,14 @@ import { and, eq, isNull } from "drizzle-orm";
 import type { Id } from "../../shared/types";
 import { hashToken, randomToken } from "../auth/tokens";
 import type { Db } from "../db/client";
-import { emailChanges, invites, passwordResets } from "../db/schema";
+import { emailChanges, invites, mailboxConfirmations, passwordResets } from "../db/schema";
 import type { SystemEmail } from "../hooks/email";
 import { appOrigin } from "../lib/app-url";
 
 /**
- * The account emails: an invite, a password reset link and an email-change
- * confirmation. Each link points at the dashboard page that opens it. English only
+ * The account emails: an invite, a password reset link, an email-change confirmation
+ * and a mailbox's support-address confirmation. Each link points at the dashboard page
+ * that opens it. English only
  * for now, like the API's messages.
  *
  * The link's token is made when the email is sent, not when it is asked for: the
@@ -22,11 +23,13 @@ import { appOrigin } from "../lib/app-url";
 export type AccountEmail =
   | { kind: "invite"; workspaceId: Id; to: string; inviteId: Id; inviterName: string; workspaceName: string }
   | { kind: "passwordReset"; workspaceId: Id; to: string; resetId: Id }
-  | { kind: "emailChange"; workspaceId: Id; to: string; changeId: Id; currentEmail: string };
+  | { kind: "emailChange"; workspaceId: Id; to: string; changeId: Id; currentEmail: string }
+  | { kind: "mailboxConfirmation"; workspaceId: Id; to: string; confirmationId: Id; workspaceName: string };
 
 type InviteEmail = Extract<AccountEmail, { kind: "invite" }>;
 type PasswordResetEmail = Extract<AccountEmail, { kind: "passwordReset" }>;
 type EmailChangeEmail = Extract<AccountEmail, { kind: "emailChange" }>;
+type MailboxConfirmationEmail = Extract<AccountEmail, { kind: "mailboxConfirmation" }>;
 
 function inviteEmail(email: InviteEmail, link: string): SystemEmail {
   return {
@@ -63,6 +66,19 @@ function emailChangeEmail(email: EmailChangeEmail, link: string): SystemEmail {
       `Confirm that ${email.to} is your new email address for ElegantSupport: ${link}`,
       `Until you do, you keep signing in with ${email.currentEmail}. The link works for 24 hours.`,
       "If you didn't ask for this, ignore this email and nothing changes.",
+    ].join("\n\n"),
+  };
+}
+
+function mailboxConfirmationEmail(email: MailboxConfirmationEmail, link: string): SystemEmail {
+  return {
+    workspaceId: email.workspaceId,
+    to: email.to,
+    subject: `Confirm ${email.to} for ${email.workspaceName}`,
+    text: [
+      `Someone at ${email.workspaceName} added ${email.to} as a support address on ElegantSupport. Confirm it so their replies to customers can be sent from it: ${link}`,
+      "The link works for 24 hours.",
+      "If you don't know about this, ignore this email: nothing is sent from this address until it's confirmed.",
     ].join("\n\n"),
   };
 }
@@ -113,6 +129,20 @@ async function composeEmailChange(env: Env, db: Db, email: EmailChangeEmail): Pr
   return emailChangeEmail(email, `${appOrigin(env)}/confirm-email/${token}`);
 }
 
+/** A support-address confirmation still waiting: not confirmed or replaced by a newer one. */
+async function composeMailboxConfirmation(env: Env, db: Db, email: MailboxConfirmationEmail): Promise<SystemEmail | null> {
+  const { token, tokenHash } = await newLinkToken();
+  const updated = await db
+    .update(mailboxConfirmations)
+    .set({ tokenHash })
+    .where(eq(mailboxConfirmations.id, email.confirmationId))
+    .returning({ id: mailboxConfirmations.id });
+  if (updated.length === 0) {
+    return null;
+  }
+  return mailboxConfirmationEmail(email, `${appOrigin(env)}/confirm-mailbox/${token}`);
+}
+
 /**
  * Gives the link's row a fresh token and writes the email around it. Null when the link
  * is gone or already used: nothing to send.
@@ -125,5 +155,7 @@ export async function composeAccountEmail(env: Env, db: Db, email: AccountEmail)
       return composePasswordReset(env, db, email);
     case "emailChange":
       return composeEmailChange(env, db, email);
+    case "mailboxConfirmation":
+      return composeMailboxConfirmation(env, db, email);
   }
 }

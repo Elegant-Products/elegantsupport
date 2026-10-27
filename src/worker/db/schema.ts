@@ -220,11 +220,31 @@ export const mailboxes = sqliteTable(
     supportAddress: text("support_address").notNull(),
     forwardingAddress: text("forwarding_address").notNull().unique(),
     forwardingVerified: integer("forwarding_verified", { mode: "boolean" }).notNull(),
+    /** Set when the link emailed to the support address is opened. Replies go out from the address only then. */
+    supportAddressConfirmed: integer("support_address_confirmed", { mode: "boolean" }).notNull(),
     outboundStatus: text("outbound_status").$type<Mailbox["outboundStatus"]>().notNull(),
     createdAt: text("created_at").notNull(),
   },
-  (table) => [index("mailboxes_workspace").on(table.workspaceId)],
+  (table) => [
+    index("mailboxes_workspace").on(table.workspaceId),
+    // One workspace at most may send from an address, across the whole install.
+    uniqueIndex("mailboxes_confirmed_support_address")
+      .on(sql`lower(${table.supportAddress})`)
+      .where(sql`support_address_confirmed = 1`),
+  ],
 );
+
+/** Confirmation links for a mailbox's support address, like email_changes. The token's hash is set when the email goes. */
+export const mailboxConfirmations = sqliteTable("mailbox_confirmations", {
+  id: text("id").primaryKey(),
+  tokenHash: text("token_hash").unique(),
+  workspaceId: workspaceId(),
+  mailboxId: text("mailbox_id")
+    .notNull()
+    .references(() => mailboxes.id, { onDelete: "cascade" }),
+  createdAt: text("created_at").notNull(),
+  expiresAt: text("expires_at").notNull(),
+});
 
 export const tags = sqliteTable(
   "tags",

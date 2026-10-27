@@ -49,11 +49,20 @@
     "what": "Mailboxes",
     "add": "Add mailbox",
     "forwardingAddress": "Forwarding address",
+    "supportAddress": "Support address",
     "forwarding": "Forwarding",
     "sending": "Sending replies",
     "forwardingStatus": {
       "verified": "Verified",
       "waiting": "Waiting for first email"
+    },
+    "confirmation": {
+      "confirmed": "Confirmed",
+      "waiting": "Waiting for confirmation",
+      "hint": "We emailed a confirmation link to {{address}}. Until someone opens it, replies go out from this helpdesk's own address instead.",
+      "resend": "Resend link",
+      "sent": "We sent a new link to {{address}}.",
+      "resendFailed": "We couldn't send a new link. Try again."
     },
     "outbound": {
       "verified": "Verified",
@@ -83,7 +92,7 @@
       "supportAddressInvalid": "Enter a valid email address, like support@yourcompany.com.",
       "submit": "Add mailbox",
       "doneTitle": "Mailbox added",
-      "doneBody": "Forward the email sent to {{address}} to the address below. The status changes to verified when the first email arrives.",
+      "doneBody": "Forward the email sent to {{address}} to the address below. The status changes to verified when the first email arrives. We also emailed a link to {{address}}: open it to confirm the address, so replies go out from it.",
       "done": "Done"
     }
   },

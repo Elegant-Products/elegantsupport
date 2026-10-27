@@ -7,7 +7,7 @@ import { attachments, automationRules, customers, emailMessages, mailboxes, mess
 import { getTicketSummary } from "../domain/ticket-records";
 import { newId } from "../lib/ids";
 import { isoTime } from "../lib/time";
-import { domainOf, formatAddress, withPlusTag } from "./addresses";
+import { addressPart, domainOf, formatAddress, withPlusTag } from "./addresses";
 import { emailHtml, emailText } from "./email-body";
 import { sendEmail, type EmailFile } from "./send";
 
@@ -15,6 +15,9 @@ import { sendEmail, type EmailFile } from "./send";
  * An agent's reply on an email ticket, as the email the customer gets:
  * - From: the author's name at the mailbox's support address. A reply an automation
  *   or the AI teammate wrote comes from the workspace's name and says it was automatic.
+ *   Until the support address is confirmed (domain/mailboxes.ts), the same name at the
+ *   install's own address (SYSTEM_EMAIL_FROM) instead, so no workspace can send as an
+ *   address it hasn't shown it reads.
  * - The reply, then the signature filled in when the reply was added (message.signature).
  * - Message-ID, In-Reply-To and References, so the customer's mail program keeps
  *   the conversation together and their answer finds its way back to the ticket.
@@ -88,6 +91,14 @@ function senderName(reply: ReplyContext): string {
     return reply.workspaceName;
   }
   return reply.message.authorName;
+}
+
+/** The mailbox's support address once it's confirmed; until then the install's own. */
+function senderAddress(env: Env, mailbox: MailboxRow): string {
+  if (mailbox.supportAddressConfirmed) {
+    return mailbox.supportAddress;
+  }
+  return addressPart(env.SYSTEM_EMAIL_FROM);
 }
 
 /** The first email of a conversation an agent started keeps its subject; every later one is "Re:". */
@@ -184,7 +195,7 @@ export async function deliverReplyEmail(env: Env, db: Db, workspaceId: Id, ticke
     db,
     {
       workspaceId,
-      from: formatAddress(senderName(reply), reply.mailbox.supportAddress),
+      from: formatAddress(senderName(reply), senderAddress(env, reply.mailbox)),
       to: reply.customerEmail,
       replyTo: formatAddress(reply.workspaceName, withPlusTag(reply.mailbox.forwardingAddress, ticketId)),
       subject: await subjectFor(db, reply),
