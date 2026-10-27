@@ -1,12 +1,15 @@
 import { z } from "zod";
 import type { Tag } from "../../../shared/types";
 import { listAgents } from "../../domain/agents";
-import { listCustomers } from "../../domain/customers";
+import { getCustomer, listCustomers } from "../../domain/customers";
 import { listKbCategories } from "../../domain/knowledge-base";
 import { listMailboxes } from "../../domain/mailboxes";
 import { listTags } from "../../domain/tags";
+import { purchasesForEmail } from "../../domain/stores";
 import { hasPermission } from "../../domain/workspace";
-import { defineTool, firstPage, MAX_LISTED, type McpTool } from "./tool";
+import { RequestError } from "../../lib/errors";
+import { emailSchema } from "../../lib/schemas";
+import { defineTool, firstPage, MAX_LISTED, type McpTool, type ToolContext } from "./tool";
 
 /** Customers, and the ids the other tools take: teammates, tags, mailboxes and knowledge base categories. */
 
@@ -15,8 +18,8 @@ const findCustomer = defineTool({
   title: "Find a customer",
   description:
     `Finds customers whose name, email or company contains the words, ignoring case, up to ${MAX_LISTED}. ` +
-    "Each has their id, name, email, company, how many conversations they have, when they were last seen, and their licence when one is known. " +
-    "To see their conversations, search_conversations with their name or email.",
+    "Each has their id, name, email, company, how many conversations they have and when they were last seen. " +
+    "To see their conversations, search_conversations with their name or email; for their orders and licences, get_customer_purchases.",
   input: z.object({
     query: z.string().trim().min(1).max(200).describe("A name, an email address or a company, or part of one."),
   }),
@@ -25,6 +28,42 @@ const findCustomer = defineTool({
   run: async ({ db, member }, input) => {
     const { total, shown } = firstPage(await listCustomers(db, member, input.query));
     return { total, shown: shown.length, customers: shown };
+  },
+});
+
+/** Their email: given, or the customer's, which also checks the customer is in the caller's workspace. */
+async function emailToLookUp(context: ToolContext, input: { customerId?: string; email?: string }): Promise<string> {
+  if (input.email) {
+    return input.email;
+  }
+  if (input.customerId) {
+    const customer = await getCustomer(context.db, context.member, input.customerId);
+    return customer.email;
+  }
+  throw new RequestError(400, "Give a customerId or an email.");
+}
+
+const getCustomerPurchases = defineTool({
+  name: "get_customer_purchases",
+  title: "Get a customer's purchases",
+  description:
+    "What each connected store (FluentCart) knows about a customer, looked up by their email: lifetime value and purchase count, " +
+    "licences (product, plan, status, expiry, sites used of the limit, the key's last four characters), subscriptions (next renewal) " +
+    "and the newest orders. Amounts are in the currency's smallest unit (cents). Give the customer's id from find_customer or a " +
+    "conversation, or any email. Answers can be up to 10 minutes old; refresh asks the store again. A store that can't be read says " +
+    "why in `problem`, with its last answer when there is one. An empty list means no store is connected.",
+  input: z.object({
+    customerId: z.string().trim().min(1).max(100).optional().describe("The customer's id. Give this or email."),
+    email: emailSchema.optional().describe("An email address to look up. Give this or customerId."),
+    refresh: z.boolean().optional().describe("True to ask the stores again instead of using an answer from the last 10 minutes."),
+  }),
+  readOnly: true,
+  permission: "workTickets",
+  run: async (context, input) => {
+    const email = await emailToLookUp(context, input);
+    const refresh = input.refresh === true;
+    const stores = await purchasesForEmail(context.db, context.env.SETTINGS_ENCRYPTION_KEY, context.member.workspace.id, email, refresh, context.now);
+    return { email, stores };
   },
 });
 
@@ -70,4 +109,4 @@ const getWorkspaceReference = defineTool({
   },
 });
 
-export const peopleTools: McpTool[] = [findCustomer, getWorkspaceReference];
+export const peopleTools: McpTool[] = [findCustomer, getCustomerPurchases, getWorkspaceReference];

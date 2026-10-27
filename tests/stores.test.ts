@@ -16,6 +16,7 @@ import {
   TOM_EMAIL,
   TOM_LICENCE_KEY,
 } from "./support/fluentcart-world";
+import { callTool, mcpCall } from "./support/mcp-world";
 import { addAgent, addWorkspace, callApi, db, jsonRequest, signInAs, withCookie } from "./support/world";
 
 afterEach(() => {
@@ -351,5 +352,44 @@ describe("FluentCart settings isolation", () => {
     const { cookie } = await signedIn();
     const mine = (await (await callApi("/settings/fluentcart", withCookie(cookie))).json()) as FluentCartSettings;
     expect(mine.connected).toBe(false);
+  });
+});
+
+describe("the MCP tool get_customer_purchases", () => {
+  async function apiKeyFor(cookie: string): Promise<string> {
+    const created = await callApi("/api-keys", jsonRequest("POST", { name: "Agent" }, cookie));
+    return ((await created.json()) as { secret: string }).secret;
+  }
+
+  it("returns the same snapshot by customer id or by email, and is listed as read-only", async () => {
+    const { workspaceId, cookie } = await signedIn("admin");
+    await connectFluentCart(workspaceId);
+    const customerId = await addCustomer(workspaceId, TOM_EMAIL);
+    const secret = await apiKeyFor(cookie);
+    stubFluentCart();
+
+    const byId = await callTool(secret, "get_customer_purchases", { customerId });
+    expect(byId.isError).toBe(false);
+    const answer = byId.value as unknown as { email: string; stores: StorePurchases[] };
+    expect(answer.email).toBe(TOM_EMAIL);
+    expect(answer.stores[0].snapshot?.licences[0]).toMatchObject({ product: "Lumen Forms Pro", keyEnding: "7F3A" });
+    expect(byId.text).not.toContain(TOM_LICENCE_KEY);
+
+    const byEmail = await callTool(secret, "get_customer_purchases", { email: "TOM@beckerwerk.de" });
+    expect((byEmail.value as unknown as { stores: StorePurchases[] }).stores[0].snapshot).toEqual(answer.stores[0].snapshot);
+
+    const listed = await mcpCall(secret, "tools/list");
+    const tools = ((await listed.json()) as { result: { tools: { name: string; annotations?: { readOnlyHint?: boolean } }[] } }).result.tools;
+    const tool = tools.find((candidate) => candidate.name === "get_customer_purchases");
+    expect(tool?.annotations?.readOnlyHint).toBe(true);
+  });
+
+  it("refuses another workspace's customer and a call with neither id nor email", async () => {
+    const theirs = await signedIn("admin");
+    const theirCustomer = await addCustomer(theirs.workspaceId, TOM_EMAIL);
+    const { cookie } = await signedIn("admin");
+    const secret = await apiKeyFor(cookie);
+    expect((await callTool(secret, "get_customer_purchases", { customerId: theirCustomer })).isError).toBe(true);
+    expect((await callTool(secret, "get_customer_purchases", {})).isError).toBe(true);
   });
 });
