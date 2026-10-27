@@ -77,6 +77,12 @@
     "body": "This page doesn't exist or has moved.",
     "action": "Go to the inbox"
   },
+  "routeError": {
+    "title": "This page couldn't be shown",
+    "body": "A part of it stopped working unexpectedly. Reload to try again, or go back to the inbox.",
+    "reload": "Reload",
+    "toInbox": "Go to the inbox"
+  },
   "mock": {
     "banner": "Demo data. Nothing you do here is saved."
   },

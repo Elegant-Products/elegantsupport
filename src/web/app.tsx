@@ -26,6 +26,7 @@ import { ComponentsPage } from "./screens/gallery/components-page";
 import { WidgetDemoPage } from "./screens/gallery/widget-demo";
 import { OutboxPage } from "./screens/gallery/outbox-page";
 import { NotFoundPage } from "./screens/not-found";
+import { RootRouteError, SectionRouteError } from "./screens/route-error";
 import { getExtraRoutes, getSettingsSections, getTrashKinds } from "./extensions";
 import { TrashLayout } from "./trash/trash-layout";
 import { TrashKindPage } from "./trash/trash-kind-page";
@@ -82,7 +83,7 @@ function buildRoutes(): RouteObject[] {
     { path: "*", element: <NotFoundPage /> },
   ];
 
-  return [
+  const publicRoutes: RouteObject[] = [
     { path: "/sign-in", element: <SignInPage /> },
     { path: "/forgot-password", element: <ForgotPasswordPage /> },
     { path: "/reset-password/:token", element: <ResetPasswordPage /> },
@@ -92,8 +93,12 @@ function buildRoutes(): RouteObject[] {
     // An app connecting to the MCP server: its sign-in sends the browser here.
     { path: "/connect", element: <ConnectAppPage /> },
     ...extraRoutes.filter((route) => !route.insideShell).map((route) => ({ path: route.path, element: route.element })),
-    { path: "/", element: <AppShell />, children: shellChildren },
+    // A page that crashes shows its error inside the shell, so the sidebar and top bar keep working.
+    { path: "/", element: <AppShell />, children: [{ errorElement: <SectionRouteError />, children: shellChildren }] },
   ];
+
+  // Anything the shell's own error element doesn't catch (the shell itself, sign-in) lands here.
+  return [{ errorElement: <RootRouteError />, children: publicRoutes }];
 }
 
 export function App() {
