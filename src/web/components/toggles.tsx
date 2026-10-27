@@ -1,6 +1,8 @@
-import { useId, type ReactNode } from "react";
+import { useId, type KeyboardEvent, type ReactNode } from "react";
 import { Check, Minus } from "lucide-react";
 import { cx } from "../lib/cx";
+import { nextRadioValue } from "../lib/radio";
+import { focusField } from "../lib/validation";
 
 interface CheckboxProps {
   checked: boolean;
@@ -140,8 +142,25 @@ interface SegmentedProps<T extends string> {
   label: string;
 }
 
-/** Two to four mutually exclusive options shown side by side. On phones the track is taller, so each option is a 40px tap target. */
+/** Two to four mutually exclusive options shown side by side. Arrow keys move between them. On phones the track is taller, so each option is a 40px tap target. */
 export function Segmented<T extends string>({ value, onChange, options, label }: SegmentedProps<T>) {
+  const groupId = useId();
+  const values = options.map((option) => option.value);
+
+  function optionId(optionValue: T): string {
+    return `${groupId}-${optionValue}`;
+  }
+
+  function onKeyDown(event: KeyboardEvent<HTMLButtonElement>) {
+    const next = nextRadioValue(event.key, values, value);
+    if (next === null) {
+      return;
+    }
+    event.preventDefault();
+    onChange(next);
+    focusField(optionId(next));
+  }
+
   return (
     <div
       role="radiogroup"
@@ -153,12 +172,16 @@ export function Segmented<T extends string>({ value, onChange, options, label }:
         return (
           <button
             key={option.value}
+            id={optionId(option.value)}
             type="button"
             role="radio"
             aria-checked={selected}
+            // Only the chosen option is a Tab stop; the arrow keys move within the group.
+            tabIndex={selected ? 0 : -1}
             onClick={() => onChange(option.value)}
+            onKeyDown={onKeyDown}
             className={cx(
-              "h-full rounded-[6px] px-3 text-[13px] font-medium transition-colors duration-150",
+              "h-full rounded-[6px] px-3 text-[13px] font-medium transition-colors duration-150 focus-visible:shadow-focus focus-visible:outline-none",
               selected ? "bg-surface text-ink shadow-sm" : "text-muted hover:text-ink",
             )}
           >
