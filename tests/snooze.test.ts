@@ -50,13 +50,13 @@ describe("snooze", () => {
   it("ends early when the customer replies, and a reply reopens a closed ticket", async () => {
     const { workspaceId, cookie } = await signedInAs();
     const snoozed = await addTicket(workspaceId, { snoozedUntil: new Date(Date.now() + HOUR_MS).toISOString() });
-    await addCustomerMessage(env, db, workspaceId, snoozed, { body: "Any news?", attachmentIds: [] }, new Date());
+    await addCustomerMessage(env, db, workspaceId, snoozed, { body: "Any news?", attachmentIds: [], sender: null }, new Date());
     const woken = await getTicket(cookie, snoozed);
     expect(woken.snoozedUntil).toBeNull();
     expect(woken.messages.map((message) => message.event ?? message.kind)).toEqual(["customer", "customer", "snoozeEnded"]);
 
     const closed = await addTicket(workspaceId, { status: "closed" });
-    await addCustomerMessage(env, db, workspaceId, closed, { body: "It broke again", attachmentIds: [] }, new Date());
+    await addCustomerMessage(env, db, workspaceId, closed, { body: "It broke again", attachmentIds: [], sender: null }, new Date());
     const reopened = await getTicket(cookie, closed);
     expect(reopened.status).toBe("open");
     expect(reopened.preview).toBe("It broke again");

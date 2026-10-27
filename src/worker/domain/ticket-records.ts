@@ -158,6 +158,7 @@ function toMessage(row: MessageRow, eventTicketNumber: number | null, files: Att
     rating,
     signature: row.signature,
     delivery: toDelivery(row),
+    sentBy: row.senderEmail,
   };
 }
 

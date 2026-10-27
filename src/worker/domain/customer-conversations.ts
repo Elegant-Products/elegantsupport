@@ -197,7 +197,7 @@ export async function createCustomerConversation(
   const added = addThreadMessage(
     db,
     workspaceId,
-    { ticketId, kind: "customer", authorId: customer.id, authorName: customer.name, body: input.body, signature: null, files },
+    { ticketId, kind: "customer", authorId: customer.id, authorName: customer.name, body: input.body, signature: null, senderEmail: null, files },
     now,
   );
   await runTogether(db, [insertTicket(db, workspaceId, ticketId, mailboxId, customer.id, input, now), ...added.statements]);

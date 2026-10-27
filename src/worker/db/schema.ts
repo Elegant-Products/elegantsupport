@@ -339,6 +339,8 @@ export const messages = sqliteTable(
     deliveryProblem: text("delivery_problem"),
     /** Postmark's MessageID for the reply, which its bounce and spam complaint webhooks name. */
     providerMessageId: text("provider_message_id"),
+    /** A customer email's sender, when that isn't the ticket's customer (domain/customer-messages.ts). */
+    senderEmail: text("sender_email"),
     createdAt: text("created_at").notNull(),
   },
   (table) => [

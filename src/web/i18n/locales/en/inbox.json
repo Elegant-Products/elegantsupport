@@ -102,6 +102,8 @@
     "label": "Conversation",
     "internalNote": "Internal note",
     "aiReply": "Replied by the AI teammate",
+    "sentBy": "Sent by {{email}}",
+    "sentByHint": "This email came from {{email}}, not from {{customer}}'s address.",
     "notDelivered": "Not delivered",
     "notDeliveredBody": "This email didn't reach the customer.",
     "notDeliveredReason": "Reason: {{problem}}"

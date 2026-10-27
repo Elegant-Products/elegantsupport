@@ -304,6 +304,8 @@ export interface Message {
   signature: string | null;
   /** Whether an email reply reached the customer. Null for everything that doesn't go by email, and for a reply not sent yet. */
   delivery: MessageDelivery | null;
+  /** The address a customer's email came from when it isn't the ticket customer's own (someone else on the thread, or a forged sender). Null otherwise. */
+  sentBy: string | null;
 }
 
 /** "failed": Postmark refused the email, sending it ran out of tries, or it bounced or was reported as spam. The problem is the provider's own words. */

@@ -283,6 +283,7 @@ function pendingMessage(input: NewMessageInput, author: Agent | undefined): Mess
     // The server adds the signature; the thread shows it once the ticket refreshes.
     signature: null,
     delivery: null,
+    sentBy: null,
   };
 }
 

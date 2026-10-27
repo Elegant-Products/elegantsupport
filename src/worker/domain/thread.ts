@@ -95,6 +95,8 @@ export interface NewThreadMessage {
   body: string;
   /** The filled-in signature an email reply carries; null for everything else. */
   signature: string | null;
+  /** A customer email's sender when that isn't the ticket's customer (customer-messages.ts); null for everything else. */
+  senderEmail: string | null;
   files: UploadedFile[];
 }
 
@@ -129,6 +131,7 @@ export function addThreadMessage(db: Db, workspaceId: Id, input: NewThreadMessag
       ratingScore: null,
       ratingComment: null,
       signature: input.signature,
+      senderEmail: input.senderEmail,
       createdAt: at,
     }),
   ];

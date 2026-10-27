@@ -187,7 +187,8 @@ export async function acceptInboundEmail(
   if (threadId === null) {
     messageId = await startConversation(env, db, mailbox, email, attachmentIds, now);
   } else {
-    messageId = await addCustomerMessage(env, db, workspaceId, threadId, { body: email.body, attachmentIds }, now);
+    const sender = { email: email.fromAddress, name: email.fromName };
+    messageId = await addCustomerMessage(env, db, workspaceId, threadId, { body: email.body, attachmentIds, sender }, now);
   }
   const ticketId = await recordOriginal(env, db, workspaceId, email, messageId, now);
   return { kind: "added", ticketId, newTicket: threadId === null };

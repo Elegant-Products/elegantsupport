@@ -113,7 +113,7 @@ export async function sendWidgetMessage(env: Env, db: Db, session: ChatSession, 
   if (hasEnded(ticket)) {
     throw new RequestError(409, "This chat has ended. Start a new one to keep talking.");
   }
-  await addCustomerMessage(env, db, session.workspaceId, ticket.id, { body: checkMessage(body), attachmentIds: [] }, now);
+  await addCustomerMessage(env, db, session.workspaceId, ticket.id, { body: checkMessage(body), attachmentIds: [], sender: null }, now);
   return getWidgetChat(db, session);
 }
 

@@ -135,7 +135,7 @@ async function sendWorkspaceReply(run: Run, authorId: Id, body: string, extra: S
   const reply = addThreadMessage(
     run.db,
     run.workspaceId,
-    { ticketId: run.ticket.id, kind: "reply", authorId, authorName: run.workspaceName, body, signature: null, files: [] },
+    { ticketId: run.ticket.id, kind: "reply", authorId, authorName: run.workspaceName, body, signature: null, senderEmail: null, files: [] },
     run.now,
   );
   await runTogether(run.db, [...reply.statements, ...extra]);

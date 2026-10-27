@@ -155,7 +155,7 @@ export async function startConversation(env: Env, db: Db, member: SignedInMember
   const added = addThreadMessage(
     db,
     workspaceId,
-    { ticketId, kind: "reply", authorId: member.agent.id, authorName: member.agent.name, body: input.body.trim(), signature, files },
+    { ticketId, kind: "reply", authorId: member.agent.id, authorName: member.agent.name, body: input.body.trim(), signature, senderEmail: null, files },
     now,
   );
   statements.push(...added.statements);

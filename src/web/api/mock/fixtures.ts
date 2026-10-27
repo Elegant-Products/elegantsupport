@@ -844,6 +844,7 @@ function buildMessage(ticketId: string, channel: TicketChannel, entry: ThreadEnt
     rating: ratingFor(id, event),
     signature: seededSignature(kind, authorId, channel),
     delivery: null,
+    sentBy: null,
   };
 }
 
