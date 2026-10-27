@@ -3,16 +3,16 @@ import { createMiddleware } from "hono/factory";
 import type { Permission } from "../../shared/types";
 import { hasPermission } from "../domain/workspace";
 import type { AppEnv } from "../env";
-import { getMemberGuards } from "../extensions";
 import { forbidden, RequestError } from "../lib/errors";
 import { findApiKeyMember, readApiKey } from "./api-key-auth";
+import { isWriteMethod, runMemberGuards } from "./member-guards";
 import { readSessionToken } from "./session-cookie";
 import { findSignedInMember } from "./sessions";
 
-async function runMemberGuards(context: Context<AppEnv>): Promise<void> {
-  for (const guard of getMemberGuards()) {
-    await guard(context);
-  }
+/** The host's guards, for the member requireMember just put on the context. */
+async function guardRequest(context: Context<AppEnv>): Promise<void> {
+  const request = { isWrite: isWriteMethod(context.req.method), path: context.req.path };
+  await runMemberGuards(context.var.db, context.var.member, request);
 }
 
 /**
@@ -31,7 +31,7 @@ export const requireMember = createMiddleware<AppEnv>(async (context, next) => {
     }
     context.set("member", keyMember);
     context.set("signedInWith", "apiKey");
-    await runMemberGuards(context);
+    await guardRequest(context);
     await next();
     return;
   }
@@ -42,7 +42,7 @@ export const requireMember = createMiddleware<AppEnv>(async (context, next) => {
   }
   context.set("member", member);
   context.set("signedInWith", "session");
-  await runMemberGuards(context);
+  await guardRequest(context);
   await next();
 });
 

@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { runMemberGuards } from "../auth/member-guards";
 import { openDb } from "../db/client";
 import { hasPermission } from "../domain/workspace";
 import type { SignedInMember } from "../env";
@@ -191,7 +192,12 @@ function listTools(member: SignedInMember) {
   return { tools: listed };
 }
 
-async function callTool(context: ToolContext, params: Record<string, unknown> | undefined) {
+/**
+ * Runs a tool. The host's member guards (extensions.ts) see it first, as a write unless
+ * the tool only reads, so a guard that makes a workspace read-only refuses add_message
+ * here as it refuses the REST route. `path` is where the call came in, "/mcp".
+ */
+async function callTool(context: ToolContext, params: Record<string, unknown> | undefined, path: string) {
   const name = typeof params?.name === "string" ? params.name : "";
   const tool = findTool(name);
   if (!tool) {
@@ -205,6 +211,7 @@ async function callTool(context: ToolContext, params: Record<string, unknown> | 
     return toolRefusal(describeInvalidArguments(parsed.error));
   }
   try {
+    await runMemberGuards(context.db, context.member, { isWrite: !tool.readOnly, path });
     return toolResult(await tool.run(context, parsed.data));
   } catch (error) {
     if (error instanceof RequestError) {
@@ -313,7 +320,7 @@ export async function handleMcpRequest(request: Request, env: Env, member: Signe
       case "tools/list":
         return reply(listTools(member), true);
       case "tools/call":
-        return reply(await callTool(context, rpc.params));
+        return reply(await callTool(context, rpc.params, new URL(request.url).pathname));
       default:
         return methodNotFound();
     }

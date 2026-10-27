@@ -1,7 +1,7 @@
 import { HELP_CENTRE_ROUTE } from "../shared/help-centre";
 import { inboundLocalPart, numberedLocalPart } from "../shared/inbound-address";
 import type { Id, InboundEmailSetup, TrashKind, Workspace } from "../shared/types";
-import type { Context, Hono } from "hono";
+import type { Hono } from "hono";
 import type { AiModel } from "./ai/model";
 import { ownKeyModel } from "./ai/own-key";
 import type { Db } from "./db/client";
@@ -9,7 +9,7 @@ import type { StoredAiSettings } from "./domain/ai-settings";
 import { findOldestWorkspace } from "./domain/help-centre-site";
 import type { TrashedRecord, TrashKindRules } from "./domain/trash";
 import type { JobHandler } from "./jobs/run-jobs";
-import type { AppEnv } from "./env";
+import type { AppEnv, SignedInMember } from "./env";
 
 export { isPermission, registerPermission, type PermissionDefinition } from "./auth/permissions";
 
@@ -111,12 +111,24 @@ export function getExtensionRoutes(access: RouteAccess): Hono<AppEnv>[] {
 
 // ---------- Member guards ----------
 
+/** What a member guard is told about the request in front of it. */
+export interface GuardedRequest {
+  /**
+   * True when the request may change something: an /api request other than GET, HEAD
+   * or OPTIONS, or an MCP tool that isn't read-only. Reads are false.
+   */
+  isWrite: boolean;
+  /** Where it was sent: the /api path, like "/api/tickets/tk_1", or "/mcp" for an MCP tool call. */
+  path: string;
+}
+
 /**
- * Runs on every signed-in request, right after the membership check, with
- * context.var.member set. It refuses a request by throwing a RequestError, and lets it
- * through by returning. A host uses it to limit a workspace, like making it read-only.
+ * Runs on every signed-in /api request, right after the membership check, and before
+ * every MCP tool call, for the agent the session, API key or MCP connection acts as. It
+ * refuses a request by throwing a RequestError, and lets it through by returning. A host
+ * uses it to limit a workspace, like making it read-only.
  */
-export type MemberGuard = (context: Context<AppEnv>) => Promise<void>;
+export type MemberGuard = (db: Db, member: SignedInMember, request: GuardedRequest) => Promise<void>;
 
 const memberGuards: MemberGuard[] = [];
 
