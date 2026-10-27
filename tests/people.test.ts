@@ -174,6 +174,20 @@ describe("changing roles", () => {
     expect(toLead.status).toBe(200);
   });
 
+  it("won't invite someone into a role that allows more than the inviter's own", async () => {
+    const workspaceId = await addWorkspace();
+    await addCustomRole(workspaceId, "team-lead", ["manageTeam", "workTickets"]);
+    const lead = await addAgent(workspaceId, { roleId: "team-lead" });
+    const cookie = await signInAs(lead);
+
+    const asAdmin = await callApi("/agents", jsonRequest("POST", { email: `admin-${crypto.randomUUID()}@example.com`, roleId: "admin" }, cookie));
+    expect(asAdmin.status).toBe(403);
+    expect(await messageOf(asAdmin)).toBe("You can't give someone the Admin role: it allows more than your own role does.");
+
+    const asLead = await callApi("/agents", jsonRequest("POST", { email: `lead-${crypto.randomUUID()}@example.com`, roleId: "team-lead" }, cookie));
+    expect(asLead.status).toBe(201);
+  });
+
   it("leaves a role with a permission only the owner has to the owner to give", async () => {
     registerPermission({ permission: "manageBilling", grantedTo: ["owner"] });
     const workspaceId = await addWorkspace();

@@ -16,7 +16,7 @@ import { notFound, RequestError } from "../lib/errors";
 import { isoTime, minutesFrom } from "../lib/time";
 import { getAgent } from "./agents";
 import type { SignedIn } from "./auth";
-import { findActiveRole } from "./workspace";
+import { checkCanGiveRole, findActiveRole } from "./workspace";
 
 /**
  * Inviting teammates and the invite link. The invited agent row exists from the
@@ -75,6 +75,7 @@ export async function inviteAgent(env: Env, db: Db, member: SignedInMember, inpu
   }
   await checkInviteLimit(db, workspaceId, now);
   const role = await findActiveRole(db, workspaceId, input.roleId);
+  checkCanGiveRole(member, role);
   const existingUser = await db.query.users.findFirst({ where: eq(users.email, email) });
   await checkNotOnTeam(db, workspaceId, email, existingUser?.id ?? null);
 
