@@ -4,6 +4,7 @@ import { AI_AUTHOR_ID } from "../ai/author";
 import type { Id, TicketSummary } from "../../shared/types";
 import type { Db } from "../db/client";
 import { attachments, automationRules, customers, emailMessages, mailboxes, messages, workspaces } from "../db/schema";
+import { AUTOMATION_AUTHOR_ID } from "../domain/automation-engine";
 import { recordReplySent } from "../domain/email-delivery";
 import { getTicketSummary } from "../domain/ticket-records";
 import { newId } from "../lib/ids";
@@ -48,7 +49,7 @@ async function alreadySent(db: Db, workspaceId: Id, messageId: Id): Promise<bool
 
 /** "automation", the AI teammate, or the id of one of the workspace's automation rules. */
 async function isAutomationAuthor(db: Db, workspaceId: Id, authorId: string): Promise<boolean> {
-  if (authorId === "automation" || authorId === AI_AUTHOR_ID) {
+  if (authorId === AUTOMATION_AUTHOR_ID || authorId === AI_AUTHOR_ID) {
     return true;
   }
   const rule = await db.query.automationRules.findFirst({ where: and(eq(automationRules.workspaceId, workspaceId), eq(automationRules.id, authorId)) });

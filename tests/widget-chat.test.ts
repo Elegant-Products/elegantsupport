@@ -1,8 +1,11 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import type { Ticket, WidgetChat, WidgetChatSession } from "../src/shared/types";
+import { AI_AUTHOR_ID, AI_AUTHOR_NAME } from "../src/worker/ai/author";
 import { hashToken } from "../src/worker/auth/tokens";
+import { runTogether } from "../src/worker/db/client";
 import { agents, widgetChatSessions } from "../src/worker/db/schema";
+import { addThreadMessage } from "../src/worker/domain/thread";
 import { EventStreamReader, openLiveStream } from "./support/event-stream";
 import { addSatisfaction, addWidget, callWidget } from "./support/widget-world";
 import { addAgent, addWorkspace, callApi, db, jsonRequest, signInAs, withCookie } from "./support/world";
@@ -166,6 +169,31 @@ describe("the open chat", () => {
     const ticket = await ticketAsAgent(cookie, ticketId);
     expect(ticket.preview).toBe("Any news?");
     expect(ticket.messageCount).toBe(3);
+  });
+
+  it("marks the AI teammate's replies as the AI's", async () => {
+    const { workspaceId, embedKey } = await widgetWorkspace();
+    const { token } = await startChat(embedKey);
+    const ticketId = await chatTicketId(token);
+    const added = addThreadMessage(
+      db,
+      workspaceId,
+      {
+        ticketId,
+        kind: "reply",
+        authorId: AI_AUTHOR_ID,
+        authorName: AI_AUTHOR_NAME,
+        body: "Try clearing the cache.",
+        signature: null,
+        senderEmail: null,
+        files: [],
+      },
+      new Date(),
+    );
+    await runTogether(db, added.statements);
+    const response = await callWidget("/widget/chat", "GET", undefined, { token });
+    const chat = (await response.json()) as WidgetChat;
+    expect(chat.lines.map((line) => line.ai)).toEqual([false, true]);
   });
 
   it("shows the customer typing in the dashboard, and online while the widget listens", async () => {

@@ -1,4 +1,5 @@
 import { and, asc, eq } from "drizzle-orm";
+import { AI_AUTHOR_ID } from "../ai/author";
 import type { Id, WidgetChat, WidgetChatLine, WidgetChatRating } from "../../shared/types";
 import { runTogether, type Db } from "../db/client";
 import { customers, messages, tickets } from "../db/schema";
@@ -65,7 +66,7 @@ type MessageRow = typeof messages.$inferSelect;
 /** Customer messages, replies, and the "joined" and "ended" lines. Notes and every other event stay in the dashboard. */
 function toChatLine(row: MessageRow): WidgetChatLine | null {
   if (row.kind === "customer" || row.kind === "reply") {
-    return { id: row.id, kind: row.kind, event: null, authorName: row.authorName, body: row.body, createdAt: row.createdAt, ai: row.authorId === "ai" };
+    return { id: row.id, kind: row.kind, event: null, authorName: row.authorName, body: row.body, createdAt: row.createdAt, ai: row.authorId === AI_AUTHOR_ID };
   }
   if (row.kind === "event" && (row.event === "joined" || row.event === "ended")) {
     return { id: row.id, kind: "event", event: row.event, authorName: row.authorName, body: "", createdAt: row.createdAt, ai: false };
