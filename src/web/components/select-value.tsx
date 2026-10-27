@@ -7,7 +7,7 @@ import type { SelectOption } from "./select";
 export function SingleValue<Value extends string>({ option, placeholder }: { option: SelectOption<Value> | null; placeholder?: string }) {
   const { t } = useTranslation();
   if (!option) {
-    return <span className="truncate text-faint">{placeholder ?? t("select.placeholder")}</span>;
+    return <span className="truncate text-muted">{placeholder ?? t("select.placeholder")}</span>;
   }
   return (
     <span className="flex min-w-0 items-center gap-2">
@@ -29,7 +29,7 @@ export function MultiValue<Value extends string>({
 }) {
   const { t } = useTranslation();
   if (options.length === 0) {
-    return <span className="truncate text-faint">{placeholder ?? t("select.placeholder")}</span>;
+    return <span className="truncate text-muted">{placeholder ?? t("select.placeholder")}</span>;
   }
   const shown = options.slice(0, 2);
   const hiddenCount = options.length - shown.length;

@@ -137,7 +137,7 @@ function PalettePanel() {
           onChange={(event) => changeQuery(event.target.value)}
           onKeyDown={onInputKeyDown}
           placeholder={t("placeholder")}
-          className="h-12 min-w-0 flex-1 bg-transparent text-[15px] text-ink placeholder:text-faint focus:outline-none focus-visible:shadow-none"
+          className="h-12 min-w-0 flex-1 bg-transparent text-[15px] text-ink placeholder:text-muted focus:outline-none focus-visible:shadow-none"
         />
         {results.searching ? <Spinner size={16} className="shrink-0 text-muted" /> : null}
       </div>

@@ -48,7 +48,7 @@ export function AccountScreensPage() {
               {t(`dev.${screen.key}`)}
             </Link>
             <span className="text-[13px] text-muted">{t(`dev.${screen.key}Detail`)}</span>
-            <code className="font-mono text-xs text-faint">{screen.path}</code>
+            <code className="font-mono text-xs text-muted">{screen.path}</code>
           </li>
         ))}
       </RowList>

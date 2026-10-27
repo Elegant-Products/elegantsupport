@@ -44,7 +44,7 @@ function SearchField() {
       )}
     >
       <Search className="size-4 shrink-0 text-muted" aria-hidden="true" />
-      <span className="min-w-0 flex-1 truncate text-faint">{t("trigger")}</span>
+      <span className="min-w-0 flex-1 truncate text-muted">{t("trigger")}</span>
       {combo ? <Keys combo={combo} className="shrink-0" /> : null}
       <ShortcutHint actionId="global.search" />
     </button>

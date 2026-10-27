@@ -154,7 +154,7 @@ function LastDelivery({ endpoint }: { endpoint: WebhookEndpoint }) {
           <time dateTime={last.at}>{relativeTime(last.at, t)}</time>
         </>
       ) : (
-        <span className="text-faint">{t("endpoint.noDeliveries")}</span>
+        <span className="text-muted">{t("endpoint.noDeliveries")}</span>
       )}
     </p>
   );
