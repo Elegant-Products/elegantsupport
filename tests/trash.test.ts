@@ -178,4 +178,19 @@ describe("Trash", () => {
     expect((await sendWithoutBody("DELETE", `/trash/conversation/${ticket.id}`, cookie)).status).toBe(204);
     expect(await env.FILES.get(originalKey)).toBeNull();
   });
+
+  it("never gives a deleted conversation's number to a new one", async () => {
+    const { workspaceId, cookie } = await signedInAs("admin");
+    const mailbox = await addMailbox(workspaceId);
+    await customerWrites(mailbox, { from: "first@example.com", messageId: "number-first@example.com" });
+    await customerWrites(mailbox, { from: "second@example.com", messageId: "number-second@example.com" });
+    const newest = (await ticketsOf(workspaceId)).find((ticket) => ticket.number === 2);
+    expect(newest).toBeDefined();
+    await sendWithoutBody("PUT", `/trash/conversation/${newest?.id}`, cookie);
+    await sendWithoutBody("DELETE", `/trash/conversation/${newest?.id}`, cookie);
+
+    await customerWrites(mailbox, { from: "third@example.com", messageId: "number-third@example.com" });
+    const numbers = (await ticketsOf(workspaceId)).map((ticket) => ticket.number).sort();
+    expect(numbers).toEqual([1, 3]);
+  });
 });

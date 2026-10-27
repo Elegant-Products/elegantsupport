@@ -2,7 +2,7 @@ import { and, eq, type SQL, sql } from "drizzle-orm";
 import { z } from "zod";
 import type { ConversationRecipient, Id, NewConversationInput, Ticket } from "../../shared/types";
 import { runTogether, type Db, type Statement } from "../db/client";
-import { customers, mailboxes, tickets, ticketTags } from "../db/schema";
+import { customers, mailboxes, tickets, ticketTags, workspaces } from "../db/schema";
 import { sendReplyEmail } from "../hooks/email";
 import { emitWebhookEvent } from "../hooks/automations";
 import { publishLiveEvent } from "../hooks/realtime";
@@ -21,12 +21,23 @@ import { addThreadMessage, findUploadedFiles } from "./thread";
 /** An agent starting an email conversation: find or create the customer, then the ticket and its first message, which is emailed. */
 
 /**
- * The number the workspace's next ticket gets: one past the highest so far, Trash
- * included. Worked out inside the INSERT, so two tickets created at once can't take
- * the same number. Every new ticket uses this.
+ * Ticket numbers. Each workspace counts them in workspaces.last_ticket_number, so a
+ * number is never given twice, even after its ticket is deleted for good. A new
+ * ticket's batch takes the next number first (takeTicketNumber), then its INSERT reads
+ * it (takenTicketNumber). A batch lands whole and D1 runs a database's writes one at a
+ * time, so two tickets created at once can't take the same number. Every new ticket
+ * is numbered this way.
  */
-export function nextTicketNumber(workspaceId: Id): SQL<number> {
-  return sql<number>`(SELECT COALESCE(MAX(${tickets.number}), 0) + 1 FROM ${tickets} WHERE ${tickets.workspaceId} = ${workspaceId})`;
+export function takeTicketNumber(db: Db, workspaceId: Id): Statement {
+  return db
+    .update(workspaces)
+    .set({ lastTicketNumber: sql`${workspaces.lastTicketNumber} + 1` })
+    .where(eq(workspaces.id, workspaceId));
+}
+
+/** The number takeTicketNumber took, for the ticket's INSERT in the same batch. */
+export function takenTicketNumber(workspaceId: Id): SQL<number> {
+  return sql<number>`(SELECT ${workspaces.lastTicketNumber} FROM ${workspaces} WHERE ${workspaces.id} = ${workspaceId})`;
 }
 
 const emailAddress = z.email();
@@ -86,7 +97,7 @@ function insertTicket(db: Db, workspaceId: Id, ticketId: Id, customerId: Id, inp
   return db.insert(tickets).values({
     id: ticketId,
     workspaceId,
-    number: nextTicketNumber(workspaceId),
+    number: takenTicketNumber(workspaceId),
     subject: input.subject.trim(),
     ...statusColumns(input.status, now),
     priority: "normal",
@@ -129,7 +140,7 @@ export async function startConversation(env: Env, db: Db, member: SignedInMember
   const recipient = await recipientFor(db, workspaceId, input.to, now);
 
   const ticketId = newId("tk");
-  const statements: Statement[] = [];
+  const statements: Statement[] = [takeTicketNumber(db, workspaceId)];
   statements.push(insertTicket(db, workspaceId, ticketId, recipient.id, input, now));
   statements.push(...linkTags(db, workspaceId, ticketId, input.tagIds));
   const added = addThreadMessage(

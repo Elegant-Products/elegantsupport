@@ -50,6 +50,8 @@ export const workspaces = sqliteTable("workspaces", {
   timezone: text("timezone").notNull(),
   brandColor: text("brand_color").notNull(),
   logoUrl: text("logo_url"),
+  /** The last ticket number given (domain/conversations.ts → takeTicketNumber); never goes down. */
+  lastTicketNumber: integer("last_ticket_number").notNull().default(0),
   createdAt: text("created_at").notNull(),
 });
 

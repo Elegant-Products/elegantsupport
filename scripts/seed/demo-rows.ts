@@ -264,6 +264,14 @@ async function developerAccess(): Promise<Pick<DemoRows, "apiKeys" | "mcpConnect
 
 const HOUR_MS = 60 * 60_000;
 
+function highestTicketNumber(tickets: DemoRows["tickets"]): number {
+  let highest = 0;
+  for (const ticket of tickets) {
+    highest = Math.max(highest, ticket.number);
+  }
+  return highest;
+}
+
 function inFromNow(ms: number): string {
   return new Date(Date.now() + ms).toISOString();
 }
@@ -311,7 +319,8 @@ export async function demoRows(): Promise<DemoRows> {
   }
 
   return {
-    workspaces: [{ ...data.workspace, createdAt: seededAt }],
+    // The workspace's ticket counter starts past the demo's numbers, so the next ticket follows on.
+    workspaces: [{ ...data.workspace, lastTicketNumber: highestTicketNumber(tickets), createdAt: seededAt }],
     roles: BUILT_IN_ROLES.map((role) => ({ ...role, workspaceId, builtIn: true, trashedAt: null })),
     users,
     agents,

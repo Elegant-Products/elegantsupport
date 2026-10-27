@@ -5,7 +5,7 @@ import { runTogether, type Db, type Statement } from "../db/client";
 import { agents, attachments, messages, tags, tickets, ticketTags, users } from "../db/schema";
 import { RequestError } from "../lib/errors";
 import { newId } from "../lib/ids";
-import { nextTicketNumber } from "./conversations";
+import { takeTicketNumber, takenTicketNumber } from "./conversations";
 import { firstMailbox, upsertCustomer } from "./customer-conversations";
 import { checkAttachmentAllowed, putAttachmentFile, type AttachmentRow, type IncomingFile } from "./files";
 
@@ -182,10 +182,11 @@ export async function importConversation(
   const lastVisible = lastVisibleMessage(conversation);
   const lastMessageAt = lastVisible?.createdAt ?? conversation.createdAt;
   const statements: Statement[] = [
+    takeTicketNumber(db, workspaceId),
     db.insert(tickets).values({
       id: ticketId,
       workspaceId,
-      number: nextTicketNumber(workspaceId),
+      number: takenTicketNumber(workspaceId),
       subject: conversation.subject.trim(),
       status: conversation.status,
       priority: "normal",

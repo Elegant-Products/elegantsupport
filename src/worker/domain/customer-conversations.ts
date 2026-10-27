@@ -8,7 +8,7 @@ import { publishLiveEvent } from "../hooks/realtime";
 import { notFound, RequestError } from "../lib/errors";
 import { newId } from "../lib/ids";
 import { isoTime } from "../lib/time";
-import { nextTicketNumber } from "./conversations";
+import { takeTicketNumber, takenTicketNumber } from "./conversations";
 import { emitConversationEvent } from "./ticket-effects";
 import { getTicketSummary } from "./ticket-records";
 import { addThreadMessage, findUploadedFiles } from "./thread";
@@ -155,7 +155,7 @@ function insertTicket(db: Db, workspaceId: Id, ticketId: Id, mailboxId: Id, cust
   return db.insert(tickets).values({
     id: ticketId,
     workspaceId,
-    number: nextTicketNumber(workspaceId),
+    number: takenTicketNumber(workspaceId),
     subject: subjectOf(input),
     status: "open",
     priority: "normal",
@@ -207,7 +207,7 @@ export async function createCustomerConversation(
     { ticketId, kind: "customer", authorId: customer.id, authorName: customer.name, body: input.body, signature: null, senderEmail: null, files },
     now,
   );
-  await runTogether(db, [insertTicket(db, workspaceId, ticketId, mailboxId, customer.id, input, now), ...added.statements]);
+  await runTogether(db, [takeTicketNumber(db, workspaceId), insertTicket(db, workspaceId, ticketId, mailboxId, customer.id, input, now), ...added.statements]);
 
   await publishLiveEvent(env, workspaceId, arrivalEvent(ticketId, input.channel, customer.name));
   const customerData = { id: customer.id, name: customer.name, email: customer.email };
