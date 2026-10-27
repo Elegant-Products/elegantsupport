@@ -89,6 +89,8 @@
   "toast": {
     "moved": "{{name}} moved to Trash",
     "undo": "Undo",
+    "undoFailed": "Couldn't put {{name}} back. Check your connection and try again.",
+    "retry": "Try again",
     "restored": "{{name}} restored",
     "restoredAll_one": "{{count}} item restored",
     "restoredAll_other": "{{count}} items restored",

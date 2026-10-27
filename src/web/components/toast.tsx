@@ -1,12 +1,14 @@
 import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from "react";
-import { CheckCircle2, Info } from "lucide-react";
+import { AlertTriangle, CheckCircle2, Info } from "lucide-react";
 import { cx } from "../lib/cx";
 import { phoneTapHeight } from "./tap-area";
 
 /**
  * Small messages that dismiss themselves: "Reply sent", "Copied".
  * Only for things the user can safely miss. Errors that need action go
- * inline, next to the control that failed.
+ * inline, next to the control that failed. The one error toast is for a
+ * failure after the control is gone (an Undo pressed on another page), and it
+ * always carries a Retry button.
  */
 
 /** One button on a toast, such as "Open" on "New chat from Elena". */
@@ -18,7 +20,7 @@ interface ToastAction {
 interface Toast {
   id: number;
   message: string;
-  tone: "success" | "info";
+  tone: "success" | "info" | "error";
   action?: ToastAction;
 }
 
@@ -60,11 +62,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
             key={toast.id}
             className="flex max-w-full items-center gap-2 rounded-full bg-inverse px-4 py-2 text-[13px] font-medium text-inverse-text shadow-menu"
           >
-            {toast.tone === "success" ? (
-              <CheckCircle2 className="size-4 shrink-0" aria-hidden="true" />
-            ) : (
-              <Info className="size-4 shrink-0" aria-hidden="true" />
-            )}
+            <ToastIcon tone={toast.tone} />
             {toast.message}
             {toast.action ? (
               <button
@@ -86,6 +84,16 @@ export function ToastProvider({ children }: { children: ReactNode }) {
       </div>
     </ToastContext.Provider>
   );
+}
+
+function ToastIcon({ tone }: { tone: Toast["tone"] }) {
+  if (tone === "success") {
+    return <CheckCircle2 className="size-4 shrink-0" aria-hidden="true" />;
+  }
+  if (tone === "error") {
+    return <AlertTriangle className="size-4 shrink-0" aria-hidden="true" />;
+  }
+  return <Info className="size-4 shrink-0" aria-hidden="true" />;
 }
 
 export function useToast(): ToastContextValue {

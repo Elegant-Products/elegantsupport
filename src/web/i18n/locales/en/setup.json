@@ -12,7 +12,9 @@
   },
   "hidden": {
     "toast": "Checklist hidden. Reopen it from your account menu.",
-    "undo": "Undo"
+    "undo": "Undo",
+    "undoFailed": "Couldn't bring the checklist back. Check your connection and try again.",
+    "retry": "Try again"
   },
   "sidebar": {
     "title": "Setup",
