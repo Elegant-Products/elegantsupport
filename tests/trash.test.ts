@@ -2,11 +2,12 @@ import { env } from "cloudflare:workers";
 import { eq } from "drizzle-orm";
 import { describe, expect, it, vi } from "vitest";
 import type { Agent, Tag, TicketSummary } from "../src/shared/types";
-import { customers, tags, tickets } from "../src/worker/db/schema";
+import { customers, emailMessages, tags, tickets } from "../src/worker/db/schema";
 import { purgeExpiredTrash, type TrashedRecord, type TrashKindRules } from "../src/worker/domain/trash";
 import { allTrashKinds, trashKinds } from "../src/worker/domain/trash-kinds";
 import { jobHandlers } from "../src/worker/jobs/handlers";
 import { runDueJobs } from "../src/worker/jobs/run-jobs";
+import { addMailbox, customerWrites, ticketsOf } from "./support/email-world";
 import { getTicket, messageOf, sendWithoutBody, setTicket, signedInAs, ticketRow } from "./support/inbox-world";
 import { addAgent, addTag, addTicket, addWorkspace, callApi, db, withCookie } from "./support/world";
 
@@ -162,5 +163,19 @@ describe("Trash", () => {
     const second = await sendWithoutBody("POST", "/trash/tag/restore-all", cookie);
     expect(await second.json()).toEqual({ remaining: 0 });
     expect(await listTrash(cookie, "tag")).toEqual([]);
+  });
+
+  it("removes an emailed conversation's original emails from R2 when it is deleted for good", async () => {
+    const { workspaceId, cookie } = await signedInAs("admin");
+    const mailbox = await addMailbox(workspaceId);
+    await customerWrites(mailbox, { from: "marco@example.com", messageId: "kept-original@example.com" });
+    const [ticket] = await ticketsOf(workspaceId);
+    const [email] = await db.select().from(emailMessages).where(eq(emailMessages.ticketId, ticket.id));
+    const originalKey = email.originalStorageKey ?? "";
+    expect(await env.FILES.get(originalKey)).not.toBeNull();
+
+    await sendWithoutBody("PUT", `/trash/conversation/${ticket.id}`, cookie);
+    expect((await sendWithoutBody("DELETE", `/trash/conversation/${ticket.id}`, cookie)).status).toBe(204);
+    expect(await env.FILES.get(originalKey)).toBeNull();
   });
 });

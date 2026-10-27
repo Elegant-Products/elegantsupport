@@ -6,6 +6,7 @@ import type { agents, automationRules, customers, kbArticles, roles, savedReplie
 import type { SignedInMember } from "../env";
 import { forbidden, notFound, RequestError } from "../lib/errors";
 import { isoTime } from "../lib/time";
+import { deleteStoredFiles } from "./files";
 import { hasPermission } from "./workspace";
 
 /**
@@ -138,9 +139,7 @@ async function deleteRecord(env: Env, db: Db, rules: TrashKindRules<unknown>, wo
     fileKeys = await rules.storedFiles(db, workspaceId, id);
   }
   await runTogether(db, rules.deleteForever(db, workspaceId, id));
-  if (fileKeys.length > 0) {
-    await env.FILES.delete(fileKeys);
-  }
+  await deleteStoredFiles(env, fileKeys);
   await rules.announce?.(env, workspaceId, id);
 }
 

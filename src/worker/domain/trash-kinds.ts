@@ -7,6 +7,7 @@ import {
   attachments,
   automationRules,
   customers,
+  emailMessages,
   kbArticles,
   messages,
   savedReplies,
@@ -45,19 +46,30 @@ async function announceTicket(env: Env, workspaceId: Id, ticketId: Id): Promise<
 }
 
 /**
- * The files on the messages of the tickets that match: one join, never a list of ticket
+ * What the tickets that match keep in the FILES bucket: their messages' attachments and
+ * their inbound emails as they arrived (.eml). One join each, never a list of ticket
  * ids, since a customer can have more tickets than D1 binds parameters for one query.
  */
 async function filesOfTicketsWhere(db: Db, workspaceId: Id, ticketCondition: SQL): Promise<string[]> {
-  const rows = await db
+  const attachmentRows = await db
     .select({ key: attachments.storageKey })
     .from(attachments)
     .innerJoin(messages, eq(messages.id, attachments.messageId))
     .innerJoin(tickets, eq(tickets.id, messages.ticketId))
     .where(and(eq(attachments.workspaceId, workspaceId), eq(tickets.workspaceId, workspaceId), ticketCondition));
+  const emailRows = await db
+    .select({ key: emailMessages.originalStorageKey })
+    .from(emailMessages)
+    .innerJoin(tickets, eq(tickets.id, emailMessages.ticketId))
+    .where(and(eq(emailMessages.workspaceId, workspaceId), eq(tickets.workspaceId, workspaceId), isNotNull(emailMessages.originalStorageKey), ticketCondition));
   const keys: string[] = [];
-  for (const row of rows) {
+  for (const row of attachmentRows) {
     keys.push(row.key);
+  }
+  for (const row of emailRows) {
+    if (row.key !== null) {
+      keys.push(row.key);
+    }
   }
   return keys;
 }

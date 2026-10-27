@@ -1,8 +1,8 @@
-import { and, eq } from "drizzle-orm";
+import { and, eq, inArray, isNull, lt } from "drizzle-orm";
 import { attachmentProblem, MAX_ATTACHMENT_BYTES } from "../../shared/attachments";
 import { isUploadableImageType } from "../../shared/images";
 import type { Attachment, Id } from "../../shared/types";
-import type { Db } from "../db/client";
+import { chunkIds, runTogether, type Db, type Statement } from "../db/client";
 import { attachments } from "../db/schema";
 import type { SignedInMember } from "../env";
 import { newId } from "../lib/ids";
@@ -94,6 +94,47 @@ export async function readAttachmentFile(env: Env, db: Db, member: SignedInMembe
     throw notFound("file");
   }
   return { body: object.body, fileName: row.fileName, contentType: row.contentType, sizeBytes: row.sizeBytes };
+}
+
+// ---------- Deleting ----------
+
+/** R2 deletes at most 1,000 keys per call (developers.cloudflare.com/r2/api/workers/workers-api-reference/). */
+const R2_KEYS_PER_DELETE = 1000;
+/** An upload no message took within this long was abandoned (a reply never sent, an email that failed half-way). */
+const UNSENT_UPLOAD_MAX_AGE_HOURS = 24;
+/** Abandoned uploads one daily sweep deletes; more wait for the next. */
+const UNSENT_UPLOADS_PER_SWEEP = 500;
+
+/** Deletes files from the FILES bucket, in calls of at most R2_KEYS_PER_DELETE keys. */
+export async function deleteStoredFiles(env: Env, keys: string[]): Promise<void> {
+  for (let start = 0; start < keys.length; start += R2_KEYS_PER_DELETE) {
+    await env.FILES.delete(keys.slice(start, start + R2_KEYS_PER_DELETE));
+  }
+}
+
+/**
+ * The daily sweep: uploads that no message took within a day, in every workspace. The
+ * file goes first, then the row, so a sweep that stops half-way leaves rows to try again.
+ */
+export async function deleteUnsentUploads(env: Env, db: Db, now: Date): Promise<void> {
+  const cutoff = isoTime(new Date(now.getTime() - UNSENT_UPLOAD_MAX_AGE_HOURS * 60 * 60_000));
+  const unsent = await db
+    .select({ id: attachments.id, storageKey: attachments.storageKey })
+    .from(attachments)
+    .where(and(isNull(attachments.messageId), lt(attachments.createdAt, cutoff)))
+    .limit(UNSENT_UPLOADS_PER_SWEEP);
+  const keys: string[] = [];
+  const ids: Id[] = [];
+  for (const upload of unsent) {
+    keys.push(upload.storageKey);
+    ids.push(upload.id);
+  }
+  await deleteStoredFiles(env, keys);
+  const statements: Statement[] = [];
+  for (const chunk of chunkIds(ids)) {
+    statements.push(db.delete(attachments).where(and(isNull(attachments.messageId), inArray(attachments.id, chunk))));
+  }
+  await runTogether(db, statements);
 }
 
 // ---------- Images ----------

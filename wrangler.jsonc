@@ -84,9 +84,10 @@
   // Background jobs: the jobs table is worked through once a minute. Once an hour,
   // auto-close queues tickets left in Pending, what has been in Trash for 30 days is
   // deleted for good, and expired MCP sign-in records and preview links are deleted.
+  // Once a day at 03:00 UTC, uploads no message took are deleted.
   // src/worker/create-worker.ts tells them apart.
   "triggers": {
-    "crons": ["* * * * *", "0 * * * *"],
+    "crons": ["* * * * *", "0 * * * *", "0 3 * * *"],
   },
 
   "observability": {
