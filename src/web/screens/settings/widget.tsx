@@ -2,7 +2,15 @@ import { useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
 import type { WidgetFieldRule, WidgetSettings, WidgetSettingsInput } from "../../../shared/types";
 import { WIDGET_LAUNCHER_LABEL_MAX_LENGTH, WIDGET_WELCOME_MAX_LENGTH } from "../../../shared/widget";
-import { useAiSettings, useKbArticles, useSatisfactionSettings, useSaveWidgetSettings, useWidgetSettings, useWorkspace } from "../../api/queries";
+import {
+  useAiSettings,
+  useCurrentAgent,
+  useKbArticles,
+  useSatisfactionSettings,
+  useSaveWidgetSettings,
+  useWidgetSettings,
+  useWorkspace,
+} from "../../api/queries";
 import { Button, ButtonLink } from "../../components/button";
 import { Callout } from "../../components/callout";
 import { Textarea, TextInput } from "../../components/fields";
@@ -262,6 +270,8 @@ function ContactFormPanel({ settings, onChange }: { settings: EditableSettings; 
 function LivePreview({ settings }: { settings: EditableSettings }) {
   const { t } = useTranslation("settings");
   const workspace = useWorkspace();
+  // The preview's teammate is the person looking at it.
+  const me = useCurrentAgent();
   const helpCentre = useHelpCentreSettings();
   const articles = useKbArticles(null);
   const satisfaction = useSatisfactionSettings();
@@ -296,6 +306,7 @@ function LivePreview({ settings }: { settings: EditableSettings }) {
             helpCentreName={helpCentre.data?.title ?? ""}
             articles={articles.data}
             teamOnline={teamOnline}
+            teammateName={me.data?.name ?? ""}
             awayUntil={awayUntil}
           />
         ) : null}

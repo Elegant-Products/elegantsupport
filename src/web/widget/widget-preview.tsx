@@ -35,7 +35,7 @@ interface WidgetPreviewProps {
   /** Whether anyone on the team is online, for the chat option. */
   teamOnline?: boolean;
   /** The teammate who joins chats in the preview. */
-  teammateName?: string;
+  teammateName: string;
   /** When the team opens again, while it is outside business hours; null while it is open. */
   awayUntil: Date | null;
   /**
@@ -69,7 +69,7 @@ export function WidgetPreview({
   articles,
   startOpen = true,
   teamOnline = true,
-  teammateName = "Sara Malik",
+  teammateName,
   awayUntil,
   liveChat,
 }: WidgetPreviewProps) {

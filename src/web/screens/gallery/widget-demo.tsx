@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { exampleIdentity } from "../../api/demo-identity";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { usesMockApi } from "../../api";
@@ -74,6 +75,7 @@ export function WidgetDemoPage() {
               satisfaction={satisfaction.data}
               brandColor={workspace.data.brandColor}
               workspaceName={workspace.data.name}
+              teammateName={exampleIdentity.agentName}
               logoUrl={workspace.data.logoUrl}
               helpCentreName={helpCentre.data?.title ?? ""}
               articles={articles.data}
