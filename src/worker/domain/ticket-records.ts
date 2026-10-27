@@ -92,19 +92,32 @@ function toTicketSummary(row: SummaryRow): TicketSummary {
   };
 }
 
-/** Summaries of the workspace's tickets that match `condition` (on the tickets table). */
-export async function selectTicketSummaries(db: Db, workspaceId: Id, condition: SQL | undefined): Promise<TicketSummary[]> {
-  const rows = await db
+/**
+ * The query behind selectTicketSummaries, for a caller that orders or limits it (the
+ * inbox's lists). Its rows become summaries through toTicketSummaries.
+ */
+export function ticketSummaryQuery(db: Db, workspaceId: Id, condition: SQL | undefined) {
+  return db
     .select(summaryColumns)
     .from(tickets)
     .innerJoin(customers, eq(customers.id, tickets.customerId))
     .leftJoin(mergedInto, eq(mergedInto.id, tickets.mergedIntoTicketId))
-    .where(and(eq(tickets.workspaceId, workspaceId), condition));
+    .where(and(eq(tickets.workspaceId, workspaceId), condition))
+    .$dynamic();
+}
+
+export function toTicketSummaries(rows: SummaryRow[]): TicketSummary[] {
   const summaries: TicketSummary[] = [];
   for (const row of rows) {
     summaries.push(toTicketSummary(row));
   }
   return summaries;
+}
+
+/** Summaries of the workspace's tickets that match `condition` (on the tickets table). */
+export async function selectTicketSummaries(db: Db, workspaceId: Id, condition: SQL | undefined): Promise<TicketSummary[]> {
+  const rows = await ticketSummaryQuery(db, workspaceId, condition);
+  return toTicketSummaries(rows);
 }
 
 export async function getTicketSummary(db: Db, workspaceId: Id, ticketId: Id): Promise<TicketSummary> {
