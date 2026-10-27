@@ -42,6 +42,7 @@ import { turnstileFrameRoutes } from "./routes/turnstile-frame";
 // ---------- Tickets area: tags, saved replies, search and Trash ----------
 import { purgeExpiredTrash } from "./domain/trash";
 import { deleteUnsentUploads } from "./domain/files";
+import { pruneOldRows } from "./domain/pruning";
 import { allTrashKinds } from "./domain/trash-kinds";
 import { savedReplyRoutes } from "./routes/saved-replies";
 import { searchRoutes } from "./routes/search";
@@ -175,7 +176,7 @@ function createApp(): Hono<AppEnv> {
  * D1's queries per invocation.
  */
 const HOURLY_CRON = "0 * * * *";
-/** The daily cron in wrangler.jsonc: deletes uploads no message took. */
+/** The daily cron in wrangler.jsonc: deletes uploads no message took, and prunes rows that have done their job (domain/pruning.ts). */
 const DAILY_CRON = "0 3 * * *";
 
 /** Runs one of a cron's sweeps; a sweep that fails is logged and the cron goes on to the next. */
@@ -215,6 +216,7 @@ export function createWorker() {
       const now = new Date();
       if (controller.cron === DAILY_CRON) {
         await runSweep("unsent uploads", () => deleteUnsentUploads(env, db, now));
+        await runSweep("pruning", () => pruneOldRows(db, now));
         return;
       }
       if (controller.cron === HOURLY_CRON) {
