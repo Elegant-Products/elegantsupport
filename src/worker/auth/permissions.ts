@@ -1,4 +1,4 @@
-import { BUILT_IN_ROLES } from "../../shared/roles";
+import { BUILT_IN_ROLES, OWNER_ROLE_ID } from "../../shared/roles";
 import type { BuiltInRoleId, Permission } from "../../shared/types";
 
 /**
@@ -59,6 +59,18 @@ export function builtInRolePermissions(roleId: BuiltInRoleId): Permission[] {
     }
   }
   return permissions;
+}
+
+/**
+ * A permission that, of the built-in roles, only the Owner has, like the cloud's Manage
+ * billing. Only the Owner gives someone a role that holds one.
+ */
+export function isOwnerOnlyPermission(permission: Permission): boolean {
+  const definition = definitions.find((candidate) => candidate.permission === permission);
+  if (!definition) {
+    return false;
+  }
+  return definition.grantedTo.length === 1 && definition.grantedTo[0] === OWNER_ROLE_ID;
 }
 
 /** A role's stored permissions without any this server doesn't know (from an extension that's no longer installed, say). */

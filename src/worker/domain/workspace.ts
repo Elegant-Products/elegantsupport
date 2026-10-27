@@ -1,11 +1,11 @@
 import { and, eq, isNull } from "drizzle-orm";
-import { BUILT_IN_ROLES } from "../../shared/roles";
+import { BUILT_IN_ROLES, OWNER_ROLE_ID } from "../../shared/roles";
 import type { BuiltInRoleId, Permission, Role, Workspace, WorkspacePatch } from "../../shared/types";
-import { builtInRolePermissions, knownPermissions } from "../auth/permissions";
+import { builtInRolePermissions, isOwnerOnlyPermission, knownPermissions } from "../auth/permissions";
 import type { Db } from "../db/client";
 import { roles, workspaces } from "../db/schema";
 import type { SignedInMember } from "../env";
-import { notFound } from "../lib/errors";
+import { notFound, RequestError } from "../lib/errors";
 
 /** The workspace and its roles as the API returns them, and what a role allows. */
 
@@ -49,6 +49,23 @@ export function toRole(row: RoleRow): Role {
 /** One role per person, so what they may do is exactly their role's permissions. */
 export function hasPermission(member: SignedInMember, permission: Permission): boolean {
   return member.role.permissions.includes(permission);
+}
+
+/**
+ * Nobody gives someone more access than their own: the role may hold no permission the
+ * giver's role lacks, and a permission only the Owner has (isOwnerOnlyPermission) only
+ * the Owner gives.
+ */
+export function checkCanGiveRole(member: SignedInMember, role: Role): void {
+  const giverIsOwner = member.role.id === OWNER_ROLE_ID;
+  for (const permission of role.permissions) {
+    if (isOwnerOnlyPermission(permission) && !giverIsOwner) {
+      throw new RequestError(403, `Only the workspace owner can give someone the ${role.name} role.`);
+    }
+    if (!hasPermission(member, permission)) {
+      throw new RequestError(403, `You can't give someone the ${role.name} role: it allows more than your own role does.`);
+    }
+  }
 }
 
 /** Saves the fields the patch has; the rest stay as they are. The route has checked each value. */

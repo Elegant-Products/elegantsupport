@@ -6,7 +6,7 @@ import { agents, messages, teamMembers, teams, users } from "../db/schema";
 import type { SignedInMember } from "../env";
 import { notFound, RequestError } from "../lib/errors";
 import { isoTime } from "../lib/time";
-import { findActiveRole } from "./workspace";
+import { checkCanGiveRole, findActiveRole } from "./workspace";
 
 /**
  * Agents as the API returns them. An Agent joins two rows: the person (users: name,
@@ -158,6 +158,7 @@ export async function updateAgentRole(db: Db, member: SignedInMember, agentId: I
   const teammate = await findTeammate(db, workspaceId, agentId);
   checkRoleCanChange(member, teammate, roleId);
   const role = await findActiveRole(db, workspaceId, roleId);
+  checkCanGiveRole(member, role);
   await db.update(agents).set({ roleId: role.id }).where(eq(agents.id, agentId));
   return getAgent(db, workspaceId, agentId, now);
 }

@@ -2,7 +2,8 @@ import { env } from "cloudflare:workers";
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import type { Agent, Customer, Role, Team, TicketSummary, TrashedCustomer } from "../src/shared/types";
-import { agents, customers, invites, teams, tickets, users } from "../src/worker/db/schema";
+import { registerPermission } from "../src/worker/auth/permissions";
+import { agents, customers, invites, roles, teams, tickets, users } from "../src/worker/db/schema";
 import { jobHandlers } from "../src/worker/jobs/handlers";
 import { runDueJobs } from "../src/worker/jobs/run-jobs";
 import { addInvite } from "./support/account-links";
@@ -23,6 +24,22 @@ async function getJson<T>(cookie: string, path: string): Promise<T> {
 
 async function messageOf(response: Response): Promise<string> {
   return ((await response.json()) as { message: string }).message;
+}
+
+// How an extension (the cloud) adds a permission only the Owner has.
+declare module "../src/shared/types" {
+  interface RolePermissions {
+    manageBilling: true;
+  }
+}
+
+/** A custom role in the workspace, with these permissions. */
+async function addCustomRole(workspaceId: string, id: string, permissions: string[]): Promise<void> {
+  await db.insert(roles).values({ workspaceId, id, name: id, description: "", permissions, builtIn: false, trashedAt: null });
+}
+
+function changeRole(cookie: string, agentId: string, roleId: string): Promise<Response> {
+  return callApi(`/agents/${agentId}/role`, jsonRequest("PUT", { roleId }, cookie));
 }
 
 describe("the team", () => {
@@ -136,6 +153,48 @@ describe("changing roles", () => {
     expect(ofOwner.status).toBe(409);
     const toOwner = await callApi(`/agents/${teammate.agentId}/role`, jsonRequest("PUT", { roleId: "owner" }, cookie));
     expect(toOwner.status).toBe(409);
+  });
+
+  it("won't give a role that allows more than the giver's own", async () => {
+    const workspaceId = await addWorkspace();
+    await addCustomRole(workspaceId, "team-lead", ["manageTeam", "workTickets"]);
+    const lead = await addAgent(workspaceId, { roleId: "team-lead" });
+    const cookie = await signInAs(lead);
+    const teammate = await addAgent(workspaceId);
+
+    const toAdmin = await changeRole(cookie, teammate.agentId, "admin");
+    expect(toAdmin.status).toBe(403);
+    expect(await messageOf(toAdmin)).toBe("You can't give someone the Admin role: it allows more than your own role does.");
+    expect((await changeRole(cookie, teammate.agentId, "writers")).status).toBe(403);
+    const [unchanged] = await db.select().from(agents).where(eq(agents.id, teammate.agentId));
+    expect(unchanged.roleId).toBe("agent");
+
+    // A role within the giver's own is fine.
+    const toLead = await changeRole(cookie, teammate.agentId, "team-lead");
+    expect(toLead.status).toBe(200);
+  });
+
+  it("leaves a role with a permission only the owner has to the owner to give", async () => {
+    registerPermission({ permission: "manageBilling", grantedTo: ["owner"] });
+    const workspaceId = await addWorkspace();
+    await addCustomRole(workspaceId, "billing-clerk", ["manageBilling", "workTickets"]);
+    await addCustomRole(workspaceId, "billing-lead", ["manageTeam", "manageBilling", "workTickets"]);
+    const teammate = await addAgent(workspaceId);
+
+    const admin = await addAgent(workspaceId, { roleId: "admin" });
+    const byAdmin = await changeRole(await signInAs(admin), teammate.agentId, "billing-clerk");
+    expect(byAdmin.status).toBe(403);
+    expect(await messageOf(byAdmin)).toBe("Only the workspace owner can give someone the billing-clerk role.");
+
+    // Holding the permission isn't enough: only the owner hands it on.
+    const billingLead = await addAgent(workspaceId, { roleId: "billing-lead" });
+    const byBillingLead = await changeRole(await signInAs(billingLead), teammate.agentId, "billing-clerk");
+    expect(await messageOf(byBillingLead)).toBe("Only the workspace owner can give someone the billing-clerk role.");
+
+    const owner = await addAgent(workspaceId, { roleId: "owner" });
+    const byOwner = await changeRole(await signInAs(owner), teammate.agentId, "billing-clerk");
+    expect(byOwner.status).toBe(200);
+    expect(((await byOwner.json()) as Agent).roleId).toBe("billing-clerk");
   });
 
   it("needs manageTeam", async () => {
