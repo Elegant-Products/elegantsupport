@@ -6,16 +6,14 @@ import { OWNER_ROLE_ID } from "../../shared/roles";
 import type { AcceptInviteInput, Agent, Id, Invite, InviteStatus } from "../../shared/types";
 import { hashPassword, verifyPassword } from "../auth/passwords";
 import { recordSignInFailure, SIGN_IN_WINDOW_MINUTES, signInLimitReached } from "../auth/sign-in-limit";
-import { hashToken, randomToken } from "../auth/tokens";
+import { hashToken } from "../auth/tokens";
 import { runTogether, type Db, type Statement } from "../db/client";
 import { agents, invites, users, workspaces } from "../db/schema";
 import type { SignedInMember } from "../env";
-import { sendSystemEmail } from "../hooks/email";
-import { appOrigin } from "../lib/app-url";
+import { sendAccountEmail } from "../hooks/email";
 import { newId } from "../lib/ids";
 import { notFound, RequestError } from "../lib/errors";
 import { isoTime, minutesFrom } from "../lib/time";
-import { inviteEmail } from "./account-emails";
 import { getAgent } from "./agents";
 import type { SignedIn } from "./auth";
 import { findActiveRole } from "./workspace";
@@ -100,10 +98,11 @@ export async function inviteAgent(env: Env, db: Db, member: SignedInMember, inpu
       trashedAt: null,
     }),
   );
-  const token = randomToken();
+  const inviteId = newId("inv");
   statements.push(
     db.insert(invites).values({
-      tokenHash: await hashToken(token),
+      id: inviteId,
+      tokenHash: null,
       workspaceId,
       agentId,
       inviterAgentId: member.agent.id,
@@ -114,11 +113,14 @@ export async function inviteAgent(env: Env, db: Db, member: SignedInMember, inpu
   );
   await runTogether(db, statements);
 
-  const link = `${appOrigin(env)}/invite/${token}`;
-  await sendSystemEmail(
-    env,
-    inviteEmail({ workspaceId: member.workspace.id, to: email, inviterName: member.agent.name, workspaceName: member.workspace.name, link }),
-  );
+  await sendAccountEmail(env, {
+    kind: "invite",
+    workspaceId,
+    to: email,
+    inviteId,
+    inviterName: member.agent.name,
+    workspaceName: member.workspace.name,
+  });
   return getAgent(db, workspaceId, agentId, now);
 }
 
@@ -227,7 +229,7 @@ export async function acceptInvite(db: Db, token: string, input: AcceptInviteInp
     db
       .update(invites)
       .set({ acceptedAt: isoTime(now) })
-      .where(eq(invites.tokenHash, row.invite.tokenHash)),
+      .where(eq(invites.id, row.invite.id)),
   );
   await runTogether(db, statements);
   return { userId: row.user.id, agentId: row.agent.id, workspaceId: row.workspace.id };

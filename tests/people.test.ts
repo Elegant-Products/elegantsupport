@@ -1,7 +1,10 @@
+import { env } from "cloudflare:workers";
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import type { Agent, Customer, Role, Team, TicketSummary, TrashedCustomer } from "../src/shared/types";
 import { agents, customers, invites, teams, tickets, users } from "../src/worker/db/schema";
+import { jobHandlers } from "../src/worker/jobs/handlers";
+import { runDueJobs } from "../src/worker/jobs/run-jobs";
 import { addInvite } from "./support/account-links";
 import { addAgent, addTicket, addWorkspace, callApi, db, jsonRequest, signInAs, withCookie } from "./support/world";
 
@@ -42,7 +45,7 @@ describe("the team", () => {
 });
 
 describe("inviting", () => {
-  it("adds the person as invited and stores only the link's hash", async () => {
+  it("adds the person as invited, with a link whose token only exists once its email goes", async () => {
     const { workspaceId, cookie } = await signedIn();
     const response = await callApi("/agents", jsonRequest("POST", { email: "Jonas@Example.com", roleId: "agent" }, cookie));
     expect(response.status).toBe(201);
@@ -50,7 +53,10 @@ describe("inviting", () => {
     expect(agent).toMatchObject({ name: "jonas", email: "jonas@example.com", status: "invited", roleId: "agent" });
     const [invite] = await db.select().from(invites).where(eq(invites.agentId, agent.id));
     expect(invite.workspaceId).toBe(workspaceId);
-    expect(invite.tokenHash).toMatch(/^[0-9a-f]{64}$/);
+    expect(invite.tokenHash).toBeNull();
+    await runDueJobs(db, env, jobHandlers, new Date());
+    const [sent] = await db.select().from(invites).where(eq(invites.agentId, agent.id));
+    expect(sent.tokenHash).toMatch(/^[0-9a-f]{64}$/);
     const days = (Date.parse(invite.expiresAt) - Date.parse(invite.createdAt)) / 86_400_000;
     expect(days).toBe(7);
   });

@@ -3,7 +3,7 @@ import type { Id } from "../../shared/types";
 import { hashToken, randomToken } from "../auth/tokens";
 import type { Db } from "../db/client";
 import { customers, ratingRequests, tickets, workspaces } from "../db/schema";
-import { sendSystemEmail } from "../hooks/email";
+import { deliverSystemEmail } from "../hooks/email";
 import { enqueueJob, type JobHandler } from "../jobs/run-jobs";
 import { appOrigin } from "../lib/app-url";
 import { isoTime } from "../lib/time";
@@ -41,7 +41,8 @@ export async function scheduleRatingEmail(db: Db, workspaceId: Id, ticketId: Id,
 
 /**
  * The job: sends the email if the ticket can still be rated. Its link's id is the
- * job's, so running twice replaces the first link rather than adding another.
+ * job's, so running twice replaces the first link rather than adding another. A send
+ * that fails throws, and the retry makes a fresh link.
  */
 export const sendRatingEmail: JobHandler = async (db, env, job) => {
   const { ticketId } = job.payload as RatingJobPayload;
@@ -80,7 +81,8 @@ export const sendRatingEmail: JobHandler = async (db, env, job) => {
     question: settings.question,
     askForComment: settings.askForComment,
   });
-  await sendSystemEmail(env, { workspaceId, to: row.customer.email, ...email });
+  // Sent from here rather than queued again, so the link's token never waits in a job.
+  await deliverSystemEmail(env, db, { workspaceId, to: row.customer.email, ...email });
 };
 
 export interface RatingRequest {

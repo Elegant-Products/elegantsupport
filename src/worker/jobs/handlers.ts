@@ -2,7 +2,7 @@ import { FIRST_ANSWER_JOB, firstAnswerJob } from "../ai/first-answer";
 import { RATING_JOB_KIND, sendRatingEmail } from "../domain/rating-requests";
 import { endSnoozeJob, SNOOZE_END_JOB } from "../domain/snooze";
 import { deliverWebhookEvent, WEBHOOK_JOB_KIND } from "../domain/webhook-delivery";
-import { REPLY_EMAIL_JOB, sendReplyEmailJob, sendSystemEmailJob, SYSTEM_EMAIL_JOB } from "../hooks/email";
+import { ACCOUNT_EMAIL_JOB, REPLY_EMAIL_JOB, sendAccountEmailJob, sendReplyEmailJob, sendSystemEmailJob, SYSTEM_EMAIL_JOB } from "../hooks/email";
 import type { JobHandler } from "./run-jobs";
 
 /**
@@ -15,6 +15,7 @@ export const jobHandlers: Record<string, JobHandler> = {
   // Email goes out from the queue, so no request waits on the provider.
   [REPLY_EMAIL_JOB]: sendReplyEmailJob,
   [SYSTEM_EMAIL_JOB]: sendSystemEmailJob,
+  [ACCOUNT_EMAIL_JOB]: sendAccountEmailJob,
   // Satisfaction ratings: the rating email, after the workspace's delay.
   [RATING_JOB_KIND]: sendRatingEmail,
   // Webhooks: one signed delivery of one event to one endpoint, retried with backoff.

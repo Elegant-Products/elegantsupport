@@ -1,8 +1,12 @@
+import { env } from "cloudflare:workers";
+import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { MAX_ATTACHMENT_BYTES } from "../src/shared/attachments";
 import type { Attachment, OutboxEmail } from "../src/shared/types";
+import { outbox } from "../src/worker/db/schema";
+import { deleteOldOutboxEmail, sendEmail } from "../src/worker/email/send";
 import { tinyPng } from "./support/email-world";
-import { addAgent, addWorkspace, callApi, signInAs, withCookie } from "./support/world";
+import { addAgent, addWorkspace, callApi, db, signInAs, withCookie } from "./support/world";
 
 async function signedInAgent(roleId = "agent") {
   const workspaceId = await addWorkspace();
@@ -90,5 +94,18 @@ describe("the dev outbox", () => {
     expect(response.status).toBe(200);
     expect(Array.isArray((await response.json()) as OutboxEmail[])).toBe(true);
     expect((await callApi("/dev/outbox")).status).toBe(401);
+  });
+
+  it("keeps email for a day: it holds working links", async () => {
+    const workspaceId = await addWorkspace();
+    const sentAt = new Date();
+    const email = { workspaceId, from: "a@example.com", to: "b@example.com", replyTo: null, subject: "Hi", text: "Hi", html: null, headers: {}, attachments: [] };
+    await sendEmail(env, db, email, sentAt);
+    const kept = () => db.select().from(outbox).where(eq(outbox.workspaceId, workspaceId));
+
+    await deleteOldOutboxEmail(db, new Date(sentAt.getTime() + 23 * 60 * 60_000));
+    expect(await kept()).toHaveLength(1);
+    await deleteOldOutboxEmail(db, new Date(sentAt.getTime() + 24 * 60 * 60_000));
+    expect(await kept()).toHaveLength(0);
   });
 });

@@ -50,7 +50,7 @@ help-centre/        The public help centre at /help: server-rendered Hono JSX pa
 
 **Tests** run in the Workers runtime (`@cloudflare/vitest-plugin`, the renamed `vitest-pool-workers`) against a local D1. Build data with `tests/support/world.ts` (fresh ids every time) and call the Worker with `callApi`. `npm test`.
 
-**Account links** (invites, password resets, email-change confirmations) carry a 256-bit random token; D1 keeps only its SHA-256, like sessions. Their pages are public routes (`routes/account-links.ts`), mounted before the membership check, and the emails go out through `sendSystemEmail` (`domain/account-emails.ts` writes them). A password-reset request answers 204 at once and does its work in `waitUntil`, so neither the answer nor its timing says whether the email has an account.
+**Account links** (invites, password resets, email-change confirmations) carry a 256-bit random token; D1 keeps only its SHA-256, like sessions. Their pages are public routes (`routes/account-links.ts`), mounted before the membership check. **No usable token is ever at rest:** the domain stores the link's row without a token and queues `sendAccountEmail` with the row's id; when the job sends the email it makes the token, stores its hash on the row and puts the token in the email (`domain/account-emails.ts`). So neither the jobs table nor a backup holds a working link. A job that runs again makes a new token (the earlier one stops working), and a link that was cancelled, replaced or used before its email went isn't sent. The rating email's job sends its email itself for the same reason, and the dev outbox, which keeps sent mail with its links, keeps it for a day. A password-reset request answers 204 at once and does its work in `waitUntil`, so neither the answer nor its timing says whether the email has an account.
 
 **First-run setup.** While the database has no workspace, `POST /api/install` creates one (`domain/new-workspace.ts`: the built-in roles, the owner, one knowledge base category) and signs the owner in. Once a workspace exists it answers 409 for good.
 
@@ -105,7 +105,7 @@ Rows in `jobs`, worked through by the once-a-minute cron (`jobs/run-jobs.ts`). A
 - **Finishing** checks `claimed_by`, so only the run holding the claim can mark the job done. A run that dies leaves the job `running`; when its lease ends the next run claims it again.
 - **Retries** wait 1, 5, 30, 120 and 480 minutes. After the 6th failed try the job is `dead`: never run again, kept with `last_error`. `isLastAttempt(job)` tells a handler it is on its last try.
 
-**Hourly sweeps** run on the second cron (`0 * * * *`), which `scheduled()` in `index.ts` tells apart by `controller.cron`. Auto-close is one: it closes tickets left in Pending in every workspace that has it on. The other deletes the MCP sign-in's expired records.
+**Hourly sweeps** run on the second cron (`0 * * * *`), which `scheduled()` in `index.ts` tells apart by `controller.cron`. Auto-close is one: it closes tickets left in Pending in every workspace that has it on. The others delete the MCP sign-in's expired records, expired help-centre preview links, jobs that have been done for a day (`deleteFinishedJobs`; dead ones stay, for a look) and outbox email older than a day.
 
 ## Automations
 
@@ -113,7 +113,7 @@ Rows in `jobs`, worked through by the once-a-minute cron (`jobs/run-jobs.ts`). A
 
 ## Satisfaction ratings
 
-A rating is a `rated` event in the ticket's thread (`domain/satisfaction.ts`), so the thread, the customer's page and the cloud's CSAT report read the same rows. `askForRating` queues a `satisfaction.ask` job for the workspace's delay; when it runs and the ticket is still closed, unrated and not in Trash, `sendSystemEmail` sends the email (`domain/rating-email.ts`).
+A rating is a `rated` event in the ticket's thread (`domain/satisfaction.ts`), so the thread, the customer's page and the cloud's CSAT report read the same rows. `askForRating` queues a `satisfaction.ask` job for the workspace's delay; when it runs and the ticket is still closed, unrated and not in Trash, it makes the link and sends the email itself with `deliverSystemEmail` (`domain/rating-email.ts` writes it), so the link never waits in a queued job.
 
 - **Links:** each email holds a random 256-bit token; `rating_requests` keeps its SHA-256 for 30 days, like sessions and password resets. No signing secret to set: a random token stored as a hash can't be forged either, and it can be expired or replaced. The row's id is the job's, so a job that runs twice replaces its link.
 - **Pages** (`routes/rating-pages.ts`, public, at `/api/rate/<token>`): GET shows the choice; only the form's POST records it, so mail systems' link checkers, which open every link, can't rate. In a browser a nonce'd script submits the clicked score straight away, so it is still one click. Then an optional comment. The pages send `Referrer-Policy: no-referrer` and `Cache-Control: no-store`, since the token is in the address.
@@ -142,7 +142,7 @@ A rating is a `rated` event in the ticket's thread (`domain/satisfaction.ts`), s
 | ---------------------- | ---------------------------------------------------- | ----------- |
 | `hooks/realtime.ts`    | `publishLiveEvent`, `notifyAgent`                    | realtime    |
 | `hooks/automations.ts` | `runAutomations`, `emitWebhookEvent`, `askForRating` | automations |
-| `hooks/email.ts`       | `sendReplyEmail`, `sendSystemEmail`                  | email       |
+| `hooks/email.ts`       | `sendReplyEmail`, `sendSystemEmail`, `sendAccountEmail` | email     |
 | `hooks/ai.ts`          | `answerNewConversation`                              | AI teammate |
 
 | Piece                                       | Where it plugs in                                                                                                                                                        |
@@ -167,7 +167,7 @@ Local development reads them from `.dev.vars` (copy `.dev.vars.example`), every 
 | Secret                    | What it's for                                                                                                                                                                                                                                                                               |
 | ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `SETTINGS_ENCRYPTION_KEY` | 32 random bytes, base64 (`openssl rand -base64 32`). `lib/secret-box.ts` encrypts the secrets D1 keeps with it, like the AI teammate's provider key: AES-256-GCM, a fresh IV per value, bound to its workspace and field as additional data. Changing it makes every stored key unreadable. |
-| `POSTMARK_SERVER_TOKEN`   | Optional. Sends every email through Postmark. Unset, mail is kept in the outbox (`/dev/outbox` under the dev server). See "Email" below.                                                                                                                                                    |
+| `POSTMARK_SERVER_TOKEN`   | Optional. Sends every email through Postmark. Unset, mail is kept in the outbox for a day (`/dev/outbox` under the dev server). See "Email" below.                                                                                                                                         |
 | `POSTMARK_ACCOUNT_TOKEN`  | Optional. Lets the Mailboxes settings show and check each support address's DKIM and Return-Path records. See "Email" below.                                                                                                                                                                |
 | `TURNSTILE_SECRET_KEY`    | Optional. Cloudflare Turnstile's secret key, with the var `TURNSTILE_SITE_KEY` in `wrangler.jsonc`. Without both, Turnstile is off. See "Cloudflare Turnstile" below.                                                                                                                       |
 
@@ -187,9 +187,10 @@ Local development reads them from `.dev.vars` (copy `.dev.vars.example`), every 
 **Sending.** Everything goes through `email/send.ts`. With the secret `POSTMARK_SERVER_TOKEN` it goes out through Postmark's HTTP API; without it, it lands in the `outbox` table, which the dashboard shows at `/dev/outbox` under the dev server (the deployed build answers that route with a 404). Other areas call the hooks, which only queue a job, so no request waits on Postmark:
 
 - `sendReplyEmail(env, db, workspaceId, ticketId, messageId)` after saving a reply. It sends only a `reply` on a ticket that goes by email (`replyGoesByEmail`): From is the author's name at the mailbox's support address, then the reply and its saved signature, `Message-ID`/`In-Reply-To`/`References`, a `Reply-To` of the mailbox's inbound address with the ticket's id as its +tag, and the attachments from R2. A reply whose author is `"automation"` or an automation rule's id comes from the workspace's name with `Auto-Submitted: auto-replied`: **automatic replies (out of hours) are saved as a reply and sent with `sendReplyEmail`**, so they thread like any other.
-- `sendSystemEmail(env, { workspaceId, to, subject, text, html? })` for account email and notifications, from `SYSTEM_EMAIL_FROM`.
+- `sendSystemEmail(env, { workspaceId, to, subject, text, html? })` for notifications and other email without a link's token in it, from `SYSTEM_EMAIL_FROM`. The queued job keeps the email as it is.
+- `sendAccountEmail(env, accountEmail)` for an email whose link opens an account page (invite, password reset, email-change confirmation). The job names the link's row and makes the token as it sends (see "Account links" above).
 
-The `email.reply` and `email.system` jobs retry when Postmark can't be reached; a 422 (Postmark refused the email itself) is logged and not retried. Under the dev server the cron doesn't run by itself: `curl "http://localhost:<port>/cdn-cgi/handler/scheduled?cron=*+*+*+*+*"` sends what's queued.
+The `email.reply`, `email.system` and `email.account` jobs retry when Postmark can't be reached; a 422 (Postmark refused the email itself) is logged and not retried. Under the dev server the cron doesn't run by itself: `curl "http://localhost:<port>/cdn-cgi/handler/scheduled?cron=*+*+*+*+*"` sends what's queued.
 
 **Receiving.** Cloudflare Email Routing hands mail to `email()` in `index.ts` → `email/receive-email.ts` (postal-mime) → `domain/inbound-email.ts`. The mailbox is found by its inbound address (a `+tag` stripped), or by its support address when only one mailbox has it. A reply finds its ticket by `In-Reply-To`/`References` (`email_messages` keeps every Message-ID in and out), then by the reply address's `+tag`; otherwise a new conversation starts. A reply goes in through `addCustomerMessage`, a new conversation through `createCustomerConversation`. Quoted history and signatures are cut where it's reliable (`email/reply-text.ts`); the email as it arrived is kept in R2. Mail with `Auto-Submitted` (other than `no`), `Precedence: bulk/junk/auto_reply`, an empty envelope sender, our own address, or a Message-ID already seen is dropped without a bounce. Mail for an unknown address bounces. Try it locally (the local simulator wants the message's `To` header to match `to`, and a `+` written as `%2B`):
 

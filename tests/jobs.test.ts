@@ -2,7 +2,7 @@ import { env } from "cloudflare:workers";
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { jobs } from "../src/worker/db/schema";
-import { enqueueJob, runDueJobs, type JobHandler } from "../src/worker/jobs/run-jobs";
+import { deleteFinishedJobs, enqueueJob, runDueJobs, type JobHandler } from "../src/worker/jobs/run-jobs";
 import { addWorkspace, db } from "./support/world";
 
 const MINUTE_MS = 60_000;
@@ -118,5 +118,20 @@ describe("background jobs", () => {
     await enqueueJob(db, workspaceId, "test.unknown", {}, now);
     await runDueJobs(db, env, {}, now);
     expect(await onlyJobOf(workspaceId)).toMatchObject({ status: "dead", lastError: 'No handler for jobs of kind "test.unknown".' });
+  });
+
+  it("are deleted a day after they're done; dead ones stay", async () => {
+    const workspaceId = await addWorkspace();
+    const now = new Date();
+    await enqueueJob(db, workspaceId, "test.record", {}, now);
+    await enqueueJob(db, workspaceId, "test.unknown", {}, now);
+    await runDueJobs(db, env, { "test.record": async () => {} }, now);
+
+    await deleteFinishedJobs(db, new Date(now.getTime() + DAY_MS - MINUTE_MS));
+    expect(await db.select().from(jobs).where(eq(jobs.workspaceId, workspaceId))).toHaveLength(2);
+    await deleteFinishedJobs(db, new Date(now.getTime() + DAY_MS));
+    const left = await db.select().from(jobs).where(eq(jobs.workspaceId, workspaceId));
+    expect(left).toHaveLength(1);
+    expect(left[0].status).toBe("dead");
   });
 });

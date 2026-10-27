@@ -3,7 +3,8 @@ import { env, exports } from "cloudflare:workers";
 import { describe, expect, it } from "vitest";
 import type { Agent, EmailChangeLink, Invite, PasswordResetLink, Profile } from "../src/shared/types";
 import { verifyPassword } from "../src/worker/auth/passwords";
-import { agents, emailChanges, outbox, passwordResets, sessions, users } from "../src/worker/db/schema";
+import { hashToken } from "../src/worker/auth/tokens";
+import { agents, emailChanges, jobs, outbox, passwordResets, sessions, users } from "../src/worker/db/schema";
 import { requestPasswordReset } from "../src/worker/domain/password-reset";
 import { jobHandlers } from "../src/worker/jobs/handlers";
 import { runDueJobs } from "../src/worker/jobs/run-jobs";
@@ -85,7 +86,7 @@ describe("changing the email address", () => {
     await callApi("/me/email-change/resend", jsonRequest("POST", {}, cookie));
     const afterResend = await db.select().from(emailChanges).where(eq(emailChanges.userId, me.userId));
     expect(afterResend).toHaveLength(1);
-    expect(afterResend[0].tokenHash).not.toBe(first.tokenHash);
+    expect(afterResend[0].id).not.toBe(first.id);
     const cancelled = await callApi("/me/email-change", jsonRequest("DELETE", {}, cookie));
     expect(((await cancelled.json()) as Profile).pendingEmail).toBeNull();
     expect(await db.select().from(emailChanges).where(eq(emailChanges.userId, me.userId))).toHaveLength(0);
@@ -234,5 +235,29 @@ describe("emailed links", () => {
     const text = await sentTo(workspaceId, "jonas@example.com");
     expect(text).toContain(`${env.APP_URL}/invite/`);
     expect(text).not.toContain("customer-domain");
+  });
+
+  it("get their token when the email goes: none waits in the queue, and the link keeps only its hash", async () => {
+    const { workspaceId, me } = await signedIn();
+    await requestPasswordReset(env, db, me.email, new Date());
+    const [queued] = await db.select().from(jobs).where(and(eq(jobs.workspaceId, workspaceId), eq(jobs.kind, "email.account")));
+    expect(JSON.stringify(queued.payload)).not.toMatch(/[0-9a-f]{64}/);
+    const [waiting] = await db.select().from(passwordResets).where(eq(passwordResets.userId, me.userId));
+    expect(waiting.tokenHash).toBeNull();
+
+    const text = await sentTo(workspaceId, me.email);
+    const token = /\/reset-password\/([0-9a-f]{64})/.exec(text)?.[1] ?? "";
+    const [sent] = await db.select().from(passwordResets).where(eq(passwordResets.userId, me.userId));
+    expect(sent.tokenHash).toBe(await hashToken(token));
+    expect(await (await callApi(`/account/password-reset/${token}`)).json()).toEqual({ status: "valid", email: me.email });
+  });
+
+  it("aren't sent once the link is gone, like an email change cancelled before its email went", async () => {
+    const { workspaceId, cookie } = await signedIn();
+    await callApi("/me/email-change", jsonRequest("POST", { newEmail: "changed-mind@example.com" }, cookie));
+    await callApi("/me/email-change", jsonRequest("DELETE", {}, cookie));
+    await runDueJobs(db, env, jobHandlers, new Date());
+    const sent = await db.select().from(outbox).where(and(eq(outbox.workspaceId, workspaceId), eq(outbox.toAddress, "changed-mind@example.com")));
+    expect(sent).toHaveLength(0);
   });
 });

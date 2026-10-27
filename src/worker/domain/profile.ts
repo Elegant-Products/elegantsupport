@@ -3,15 +3,14 @@ import { isStrongPassword } from "../../shared/passwords";
 import type { EmailChangeLink, Profile, ProfilePatch } from "../../shared/types";
 import { hashPassword, verifyPassword } from "../auth/passwords";
 import { recordSignInFailure, SIGN_IN_WINDOW_MINUTES, signInLimitReached } from "../auth/sign-in-limit";
-import { hashToken, randomToken } from "../auth/tokens";
+import { hashToken } from "../auth/tokens";
 import { runTogether, type Db, type Statement } from "../db/client";
 import { agents, emailChanges, sessions, users } from "../db/schema";
 import type { SignedInMember } from "../env";
-import { sendSystemEmail } from "../hooks/email";
-import { appOrigin } from "../lib/app-url";
+import { sendAccountEmail } from "../hooks/email";
 import { notFound, RequestError } from "../lib/errors";
+import { newId } from "../lib/ids";
 import { isoTime, minutesFrom } from "../lib/time";
-import { emailChangeEmail } from "./account-emails";
 
 /**
  * The signed-in agent's own details. The name, email, photo and job title belong to
@@ -93,20 +92,20 @@ async function checkAddressIsFree(db: Db, email: string, ownUserId: string): Pro
 /** Replaces any earlier link with a new one for `newEmail` and emails it there. */
 async function sendConfirmationLink(env: Env, db: Db, member: SignedInMember, newEmail: string, now: Date): Promise<void> {
   const userId = member.agent.userId;
-  const token = randomToken();
+  const changeId = newId("ec");
   await runTogether(db, [
     db.update(users).set({ pendingEmail: newEmail }).where(eq(users.id, userId)),
     db.delete(emailChanges).where(eq(emailChanges.userId, userId)),
     db.insert(emailChanges).values({
-      tokenHash: await hashToken(token),
+      id: changeId,
+      tokenHash: null,
       userId,
       newEmail,
       createdAt: isoTime(now),
       expiresAt: isoTime(minutesFrom(now, EMAIL_LINK_MINUTES)),
     }),
   ]);
-  const link = `${appOrigin(env)}/confirm-email/${token}`;
-  await sendSystemEmail(env, emailChangeEmail({ workspaceId: member.workspace.id, to: newEmail, currentEmail: member.agent.email, link }));
+  await sendAccountEmail(env, { kind: "emailChange", workspaceId: member.workspace.id, to: newEmail, changeId, currentEmail: member.agent.email });
 }
 
 /** The route has checked it looks like an email address. */

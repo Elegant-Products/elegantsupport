@@ -168,8 +168,13 @@ export const signInFailures = sqliteTable(
 );
 
 /** Password reset links. They work once, for an hour. */
+/**
+ * The three account links below keep their token's SHA-256 only once their email has
+ * gone: the sending job makes the token (domain/account-emails.ts). Null until then.
+ */
 export const passwordResets = sqliteTable("password_resets", {
-  tokenHash: text("token_hash").primaryKey(),
+  id: text("id").primaryKey(),
+  tokenHash: text("token_hash").unique(),
   userId: text("user_id")
     .notNull()
     .references(() => users.id, { onDelete: "cascade" }),
@@ -180,7 +185,8 @@ export const passwordResets = sqliteTable("password_resets", {
 
 /** Invite links. The invited agent row exists from the moment of the invite, with status "invited". */
 export const invites = sqliteTable("invites", {
-  tokenHash: text("token_hash").primaryKey(),
+  id: text("id").primaryKey(),
+  tokenHash: text("token_hash").unique(),
   workspaceId: workspaceId(),
   agentId: text("agent_id")
     .notNull()
@@ -193,7 +199,8 @@ export const invites = sqliteTable("invites", {
 
 /** Confirmation links for a new email address; the address itself waits in users.pending_email. */
 export const emailChanges = sqliteTable("email_changes", {
-  tokenHash: text("token_hash").primaryKey(),
+  id: text("id").primaryKey(),
+  tokenHash: text("token_hash").unique(),
   userId: text("user_id")
     .notNull()
     .references(() => users.id, { onDelete: "cascade" }),

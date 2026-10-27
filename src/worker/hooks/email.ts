@@ -1,5 +1,6 @@
 import type { Id } from "../../shared/types";
 import { openDb, type Db } from "../db/client";
+import { composeAccountEmail, type AccountEmail } from "../domain/account-emails";
 import { PermanentSendError } from "../email/postmark";
 import { deliverReplyEmail } from "../email/reply-email";
 import { sendEmail } from "../email/send";
@@ -7,7 +8,7 @@ import { enqueueJob, type JobHandler } from "../jobs/run-jobs";
 
 /**
  * Outbound email, called by other areas. Owned by the email area; everyone else only
- * calls these. Both only queue a background job, so the caller's request never waits
+ * calls these. Each only queues a background job, so the caller's request never waits
  * on, or fails with, the email provider. The once-a-minute cron sends it (email/send.ts:
  * Postmark, or the outbox while no Postmark token is set) and tries again when the
  * provider can't take it, up to the job runner's limit.
@@ -15,6 +16,7 @@ import { enqueueJob, type JobHandler } from "../jobs/run-jobs";
 
 export const REPLY_EMAIL_JOB = "email.reply";
 export const SYSTEM_EMAIL_JOB = "email.system";
+export const ACCOUNT_EMAIL_JOB = "email.account";
 
 interface ReplyEmailJob {
   ticketId: Id;
@@ -40,9 +42,22 @@ export interface SystemEmail {
   html?: string;
 }
 
-/** Queues account email that isn't part of a conversation: password reset, invites, email change, notifications. It comes from SYSTEM_EMAIL_FROM (wrangler.jsonc). */
+/**
+ * Queues email that isn't part of a conversation, like notifications. It comes from
+ * SYSTEM_EMAIL_FROM (wrangler.jsonc). Never put a link's token in one: the queued job
+ * keeps the email as it is. Emails with a link go through sendAccountEmail.
+ */
 export async function sendSystemEmail(env: Env, email: SystemEmail): Promise<void> {
   await enqueueJob(openDb(env.DB), email.workspaceId, SYSTEM_EMAIL_JOB, email, new Date());
+}
+
+/**
+ * Queues an email whose link opens an account page: an invite, a password reset, an
+ * email-change confirmation. The job names the link's row; its token is only made when
+ * the email goes (domain/account-emails.ts), so no usable token waits in the queue.
+ */
+export async function sendAccountEmail(env: Env, email: AccountEmail): Promise<void> {
+  await enqueueJob(openDb(env.DB), email.workspaceId, ACCOUNT_EMAIL_JOB, email, new Date());
 }
 
 // ---------- The jobs ----------
@@ -65,8 +80,11 @@ export const sendReplyEmailJob: JobHandler = async (db, env, job) => {
   await unlessRefused(() => deliverReplyEmail(env, db, job.workspaceId, payload.ticketId, payload.messageId, new Date()), `reply ${payload.messageId}`);
 };
 
-export const sendSystemEmailJob: JobHandler = async (db, env, job) => {
-  const email = job.payload as SystemEmail;
+/**
+ * Sends a system email now, from SYSTEM_EMAIL_FROM. For a job that writes its email as it
+ * runs, like the rating email; anything else queues it with sendSystemEmail.
+ */
+export async function deliverSystemEmail(env: Env, db: Db, email: SystemEmail): Promise<void> {
   const outgoing = {
     workspaceId: email.workspaceId,
     from: env.SYSTEM_EMAIL_FROM,
@@ -81,4 +99,16 @@ export const sendSystemEmailJob: JobHandler = async (db, env, job) => {
   await unlessRefused(async () => {
     await sendEmail(env, db, outgoing, new Date());
   }, `"${email.subject}" to ${email.to}`);
+}
+
+export const sendSystemEmailJob: JobHandler = async (db, env, job) => {
+  await deliverSystemEmail(env, db, job.payload as SystemEmail);
+};
+
+export const sendAccountEmailJob: JobHandler = async (db, env, job) => {
+  const email = await composeAccountEmail(env, db, job.payload as AccountEmail);
+  if (email === null) {
+    return;
+  }
+  await deliverSystemEmail(env, db, email);
 };

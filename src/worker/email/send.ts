@@ -1,16 +1,17 @@
-import { desc } from "drizzle-orm";
+import { desc, lte } from "drizzle-orm";
 import type { Id, OutboxEmail } from "../../shared/types";
 import type { Db } from "../db/client";
 import { outbox } from "../db/schema";
 import { newId } from "../lib/ids";
-import { isoTime } from "../lib/time";
+import { isoTime, minutesFrom } from "../lib/time";
 import { postmarkSend, type PostmarkAttachment } from "./postmark";
 
 /**
  * Every email the Worker sends goes through sendEmail. With a Postmark server token
  * (secret POSTMARK_SERVER_TOKEN) it goes out through Postmark's HTTP API. Without one
  * it is kept in the outbox table instead, so local development and tests never send
- * real mail; the dashboard's /dev/outbox page shows it.
+ * real mail; the dashboard's /dev/outbox page shows it. The hourly sweep deletes what
+ * has been there a day, since it holds working links (deleteOldOutboxEmail).
  */
 
 export interface EmailFile {
@@ -113,6 +114,8 @@ export async function sendEmail(env: Env, db: Db, email: OutgoingEmail, now: Dat
 }
 
 const OUTBOX_PAGE = 100;
+/** How long the outbox keeps an email. */
+const OUTBOX_KEEP_MINUTES = 24 * 60;
 
 function toOutboxEmail(row: typeof outbox.$inferSelect): OutboxEmail {
   return {
@@ -137,4 +140,9 @@ export async function listOutbox(db: Db): Promise<OutboxEmail[]> {
     emails.push(toOutboxEmail(row));
   }
   return emails;
+}
+
+/** The hourly sweep: deletes outbox email older than a day, with the account links in it. */
+export async function deleteOldOutboxEmail(db: Db, now: Date): Promise<void> {
+  await db.delete(outbox).where(lte(outbox.createdAt, isoTime(minutesFrom(now, -OUTBOX_KEEP_MINUTES))));
 }

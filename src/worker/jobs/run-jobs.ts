@@ -17,6 +17,7 @@ import { isoTime, minutesFrom } from "../lib/time";
  *   next cron run claims it again.
  * - A job that fails waits longer before each retry (RETRY_DELAYS_MINUTES). After
  *   MAX_ATTEMPTS tries it is "dead": never run again, kept with its last error.
+ * - A job that's done is deleted by the hourly sweep a day later (deleteFinishedJobs).
  */
 
 export type JobRow = typeof jobs.$inferSelect;
@@ -28,6 +29,8 @@ const LEASE_MINUTES = 10;
 /** How long to wait after the 1st, 2nd, … failed try. Six tries span about ten and a half hours. */
 const RETRY_DELAYS_MINUTES = [1, 5, 30, 120, 480];
 const MAX_ATTEMPTS = RETRY_DELAYS_MINUTES.length + 1;
+/** How long a done job is kept. Dead ones stay, for a look at their last error. */
+const DONE_JOB_KEEP_MINUTES = 24 * 60;
 
 export async function enqueueJob(db: Db, workspaceId: Id, kind: string, payload: unknown, runAt: Date): Promise<void> {
   await db.insert(jobs).values({
@@ -119,4 +122,10 @@ export async function runDueJobs(db: Db, env: Env, handlers: Record<string, JobH
   for (const job of claimed) {
     await runOne(db, env, job, runId, handlers, now);
   }
+}
+
+/** The hourly sweep: deletes jobs that finished more than a day ago, so their payloads don't pile up. */
+export async function deleteFinishedJobs(db: Db, now: Date): Promise<void> {
+  const cutoff = isoTime(minutesFrom(now, -DONE_JOB_KEEP_MINUTES));
+  await db.delete(jobs).where(and(eq(jobs.status, "done"), lte(jobs.runAt, cutoff)));
 }

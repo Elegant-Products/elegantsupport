@@ -3,7 +3,7 @@ import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import type { CustomerRating, SatisfactionSettings } from "../src/shared/types";
 import { hashToken } from "../src/worker/auth/tokens";
-import { customers, jobs, messages, ratingRequests, tickets } from "../src/worker/db/schema";
+import { customers, jobs, messages, outbox, ratingRequests, tickets } from "../src/worker/db/schema";
 import { ratingEmail } from "../src/worker/domain/rating-email";
 import { badRatingNotification } from "../src/worker/domain/satisfaction";
 import { getFullTicket } from "../src/worker/domain/ticket-records";
@@ -83,12 +83,10 @@ describe("asking for a rating", () => {
     expect(Math.round(delay / HOUR_MS)).toBe(24);
 
     await runDueJobs(db, env, jobHandlers, new Date(Date.parse(job.runAt) + 1000));
-    // The email goes out through the email area's queue, to the customer, with links that open the rating page.
-    const [emailJob] = await db
-      .select()
-      .from(jobs)
-      .where(and(eq(jobs.workspaceId, workspaceId), eq(jobs.kind, "email.system")));
-    const email = emailJob.payload as { to: string; subject: string; text: string };
+    // The job sends the email itself, so its links never wait in the queue: to the customer, with links that open the rating page.
+    expect(await db.select().from(jobs).where(and(eq(jobs.workspaceId, workspaceId), eq(jobs.kind, "email.system")))).toHaveLength(0);
+    const [sent] = await db.select().from(outbox).where(eq(outbox.workspaceId, workspaceId));
+    const email = { to: sent.toAddress, subject: sent.subject, text: sent.textBody };
     const ticket = await getFullTicket(db, workspaceId, ticketId);
     const customer = await db.query.customers.findFirst({ where: eq(customers.id, ticket.customerId) });
     expect(email.to).toBe(customer?.email);

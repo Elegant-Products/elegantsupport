@@ -7,11 +7,12 @@ import { readApiKey } from "./auth/api-key-auth";
 import { requireMember } from "./auth/middleware";
 import { openDb } from "./db/client";
 import { receiveEmail } from "./email/receive-email";
+import { deleteOldOutboxEmail } from "./email/send";
 import type { AppEnv } from "./env";
 import { getExtensionRoutes, getHostJobHandlers } from "./extensions";
 import { helpCentreApp } from "./help-centre/app";
 import { jobHandlers } from "./jobs/handlers";
-import { runDueJobs } from "./jobs/run-jobs";
+import { deleteFinishedJobs, runDueJobs } from "./jobs/run-jobs";
 import { RequestError } from "./lib/errors";
 import { closeStalePendingTicketsEverywhere } from "./domain/auto-close";
 import { deleteExpiredHelpCentrePreviews } from "./domain/help-centre-preview";
@@ -169,7 +170,11 @@ function createApp(): Hono<AppEnv> {
 
 /** The daily cron in wrangler.jsonc: deletes for good whatever has been in Trash for 30 days. */
 const DAILY_CRON = "0 3 * * *";
-/** The hourly cron in wrangler.jsonc: closes tickets left in Pending (auto-close) and deletes expired MCP sign-in records and help-centre preview links. */
+/**
+ * The hourly cron in wrangler.jsonc: closes tickets left in Pending (auto-close), deletes
+ * expired MCP sign-in records and help-centre preview links, and jobs and outbox email
+ * older than a day.
+ */
 const HOURLY_CRON = "0 * * * *";
 
 /** /help and the pages under it, not an address that only starts the same, like /helpful. */
@@ -206,6 +211,8 @@ export function createWorker() {
         await closeStalePendingTicketsEverywhere(env, db, now);
         await deleteExpiredOAuthRecords(db);
         await deleteExpiredHelpCentrePreviews(db, now);
+        await deleteFinishedJobs(db, now);
+        await deleteOldOutboxEmail(db, now);
         return;
       }
       await runDueJobs(db, env, { ...jobHandlers, ...getHostJobHandlers() }, now);

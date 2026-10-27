@@ -271,6 +271,7 @@ function inFromNow(ms: number): string {
 async function accountLinks(): Promise<Pick<DemoRows, "invites" | "passwordResets">> {
   const invites: DemoRows["invites"] = [
     {
+      id: "inv_jonas",
       tokenHash: await hashToken("inv_jonas"),
       workspaceId,
       agentId: "ag_jonas",
@@ -280,6 +281,7 @@ async function accountLinks(): Promise<Pick<DemoRows, "invites" | "passwordReset
       acceptedAt: null,
     },
     {
+      id: "inv_used",
       tokenHash: await hashToken("inv_used"),
       workspaceId,
       agentId: "ag_leo",
@@ -290,8 +292,8 @@ async function accountLinks(): Promise<Pick<DemoRows, "invites" | "passwordReset
     },
   ];
   const passwordResets: DemoRows["passwordResets"] = [
-    { tokenHash: await hashToken("rst_demo"), userId: "us_sara", createdAt: seededAt, expiresAt: inFromNow(HOUR_MS), usedAt: null },
-    { tokenHash: await hashToken("rst_expired"), userId: "us_daniel", createdAt: seededAt, expiresAt: inFromNow(-HOUR_MS), usedAt: null },
+    { id: "rst_demo", tokenHash: await hashToken("rst_demo"), userId: "us_sara", createdAt: seededAt, expiresAt: inFromNow(HOUR_MS), usedAt: null },
+    { id: "rst_expired", tokenHash: await hashToken("rst_expired"), userId: "us_daniel", createdAt: seededAt, expiresAt: inFromNow(-HOUR_MS), usedAt: null },
   ];
   return { invites, passwordResets };
 }

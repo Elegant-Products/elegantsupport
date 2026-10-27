@@ -65,6 +65,7 @@ export async function addInvite(workspaceId: Id, options: InviteOptions): Promis
   });
   const token = randomToken();
   await db.insert(invites).values({
+    id: newId("inv"),
     tokenHash: await hashToken(token),
     workspaceId,
     agentId,
@@ -80,6 +81,7 @@ export async function addInvite(workspaceId: Id, options: InviteOptions): Promis
 export async function addResetLink(userId: Id, expiresInHours = 1): Promise<string> {
   const token = randomToken();
   await db.insert(passwordResets).values({
+    id: newId("rst"),
     tokenHash: await hashToken(token),
     userId,
     createdAt: new Date().toISOString(),
@@ -93,6 +95,7 @@ export async function addEmailChange(userId: Id, newEmail: string, expiresInHour
   const token = randomToken();
   await db.update(users).set({ pendingEmail: newEmail }).where(eq(users.id, userId));
   await db.insert(emailChanges).values({
+    id: newId("ec"),
     tokenHash: await hashToken(token),
     userId,
     newEmail,
