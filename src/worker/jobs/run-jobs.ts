@@ -1,4 +1,4 @@
-import { and, asc, eq, inArray, lte, or, sql } from "drizzle-orm";
+import { and, eq, gt, sql } from "drizzle-orm";
 import type { Id } from "../../shared/types";
 import type { Db } from "../db/client";
 import { jobs } from "../db/schema";
@@ -11,7 +11,13 @@ import { isoTime, minutesFrom } from "../lib/time";
  * - Claiming is one UPDATE … WHERE id IN (SELECT …) RETURNING statement. D1 runs a
  *   database's writes one at a time, so a single statement is atomic: two cron runs
  *   that overlap can never claim the same job. The claim marks the job "running",
- *   stamps it with the run's own id (claimed_by) and a lease.
+ *   stamps it with the run's own id (claimed_by) and a lease. One run takes at most
+ *   JOBS_PER_WORKSPACE_PER_RUN jobs of any one workspace, so a workspace with a
+ *   backlog can't hold up everyone else's.
+ * - Right before a job runs, the run checks its claim again and renews the lease, in
+ *   one statement: a job whose lease ran out while it waited (another run may have it
+ *   by now) is skipped. The run stops starting jobs after RUN_BUDGET_MINUTES and hands
+ *   back the ones it didn't start, so a job never waits in a run longer than its lease.
  * - Only the run that holds the claim may finish the job (the update checks
  *   claimed_by). A run that dies leaves the job "running"; once its lease ends, the
  *   next cron run claims it again.
@@ -22,8 +28,17 @@ import { isoTime, minutesFrom } from "../lib/time";
 export type JobRow = typeof jobs.$inferSelect;
 export type JobHandler = (db: Db, env: Env, job: JobRow) => Promise<void>;
 
+const MINUTE_MS = 60_000;
 const JOBS_PER_RUN = 25;
-/** Long enough for a full run: 25 jobs that each wait out a 10-second webhook timeout. */
+/** No workspace takes more than this many of a run's jobs. */
+const JOBS_PER_WORKSPACE_PER_RUN = 10;
+/** A run starts no job after this long; the rest go back for the next run. */
+const RUN_BUDGET_MINUTES = 5;
+/**
+ * How long a claim holds. A job starts at most RUN_BUDGET_MINUTES after its claim, and
+ * starting renews the lease, so one job has the full ten minutes: far more than the
+ * longest handler needs (the AI teammate's 60-second call).
+ */
 const LEASE_MINUTES = 10;
 /** How long to wait after the 1st, 2nd, … failed try. Six tries span about ten and a half hours. */
 const RETRY_DELAYS_MINUTES = [1, 5, 30, 120, 480];
@@ -50,12 +65,23 @@ export function isLastAttempt(job: JobRow): boolean {
   return job.attempts >= MAX_ATTEMPTS;
 }
 
-/** Due pending jobs, and running ones whose run died (the lease ended). */
+/**
+ * Due pending jobs, and running ones whose run died (the lease ended): the oldest first,
+ * at most JOBS_PER_WORKSPACE_PER_RUN from each workspace.
+ */
 async function claimDueJobs(db: Db, runId: string, now: Date): Promise<JobRow[]> {
   const nowText = isoTime(now);
-  const isDue = and(eq(jobs.status, "pending"), lte(jobs.runAt, nowText));
-  const wasAbandoned = and(eq(jobs.status, "running"), lte(jobs.leaseUntil, nowText));
-  const due = db.select({ id: jobs.id }).from(jobs).where(or(isDue, wasAbandoned)).orderBy(asc(jobs.runAt)).limit(JOBS_PER_RUN);
+  const due = sql`
+    SELECT id FROM (
+      SELECT ${jobs.id} AS id, ${jobs.runAt} AS run_at,
+        ROW_NUMBER() OVER (PARTITION BY ${jobs.workspaceId} ORDER BY ${jobs.runAt}) AS place_in_workspace
+      FROM ${jobs}
+      WHERE (${jobs.status} = 'pending' AND ${jobs.runAt} <= ${nowText})
+         OR (${jobs.status} = 'running' AND ${jobs.leaseUntil} <= ${nowText})
+    )
+    WHERE place_in_workspace <= ${JOBS_PER_WORKSPACE_PER_RUN}
+    ORDER BY run_at
+    LIMIT ${JOBS_PER_RUN}`;
   return db
     .update(jobs)
     .set({
@@ -64,8 +90,29 @@ async function claimDueJobs(db: Db, runId: string, now: Date): Promise<JobRow[]>
       leaseUntil: isoTime(minutesFrom(now, LEASE_MINUTES)),
       attempts: sql`${jobs.attempts} + 1`,
     })
-    .where(inArray(jobs.id, due))
+    .where(sql`${jobs.id} IN (${due})`)
     .returning();
+}
+
+/**
+ * Checks the claim is still this run's and its lease hasn't ended, and renews the lease
+ * for the job about to run. False when the job must be left alone.
+ */
+async function startClaimedJob(db: Db, job: JobRow, runId: string, now: Date): Promise<boolean> {
+  const started = await db
+    .update(jobs)
+    .set({ leaseUntil: isoTime(minutesFrom(now, LEASE_MINUTES)) })
+    .where(and(eq(jobs.id, job.id), eq(jobs.status, "running"), eq(jobs.claimedBy, runId), gt(jobs.leaseUntil, isoTime(now))))
+    .returning({ id: jobs.id });
+  return started.length > 0;
+}
+
+/** Gives back a claimed job this run didn't start: pending again, its try not counted. */
+async function release(db: Db, job: JobRow, runId: string): Promise<void> {
+  await db
+    .update(jobs)
+    .set({ status: "pending", claimedBy: null, leaseUntil: null, attempts: sql`${jobs.attempts} - 1` })
+    .where(and(eq(jobs.id, job.id), eq(jobs.claimedBy, runId)));
 }
 
 type JobOutcome = Pick<JobRow, "status" | "lastError"> & Partial<Pick<JobRow, "runAt">>;
@@ -91,6 +138,9 @@ function retryTime(job: JobRow, now: Date): Date {
 }
 
 async function runOne(db: Db, env: Env, job: JobRow, runId: string, handlers: Record<string, JobHandler>, now: Date): Promise<void> {
+  if (!(await startClaimedJob(db, job, runId, now))) {
+    return;
+  }
   // Runs that died part-way count as tries too.
   if (job.attempts > MAX_ATTEMPTS) {
     await finish(db, job, runId, { status: "dead", lastError: job.lastError ?? "Its runs kept stopping before they finished." });
@@ -113,10 +163,20 @@ async function runOne(db: Db, env: Env, job: JobRow, runId: string, handlers: Re
   }
 }
 
+/**
+ * Runs the due jobs. `now` is when the run began; the clock moves on from it as the
+ * run goes, so each job's lease and retry time are counted from when it ran.
+ */
 export async function runDueJobs(db: Db, env: Env, handlers: Record<string, JobHandler>, now: Date): Promise<void> {
   const runId = newId("run");
+  const startedAtMs = Date.now();
   const claimed = await claimDueJobs(db, runId, now);
   for (const job of claimed) {
-    await runOne(db, env, job, runId, handlers, now);
+    const elapsedMs = Date.now() - startedAtMs;
+    if (elapsedMs >= RUN_BUDGET_MINUTES * MINUTE_MS) {
+      await release(db, job, runId);
+      continue;
+    }
+    await runOne(db, env, job, runId, handlers, new Date(now.getTime() + elapsedMs));
   }
 }

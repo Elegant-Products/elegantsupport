@@ -103,7 +103,8 @@ curl -H "Authorization: Bearer es_live_…" https://your-helpdesk.example.com/ap
 
 Rows in `jobs`, worked through by the once-a-minute cron (`jobs/run-jobs.ts`). A handler (`jobs/handlers.ts`, one per `kind`) must be safe to run twice.
 
-- **Claiming** is one `UPDATE … WHERE id IN (SELECT …) RETURNING` statement that marks up to 25 due jobs `running`, stamps them with the cron run's own id (`claimed_by`) and a 10-minute lease. D1 runs a database's writes one at a time, so a single statement is atomic: cron runs that overlap never claim the same job. D1 has no row locks or transactions for Workers; this needs neither.
+- **Claiming** is one `UPDATE … WHERE id IN (SELECT …) RETURNING` statement that marks up to 25 due jobs `running`, at most 10 of any one workspace's (so one workspace's backlog can't hold up the others), and stamps them with the cron run's own id (`claimed_by`) and a 10-minute lease. D1 runs a database's writes one at a time, so a single statement is atomic: cron runs that overlap never claim the same job. D1 has no row locks or transactions for Workers; this needs neither.
+- **Starting** a job checks the claim again and renews its lease in one statement; a job whose lease ran out while it waited in the run (another run may hold it by now) is skipped. A run starts nothing after 5 minutes and hands the jobs it didn't start back, untried, so no job waits in a run longer than its lease.
 - **Finishing** checks `claimed_by`, so only the run holding the claim can mark the job done. A run that dies leaves the job `running`; when its lease ends the next run claims it again.
 - **Retries** wait 1, 5, 30, 120 and 480 minutes. After the 6th failed try the job is `dead`: never run again, kept with `last_error`. `isLastAttempt(job)` tells a handler it is on its last try.
 
