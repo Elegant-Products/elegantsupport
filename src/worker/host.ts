@@ -32,6 +32,9 @@ export { enqueueJob, isLastAttempt, type JobHandler, type JobRow } from "./jobs/
 // ---------- Secrets ----------
 export { decryptSecret, encryptSecret } from "./lib/secret-box";
 
+// ---------- Cloudflare Turnstile (a host's own forms, like the cloud's sign-up) ----------
+export { installTurnstileKey, verifyTurnstile } from "./lib/turnstile";
+
 // ---------- Auth ----------
 export { requireMember, requirePermission, requireSession } from "./auth/middleware";
 export { hashPassword } from "./auth/passwords";

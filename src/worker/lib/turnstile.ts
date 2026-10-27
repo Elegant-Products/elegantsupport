@@ -14,17 +14,25 @@ const MAX_TOKEN_LENGTH = 2048;
 /** Cloudflare's own examples wait 10 seconds. */
 const SITEVERIFY_TIMEOUT_MS = 10_000;
 
+/** The install's site key when it has both keys, or null: then Turnstile is off everywhere. */
+export function installTurnstileKey(env: Env): string | null {
+  // wrangler.jsonc's empty default types it as "", whatever the install sets.
+  const siteKey: string = env.TURNSTILE_SITE_KEY;
+  if (siteKey === "" || !env.TURNSTILE_SECRET_KEY) {
+    return null;
+  }
+  return siteKey;
+}
+
 /**
  * The site key a workspace's public forms show Turnstile with. Null, and nothing is
  * checked, unless the install has both keys and the widget's spam protection is on.
  */
 export function formsTurnstileKey(env: Env, settings: StoredWidgetSettings): string | null {
-  // wrangler.jsonc's empty default types it as "", whatever the install sets.
-  const siteKey: string = env.TURNSTILE_SITE_KEY;
-  if (siteKey === "" || !env.TURNSTILE_SECRET_KEY || !settings.spamProtection) {
+  if (!settings.spamProtection) {
     return null;
   }
-  return siteKey;
+  return installTurnstileKey(env);
 }
 
 interface SiteverifyAnswer {
