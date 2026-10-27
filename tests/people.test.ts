@@ -56,7 +56,7 @@ describe("the team", () => {
     const { cookie } = await signedIn("agent");
     const roles = await getJson<Role[]>(cookie, "/roles");
     expect(roles.map((role) => role.id)).toEqual(["owner", "admin", "agent", "writers"]);
-    expect(roles[0].permissions).toEqual(["manageTeam", "manageSettings", "editKnowledgeBase", "workTickets", "deleteTickets"]);
+    expect(roles[0].permissions).toEqual(["manageTeam", "manageSettings", "editKnowledgeBase", "workTickets", "deleteTickets", "exportData"]);
     expect(roles[2].permissions).toEqual(["workTickets"]);
   });
 });

@@ -82,6 +82,7 @@ export interface RolePermissions {
   editKnowledgeBase: true;
   workTickets: true;
   deleteTickets: true;
+  exportData: true;
 }
 
 /** What a role lets its people do. Owner, Admin and Agent each have a fixed set; custom roles pick their own. */

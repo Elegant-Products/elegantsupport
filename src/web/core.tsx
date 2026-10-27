@@ -311,6 +311,7 @@ corePermission("manageSettings", 20);
 corePermission("editKnowledgeBase", 30);
 corePermission("workTickets", 40);
 corePermission("deleteTickets", 50);
+corePermission("exportData", 60);
 
 // ---------- Trash ----------
 

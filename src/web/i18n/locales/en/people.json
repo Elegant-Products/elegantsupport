@@ -82,14 +82,16 @@
     "manageSettings": "Manage settings and integrations",
     "editKnowledgeBase": "Edit the knowledge base",
     "workTickets": "Work tickets and chats",
-    "deleteTickets": "Delete tickets"
+    "deleteTickets": "Delete tickets",
+    "exportData": "Export data"
   },
   "permissionDescriptions": {
     "manageTeam": "Invite people, change their roles, and set up teams.",
     "manageSettings": "Change the workspace's settings, mailboxes, widget, help centre and integrations.",
     "editKnowledgeBase": "Write, publish and remove help articles.",
     "workTickets": "Answer, assign and close tickets and live chats, and see customers.",
-    "deleteTickets": "Move tickets to Trash and delete them for good."
+    "deleteTickets": "Move tickets to Trash and delete them for good.",
+    "exportData": "Download a copy of everything the workspace holds: conversations, customers, articles and settings."
   },
   "teams": {
     "title": "Teams",

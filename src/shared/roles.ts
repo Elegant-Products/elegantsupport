@@ -24,13 +24,13 @@ export const BUILT_IN_ROLES: BuiltInRole[] = [
     id: "owner",
     name: "Owner",
     description: "Everything, and the workspace is theirs: nobody can change their role.",
-    permissions: ["manageTeam", "manageSettings", "editKnowledgeBase", "workTickets", "deleteTickets"],
+    permissions: ["manageTeam", "manageSettings", "editKnowledgeBase", "workTickets", "deleteTickets", "exportData"],
   },
   {
     id: "admin",
     name: "Admin",
     description: "Everything: the team, settings, the knowledge base and every ticket.",
-    permissions: ["manageTeam", "manageSettings", "editKnowledgeBase", "workTickets", "deleteTickets"],
+    permissions: ["manageTeam", "manageSettings", "editKnowledgeBase", "workTickets", "deleteTickets", "exportData"],
   },
   {
     id: "agent",
