@@ -31,6 +31,17 @@ import { getExtraRoutes, getSettingsSections, getTrashKinds } from "./extensions
 import { TrashLayout } from "./trash/trash-layout";
 import { TrashKindPage } from "./trash/trash-kind-page";
 import { SectionIndex } from "./components/section-list";
+import { devToolsAvailable } from "./lib/dev-tools";
+
+/** The pages for developers. The dev outbox also needs the Worker's dev-only endpoint, which exists only under the dev server. */
+function devRoutes(): RouteObject[] {
+  return [
+    { path: "dev/components", element: <ComponentsPage /> },
+    { path: "dev/widget", element: <WidgetDemoPage /> },
+    { path: "dev/account", element: <AccountScreensPage /> },
+    { path: "dev/outbox", element: <OutboxPage /> },
+  ];
+}
 
 function buildRoutes(): RouteObject[] {
   const extraRoutes = getExtraRoutes();
@@ -74,11 +85,7 @@ function buildRoutes(): RouteObject[] {
         ...getSettingsSections().map((section) => ({ path: section.path, element: section.element })),
       ],
     },
-    { path: "dev/components", element: <ComponentsPage /> },
-    { path: "dev/widget", element: <WidgetDemoPage /> },
-    { path: "dev/account", element: <AccountScreensPage /> },
-    // The Worker's dev outbox exists only under the dev server, so the page does too.
-    ...(import.meta.env.DEV ? [{ path: "dev/outbox", element: <OutboxPage /> }] : []),
+    ...(devToolsAvailable ? devRoutes() : []),
     ...extraRoutes.filter((route) => route.insideShell).map((route) => ({ path: route.path, element: route.element })),
     { path: "*", element: <NotFoundPage /> },
   ];

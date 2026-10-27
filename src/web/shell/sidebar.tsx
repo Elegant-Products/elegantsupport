@@ -8,6 +8,7 @@ import { cx } from "../lib/cx";
 import { ShortcutHint } from "../shortcuts/shortcut-hint";
 import { SetupSidebarLink } from "../setup/setup-sidebar-link";
 import { BrandMark } from "./brand-mark";
+import { devToolsAvailable } from "../lib/dev-tools";
 import { footerRowClasses, itemTitleClasses, navItemClasses } from "./sidebar-classes";
 import { useSidebarCollapsed } from "./use-sidebar";
 import { WorkspaceTitle } from "./workspace-title";
@@ -57,7 +58,7 @@ export function SidebarContent({ headerAction }: { headerAction?: ReactNode }) {
       </nav>
 
       <div className="flex flex-col gap-0.5 px-2 pb-3 rail:gap-1 rail:px-0.5">
-        <ComponentsLink />
+        {devToolsAvailable ? <ComponentsLink /> : null}
         <CollapseToggle />
       </div>
     </>

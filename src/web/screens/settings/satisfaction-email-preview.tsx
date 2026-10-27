@@ -6,6 +6,7 @@ import { ButtonLink } from "../../components/button";
 import { Callout } from "../../components/callout";
 import { scoreIcons } from "../../components/rating-badge";
 import { SectionError, Skeleton } from "../../components/states";
+import { devToolsAvailable } from "../../lib/dev-tools";
 import { firstName } from "../../lib/format";
 
 /** The example ticket the preview email is about. */
@@ -33,9 +34,11 @@ export function SatisfactionEmailPreview({ settings }: { settings: SatisfactionS
       ) : null}
       <p className="text-[13px] text-muted">
         {t("preview.widgetHint")}{" "}
-        <ButtonLink to="/dev/widget" size="small" variant="ghost">
-          {t("preview.widgetLink")}
-        </ButtonLink>
+        {devToolsAvailable ? (
+          <ButtonLink to="/dev/widget" size="small" variant="ghost">
+            {t("preview.widgetLink")}
+          </ButtonLink>
+        ) : null}
       </p>
     </aside>
   );
