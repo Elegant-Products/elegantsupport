@@ -1,4 +1,5 @@
 import { FIRST_ANSWER_JOB, firstAnswerJob } from "../ai/first-answer";
+import { AUTO_CLOSE_JOB, autoCloseJob } from "../domain/auto-close";
 import { RATING_JOB_KIND, sendRatingEmail } from "../domain/rating-requests";
 import { endSnoozeJob, SNOOZE_END_JOB } from "../domain/snooze";
 import { deliverWebhookEvent, WEBHOOK_JOB_KIND } from "../domain/webhook-delivery";
@@ -21,4 +22,6 @@ export const jobHandlers: Record<string, JobHandler> = {
   [WEBHOOK_JOB_KIND]: deliverWebhookEvent,
   // The AI teammate: answers a new conversation on its own, or hands it to the team.
   [FIRST_ANSWER_JOB]: firstAnswerJob,
+  // Auto-close: one stale Pending ticket the hourly sweep found.
+  [AUTO_CLOSE_JOB]: autoCloseJob,
 };

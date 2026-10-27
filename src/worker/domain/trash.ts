@@ -1,6 +1,6 @@
-import { and, eq, isNotNull, lte } from "drizzle-orm";
+import { and, asc, eq, isNotNull, lte } from "drizzle-orm";
 import { TRASH_RETENTION_DAYS } from "../../shared/trash";
-import type { Id, Permission } from "../../shared/types";
+import type { Id, Permission, RestoreAllResult } from "../../shared/types";
 import { runTogether, type Db, type Statement } from "../db/client";
 import type { agents, automationRules, customers, kbArticles, roles, savedReplies, tags, teams, tickets, webhookEndpoints } from "../db/schema";
 import type { SignedInMember } from "../env";
@@ -12,8 +12,8 @@ import { hasPermission } from "./workspace";
  * Trash, the same five calls for every kind of record. Each kind (trash-kinds.ts)
  * says which table holds it, who may trash it, and what follows it in and out of
  * Trash; moving, restoring, deleting and listing then work the same way for all.
- * Anything in Trash longer than TRASH_RETENTION_DAYS is deleted for good by the daily
- * purge (purgeExpiredTrash, run by the daily cron in index.ts).
+ * Anything in Trash longer than TRASH_RETENTION_DAYS is deleted for good by the
+ * purge (purgeExpiredTrash, run by the hourly cron in create-worker.ts).
  */
 
 export type TrashableTable =
@@ -50,6 +50,10 @@ export interface TrashKindRules<Item> {
 }
 
 const DAY_MS = 24 * 60 * 60_000;
+/** Records one "Restore all" call brings back; the client calls again for the rest. */
+const RESTORE_ALL_PER_CALL = 50;
+/** Records one purge deletes for good, across every kind; the rest go in the next hour's. */
+const PURGE_PER_RUN = 100;
 
 function setTrashedAt(db: Db, table: TrashableTable, workspaceId: Id, id: Id, trashedAt: string | null): Statement {
   return db
@@ -108,24 +112,23 @@ export async function restoreFromTrash(env: Env, db: Db, member: SignedInMember,
   await restore(env, db, rules, workspaceId, id, now);
 }
 
-async function trashedIds(db: Db, table: TrashableTable, workspaceId: Id): Promise<Id[]> {
-  const rows = await db
-    .select({ id: table.id })
-    .from(table)
-    .where(and(eq(table.workspaceId, workspaceId), isNotNull(table.trashedAt)));
-  const ids: Id[] = [];
-  for (const row of rows) {
-    ids.push(row.id);
-  }
-  return ids;
+async function countTrashed(db: Db, table: TrashableTable, workspaceId: Id): Promise<number> {
+  return db.$count(table, and(eq(table.workspaceId, workspaceId), isNotNull(table.trashedAt)));
 }
 
-export async function restoreAllFromTrash(env: Env, db: Db, member: SignedInMember, rules: TrashKindRules<unknown>, now: Date): Promise<void> {
+/** Restores up to RESTORE_ALL_PER_CALL of the kind's records and says how many are still in Trash. */
+export async function restoreAllFromTrash(env: Env, db: Db, member: SignedInMember, rules: TrashKindRules<unknown>, now: Date): Promise<RestoreAllResult> {
   checkTrashPermission(member, rules);
   const workspaceId = member.workspace.id;
-  for (const id of await trashedIds(db, rules.table, workspaceId)) {
-    await restore(env, db, rules, workspaceId, id, now);
+  const batch = await db
+    .select({ id: rules.table.id })
+    .from(rules.table)
+    .where(and(eq(rules.table.workspaceId, workspaceId), isNotNull(rules.table.trashedAt)))
+    .limit(RESTORE_ALL_PER_CALL);
+  for (const record of batch) {
+    await restore(env, db, rules, workspaceId, record.id, now);
   }
+  return { remaining: await countTrashed(db, rules.table, workspaceId) };
 }
 
 /** Deletes the record and its files. Only Trash calls this, for records already in Trash. */
@@ -167,13 +170,41 @@ export async function listTrash(db: Db, member: SignedInMember, rules: TrashKind
   return items.sort(newestTrashedFirst);
 }
 
-/** Deletes for good, in every workspace, whatever has been in Trash longer than the retention period. */
+/**
+ * Deletes for good, in every workspace, what has been in Trash longer than the retention
+ * period: the oldest first, at most PURGE_PER_RUN records a run (the rest wait an hour).
+ * A record or kind that fails is logged and doesn't stop the others.
+ */
 export async function purgeExpiredTrash(env: Env, db: Db, kinds: TrashKindRules<TrashedRecord>[], now: Date): Promise<void> {
   const cutoff = isoTime(new Date(now.getTime() - TRASH_RETENTION_DAYS * DAY_MS));
+  let budget = PURGE_PER_RUN;
   for (const rules of kinds) {
-    const expired = await db.select({ workspaceId: rules.table.workspaceId, id: rules.table.id }).from(rules.table).where(lte(rules.table.trashedAt, cutoff));
-    for (const record of expired) {
-      await deleteRecord(env, db, rules, record.workspaceId, record.id);
+    if (budget === 0) {
+      return;
+    }
+    try {
+      const deleted = await purgeKind(env, db, rules, cutoff, budget);
+      budget -= deleted;
+    } catch (error) {
+      console.error("ElegantSupport Trash purge failed for one kind", error);
     }
   }
+}
+
+/** Deletes up to `limit` expired records of one kind. Returns how many it tried, failures included. */
+async function purgeKind(env: Env, db: Db, rules: TrashKindRules<TrashedRecord>, cutoff: string, limit: number): Promise<number> {
+  const expired = await db
+    .select({ workspaceId: rules.table.workspaceId, id: rules.table.id })
+    .from(rules.table)
+    .where(lte(rules.table.trashedAt, cutoff))
+    .orderBy(asc(rules.table.trashedAt))
+    .limit(limit);
+  for (const record of expired) {
+    try {
+      await deleteRecord(env, db, rules, record.workspaceId, record.id);
+    } catch (error) {
+      console.error(`ElegantSupport Trash purge failed for ${record.id} in workspace ${record.workspaceId}`, error);
+    }
+  }
+  return expired.length;
 }

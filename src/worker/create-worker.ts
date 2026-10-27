@@ -167,10 +167,22 @@ function createApp(): Hono<AppEnv> {
   return app;
 }
 
-/** The daily cron in wrangler.jsonc: deletes for good whatever has been in Trash for 30 days. */
-const DAILY_CRON = "0 3 * * *";
-/** The hourly cron in wrangler.jsonc: closes tickets left in Pending (auto-close) and deletes expired MCP sign-in records and help-centre preview links. */
+/**
+ * The hourly cron in wrangler.jsonc: queues tickets left in Pending for auto-close,
+ * deletes for good what has been in Trash for 30 days, and deletes expired MCP sign-in
+ * records and help-centre preview links. Each sweep is bounded, so the run stays within
+ * D1's queries per invocation.
+ */
 const HOURLY_CRON = "0 * * * *";
+
+/** Runs one of a cron's sweeps; a sweep that fails is logged and the cron goes on to the next. */
+async function runSweep(name: string, sweep: () => Promise<void>): Promise<void> {
+  try {
+    await sweep();
+  } catch (error) {
+    console.error(`ElegantSupport ${name} sweep failed`, error);
+  }
+}
 
 /** /help and the pages under it, not an address that only starts the same, like /helpful. */
 function isHelpCentrePath(pathname: string): boolean {
@@ -198,14 +210,11 @@ export function createWorker() {
     async scheduled(controller, env) {
       const db = openDb(env.DB);
       const now = new Date();
-      if (controller.cron === DAILY_CRON) {
-        await purgeExpiredTrash(env, db, allTrashKinds(), now);
-        return;
-      }
       if (controller.cron === HOURLY_CRON) {
-        await closeStalePendingTicketsEverywhere(env, db, now);
-        await deleteExpiredOAuthRecords(db);
-        await deleteExpiredHelpCentrePreviews(db, now);
+        await runSweep("auto-close", () => closeStalePendingTicketsEverywhere(db, now));
+        await runSweep("Trash purge", () => purgeExpiredTrash(env, db, allTrashKinds(), now));
+        await runSweep("expired MCP sign-in records", () => deleteExpiredOAuthRecords(db));
+        await runSweep("expired help centre previews", () => deleteExpiredHelpCentrePreviews(db, now));
         return;
       }
       await runDueJobs(db, env, { ...jobHandlers, ...getHostJobHandlers() }, now);

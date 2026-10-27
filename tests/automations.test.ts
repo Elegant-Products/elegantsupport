@@ -1,13 +1,14 @@
 import { env } from "cloudflare:workers";
 import { eq } from "drizzle-orm";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import type { AutoCloseSettings, AutomationRule, AutomationRuleInput, BusinessHours, Ticket } from "../src/shared/types";
-import { agents, automationRules, jobs, savedReplies, workspaces } from "../src/worker/db/schema";
-import { closeStalePendingTicketsEverywhere } from "../src/worker/domain/auto-close";
+import { agents, automationRules, jobs, savedReplies, tickets, workspaces, workspaceSettings } from "../src/worker/db/schema";
+import { AUTO_CLOSE_JOB, autoCloseJob, closeStalePendingTicketsEverywhere } from "../src/worker/domain/auto-close";
 import { runAutomationRules } from "../src/worker/domain/automation-engine";
 import { saveBusinessHours } from "../src/worker/domain/business-hours";
 import { getFullTicket } from "../src/worker/domain/ticket-records";
 import { toWorkspace } from "../src/worker/domain/workspace";
+import { runDueJobs } from "../src/worker/jobs/run-jobs";
 import { addSavedReply, addTeam, AFTER_HOURS, DURING_HOURS, nineToFive, workspaceWithAdmin } from "./support/automation-world";
 import { addAgent, addTag, addTicket, addWorkspace, callApi, db, jsonRequest, withCookie } from "./support/world";
 
@@ -356,7 +357,18 @@ describe("auto-close", () => {
     expect((await saveAutoClose(agentCookie, { enabled: true, days: 7 })).status).toBe(403);
   });
 
-  it("closes tickets already past the limit as soon as it is saved, and says so in the thread", async () => {
+  /** Runs the closing jobs the sweep queued (other tests' jobs aren't this test's business). */
+  async function runClosingJobs(): Promise<void> {
+    await runDueJobs(db, env, { [AUTO_CLOSE_JOB]: autoCloseJob }, new Date());
+  }
+
+  /** The hourly sweep, then the jobs it queued. */
+  async function sweepAndRunJobs(): Promise<void> {
+    await closeStalePendingTicketsEverywhere(db, new Date());
+    await runClosingJobs();
+  }
+
+  it("closes tickets already past the limit on the next hourly sweep, not while saving, and says so in the thread", async () => {
     const { workspaceId, adminCookie } = await workspaceWithAdmin();
     const stale = await addTicket(workspaceId, { status: "pending", lastMessageAt: daysAgo(8) });
     const recent = await addTicket(workspaceId, { status: "pending", lastMessageAt: daysAgo(2) });
@@ -365,6 +377,9 @@ describe("auto-close", () => {
     const theirs = await addTicket(other, { status: "pending", lastMessageAt: daysAgo(30) });
 
     expect((await saveAutoClose(adminCookie, { enabled: true, days: 7 })).status).toBe(200);
+    expect((await ticketOf(workspaceId, stale)).status).toBe("pending");
+
+    await sweepAndRunJobs();
     const closed = await ticketOf(workspaceId, stale);
     expect(closed.status).toBe("closed");
     expect(closed.messages.at(-1)).toMatchObject({ event: "autoClosed", eventDetail: "7", authorId: "automation" });
@@ -373,11 +388,39 @@ describe("auto-close", () => {
     expect((await ticketOf(other, theirs)).status).toBe("pending");
   });
 
-  it("is swept every hour in every workspace that has it on", async () => {
+  it("leaves a ticket alone when it was answered, or auto-close turned off, before its job ran", async () => {
     const { workspaceId, adminCookie } = await workspaceWithAdmin();
     await saveAutoClose(adminCookie, { enabled: true, days: 3 });
-    const ticketId = await addTicket(workspaceId, { status: "pending", lastMessageAt: daysAgo(2) });
-    await closeStalePendingTicketsEverywhere(env, db, new Date(Date.now() + 2 * DAY_MS));
+    const answered = await addTicket(workspaceId, { status: "pending", lastMessageAt: daysAgo(4) });
+    const waiting = await addTicket(workspaceId, { status: "pending", lastMessageAt: daysAgo(4) });
+    await closeStalePendingTicketsEverywhere(db, new Date());
+    await db.update(tickets).set({ lastMessageAt: new Date().toISOString() }).where(eq(tickets.id, answered));
+    await runClosingJobs();
+    expect((await ticketOf(workspaceId, answered)).status).toBe("pending");
+    expect((await ticketOf(workspaceId, waiting)).status).toBe("closed");
+
+    const later = await addTicket(workspaceId, { status: "pending", lastMessageAt: daysAgo(4) });
+    await closeStalePendingTicketsEverywhere(db, new Date());
+    await saveAutoClose(adminCookie, { enabled: false, days: 3 });
+    await runClosingJobs();
+    expect((await ticketOf(workspaceId, later)).status).toBe("pending");
+  });
+
+  it("goes on to the other workspaces when one fails", async () => {
+    const broken = await addWorkspace();
+    // Days that aren't a number make that workspace's sweep throw.
+    await db
+      .insert(workspaceSettings)
+      .values({ workspaceId: broken, kind: "autoClose", value: { enabled: true, days: "never" }, updatedAt: new Date().toISOString() });
+    const { workspaceId, adminCookie } = await workspaceWithAdmin();
+    await saveAutoClose(adminCookie, { enabled: true, days: 3 });
+    const ticketId = await addTicket(workspaceId, { status: "pending", lastMessageAt: daysAgo(4) });
+    const logged = vi.spyOn(console, "error").mockImplementation(() => {});
+    try {
+      await sweepAndRunJobs();
+    } finally {
+      logged.mockRestore();
+    }
     expect((await ticketOf(workspaceId, ticketId)).status).toBe("closed");
   });
 });

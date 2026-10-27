@@ -1,10 +1,10 @@
 import { env } from "cloudflare:workers";
 import { eq } from "drizzle-orm";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import type { Agent, Tag, TicketSummary } from "../src/shared/types";
-import { customers, tickets } from "../src/worker/db/schema";
-import { purgeExpiredTrash } from "../src/worker/domain/trash";
-import { allTrashKinds } from "../src/worker/domain/trash-kinds";
+import { customers, tags, tickets } from "../src/worker/db/schema";
+import { purgeExpiredTrash, type TrashedRecord, type TrashKindRules } from "../src/worker/domain/trash";
+import { allTrashKinds, trashKinds } from "../src/worker/domain/trash-kinds";
 import { jobHandlers } from "../src/worker/jobs/handlers";
 import { runDueJobs } from "../src/worker/jobs/run-jobs";
 import { getTicket, messageOf, sendWithoutBody, setTicket, signedInAs, ticketRow } from "./support/inbox-world";
@@ -109,7 +109,7 @@ describe("Trash", () => {
     expect(await listTrash(cookie, "tag")).toEqual([]);
   });
 
-  it("deletes for good, every day, what has been in Trash for 30 days", async () => {
+  it("deletes for good, every hour, what has been in Trash for 30 days", async () => {
     const workspaceId = await addWorkspace();
     const old = await addTicket(workspaceId);
     const recent = await addTicket(workspaceId);
@@ -118,5 +118,49 @@ describe("Trash", () => {
     await purgeExpiredTrash(env, db, allTrashKinds(), new Date());
     expect(await ticketRow(old)).toBeUndefined();
     expect((await db.select({ id: tickets.id }).from(tickets).where(eq(tickets.id, recent))).length).toBe(1);
+  });
+
+  it("deletes at most 100 records a run, the oldest first, and goes on past one that fails", async () => {
+    const workspaceId = await addWorkspace();
+    const longAgo = Date.now() - 40 * DAY_MS;
+    const tagIds: string[] = [];
+    for (let index = 0; index < 101; index++) {
+      const tagId = await addTag(workspaceId, true);
+      await db
+        .update(tags)
+        .set({ trashedAt: new Date(longAgo + index * 1000).toISOString() })
+        .where(eq(tags.id, tagId));
+      tagIds.push(tagId);
+    }
+    const failing: TrashKindRules<TrashedRecord> = {
+      ...trashKinds.tag,
+      deleteForever: (database, failingWorkspaceId, id) => {
+        if (id === tagIds[0]) {
+          throw new Error("This one can't be deleted.");
+        }
+        return trashKinds.tag.deleteForever(database, failingWorkspaceId, id);
+      },
+    };
+    const logged = vi.spyOn(console, "error").mockImplementation(() => {});
+    try {
+      await purgeExpiredTrash(env, db, [failing], new Date());
+    } finally {
+      logged.mockRestore();
+    }
+    const left = await db.select({ id: tags.id }).from(tags).where(eq(tags.workspaceId, workspaceId));
+    // The first failed, the next 99 went, and the newest waits for the next run.
+    expect(left.map((tag) => tag.id).sort()).toEqual([tagIds[0], tagIds[100]].sort());
+  });
+
+  it("restores everything with Restore all, a bounded number per call", async () => {
+    const { workspaceId, cookie } = await signedInAs("admin");
+    for (let index = 0; index < 60; index++) {
+      await addTag(workspaceId, true);
+    }
+    const first = await sendWithoutBody("POST", "/trash/tag/restore-all", cookie);
+    expect(await first.json()).toEqual({ remaining: 10 });
+    const second = await sendWithoutBody("POST", "/trash/tag/restore-all", cookie);
+    expect(await second.json()).toEqual({ remaining: 0 });
+    expect(await listTrash(cookie, "tag")).toEqual([]);
   });
 });

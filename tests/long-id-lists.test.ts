@@ -31,18 +31,16 @@ async function addTeammates(workspaceId: Id, count: number): Promise<Id[]> {
   for (let index = 0; index < count; index++) {
     const userId = newId("us");
     const agentId = newId("ag");
-    await db
-      .insert(users)
-      .values({
-        id: userId,
-        email: `${userId}@example.com`,
-        name: `Agent ${index}`,
-        jobTitle: "",
-        avatarUrl: null,
-        pendingEmail: null,
-        passwordHash: "unused",
-        createdAt: now,
-      });
+    await db.insert(users).values({
+      id: userId,
+      email: `${userId}@example.com`,
+      name: `Agent ${index}`,
+      jobTitle: "",
+      avatarUrl: null,
+      pendingEmail: null,
+      passwordHash: "unused",
+      createdAt: now,
+    });
     await db.insert(agents).values({
       id: agentId,
       workspaceId,
@@ -166,19 +164,17 @@ describe("long lists of ids", () => {
     const notificationIds: Id[] = [];
     for (let index = 0; index < 150; index++) {
       const id = newId("nt");
-      await db
-        .insert(notifications)
-        .values({
-          id,
-          workspaceId,
-          agentId,
-          kind: "customer_message",
-          ticketId,
-          title: "Marco replied",
-          body: "Thanks",
-          read: false,
-          createdAt: new Date().toISOString(),
-        });
+      await db.insert(notifications).values({
+        id,
+        workspaceId,
+        agentId,
+        kind: "customer_message",
+        ticketId,
+        title: "Marco replied",
+        body: "Thanks",
+        read: false,
+        createdAt: new Date().toISOString(),
+      });
       notificationIds.push(id);
     }
     expect((await callApi("/notifications/read", jsonRequest("POST", { notificationIds }, cookie))).status).toBe(204);

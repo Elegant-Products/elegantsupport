@@ -1,6 +1,6 @@
 import { and, eq, gt, sql } from "drizzle-orm";
 import type { Id } from "../../shared/types";
-import type { Db } from "../db/client";
+import { runTogether, type Db, type Statement } from "../db/client";
 import { jobs } from "../db/schema";
 import { newId } from "../lib/ids";
 import { isoTime, minutesFrom } from "../lib/time";
@@ -45,7 +45,12 @@ const RETRY_DELAYS_MINUTES = [1, 5, 30, 120, 480];
 const MAX_ATTEMPTS = RETRY_DELAYS_MINUTES.length + 1;
 
 export async function enqueueJob(db: Db, workspaceId: Id, kind: string, payload: unknown, runAt: Date): Promise<void> {
-  await db.insert(jobs).values({
+  await runTogether(db, [jobStatement(db, workspaceId, kind, payload, runAt)]);
+}
+
+/** A job's insert, for queueing many in one batch (runTogether) or with the change that queues it. */
+export function jobStatement(db: Db, workspaceId: Id, kind: string, payload: unknown, runAt: Date): Statement {
+  return db.insert(jobs).values({
     id: newId("job"),
     workspaceId,
     kind,

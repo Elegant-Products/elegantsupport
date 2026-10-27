@@ -755,6 +755,14 @@ export interface TrashRecords {
 
 export type TrashKind = keyof TrashRecords;
 
+/**
+ * What one "Restore all" call did. Each call restores a bounded number of records, so
+ * the client calls again while `remaining` is above zero.
+ */
+export interface RestoreAllResult {
+  remaining: number;
+}
+
 /** A record as listTrash returns it: in Trash, so its trashedAt is always set. */
 export type InTrash<Item> = Item & { trashedAt: string };
 

@@ -82,10 +82,11 @@
   ],
 
   // Background jobs: the jobs table is worked through once a minute. Once an hour,
-  // auto-close closes tickets left in Pending and expired MCP sign-in records are deleted. Once a day at 03:00 UTC, whatever has
-  // been in Trash for 30 days is deleted for good. src/worker/index.ts tells them apart.
+  // auto-close queues tickets left in Pending, what has been in Trash for 30 days is
+  // deleted for good, and expired MCP sign-in records and preview links are deleted.
+  // src/worker/create-worker.ts tells them apart.
   "triggers": {
-    "crons": ["* * * * *", "0 * * * *", "0 3 * * *"],
+    "crons": ["* * * * *", "0 * * * *"],
   },
 
   "observability": {
