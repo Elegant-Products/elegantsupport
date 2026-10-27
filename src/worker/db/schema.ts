@@ -477,7 +477,11 @@ export const workspaceSettings = sqliteTable(
     value: text("value", { mode: "json" }).notNull(),
     updatedAt: text("updated_at").notNull(),
   },
-  (table) => [primaryKey({ columns: [table.workspaceId, table.kind] })],
+  (table) => [
+    primaryKey({ columns: [table.workspaceId, table.kind] }),
+    // The widget's embed key, which every public widget call looks up (domain/widget-access.ts).
+    index("workspace_settings_embed_key").on(sql`json_extract(${table.value}, '$.embedKey')`),
+  ],
 );
 
 // ---------- Automations ----------

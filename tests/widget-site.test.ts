@@ -1,7 +1,9 @@
+import { env } from "cloudflare:workers";
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import type { Ticket, WidgetArticle, WidgetArticleSummary, WidgetConfig, WidgetContactMessage } from "../src/shared/types";
 import { agents, customers, kbArticles, tickets } from "../src/worker/db/schema";
+import { selectWorkspaceByEmbedKey } from "../src/worker/domain/widget-access";
 import { turnOnAi } from "./support/ai-world";
 import { addKbArticle, addKbCategory } from "./support/knowledge-base-world";
 import { addSatisfaction, addWidget, callWidget } from "./support/widget-world";
@@ -220,5 +222,16 @@ describe("workspace isolation", () => {
     await callWidget("/widget/conversations", "POST", contactMessage(mine.embedKey));
     expect(await ticketsIn(theirs.workspaceId)).toHaveLength(0);
     expect(await ticketsIn(mine.workspaceId)).toHaveLength(1);
+  });
+});
+
+describe("the widget's embed key", () => {
+  it("is looked up through its index, not by reading every settings row", async () => {
+    const query = selectWorkspaceByEmbedKey(db, "wk_anything").toSQL();
+    const plan = await env.DB.prepare(`EXPLAIN QUERY PLAN ${query.sql}`)
+      .bind(...query.params)
+      .all<{ detail: string }>();
+    const details = plan.results.map((step) => step.detail).join("\n");
+    expect(details).toContain("USING INDEX workspace_settings_embed_key");
   });
 });

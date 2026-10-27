@@ -23,13 +23,21 @@ export interface WidgetOwner {
   settings: StoredWidgetSettings;
 }
 
-/** The workspace whose widget has this embed key, and its widget settings (read through widget-settings.ts, which owns them). */
-export async function findWidgetByEmbedKey(db: Db, embedKey: string, now: Date): Promise<WidgetOwner> {
-  const rows = await db
+/**
+ * The workspace whose widget has this embed key. The expression is the one the index
+ * workspace_settings_embed_key is built on (migration 0014), so it is a lookup, not a scan.
+ */
+export function selectWorkspaceByEmbedKey(db: Db, embedKey: string) {
+  return db
     .select({ workspaceId: workspaceSettings.workspaceId })
     .from(workspaceSettings)
     .where(and(eq(workspaceSettings.kind, "widget"), sql`json_extract(${workspaceSettings.value}, '$.embedKey') = ${embedKey}`))
     .limit(1);
+}
+
+/** The workspace whose widget has this embed key, and its widget settings (read through widget-settings.ts, which owns them). */
+export async function findWidgetByEmbedKey(db: Db, embedKey: string, now: Date): Promise<WidgetOwner> {
+  const rows = await selectWorkspaceByEmbedKey(db, embedKey);
   const row = rows[0];
   if (!row) {
     throw new RequestError(404, "This widget isn't available. Check the install snippet under Settings → Website widget.");
