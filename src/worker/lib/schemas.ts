@@ -44,15 +44,23 @@ export const assigneeSchema = z.discriminatedUnion("kind", [
 
 export const ticketStatusSchema = z.enum(["open", "pending", "closed"]);
 
+/** More tags than anyone puts on one conversation; the domain looks them up in chunks either way (db/client.ts → selectByIds). */
+const MAX_TAGS_PER_TICKET = 100;
+
+/** More files than the composer would ever send with one message. */
+const MAX_FILES_PER_MESSAGE = 50;
+
+export const tagIdsSchema = z.array(z.string().min(1)).max(MAX_TAGS_PER_TICKET);
+
 export const ticketPatchSchema = z.object({
   status: ticketStatusSchema.optional(),
   priority: z.enum(["low", "normal", "high", "urgent"]).optional(),
   assignee: assigneeSchema.optional(),
-  tagIds: z.array(z.string().min(1)).optional(),
+  tagIds: tagIdsSchema.optional(),
   snoozedUntil: z.iso.datetime().nullable().optional(),
 }) satisfies z.ZodType<TicketPatch>;
 
-export const attachmentIdsSchema = z.array(z.string().min(1));
+export const attachmentIdsSchema = z.array(z.string().min(1)).max(MAX_FILES_PER_MESSAGE);
 
 export const newMessageSchema = z.object({
   kind: z.enum(["reply", "note"]),

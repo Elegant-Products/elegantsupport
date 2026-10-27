@@ -1,6 +1,6 @@
 import { and, eq, inArray } from "drizzle-orm";
 import type { HelpCentreSettings, HelpCentreSettingsInput, Id, Workspace } from "../../shared/types";
-import type { Db } from "../db/client";
+import { selectByIds, type Db } from "../db/client";
 import { kbCategories } from "../db/schema";
 import { notFound } from "../lib/errors";
 import { getHelpCentreHosting } from "../extensions";
@@ -54,10 +54,12 @@ async function checkCategories(db: Db, workspaceId: Id, categoryIds: Id[]): Prom
   if (categoryIds.length === 0) {
     return;
   }
-  const found = await db
-    .select({ id: kbCategories.id })
-    .from(kbCategories)
-    .where(and(eq(kbCategories.workspaceId, workspaceId), inArray(kbCategories.id, categoryIds)));
+  const found = await selectByIds(categoryIds, (chunk) =>
+    db
+      .select({ id: kbCategories.id })
+      .from(kbCategories)
+      .where(and(eq(kbCategories.workspaceId, workspaceId), inArray(kbCategories.id, chunk))),
+  );
   if (found.length !== categoryIds.length) {
     throw notFound("category");
   }

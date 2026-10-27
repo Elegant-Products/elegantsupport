@@ -42,6 +42,8 @@ help-centre/        The public help centre at /help: server-rendered Hono JSX pa
 
 **Writes that belong together** go through `runTogether(db, statements)` (one D1 batch). D1 has no transactions for Workers. Helpers that add to a thread (`domain/thread.ts`, `domain/live-chat.ts`) return statements instead of running them, so the caller batches them with its own change.
 
+**Long lists of ids.** D1 binds at most 100 parameters per query. A list of ids that can grow (References headers, a customer's tickets, tags, team members, notifications) never goes into one `inArray`: `selectByIds(ids, (chunk) => …)` runs the select once per 90 ids, and `chunkIds(ids)` gives one write statement per chunk for `runTogether`. Better still, join or use a subquery instead of carrying the list. Request schemas cap their lists as well (`lib/schemas.ts`).
+
 **Times** are ISO strings in UTC from `isoTime(now)`; take `now: Date` as a parameter so tests can fix it. Never use SQLite's `CURRENT_TIMESTAMP` (it's a different format and sorts wrong against ISO strings).
 
 **Permissions.** `requirePermission("workTickets")` on the route. One role per person; `hasPermission(member, permission)` reads the role's own list. Built-in and custom roles are rows in `roles`. The permissions the server knows live in `auth/permissions.ts`: the open app's (from `shared/roles.ts`), plus any an extension adds with `registerPermission({ permission, grantedTo })` after adding it to `RolePermissions` in `shared/types.ts`. `toRole` gives built-in roles their permissions from that registry and drops any stored permission nobody registered.

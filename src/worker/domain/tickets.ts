@@ -1,7 +1,7 @@
 import { and, eq, inArray, isNotNull, isNull, ne, notInArray, or, type SQL, sql } from "drizzle-orm";
 import { countInboxViews, isInView, orderForView } from "../../shared/inbox-views";
 import type { Assignee, Id, InboxCounts, InboxView, Ticket, TicketFilter, TicketPatch, TicketSummary } from "../../shared/types";
-import { runTogether, type Db, type Statement } from "../db/client";
+import { runTogether, selectByIds, type Db, type Statement } from "../db/client";
 import { agents, customers, tags, tickets, ticketTags } from "../db/schema";
 import type { SignedInMember } from "../env";
 import { notFound, RequestError } from "../lib/errors";
@@ -138,10 +138,12 @@ export async function checkTags(db: Db, workspaceId: Id, tagIds: Id[] | undefine
   if (!tagIds || tagIds.length === 0) {
     return;
   }
-  const found = await db
-    .select({ id: tags.id })
-    .from(tags)
-    .where(and(eq(tags.workspaceId, workspaceId), inArray(tags.id, tagIds), isNull(tags.trashedAt)));
+  const found = await selectByIds([...new Set(tagIds)], (chunk) =>
+    db
+      .select({ id: tags.id })
+      .from(tags)
+      .where(and(eq(tags.workspaceId, workspaceId), inArray(tags.id, chunk), isNull(tags.trashedAt))),
+  );
   if (found.length !== new Set(tagIds).size) {
     throw notFound("tag");
   }

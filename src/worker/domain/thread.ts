@@ -2,7 +2,7 @@ import { and, eq, inArray, isNull, sql } from "drizzle-orm";
 import type { SQLiteUpdateSetSource } from "drizzle-orm/sqlite-core";
 import { messagePreview } from "../../shared/message-preview";
 import type { ConversationEvent, Id, SatisfactionRating, SatisfactionScore } from "../../shared/types";
-import type { Db, Statement } from "../db/client";
+import { chunkIds, selectByIds, type Db, type Statement } from "../db/client";
 import { attachments, messages, tickets } from "../db/schema";
 import { RequestError } from "../lib/errors";
 import { newId } from "../lib/ids";
@@ -66,10 +66,12 @@ export async function findUploadedFiles(db: Db, workspaceId: Id, attachmentIds: 
   if (attachmentIds.length === 0) {
     return [];
   }
-  const found = await db
-    .select({ id: attachments.id, fileName: attachments.fileName })
-    .from(attachments)
-    .where(and(eq(attachments.workspaceId, workspaceId), inArray(attachments.id, attachmentIds), isNull(attachments.messageId)));
+  const found = await selectByIds(attachmentIds, (chunk) =>
+    db
+      .select({ id: attachments.id, fileName: attachments.fileName })
+      .from(attachments)
+      .where(and(eq(attachments.workspaceId, workspaceId), inArray(attachments.id, chunk), isNull(attachments.messageId))),
+  );
   const byId = new Map<Id, UploadedFile>();
   for (const file of found) {
     byId.set(file.id, file);
@@ -148,12 +150,14 @@ export function addThreadMessage(db: Db, workspaceId: Id, input: NewThreadMessag
     for (const file of input.files) {
       fileIds.push(file.id);
     }
-    statements.push(
-      db
-        .update(attachments)
-        .set({ messageId })
-        .where(and(eq(attachments.workspaceId, workspaceId), inArray(attachments.id, fileIds))),
-    );
+    for (const chunk of chunkIds(fileIds)) {
+      statements.push(
+        db
+          .update(attachments)
+          .set({ messageId })
+          .where(and(eq(attachments.workspaceId, workspaceId), inArray(attachments.id, chunk))),
+      );
+    }
   }
   return { messageId, statements };
 }

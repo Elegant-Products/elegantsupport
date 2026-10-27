@@ -8,7 +8,7 @@ import { mergeTicket } from "../domain/merge";
 import { addAgentMessage } from "../domain/replies";
 import { getInboxCounts, listTickets, openTicket, updateTicket } from "../domain/tickets";
 import type { AppEnv } from "../env";
-import { assigneeSchema, attachmentIdsSchema, inboxViewSchema, newMessageSchema, ticketPatchSchema, ticketStatusSchema } from "../lib/schemas";
+import { assigneeSchema, attachmentIdsSchema, inboxViewSchema, newMessageSchema, tagIdsSchema, ticketPatchSchema, ticketStatusSchema } from "../lib/schemas";
 import { jsonBody, queryParams } from "../lib/validation";
 
 /** The inbox: lists by view, the views' counts, one ticket, changing tickets, their messages, merging, and new conversations. */
@@ -75,7 +75,7 @@ const newConversationSchema = z.object({
   attachmentIds: attachmentIdsSchema,
   status: ticketStatusSchema,
   assignee: assigneeSchema,
-  tagIds: z.array(z.string().min(1)),
+  tagIds: tagIdsSchema,
 }) satisfies z.ZodType<NewConversationInput>;
 
 ticketRoutes.post("/tickets/bulk", canWorkTickets, jsonBody(bulkSchema), async (context) => {

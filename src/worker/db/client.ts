@@ -23,3 +23,32 @@ export async function runTogether(db: Db, statements: Statement[]): Promise<void
   }
   await db.batch([first, ...rest]);
 }
+
+/**
+ * D1 binds at most 100 parameters per query (developers.cloudflare.com/d1/platform/limits/).
+ * A list of ids goes into `IN (…)` this many at a time, leaving room for the query's
+ * other parameters, like its workspace id.
+ */
+export const IDS_PER_QUERY = 90;
+
+/** Splits a list of ids into lists of at most IDS_PER_QUERY: one query, or one statement, each. */
+export function chunkIds<Item>(ids: readonly Item[]): Item[][] {
+  const chunks: Item[][] = [];
+  for (let start = 0; start < ids.length; start += IDS_PER_QUERY) {
+    chunks.push(ids.slice(start, start + IDS_PER_QUERY));
+  }
+  return chunks;
+}
+
+/**
+ * Runs a select that takes a list of ids once per chunk (chunkIds) and returns every
+ * chunk's rows together. Order across chunks isn't kept: sort afterwards when it matters.
+ */
+export async function selectByIds<Item, Row>(ids: readonly Item[], selectChunk: (chunk: Item[]) => Promise<Row[]>): Promise<Row[]> {
+  const rows: Row[] = [];
+  for (const chunk of chunkIds(ids)) {
+    const chunkRows = await selectChunk(chunk);
+    rows.push(...chunkRows);
+  }
+  return rows;
+}
