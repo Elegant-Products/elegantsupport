@@ -27,7 +27,7 @@ export { htmlToText } from "./email/reply-text";
 
 // ---------- Trash and background jobs ----------
 export type { TrashedRecord, TrashKindRules } from "./domain/trash";
-export { enqueueJob, isLastAttempt, type JobHandler, type JobRow } from "./jobs/run-jobs";
+export { enqueueJob, hasNoLiveJob, isLastAttempt, type JobHandler, type JobOwner, type JobRow } from "./jobs/run-jobs";
 
 // ---------- Secrets ----------
 export { decryptSecret, encryptSecret } from "./lib/secret-box";

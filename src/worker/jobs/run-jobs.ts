@@ -1,4 +1,5 @@
-import { and, eq, gt, sql } from "drizzle-orm";
+import { and, eq, gt, inArray, notExists, sql, type SQL } from "drizzle-orm";
+import type { AnySQLiteColumn } from "drizzle-orm/sqlite-core";
 import type { Id } from "../../shared/types";
 import { runTogether, type Db, type Statement } from "../db/client";
 import { jobs } from "../db/schema";
@@ -67,6 +68,37 @@ export function jobStatement(db: Db, workspaceId: Id, kind: string, payload: unk
 }
 
 /** True while the job runs its last try: a handler that keeps a record of failures (webhooks) counts it as given up. */
+/** Where to look for the background job that works on a record. */
+export interface JobOwner {
+  /** The job's kind, like DATA_EXPORT_JOB. */
+  kind: string;
+  /** The field of the job's payload that holds the record's id, like "exportId". */
+  payloadIdKey: string;
+  /** The record's own workspace and id columns, from the table the query reads. */
+  workspaceId: AnySQLiteColumn;
+  id: AnySQLiteColumn;
+}
+
+/**
+ * A query condition: the record has no job left that could finish it, none pending or running.
+ * A record still marked "running" that matches was left behind by a job that died after its
+ * last try, so a sweep can end it. The data export and the cloud's importers share this.
+ */
+export function hasNoLiveJob(db: Db, owner: JobOwner): SQL {
+  const liveJob = db
+    .select({ id: jobs.id })
+    .from(jobs)
+    .where(
+      and(
+        eq(jobs.workspaceId, owner.workspaceId),
+        eq(jobs.kind, owner.kind),
+        inArray(jobs.status, ["pending", "running"]),
+        sql`json_extract(${jobs.payload}, ${`$.${owner.payloadIdKey}`}) = ${owner.id}`,
+      ),
+    );
+  return notExists(liveJob);
+}
+
 export function isLastAttempt(job: JobRow): boolean {
   return job.attempts >= MAX_ATTEMPTS;
 }

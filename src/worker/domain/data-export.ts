@@ -1,10 +1,10 @@
-import { and, count, desc, eq, inArray, isNull, lte, notExists, sql } from "drizzle-orm";
+import { and, count, desc, eq, isNull, lte } from "drizzle-orm";
 import { dataExportFileName } from "../../shared/data-export";
 import type { DataExport, Id } from "../../shared/types";
 import { runTogether, type Db } from "../db/client";
-import { dataExports, jobs, tickets } from "../db/schema";
+import { dataExports, tickets } from "../db/schema";
 import type { SignedInMember } from "../env";
-import { jobStatement } from "../jobs/run-jobs";
+import { hasNoLiveJob, jobStatement } from "../jobs/run-jobs";
 import { notFound, RequestError } from "../lib/errors";
 import { newId } from "../lib/ids";
 import { dataExportArchiveKey, dataExportStoragePrefix } from "../lib/storage-keys";
@@ -144,21 +144,16 @@ export async function readDataExportArchive(env: Env, db: Db, member: SignedInMe
  * poll it for ever and no new export could start.
  */
 async function stalledExports(db: Db): Promise<DataExportRow[]> {
-  const liveJob = db
-    .select({ id: jobs.id })
-    .from(jobs)
-    .where(
-      and(
-        eq(jobs.workspaceId, dataExports.workspaceId),
-        eq(jobs.kind, DATA_EXPORT_JOB),
-        inArray(jobs.status, ["pending", "running"]),
-        sql`json_extract(${jobs.payload}, '$.exportId') = ${dataExports.id}`,
-      ),
-    );
+  const noLiveJob = hasNoLiveJob(db, {
+    kind: DATA_EXPORT_JOB,
+    payloadIdKey: "exportId",
+    workspaceId: dataExports.workspaceId,
+    id: dataExports.id,
+  });
   return db
     .select()
     .from(dataExports)
-    .where(and(eq(dataExports.status, "running"), notExists(liveJob)));
+    .where(and(eq(dataExports.status, "running"), noLiveJob));
 }
 
 /** Ends exports whose job died, and deletes exports, with their archive, once they are past DATA_EXPORT_KEEP_DAYS. */
