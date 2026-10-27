@@ -1,5 +1,5 @@
 import { BUILT_IN_ROLES } from "../../src/shared/roles";
-import type { Agent, Message, Ticket } from "../../src/shared/types";
+import type { Message, Ticket } from "../../src/shared/types";
 import * as data from "../../src/web/api/mock/fixtures";
 import { autoClose, automationRules, businessHours, lastRoundRobinAgents } from "../../src/web/api/mock/automation-fixtures";
 import { satisfactionSettings } from "../../src/web/api/mock/rating-fixtures";
@@ -14,7 +14,7 @@ import { attachmentStorageKey } from "../../src/worker/lib/storage-keys";
  *
  * The account links use the mock's readable demo tokens, so /dev/account opens the
  * same states on the real backend: Jonas's invite (inv_jonas), Leo's used one
- * (inv_used), Sara's reset link (rst_demo, for an hour after seeding) and Daniel's
+ * (inv_used), Asad's reset link (rst_demo, for an hour after seeding) and Daniel's
  * expired one (rst_expired). Priya's invite needs a second workspace, so it stays mock-only.
  *
  * Webhooks are seeded by webhook-rows.ts.
@@ -56,8 +56,8 @@ export const DEMO_PASSWORD = "lumen-demo-2026";
 const workspaceId = data.workspace.id;
 const seededAt = new Date().toISOString();
 
-function userIdOf(agent: Agent): string {
-  return `us_${agent.id.replace(/^ag_/, "")}`;
+function userIdOf(agentId: string): string {
+  return `us_${agentId.replace(/^ag_/, "")}`;
 }
 
 function agentIdByName(name: string): string | null {
@@ -72,7 +72,7 @@ async function people(): Promise<Pick<DemoRows, "users" | "agents">> {
   for (const agent of data.agents) {
     const isMe = agent.id === data.currentAgentId;
     users.push({
-      id: userIdOf(agent),
+      id: userIdOf(agent.id),
       email: agent.email.toLowerCase(),
       name: agent.name,
       jobTitle: agent.jobTitle,
@@ -85,7 +85,7 @@ async function people(): Promise<Pick<DemoRows, "users" | "agents">> {
     agents.push({
       id: agent.id,
       workspaceId,
-      userId: userIdOf(agent),
+      userId: userIdOf(agent.id),
       roleId: agent.roleId,
       status: agent.status,
       availability: agent.availability,
@@ -300,7 +300,7 @@ async function accountLinks(): Promise<Pick<DemoRows, "invites" | "passwordReset
     },
   ];
   const passwordResets: DemoRows["passwordResets"] = [
-    { id: "rst_demo", tokenHash: await hashToken("rst_demo"), userId: "us_sara", createdAt: seededAt, expiresAt: inFromNow(HOUR_MS), usedAt: null },
+    { id: "rst_demo", tokenHash: await hashToken("rst_demo"), userId: userIdOf(data.currentAgentId), createdAt: seededAt, expiresAt: inFromNow(HOUR_MS), usedAt: null },
     { id: "rst_expired", tokenHash: await hashToken("rst_expired"), userId: "us_daniel", createdAt: seededAt, expiresAt: inFromNow(-HOUR_MS), usedAt: null },
   ];
   return { invites, passwordResets };

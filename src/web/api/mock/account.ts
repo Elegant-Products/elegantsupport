@@ -3,6 +3,7 @@ import { isStrongPassword, MIN_PASSWORD_LENGTH } from "../../../shared/passwords
 import type { AcceptInviteInput } from "../../../shared/types";
 import { ApiError } from "../client";
 import * as data from "./fixtures";
+import { startingIdentity } from "./starting-identity";
 import { turnOffAppAccessOf } from "./profile";
 import { notFound, store } from "./store";
 
@@ -10,7 +11,7 @@ import { notFound, store } from "./store";
  * Password reset links and invites in the mock. Real links carry a long
  * random token; the demo ones have readable tokens so /dev/account can link
  * to each state:
- * - /reset-password/rst_demo works once, for whoever asked for a link last (Sara at first).
+ * - /reset-password/rst_demo works once, for whoever asked for a link last (Asad at first).
  * - /reset-password/rst_expired has expired.
  * - /invite/inv_jonas is Jonas's invite: he creates his account.
  * - /invite/inv_priya is Priya's: her email already has an account, so she signs in.
@@ -33,7 +34,7 @@ interface MockInvite {
 const DEMO_RESET_TOKEN = "rst_demo";
 
 const resetLinks = new Map<string, MockResetLink>([
-  [DEMO_RESET_TOKEN, { email: "sara@lumenplugins.com", expired: false }],
+  [DEMO_RESET_TOKEN, { email: startingIdentity.agentEmail, expired: false }],
   ["rst_expired", { email: "daniel@lumenplugins.com", expired: true }],
 ]);
 

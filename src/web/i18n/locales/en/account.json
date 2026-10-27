@@ -73,7 +73,7 @@
     "forgot": "Forgot password",
     "forgotDetail": "Always answers with the same message, whether or not the email has an account.",
     "resetValid": "Reset password",
-    "resetValidDetail": "New and confirm fields for Sara. The link works once; reload the page to try it again.",
+    "resetValidDetail": "New and confirm fields for {{name}}. The link works once; reload the page to try it again.",
     "resetExpired": "Reset password: expired link",
     "resetExpiredDetail": "A link that has expired or was used already.",
     "inviteNew": "Accept invite: new account",

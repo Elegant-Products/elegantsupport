@@ -1,5 +1,6 @@
 import { Link } from "react-router";
 import { useTranslation } from "react-i18next";
+import { exampleIdentity } from "../../api/demo-identity";
 import { PageFrame, PageHeader, RowList } from "../../components/layout";
 
 /**
@@ -49,7 +50,7 @@ export function AccountScreensPage() {
             <Link to={screen.path} className="font-medium text-ink after:absolute after:inset-0">
               {t(`dev.${screen.key}`)}
             </Link>
-            <span className="text-[13px] text-muted">{t(`dev.${screen.key}Detail`)}</span>
+            <span className="text-[13px] text-muted">{t(`dev.${screen.key}Detail`, { name: exampleIdentity.agentName })}</span>
             <code className="font-mono text-xs text-muted">{screen.path}</code>
           </li>
         ))}

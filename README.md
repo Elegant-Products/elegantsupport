@@ -24,7 +24,7 @@ npm run db:seed:local   # applies the migrations and loads the Lumen Plugins dem
 npm run dev:http        # VITE_API=http: the dashboard uses the Worker's /api
 ```
 
-Sign in as `sara@lumenplugins.com` with the seed's demo password (`DEMO_PASSWORD` in `scripts/seed/demo-rows.ts`). Screens whose API isn't built yet show their error state. Run the seed again for a fresh demo. How the Worker is organised: `src/worker/README.md`.
+Sign in as `hello@elegantsupport.ai` (Asad, the demo's signed-in agent: `exampleIdentity` in `src/web/api/demo-identity.ts`) with the seed's demo password (`DEMO_PASSWORD` in `scripts/seed/demo-rows.ts`). Screens whose API isn't built yet show their error state. Run the seed again for a fresh demo. How the Worker is organised: `src/worker/README.md`.
 
 ### The website widget (widget.js)
 

@@ -41,7 +41,7 @@ export const businessHours: BusinessHours = {
 /**
  * Two rules Lumen Plugins runs on new conversations. Their effect shows in the
  * inbox: #1035 reads "Assigned by rule: Billing to Mei" and #1040 "Assigned by
- * rule: Refund requests to Sara".
+ * rule: Refund requests to Asad".
  */
 export const automationRules: AutomationRule[] = [
   {
@@ -79,5 +79,5 @@ export const automationRules: AutomationRule[] = [
 
 export const autoClose: AutoCloseSettings = { enabled: true, days: 7 };
 
-/** Which member of each team got the team's last round-robin conversation, by team id: Sara had Billing's, so Mei is next. */
-export const lastRoundRobinAgents: Record<string, string> = { tm_billing: "ag_sara" };
+/** Which member of each team got the team's last round-robin conversation, by team id: Asad had Billing's, so Mei is next. */
+export const lastRoundRobinAgents: Record<string, string> = { tm_billing: "ag_asad" };

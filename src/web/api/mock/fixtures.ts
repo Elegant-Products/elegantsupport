@@ -27,6 +27,7 @@ import type {
 import { fillSignature } from "../../../shared/signature";
 import { BUILT_IN_ROLES } from "../../../shared/roles";
 import { DEFAULT_AGENT_PREFERENCES } from "../../../shared/agent-preferences";
+import { startingIdentity } from "./starting-identity";
 import { firstLine } from "../../../shared/message-preview";
 import { ratingsByMessage } from "./rating-fixtures";
 import { automationRules } from "./automation-fixtures";
@@ -38,6 +39,9 @@ import { automationRules } from "./automation-fixtures";
  */
 
 const now = Date.now();
+
+/** The signed-in agent's first name, for the lines that call them by it. */
+const myFirstName = startingIdentity.agentName.split(" ")[0];
 const MINUTE = 60_000;
 const HOUR = 60 * MINUTE;
 const DAY = 24 * HOUR;
@@ -56,7 +60,7 @@ function agoOrNull(ms: number | null): string | null {
 
 export const workspace: Workspace = {
   id: "ws_lumen",
-  name: "Lumen Plugins",
+  name: startingIdentity.workspaceName,
   defaultLanguage: "en",
   timezone: "Europe/London",
   brandColor: "#2563a8",
@@ -67,9 +71,9 @@ export const workspace: Workspace = {
 /** Agent stats are made-up numbers until the backend counts real replies. */
 export const agents: Agent[] = [
   {
-    id: "ag_sara",
-    name: "Sara Malik",
-    email: "sara@lumenplugins.com",
+    id: "ag_asad",
+    name: startingIdentity.agentName,
+    email: startingIdentity.agentEmail,
     roleId: "owner",
     status: "active",
     availability: "online",
@@ -148,7 +152,7 @@ export const teams: Team[] = [
     id: "tm_billing",
     name: "Billing",
     description: "Licences, renewals, refunds and invoices.",
-    memberIds: ["ag_sara", "ag_daniel"],
+    memberIds: ["ag_asad", "ag_daniel"],
     trashedAt: null,
   },
   {
@@ -163,7 +167,7 @@ export const teams: Team[] = [
 export const preferences: AgentPreferences = DEFAULT_AGENT_PREFERENCES;
 
 /** The signed-in agent. */
-export const currentAgentId = "ag_sara";
+export const currentAgentId = "ag_asad";
 
 /** What the mock keeps about the signed-in agent's profile beyond their Agent. */
 export interface ProfileRecord {
@@ -378,7 +382,7 @@ const ticketSeeds: TicketSeed[] = [
     subject: "Apple Pay button missing in Safari",
     status: "pending",
     priority: "normal",
-    assignee: { kind: "agent", agentId: "ag_sara" },
+    assignee: { kind: "agent", agentId: "ag_asad" },
     mailboxId: "mb_support",
     channel: "chat",
     chat: { status: "ended", customerOnline: false, waitingMsAgo: null },
@@ -389,16 +393,16 @@ const ticketSeeds: TicketSeed[] = [
     createdMsAgo: 7 * MINUTE,
     thread: [
       ["customer", "cu_kwame", "The Apple Pay button doesn't show on our checkout in Safari. Google Pay works fine in Chrome.", 7 * MINUTE],
-      ["event", "ag_sara", "joined", 6 * MINUTE],
+      ["event", "ag_asad", "joined", 6 * MINUTE],
       [
         "reply",
-        "ag_sara",
+        "ag_asad",
         "Hi Kwame. Apple Pay only shows once your domain is verified with Stripe. Could you open Lumen Checkout → Payments → Apple Pay and check whether your domain is listed?",
         5 * MINUTE,
       ],
       ["customer", "cu_kwame", "It isn't. Our developer will need to add it, so I'll get back to you.", 3 * MINUTE],
-      ["reply", "ag_sara", "No problem. I'll keep this open, and you can reply to the email copy of this chat when you're ready.", 150_000],
-      ["event", "ag_sara", "ended", 2 * MINUTE],
+      ["reply", "ag_asad", "No problem. I'll keep this open, and you can reply to the email copy of this chat when you're ready.", 150_000],
+      ["event", "ag_asad", "ended", 2 * MINUTE],
       ["event", "cu_kwame", "rated", 100_000],
     ],
   },
@@ -408,7 +412,7 @@ const ticketSeeds: TicketSeed[] = [
     subject: "Renewal price after my licence expired",
     status: "open",
     priority: "normal",
-    assignee: { kind: "agent", agentId: "ag_sara" },
+    assignee: { kind: "agent", agentId: "ag_asad" },
     mailboxId: "mb_billing",
     channel: "chat",
     chat: { status: "active", customerOnline: true, waitingMsAgo: null },
@@ -425,11 +429,11 @@ const ticketSeeds: TicketSeed[] = [
         9 * MINUTE,
       ],
       ["reply", "ai", "Renewal pricing depends on when the licence expired, so I'll bring in someone from the team to check your account.", 8 * MINUTE],
-      ["event", "ag_sara", "joined", 7 * MINUTE],
+      ["event", "ag_asad", "joined", 7 * MINUTE],
       [
         "reply",
-        "ag_sara",
-        "Hi Marco, Sara here. You're still inside the 30-day grace period, so the renewal price applies. I'm sending you a renewal link now.",
+        "ag_asad",
+        `Hi Marco, ${myFirstName} here. You're still inside the 30-day grace period, so the renewal price applies. I'm sending you a renewal link now.`,
         6 * MINUTE,
       ],
       ["customer", "cu_marco", "Great, thank you. Will my forms and settings stay as they are after renewing?", 1 * MINUTE],
@@ -504,7 +508,7 @@ const ticketSeeds: TicketSeed[] = [
     subject: "Refund request: bought the wrong plan",
     status: "open",
     priority: "normal",
-    assignee: { kind: "agent", agentId: "ag_sara" },
+    assignee: { kind: "agent", agentId: "ag_asad" },
     mailboxId: "mb_billing",
     channel: "email",
     chat: null,
@@ -524,7 +528,7 @@ const ticketSeeds: TicketSeed[] = [
       [
         "note",
         "ag_daniel",
-        "Within 14 days, so she qualifies. Easier to upgrade and charge the difference than refund and rebuy. Sara, can you offer that?",
+        `Within 14 days, so she qualifies. Easier to upgrade and charge the difference than refund and rebuy. ${myFirstName}, can you offer that?`,
         2 * HOUR,
       ],
     ],
@@ -610,7 +614,7 @@ const ticketSeeds: TicketSeed[] = [
     subject: "Stripe payments failing with 3D Secure cards",
     status: "open",
     priority: "high",
-    assignee: { kind: "agent", agentId: "ag_sara" },
+    assignee: { kind: "agent", agentId: "ag_asad" },
     mailboxId: "mb_support",
     channel: "email",
     chat: null,
@@ -626,7 +630,7 @@ const ticketSeeds: TicketSeed[] = [
         "Customers with 3D Secure cards get stuck on a spinner after the bank's popup closes. Payment shows as incomplete in Stripe.",
         2 * DAY,
       ],
-      ["reply", "ag_sara", "Thanks Noah. Which payment method setting are you using: Payment Element or Card Element?", 2 * DAY - 2 * HOUR],
+      ["reply", "ag_asad", "Thanks Noah. Which payment method setting are you using: Payment Element or Card Element?", 2 * DAY - 2 * HOUR],
       ["customer", "cu_noah", "Card Element. Switching to Payment Element fixes it, but we'd lose the custom styling.", 30 * MINUTE],
     ],
   },
@@ -684,7 +688,7 @@ const ticketSeeds: TicketSeed[] = [
     subject: "Export entries to CSV cuts off at 1,000 rows",
     status: "closed",
     priority: "normal",
-    assignee: { kind: "agent", agentId: "ag_sara" },
+    assignee: { kind: "agent", agentId: "ag_asad" },
     mailboxId: "mb_support",
     channel: "email",
     chat: null,
@@ -695,7 +699,7 @@ const ticketSeeds: TicketSeed[] = [
     createdMsAgo: 6 * DAY,
     thread: [
       ["customer", "cu_ava", "Exporting 4,300 entries gives me a CSV with exactly 1,000 rows.", 6 * DAY],
-      ["reply", "ag_sara", "Fixed in 4.1.1: exports now run in batches. Update and try again, and let me know if it's still short.", 5 * DAY],
+      ["reply", "ag_asad", "Fixed in 4.1.1: exports now run in batches. Update and try again, and let me know if it's still short.", 5 * DAY],
       ["event", "cu_ava", "rated", 4 * DAY - 6 * HOUR],
     ],
   },
@@ -743,7 +747,7 @@ const ticketSeeds: TicketSeed[] = [
     subject: "Form fields look squashed after switching themes",
     status: "closed",
     priority: "normal",
-    assignee: { kind: "agent", agentId: "ag_sara" },
+    assignee: { kind: "agent", agentId: "ag_asad" },
     mailboxId: "mb_support",
     channel: "email",
     chat: null,
@@ -756,7 +760,7 @@ const ticketSeeds: TicketSeed[] = [
       ["customer", "cu_ava", "Since we switched to the Astra theme, the fields on our booking form look squashed together. Is that a known issue?", 13 * DAY],
       [
         "reply",
-        "ag_sara",
+        "ag_asad",
         "Hi Ava, the theme's own form styles are probably overriding ours. Could you send me the page's address so I can check which rule wins?",
         12 * DAY,
       ],
@@ -805,7 +809,7 @@ function ratingFor(messageId: string, event: ConversationEvent | null): Satisfac
 }
 /** The words some events carry, by message id: who a rule assigned the ticket to, or how many days auto-close waited. */
 const eventDetailsByMessage: Record<string, string> = {
-  tk_1040_m2: "Sara",
+  tk_1040_m2: myFirstName,
   tk_1035_m2: "Mei",
   tk_1030_m3: "7",
 };
@@ -944,7 +948,7 @@ export function authorNameFor(authorId: string): string {
 export const tickets: Ticket[] = ticketSeeds.map(buildTicket);
 
 /**
- * Sara's notifications. Several are about the same ticket, so the bell
+ * Asad's notifications. Several are about the same ticket, so the bell
  * groups them: Marco's chat, Hannah's refund and Noah's Stripe ticket each
  * have more than one.
  */
@@ -999,7 +1003,7 @@ export const notifications: Notification[] = [
     kind: "mention",
     ticketId: "tk_1040",
     title: "Daniel Ortiz mentioned you",
-    body: "Within 14 days, so she qualifies. Easier to upgrade and charge the difference than refund and rebuy. Sara, can you offer that?",
+    body: `Within 14 days, so she qualifies. Easier to upgrade and charge the difference than refund and rebuy. ${myFirstName}, can you offer that?`,
     createdAt: ago(2 * HOUR),
     read: false,
   },
@@ -1109,7 +1113,7 @@ export const kbArticles: KbArticle[] = [
     updatedAt: ago(20 * DAY),
     views: 4210,
     helpfulVotes: { helpful: 312, notHelpful: 41 },
-    authorName: "Sara Malik",
+    authorName: startingIdentity.agentName,
     trashedAt: null,
   },
   {
@@ -1135,7 +1139,7 @@ export const kbArticles: KbArticle[] = [
     updatedAt: ago(45 * DAY),
     views: 960,
     helpfulVotes: { helpful: 37, notHelpful: 0 },
-    authorName: "Sara Malik",
+    authorName: startingIdentity.agentName,
     trashedAt: null,
   },
   {
@@ -1187,7 +1191,7 @@ export const kbArticles: KbArticle[] = [
     updatedAt: ago(1 * DAY),
     views: 0,
     helpfulVotes: { helpful: 0, notHelpful: 0 },
-    authorName: "Sara Malik",
+    authorName: startingIdentity.agentName,
     trashedAt: null,
   },
   {
@@ -1286,7 +1290,7 @@ export const kbArticles: KbArticle[] = [
     updatedAt: ago(6 * DAY),
     views: 54,
     helpfulVotes: { helpful: 0, notHelpful: 0 },
-    authorName: "Sara Malik",
+    authorName: startingIdentity.agentName,
     trashedAt: null,
   },
 ];
@@ -1311,7 +1315,7 @@ export const apiKeys: ApiKey[] = [
 ];
 
 export const mcpConnections: McpConnection[] = [
-  { id: "mcp_claude", clientName: "Claude", agentName: "Sara Malik", connectedAt: ago(10 * DAY), lastUsedAt: ago(30 * MINUTE) },
+  { id: "mcp_claude", clientName: "Claude", agentName: startingIdentity.agentName, connectedAt: ago(10 * DAY), lastUsedAt: ago(30 * MINUTE) },
   { id: "mcp_codex", clientName: "Codex", agentName: "Mei Tanaka", connectedAt: ago(4 * DAY), lastUsedAt: ago(1 * DAY) },
 ];
 
@@ -1336,7 +1340,7 @@ export const widgetSettings: StoredWidgetSettings = {
 /** The help centre's address isn't seeded: the mock works it out (see help-centre.ts). */
 export const helpCentreSettings: HelpCentreSettingsInput = {
   enabled: true,
-  title: "Lumen Help Centre",
+  title: `${startingIdentity.workspaceName} Help Centre`,
   intro: "Guides and answers for Lumen Forms and Lumen Checkout, from the team that builds them.",
   publicCategoryIds: ["kc_start", "kc_licence", "kc_forms", "kc_checkout"],
   contactUs: true,
@@ -1344,5 +1348,5 @@ export const helpCentreSettings: HelpCentreSettingsInput = {
 
 // ---------- Setup checklist ----------
 
-/** Sara set the workspace up long ago and hid the setup checklist. */
+/** Asad set the workspace up long ago and hid the setup checklist. */
 export const setupChecklistHiddenBy: string[] = [currentAgentId];
