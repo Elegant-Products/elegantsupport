@@ -16,6 +16,9 @@ export const inboxContainer = "@container/inbox";
 /** For the list while a ticket is open, and the "pick a ticket" placeholder. */
 export const hiddenInOnePane = "@max-3xl/inbox:hidden";
 
+/** For what stands in for a wide-screen pane that one-pane layouts hide, like the setup checklist link above the list. */
+export const shownOnlyInOnePane = "@min-3xl/inbox:hidden";
+
 export const listWidth = "w-[320px] @max-3xl/inbox:w-full @min-[66.5rem]/inbox:w-[360px]";
 
 /** The conversation sidebar. */
