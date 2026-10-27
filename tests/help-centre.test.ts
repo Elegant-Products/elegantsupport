@@ -342,6 +342,22 @@ describe("contact us", () => {
     expect(both[1].number).toBe(both[0].number + 1);
   });
 
+  it("limits how many messages one address can send, as the widget's form does", async () => {
+    await addMailbox(workspaceId);
+    await useWidget({ nameField: "optional", subjectField: "hidden" });
+    const ipAddress = "198.51.100.23";
+    const statuses: number[] = [];
+    let lastPage = "";
+    for (let attempt = 0; attempt < 6; attempt += 1) {
+      const email = `limited-${crypto.randomUUID()}@example.com`;
+      const sent = await page("/contact", postForm({ name: "Ana", email, message: "Hello" }, undefined, ipAddress));
+      statuses.push(sent.status);
+      lastPage = sent.html;
+    }
+    expect(statuses).toEqual([200, 200, 200, 200, 200, 429]);
+    expect(lastPage).toContain("a lot of messages at once");
+  });
+
   it("quietly drops a form a bot filled in", async () => {
     const email = `bot-${crypto.randomUUID()}@example.com`;
     const { html } = await page("/contact", postForm({ name: "Bot", email, message: "Buy now", website: "https://spam.example" }));

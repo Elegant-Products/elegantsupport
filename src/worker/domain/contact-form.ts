@@ -4,6 +4,16 @@ import type { Db } from "../db/client";
 import { createCustomerConversation, type CustomerConversation } from "./customer-conversations";
 
 /**
+ * Whether this IP address may send the contact form again: the widget's and the help
+ * centre's share one limit, WIDGET_CONTACT_SENDS (5 a minute, wrangler.jsonc). Counted
+ * before the form is checked, so every try counts.
+ */
+export async function contactSendAllowed(env: Env, ipAddress: string | undefined): Promise<boolean> {
+  const { success } = await env.WIDGET_CONTACT_SENDS.limit({ key: ipAddress ?? "unknown" });
+  return success;
+}
+
+/**
  * A customer's message from the contact form, in the website widget or on the help
  * centre's Contact us page: a new conversation on the "widget" channel, in the
  * workspace's first mailbox. The caller checks the form with contactFormProblems

@@ -1,6 +1,7 @@
 import { Hono, type Context } from "hono";
 import { z } from "zod";
 import type { WidgetContactMessage } from "../../shared/types";
+import { contactSendAllowed } from "../domain/contact-form";
 import { getWidgetArticle, getWidgetConfig, sendWidgetContactMessage, suggestWidgetArticles, type WidgetCaller } from "../domain/widget-site";
 import type { AppEnv } from "../env";
 import { RequestError } from "../lib/errors";
@@ -49,9 +50,7 @@ widgetSiteRoutes.get("/widget/articles/:id", queryParams(keySchema), async (cont
 });
 
 widgetSiteRoutes.post("/widget/conversations", jsonBody(contactSchema), async (context) => {
-  const address = context.req.header("CF-Connecting-IP") ?? "unknown";
-  const { success } = await context.env.WIDGET_CONTACT_SENDS.limit({ key: address });
-  if (!success) {
+  if (!(await contactSendAllowed(context.env, context.req.header("CF-Connecting-IP")))) {
     throw new RequestError(429, "That's a lot of messages at once. Wait a minute and try again.");
   }
   const message = context.req.valid("json");

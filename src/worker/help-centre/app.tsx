@@ -6,7 +6,7 @@ import { HELP_CENTRE_ROUTE, helpCentrePaths, PREVIEW_PARAM } from "../../shared/
 import type { Id } from "../../shared/types";
 import type { ContactFormValues } from "../../shared/widget";
 import { openDb, type Db } from "../db/client";
-import { receiveContactForm } from "../domain/contact-form";
+import { contactSendAllowed, receiveContactForm } from "../domain/contact-form";
 import { previewExpiry } from "../domain/help-centre-preview";
 import { helpCentreAddress } from "../domain/help-centre-settings";
 import { getHelpCentreHosting } from "../extensions";
@@ -52,7 +52,7 @@ interface HelpCentreEnv {
 
 type HelpCentreContext = Context<HelpCentreEnv>;
 
-type PageStatus = 200 | 403 | 404 | 409 | 410 | 422 | 500;
+type PageStatus = 200 | 403 | 404 | 409 | 410 | 422 | 429 | 500;
 
 /** A rendered page, as a standards-mode HTML document. */
 function sendPage(context: Context, page: Child, status: PageStatus = 200) {
@@ -234,6 +234,12 @@ helpCentreApp.post("/contact", async (context) => {
   }
   const settings = await readWidgetSettings(db, help.workspace.id, new Date());
   const turnstileSiteKey = formsTurnstileKey(context.env, settings);
+  // The widget's contact form shares this limit, per IP address.
+  if (!(await contactSendAllowed(context.env, context.req.header("CF-Connecting-IP")))) {
+    const formError = page.t("contact.tooMany");
+    const limited = <ContactPage page={page} settings={settings} values={values} errors={{}} formError={formError} turnstileSiteKey={turnstileSiteKey} />;
+    return sendPage(context, limited, 429);
+  }
   const errors = checkContactForm(values, settings, page.t);
   if (Object.keys(errors).length > 0) {
     const withErrors = <ContactPage page={page} settings={settings} values={values} errors={errors} formError={null} turnstileSiteKey={turnstileSiteKey} />;

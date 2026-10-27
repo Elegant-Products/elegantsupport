@@ -55,6 +55,7 @@
     "description": "Send a message to {{name}}. We'll reply by email.",
     "crumb": "Contact us",
     "notSetUp": "{{name}} can't take messages here yet. Try again later.",
+    "tooMany": "That's a lot of messages at once. Wait a minute and try again.",
     "back": "Back to the help centre"
   },
   "notFound": {

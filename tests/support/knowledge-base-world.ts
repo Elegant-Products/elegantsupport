@@ -70,9 +70,12 @@ export function callHelpCentre(path: string, init: RequestInit = {}): Promise<Re
   return exports.default.fetch(new Request(`${ORIGIN}/help${path}`, init));
 }
 
-/** A form post from the help centre's own pages. */
-export function postForm(fields: Record<string, string>, cookie?: string): RequestInit {
-  const headers: Record<string, string> = { "Content-Type": "application/x-www-form-urlencoded", Origin: ORIGIN };
+/**
+ * A form post from the help centre's own pages, from a visitor address of its own, so
+ * the per-IP limit on Contact us never carries over from one test to the next.
+ */
+export function postForm(fields: Record<string, string>, cookie?: string, ipAddress: string = newId("ip")): RequestInit {
+  const headers: Record<string, string> = { "Content-Type": "application/x-www-form-urlencoded", Origin: ORIGIN, "CF-Connecting-IP": ipAddress };
   if (cookie) {
     headers.Cookie = cookie;
   }

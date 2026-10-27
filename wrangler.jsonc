@@ -55,7 +55,8 @@
 
   // The website widget's public endpoints are rate limited with Cloudflare's own
   // rate limiter (per location, best effort): starting chats, sending the contact form
-  // and AI answers per IP address, and every other chat call per chat. namespace_id is
+  // (the help centre's Contact us shares WIDGET_CONTACT_SENDS) and AI answers per IP
+  // address, and every other chat call per chat. namespace_id is
   // any number unique within the account.
   "ratelimits": [
     {
