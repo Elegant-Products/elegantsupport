@@ -31,6 +31,7 @@ import { peopleRoutes } from "./routes/people";
 import { devOutboxRoutes } from "./routes/dev-outbox";
 import { fileRoutes, imageRoutes } from "./routes/files";
 import { mailboxRoutes } from "./routes/mailboxes";
+import { postmarkEventRoutes } from "./routes/postmark-events";
 import { ratingPageRoutes } from "./routes/rating-pages";
 import { satisfactionRoutes } from "./routes/satisfaction";
 import { webhookRoutes } from "./routes/webhooks";
@@ -98,6 +99,8 @@ function createApp(): Hono<AppEnv> {
   app.route("/", imageRoutes);
   // The rating email's links: the customer has no account; the link's token is the key.
   app.route("/", ratingPageRoutes);
+  // Postmark's bounce and spam complaint webhook, behind its own Basic auth.
+  app.route("/", postmarkEventRoutes);
 
   // The website widget, public and called from customers' sites: its live chat, and
   // widget.js's config, articles and contact form. CORS is open to any origin here (and

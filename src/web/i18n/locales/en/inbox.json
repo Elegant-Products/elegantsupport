@@ -101,7 +101,10 @@
   "thread": {
     "label": "Conversation",
     "internalNote": "Internal note",
-    "aiReply": "Replied by the AI teammate"
+    "aiReply": "Replied by the AI teammate",
+    "notDelivered": "Not delivered",
+    "notDeliveredBody": "This email didn't reach the customer.",
+    "notDeliveredReason": "Reason: {{problem}}"
   },
   "composer": {
     "reply": "Reply",

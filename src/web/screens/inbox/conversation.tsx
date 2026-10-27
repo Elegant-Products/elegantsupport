@@ -220,7 +220,19 @@ function MessageBlock({ message }: { message: Message }) {
       {message.body !== "" ? <MessageBody body={message.body} /> : null}
       {message.signature ? <FormattedText markdown={message.signature} className="border-t border-line pt-3 text-[13px] text-muted" /> : null}
       {message.attachments.length > 0 ? <AttachmentList attachments={message.attachments} /> : null}
+      {message.delivery?.status === "failed" ? <NotDelivered problem={message.delivery.problem} /> : null}
     </article>
+  );
+}
+
+/** An email reply that bounced, was refused or couldn't be sent, with the reason the email provider gave. */
+function NotDelivered({ problem }: { problem: string }) {
+  const { t } = useTranslation("inbox");
+  return (
+    <Callout tone="warn" title={t("thread.notDelivered")}>
+      <p>{t("thread.notDeliveredBody")}</p>
+      {problem !== "" ? <p className="text-[13px] text-muted">{t("thread.notDeliveredReason", { problem })}</p> : null}
+    </Callout>
   );
 }
 

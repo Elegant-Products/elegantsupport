@@ -302,7 +302,12 @@ export interface Message {
   rating: SatisfactionRating | null;
   /** The agent's email signature as it went out under this reply, as Markdown with its variables filled in. Null for everything else. */
   signature: string | null;
+  /** Whether an email reply reached the customer. Null for everything that doesn't go by email, and for a reply not sent yet. */
+  delivery: MessageDelivery | null;
 }
+
+/** "failed": Postmark refused the email, sending it ran out of tries, or it bounced or was reported as spam. The problem is the provider's own words. */
+export type MessageDelivery = { status: "sent" } | { status: "failed"; problem: string };
 
 export interface Ticket extends TicketSummary {
   messages: Message[];

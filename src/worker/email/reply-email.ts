@@ -4,6 +4,7 @@ import { AI_AUTHOR_ID } from "../ai/author";
 import type { Id, TicketSummary } from "../../shared/types";
 import type { Db } from "../db/client";
 import { attachments, automationRules, customers, emailMessages, mailboxes, messages, workspaces } from "../db/schema";
+import { recordReplySent } from "../domain/email-delivery";
 import { getTicketSummary } from "../domain/ticket-records";
 import { newId } from "../lib/ids";
 import { isoTime } from "../lib/time";
@@ -216,4 +217,5 @@ export async function deliverReplyEmail(env: Env, db: Db, workspaceId: Id, ticke
       })
       .onConflictDoNothing();
   }
+  await recordReplySent(db, workspaceId, messageId, sent.providerMessageId);
 }

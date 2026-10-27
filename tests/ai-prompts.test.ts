@@ -18,6 +18,7 @@ function message(kind: Message["kind"], authorName: string, body: string): Messa
     attachments: [],
     rating: null,
     signature: null,
+    delivery: null,
   };
 }
 

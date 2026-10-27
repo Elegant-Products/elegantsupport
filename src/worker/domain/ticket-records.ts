@@ -1,6 +1,6 @@
 import { and, asc, eq, type SQL, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/sqlite-core";
-import type { Assignee, Attachment, Id, LiveChat, Message, Ticket, TicketRef, TicketSummary } from "../../shared/types";
+import type { Assignee, Attachment, Id, LiveChat, Message, MessageDelivery, Ticket, TicketRef, TicketSummary } from "../../shared/types";
 import type { Db } from "../db/client";
 import { attachments, customers, messages, tickets } from "../db/schema";
 import { notFound } from "../lib/errors";
@@ -157,7 +157,18 @@ function toMessage(row: MessageRow, eventTicketNumber: number | null, files: Att
     attachments: files,
     rating,
     signature: row.signature,
+    delivery: toDelivery(row),
   };
+}
+
+function toDelivery(row: MessageRow): MessageDelivery | null {
+  if (row.deliveryStatus === "failed") {
+    return { status: "failed", problem: row.deliveryProblem ?? "" };
+  }
+  if (row.deliveryStatus === "sent") {
+    return { status: "sent" };
+  }
+  return null;
 }
 
 async function attachmentsByMessage(db: Db, workspaceId: Id, ticketId: Id): Promise<Map<Id, Attachment[]>> {

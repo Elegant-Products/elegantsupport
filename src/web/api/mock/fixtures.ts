@@ -843,6 +843,7 @@ function buildMessage(ticketId: string, channel: TicketChannel, entry: ThreadEnt
     attachments: attachmentsByMessage[id] ?? [],
     rating: ratingFor(id, event),
     signature: seededSignature(kind, authorId, channel),
+    delivery: null,
   };
 }
 

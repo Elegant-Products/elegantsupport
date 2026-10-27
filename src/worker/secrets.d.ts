@@ -9,6 +9,8 @@ interface ElegantSupportSecrets {
   SETTINGS_ENCRYPTION_KEY: string;
   /** Postmark's server token. Without it, mail goes to the outbox table instead of being sent. */
   POSTMARK_SERVER_TOKEN: string | undefined;
+  /** The password Postmark's bounce and spam complaint webhook sends (routes/postmark-events.ts). Without it, that endpoint is off. */
+  POSTMARK_WEBHOOK_PASSWORD: string | undefined;
   /** Postmark's account token, for the support addresses' domain authentication (DKIM, Return-Path). */
   POSTMARK_ACCOUNT_TOKEN: string | undefined;
   /** Cloudflare Turnstile's secret key, with the var TURNSTILE_SITE_KEY. Without both, Turnstile is off. */

@@ -1,9 +1,10 @@
 import type { Id } from "../../shared/types";
 import { openDb, type Db } from "../db/client";
+import { recordReplyNotDelivered } from "../domain/email-delivery";
 import { PermanentSendError } from "../email/postmark";
 import { deliverReplyEmail } from "../email/reply-email";
 import { sendEmail } from "../email/send";
-import { enqueueJob, type JobHandler } from "../jobs/run-jobs";
+import { describeError, enqueueJob, isLastAttempt, type JobHandler } from "../jobs/run-jobs";
 
 /**
  * Outbound email, called by other areas. Owned by the email area; everyone else only
@@ -60,9 +61,23 @@ async function unlessRefused(send: () => Promise<void>, what: string): Promise<v
   }
 }
 
+/** A reply Postmark refuses, or whose last try fails, is marked "Not delivered" in the thread, with the reason. */
 export const sendReplyEmailJob: JobHandler = async (db, env, job) => {
   const payload = job.payload as ReplyEmailJob;
-  await unlessRefused(() => deliverReplyEmail(env, db, job.workspaceId, payload.ticketId, payload.messageId, new Date()), `reply ${payload.messageId}`);
+  try {
+    await deliverReplyEmail(env, db, job.workspaceId, payload.ticketId, payload.messageId, new Date());
+  } catch (error) {
+    // Postmark refused the email itself: sending it again won't help.
+    if (error instanceof PermanentSendError) {
+      console.error(`ElegantSupport couldn't send reply ${payload.messageId}`, error);
+      await recordReplyNotDelivered(env, db, job.workspaceId, payload.messageId, error.message);
+      return;
+    }
+    if (isLastAttempt(job)) {
+      await recordReplyNotDelivered(env, db, job.workspaceId, payload.messageId, describeError(error));
+    }
+    throw error;
+  }
 };
 
 export const sendSystemEmailJob: JobHandler = async (db, env, job) => {

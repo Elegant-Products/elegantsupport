@@ -10,6 +10,7 @@ import type {
   ConversationEvent,
   CustomerLicence,
   KbCategoryIcon,
+  MessageDelivery,
   Mailbox,
   MessageKind,
   NotificationKind,
@@ -332,9 +333,21 @@ export const messages = sqliteTable(
     ratingScore: text("rating_score").$type<SatisfactionScore>(),
     ratingComment: text("rating_comment"),
     signature: text("signature"),
+    /** An email reply's delivery (domain/email-delivery.ts): null until sent and for everything that isn't one. */
+    deliveryStatus: text("delivery_status").$type<MessageDelivery["status"]>(),
+    /** Why a failed reply didn't arrive, in the provider's words. */
+    deliveryProblem: text("delivery_problem"),
+    /** Postmark's MessageID for the reply, which its bounce and spam complaint webhooks name. */
+    providerMessageId: text("provider_message_id"),
     createdAt: text("created_at").notNull(),
   },
-  (table) => [index("messages_ticket").on(table.ticketId, table.createdAt), index("messages_workspace_author").on(table.workspaceId, table.authorId)],
+  (table) => [
+    index("messages_ticket").on(table.ticketId, table.createdAt),
+    index("messages_workspace_author").on(table.workspaceId, table.authorId),
+    index("messages_provider_message")
+      .on(table.providerMessageId)
+      .where(sql`provider_message_id IS NOT NULL`),
+  ],
 );
 
 /** A file in R2. message_id is null between the upload and the message it goes with. */

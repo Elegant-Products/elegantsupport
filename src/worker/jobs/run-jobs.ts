@@ -130,7 +130,8 @@ async function finish(db: Db, job: JobRow, runId: string, outcome: JobOutcome): 
     .where(and(eq(jobs.id, job.id), eq(jobs.claimedBy, runId)));
 }
 
-function describeError(error: unknown): string {
+/** An error's message, as a job's last_error keeps it. */
+export function describeError(error: unknown): string {
   if (error instanceof Error) {
     return error.message;
   }
