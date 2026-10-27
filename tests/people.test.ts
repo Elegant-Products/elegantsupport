@@ -61,6 +61,21 @@ describe("inviting", () => {
     expect(days).toBe(7);
   });
 
+  it("sends at most 20 invites a day per workspace", async () => {
+    const { cookie } = await signedIn();
+    for (let sent = 0; sent < 20; sent += 1) {
+      const invited = await callApi("/agents", jsonRequest("POST", { email: `person-${sent}-${crypto.randomUUID()}@example.com`, roleId: "agent" }, cookie));
+      expect(invited.status).toBe(201);
+    }
+    const refused = await callApi("/agents", jsonRequest("POST", { email: "one-more@example.com", roleId: "agent" }, cookie));
+    expect(refused.status).toBe(429);
+    expect(await messageOf(refused)).toBe("Your workspace has sent 20 invites in the last 24 hours, the most it can. Invite more tomorrow.");
+
+    // Another workspace has its own 20.
+    const other = await signedIn();
+    expect((await callApi("/agents", jsonRequest("POST", { email: "one-more@example.com", roleId: "agent" }, other.cookie))).status).toBe(201);
+  });
+
   it("refuses someone already on the team, or in Trash, with the mock's messages", async () => {
     const { workspaceId, cookie } = await signedIn();
     const teammate = await addAgent(workspaceId);

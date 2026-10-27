@@ -1,4 +1,4 @@
-import { and, eq } from "drizzle-orm";
+import { and, count, eq, gt } from "drizzle-orm";
 import { alias } from "drizzle-orm/sqlite-core";
 import { DEFAULT_AGENT_PREFERENCES } from "../../shared/agent-preferences";
 import { isStrongPassword, MIN_PASSWORD_LENGTH } from "../../shared/passwords";
@@ -23,10 +23,13 @@ import { findActiveRole } from "./workspace";
  * moment of the invite (status "invited", so People → Staff shows them), with a
  * person (users) who has no password yet unless their email already has an account.
  * The link carries a random token; only its hash is stored. It works once, for 7 days.
+ * A workspace sends at most MAX_INVITES_PER_DAY invites in any 24 hours, so the invite
+ * form can't be used to send mail to a list of strangers.
  */
 
 const INVITE_DAYS = 7;
 const MINUTES_PER_DAY = 24 * 60;
+const MAX_INVITES_PER_DAY = 20;
 
 /** The part of an email before the @, as a new person's name until they choose one. */
 function nameFromEmail(email: string): string {
@@ -47,6 +50,17 @@ async function checkNotOnTeam(db: Db, workspaceId: Id, email: string, userId: Id
   }
 }
 
+async function checkInviteLimit(db: Db, workspaceId: Id, now: Date): Promise<void> {
+  const since = isoTime(minutesFrom(now, -MINUTES_PER_DAY));
+  const [sent] = await db
+    .select({ total: count() })
+    .from(invites)
+    .where(and(eq(invites.workspaceId, workspaceId), gt(invites.createdAt, since)));
+  if (sent.total >= MAX_INVITES_PER_DAY) {
+    throw new RequestError(429, `Your workspace has sent ${MAX_INVITES_PER_DAY} invites in the last 24 hours, the most it can. Invite more tomorrow.`);
+  }
+}
+
 export interface NewInvite {
   email: string;
   roleId: Id;
@@ -59,6 +73,7 @@ export async function inviteAgent(env: Env, db: Db, member: SignedInMember, inpu
   if (input.roleId === OWNER_ROLE_ID) {
     throw new RequestError(409, "A workspace has one owner. Choose another role.");
   }
+  await checkInviteLimit(db, workspaceId, now);
   const role = await findActiveRole(db, workspaceId, input.roleId);
   const existingUser = await db.query.users.findFirst({ where: eq(users.email, email) });
   await checkNotOnTeam(db, workspaceId, email, existingUser?.id ?? null);
