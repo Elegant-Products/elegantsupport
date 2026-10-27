@@ -26,5 +26,7 @@ widgetAnswerRoutes.post("/widget/answers", jsonBody(questionSchema), async (cont
     throw new RequestError(429, "That's a lot of questions at once. Wait a minute and try again.");
   }
   const input = context.req.valid("json");
-  return context.json(await answerWidgetQuestion(context.env, context.var.db, input, context.req.header("Origin"), new URL(context.req.url).origin, new Date()));
+  return context.json(
+    await answerWidgetQuestion(context.env, context.var.db, input, context.req.header("Origin"), new URL(context.req.url).origin, new Date()),
+  );
 });

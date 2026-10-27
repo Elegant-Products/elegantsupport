@@ -99,7 +99,17 @@ describe("the dev outbox", () => {
   it("keeps email for a day: it holds working links", async () => {
     const workspaceId = await addWorkspace();
     const sentAt = new Date();
-    const email = { workspaceId, from: "a@example.com", to: "b@example.com", replyTo: null, subject: "Hi", text: "Hi", html: null, headers: {}, attachments: [] };
+    const email = {
+      workspaceId,
+      from: "a@example.com",
+      to: "b@example.com",
+      replyTo: null,
+      subject: "Hi",
+      text: "Hi",
+      html: null,
+      headers: {},
+      attachments: [],
+    };
     await sendEmail(env, db, email, sentAt);
     const kept = () => db.select().from(outbox).where(eq(outbox.workspaceId, workspaceId));
 
