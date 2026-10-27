@@ -6,6 +6,7 @@ import { Button } from "../../components/button";
 import { TextInput } from "../../components/fields";
 import { Select, type SelectOption } from "../../components/select";
 import { LoadingCard, Panel } from "../../components/layout";
+import { useLeaveGuard, valuesDiffer } from "../../components/leave-guard";
 import { SectionError } from "../../components/states";
 import { useToast } from "../../components/toast";
 import { errorMessage, focusFirstError, hasErrors } from "../../lib/validation";
@@ -40,16 +41,23 @@ export function WorkspaceSettings() {
   );
 }
 
+function valuesFrom(workspace: Workspace): WorkspaceValues {
+  return { name: workspace.name, defaultLanguage: workspace.defaultLanguage, timezone: workspace.timezone };
+}
+
 function WorkspaceForm({ workspace }: { workspace: Workspace }) {
   const { t } = useTranslation("settings");
   const { showToast } = useToast();
   const updateWorkspace = useUpdateWorkspace();
-  const [values, setValues] = useState<WorkspaceValues>({
-    name: workspace.name,
-    defaultLanguage: workspace.defaultLanguage,
-    timezone: workspace.timezone,
-  });
+  const [values, setValues] = useState<WorkspaceValues>(() => valuesFrom(workspace));
   const [errors, setErrors] = useState<WorkspaceErrors>({});
+
+  function valuesToSave(): WorkspaceValues {
+    return { ...values, name: values.name.trim() };
+  }
+
+  const isDirty = valuesDiffer(valuesToSave(), valuesFrom(workspace));
+  const { leaveDialog } = useLeaveGuard(isDirty);
 
   function findError(field: WorkspaceField, value: string): string | undefined {
     if (field === "name" && value.trim() === "") {
@@ -78,12 +86,7 @@ function WorkspaceForm({ workspace }: { workspace: Workspace }) {
       focusFirstError(FIELD_IDS, nextErrors);
       return;
     }
-    const patch: WorkspaceValues = {
-      name: values.name.trim(),
-      defaultLanguage: values.defaultLanguage,
-      timezone: values.timezone,
-    };
-    updateWorkspace.mutate(patch, { onSuccess: () => showToast(t("workspace.saved")) });
+    updateWorkspace.mutate(valuesToSave(), { onSuccess: () => showToast(t("workspace.saved")) });
   }
 
   const languageOptions: SelectOption[] = LANGUAGES.map((language) => ({ value: language, label: t(`workspace.languages.${language}`) }));
@@ -120,12 +123,13 @@ function WorkspaceForm({ workspace }: { workspace: Workspace }) {
             onChange={(value) => changeValue("timezone", value)}
           />
         </div>
-        <FormFooter error={saveError}>
+        <FormFooter error={saveError} unsaved={isDirty}>
           <Button type="submit" variant="primary" loading={updateWorkspace.isPending}>
             {t("common:actions.save")}
           </Button>
         </FormFooter>
       </Panel>
+      {leaveDialog}
     </form>
   );
 }

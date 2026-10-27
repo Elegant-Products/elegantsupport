@@ -5,6 +5,7 @@ import type { Profile } from "../../../shared/types";
 import { useUpdateProfile, useWorkspace } from "../../api/queries";
 import { Button } from "../../components/button";
 import { FormattedText } from "../../components/formatted-text";
+import { useLeaveGuard } from "../../components/leave-guard";
 import { Panel } from "../../components/layout";
 import { RichTextEditor } from "../../components/rich-text-editor";
 import type { EditorVariable } from "../../components/rich-text-toolbar";
@@ -22,6 +23,8 @@ export function ProfileSignature({ profile }: { profile: Profile }) {
   const workspace = useWorkspace();
   const updateProfile = useUpdateProfile();
   const [signature, setSignature] = useState(profile.signature);
+  const isDirty = signature.trim() !== profile.signature;
+  const { leaveDialog } = useLeaveGuard(isDirty);
 
   const variables: EditorVariable[] = SIGNATURE_VARIABLES.map((variable) => ({ token: `{${variable}}`, label: t(`signature.variables.${variable}`) }));
 
@@ -58,11 +61,12 @@ export function ProfileSignature({ profile }: { profile: Profile }) {
             )}
           </div>
         </div>
-        <FormFooter error={saveError}>
+        <FormFooter error={saveError} unsaved={isDirty}>
           <Button type="submit" variant="primary" loading={updateProfile.isPending}>
             {t("signature.save")}
           </Button>
         </FormFooter>
+        {leaveDialog}
       </form>
     </Panel>
   );

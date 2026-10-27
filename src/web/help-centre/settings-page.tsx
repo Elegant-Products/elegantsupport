@@ -7,6 +7,7 @@ import { useKbCategories } from "../api/queries";
 import { Button } from "../components/button";
 import { Textarea, TextInput } from "../components/fields";
 import { CopyField, LoadingCard, Panel } from "../components/layout";
+import { useLeaveGuard, valuesDiffer } from "../components/leave-guard";
 import { SectionPage } from "../components/section-layout";
 import { SectionError, Skeleton } from "../components/states";
 import { useToast } from "../components/toast";
@@ -56,6 +57,13 @@ function HelpCentreForm({ saved }: { saved: HelpCentreSettings }) {
   const [values, setValues] = useState<HelpCentreSettingsInput>(() => editableFrom(saved));
   const [titleError, setTitleError] = useState<string | null>(null);
 
+  function valuesToSave(): HelpCentreSettingsInput {
+    return { ...values, title: values.title.trim(), intro: values.intro.trim() };
+  }
+
+  const isDirty = valuesDiffer(valuesToSave(), editableFrom(saved));
+  const { leaveDialog } = useLeaveGuard(isDirty);
+
   const change: ChangeSetting = (key, value) => {
     setValues((current) => ({ ...current, [key]: value }));
   };
@@ -75,8 +83,7 @@ function HelpCentreForm({ saved }: { saved: HelpCentreSettings }) {
       focusField(TITLE_FIELD_ID);
       return;
     }
-    const input: HelpCentreSettingsInput = { ...values, title: values.title.trim(), intro: values.intro.trim() };
-    saveSettings.mutate(input, { onSuccess: () => showToast(t("settings.saved")) });
+    saveSettings.mutate(valuesToSave(), { onSuccess: () => showToast(t("settings.saved")) });
   }
 
   const saveError = errorMessage(saveSettings.error, t("common:states.saveFailed"));
@@ -137,11 +144,12 @@ function HelpCentreForm({ saved }: { saved: HelpCentreSettings }) {
         />
       </Panel>
 
-      <FormFooter error={saveError}>
+      <FormFooter error={saveError} unsaved={isDirty}>
         <Button type="submit" variant="primary" loading={saveSettings.isPending}>
           {t("common:actions.save")}
         </Button>
       </FormFooter>
+      {leaveDialog}
     </form>
   );
 }

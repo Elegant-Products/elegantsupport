@@ -7,6 +7,7 @@ import { Button, ButtonLink } from "../../components/button";
 import { Callout } from "../../components/callout";
 import { Textarea, TextInput } from "../../components/fields";
 import { CopyField, LoadingCard, Panel } from "../../components/layout";
+import { useLeaveGuard, valuesDiffer } from "../../components/leave-guard";
 import { Select, type SelectOption } from "../../components/select";
 import { SectionError } from "../../components/states";
 import { useToast } from "../../components/toast";
@@ -16,7 +17,7 @@ import { WidgetPreview } from "../../widget/widget-preview";
 import { useHelpCentreSettings } from "../../help-centre/queries";
 import { FormFooter } from "./settings-parts";
 import { SectionPage } from "../../components/section-layout";
-import { WidgetDomains } from "./widget-domains";
+import { useDomainStaging, WidgetDomains } from "./widget-domains";
 import { useAwayUntil } from "../../widget/use-away-until";
 
 type EditableSettings = WidgetSettingsInput;
@@ -73,9 +74,18 @@ function WidgetForm({ saved }: { saved: WidgetSettings }) {
     setSettings((current) => ({ ...current, [key]: value }));
   }
 
+  const domainStaging = useDomainStaging(settings.allowedDomains, (domains) => change("allowedDomains", domains));
+  const isDirty = valuesDiffer(settings, editableFrom(saved)) || domainStaging.hasDraft;
+  const { leaveDialog } = useLeaveGuard(isDirty);
+
   function submit(event: FormEvent) {
     event.preventDefault();
-    saveWidget.mutate(settings, { onSuccess: () => showToast(t("widget.saved")) });
+    // A site typed but not added yet is added now, or the field says why it can't be.
+    const domains = domainStaging.addDraftBeforeSave();
+    if (domains === null) {
+      return;
+    }
+    saveWidget.mutate({ ...settings, allowedDomains: domains }, { onSuccess: () => showToast(t("widget.saved")) });
   }
 
   const saveError = errorMessage(saveWidget.error, t("common:states.saveFailed"));
@@ -92,7 +102,7 @@ function WidgetForm({ saved }: { saved: WidgetSettings }) {
             description={t("widget.install.enabledHint")}
           />
           <CopyField label={t("widget.install.snippet")} value={snippet} />
-          <WidgetDomains domains={settings.allowedDomains} onChange={(domains) => change("allowedDomains", domains)} />
+          <WidgetDomains domains={settings.allowedDomains} onChange={(domains) => change("allowedDomains", domains)} staging={domainStaging} />
         </Panel>
 
         <Panel title={t("widget.look.title")} description={t("widget.look.description")}>
@@ -133,11 +143,12 @@ function WidgetForm({ saved }: { saved: WidgetSettings }) {
         <ChatPanel settings={settings} onChange={change} />
         <ContactFormPanel settings={settings} onChange={change} />
 
-        <FormFooter error={saveError}>
+        <FormFooter error={saveError} unsaved={isDirty}>
           <Button type="submit" variant="primary" loading={saveWidget.isPending}>
             {t("common:actions.save")}
           </Button>
         </FormFooter>
+        {leaveDialog}
       </form>
 
       <LivePreview settings={settings} />

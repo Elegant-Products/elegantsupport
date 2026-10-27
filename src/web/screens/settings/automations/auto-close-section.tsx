@@ -5,6 +5,7 @@ import { useAutoClose, useSaveAutoClose } from "../../../api/automation-queries"
 import { Button } from "../../../components/button";
 import { TextInput } from "../../../components/fields";
 import { LoadingCard, Panel } from "../../../components/layout";
+import { useLeaveGuard } from "../../../components/leave-guard";
 import { SectionError } from "../../../components/states";
 import { useToast } from "../../../components/toast";
 import { Switch } from "../../../components/toggles";
@@ -45,6 +46,8 @@ function AutoCloseForm({ saved }: { saved: AutoCloseSettings }) {
   // Kept as typed, so a half-written number can be corrected without jumping.
   const [daysText, setDaysText] = useState(String(saved.days));
   const [daysError, setDaysError] = useState<string | null>(null);
+  const isDirty = enabled !== saved.enabled || daysText !== String(saved.days);
+  const { leaveDialog } = useLeaveGuard(isDirty);
 
   function checkDays(): number | null {
     const days = parseDays(daysText);
@@ -89,12 +92,13 @@ function AutoCloseForm({ saved }: { saved: AutoCloseSettings }) {
             fieldClassName="max-w-xs"
           />
         ) : null}
-        <FormFooter error={saveError}>
+        <FormFooter error={saveError} unsaved={isDirty}>
           <Button type="submit" variant="primary" loading={saveAutoClose.isPending}>
             {t("common:actions.save")}
           </Button>
         </FormFooter>
       </Panel>
+      {leaveDialog}
     </form>
   );
 }

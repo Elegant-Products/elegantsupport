@@ -32,6 +32,13 @@
     "copied": "Copied",
     "back": "Back"
   },
+  "leaveGuard": {
+    "title": "Leave without saving?",
+    "body": "Your changes haven't been saved.",
+    "confirm": "Leave without saving",
+    "keepEditing": "Keep editing",
+    "unsaved": "Unsaved changes"
+  },
   "modal": {
     "discardTitle": "Discard what you've entered?",
     "discardBody": "It hasn't been saved yet.",

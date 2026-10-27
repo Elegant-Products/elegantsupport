@@ -7,6 +7,7 @@ import { Button } from "../../components/button";
 import { Callout } from "../../components/callout";
 import { TextInput } from "../../components/fields";
 import { Card, LoadingCard } from "../../components/layout";
+import { useLeaveGuard } from "../../components/leave-guard";
 import { SectionError } from "../../components/states";
 import { SwatchGroup, type Swatch } from "../../components/swatch-group";
 import { useToast } from "../../components/toast";
@@ -64,6 +65,8 @@ function BrandingForm({ workspace }: { workspace: Workspace }) {
   const [usingExactColour, setUsingExactColour] = useState(paletteNameFor(workspace.brandColor) === null);
   const [hexText, setHexText] = useState(workspace.brandColor);
   const [hexError, setHexError] = useState<string | null>(null);
+  const isDirty = colour !== workspace.brandColor;
+  const { leaveDialog } = useLeaveGuard(isDirty);
 
   const swatches = useBrandSwatches(colour, usingExactColour);
   const selectedSwatch: BrandSwatch | null = usingExactColour ? "custom" : paletteNameFor(colour);
@@ -154,11 +157,12 @@ function BrandingForm({ workspace }: { workspace: Workspace }) {
 
       <BrandPreview colour={colour} />
 
-      <FormFooter error={saveError}>
+      <FormFooter error={saveError} unsaved={isDirty}>
         <Button type="submit" variant="primary" loading={updateWorkspace.isPending}>
           {t("common:actions.save")}
         </Button>
       </FormFooter>
+      {leaveDialog}
     </form>
   );
 }

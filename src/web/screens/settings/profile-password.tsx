@@ -5,6 +5,7 @@ import { ApiError } from "../../api";
 import { useChangePassword } from "../../api/queries";
 import { Button } from "../../components/button";
 import { TextInput } from "../../components/fields";
+import { useLeaveGuard } from "../../components/leave-guard";
 import { Panel } from "../../components/layout";
 import { PasswordRules } from "../auth/password-rules";
 import { useToast } from "../../components/toast";
@@ -36,6 +37,8 @@ export function ProfilePassword() {
   const changePassword = useChangePassword();
   const [values, setValues] = useState<PasswordValues>(EMPTY);
   const [errors, setErrors] = useState<PasswordErrors>({});
+  const isDirty = values.current !== "" || values.next !== "" || values.confirm !== "";
+  const { leaveDialog } = useLeaveGuard(isDirty);
 
   function findErrors(): PasswordErrors {
     const found: PasswordErrors = {};
@@ -123,11 +126,12 @@ export function ProfilePassword() {
           error={errors.confirm}
           onChange={(event) => change("confirm", event.target.value)}
         />
-        <FormFooter error={formError}>
+        <FormFooter error={formError} unsaved={isDirty}>
           <Button type="submit" variant="primary" loading={changePassword.isPending}>
             {t("password.submit")}
           </Button>
         </FormFooter>
+        {leaveDialog}
       </form>
     </Panel>
   );

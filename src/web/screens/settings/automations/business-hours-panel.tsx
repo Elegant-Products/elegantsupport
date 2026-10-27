@@ -6,6 +6,7 @@ import { useBusinessHours, useSaveBusinessHours } from "../../../api/automation-
 import { Button } from "../../../components/button";
 import { Textarea } from "../../../components/fields";
 import { LoadingCard, Panel } from "../../../components/layout";
+import { useLeaveGuard, valuesDiffer } from "../../../components/leave-guard";
 import { Select } from "../../../components/select";
 import { InlineMessage, SectionError } from "../../../components/states";
 import { useToast } from "../../../components/toast";
@@ -44,6 +45,8 @@ function BusinessHoursForm({ saved }: { saved: BusinessHours }) {
   const [hours, setHours] = useState<BusinessHours>(saved);
   // Missing dates and names show once Save is pressed, not while a new row is still being filled in.
   const [submitted, setSubmitted] = useState(false);
+  const isDirty = valuesDiffer(hours, saved);
+  const { leaveDialog } = useLeaveGuard(isDirty);
 
   function change<Key extends keyof BusinessHours>(key: Key, value: BusinessHours[Key]) {
     setHours((current) => ({ ...current, [key]: value }));
@@ -135,12 +138,13 @@ function BusinessHoursForm({ saved }: { saved: BusinessHours }) {
             onChange={(event) => change("awayReply", { ...hours.awayReply, body: event.target.value })}
           />
         ) : null}
-        <FormFooter error={saveError}>
+        <FormFooter error={saveError} unsaved={isDirty}>
           <Button type="submit" variant="primary" loading={saveHours.isPending}>
             {t("common:actions.save")}
           </Button>
         </FormFooter>
       </Panel>
+      {leaveDialog}
     </form>
   );
 }

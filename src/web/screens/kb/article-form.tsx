@@ -1,5 +1,5 @@
-import { useRef, useState, type ReactNode } from "react";
-import { useBlocker, useNavigate } from "react-router";
+import { useState, type ReactNode } from "react";
+import { useNavigate } from "react-router";
 import { useTranslation } from "react-i18next";
 import { useQueryClient } from "@tanstack/react-query";
 import { Trash2 } from "lucide-react";
@@ -11,7 +11,7 @@ import { TextInput } from "../../components/fields";
 import { Select, type SelectOption } from "../../components/select";
 import { RichTextEditor } from "../../components/rich-text-editor";
 import { PageHeader } from "../../components/layout";
-import { ConfirmDialog } from "../../components/modal";
+import { UnsavedHint, useLeaveGuard } from "../../components/leave-guard";
 import { InlineMessage } from "../../components/states";
 import { useToast } from "../../components/toast";
 import { relativeTime } from "../../lib/format";
@@ -56,10 +56,8 @@ export function ArticleForm({ article, categories }: ArticleFormProps) {
   const [checkedFor, setCheckedFor] = useState<SaveIntent>("draft");
   const [pendingIntent, setPendingIntent] = useState<SaveIntent | null>(null);
 
-  // Set just before we navigate away on purpose (after the first save, after moving to Trash) so the leave warning stays quiet.
-  const leavingOnPurpose = useRef(false);
   const isDirty = !sameFields(fields, fieldsFromArticle(savedArticle));
-  const blocker = useBlocker(() => isDirty && !leavingOnPurpose.current);
+  const { leaveDialog, leaveWithoutAsking } = useLeaveGuard(isDirty);
 
   const isSaving = pendingIntent !== null;
   const isPublished = savedArticle?.status === "published";
@@ -110,7 +108,7 @@ export function ArticleForm({ article, categories }: ArticleFormProps) {
     setSavedArticle(saved);
     setFields(fieldsFromArticle(saved));
     if (wasNew) {
-      leavingOnPurpose.current = true;
+      leaveWithoutAsking();
       queryClient.setQueryData(keys.kbArticle(saved.id), saved);
       navigate(`/kb/articles/${saved.id}`, { replace: true });
     }
@@ -121,21 +119,9 @@ export function ArticleForm({ article, categories }: ArticleFormProps) {
       return;
     }
     void trash.moveToTrash({ kind: "article", id: savedArticle.id, name: savedArticle.title }, () => {
-      leavingOnPurpose.current = true;
+      leaveWithoutAsking();
       navigate("/kb");
     });
-  }
-
-  function keepEditing() {
-    if (blocker.state === "blocked") {
-      blocker.reset();
-    }
-  }
-
-  function leaveAnyway() {
-    if (blocker.state === "blocked") {
-      blocker.proceed();
-    }
   }
 
   const categoryOptions: SelectOption[] = [];
@@ -224,7 +210,7 @@ export function ArticleForm({ article, categories }: ArticleFormProps) {
           <div className="ml-auto flex flex-wrap items-center justify-end gap-2">
             {trash.error ? <InlineMessage tone="error">{trash.error}</InlineMessage> : null}
             {saveArticle.isError ? <InlineMessage tone="error">{errorMessage(saveArticle.error, t("editor.saveFailed"))}</InlineMessage> : null}
-            {isDirty && !saveArticle.isError ? <span className="text-[13px] text-muted">{t("editor.unsaved")}</span> : null}
+            {isDirty && !saveArticle.isError ? <UnsavedHint /> : null}
             <Button onClick={() => void save("draft")} loading={pendingIntent === "draft"} disabled={isSaving}>
               {t("editor.saveDraft")}
             </Button>
@@ -235,15 +221,7 @@ export function ArticleForm({ article, categories }: ArticleFormProps) {
         </div>
       </form>
 
-      <ConfirmDialog
-        open={blocker.state === "blocked"}
-        onClose={keepEditing}
-        onConfirm={leaveAnyway}
-        title={t("editor.leaveTitle")}
-        body={t("editor.leaveBody")}
-        confirmLabel={t("editor.leaveConfirm")}
-        danger
-      />
+      {leaveDialog}
     </>
   );
 }
