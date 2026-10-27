@@ -611,6 +611,124 @@ export interface CustomerLicence {
   renewsAt: string | null;
 }
 
+// ---------- Stores: a customer's purchases ----------
+
+/**
+ * The stores a workspace can connect, so a customer's orders, subscriptions and
+ * licences show beside their tickets. Each is looked up live when a ticket opens
+ * (worker/stores/), never copied into the helpdesk. FluentCart is the first;
+ * SureCart, Easy Digital Downloads and WooCommerce come through the same shape.
+ */
+export type StoreConnectorId = "fluentcart";
+
+/** Why a store couldn't be read. The dashboard says each in its own words. */
+export type StoreProblem =
+  /** No answer in time, the address doesn't answer, or it redirects elsewhere. */
+  | "unreachable"
+  /** The store refused the username or password. */
+  | "wrongPassword"
+  /** The store's user isn't allowed to read customers, orders or subscriptions. */
+  | "missingPermission"
+  /** The address answers, but the store's plugin isn't there. */
+  | "notInstalled"
+  /** The store answered with an error or with something we can't read. */
+  | "unexpectedAnswer";
+
+/** Why a store's licences weren't read: the store has no licensing (FluentCart without Pro), or its user may not read them. */
+export type StoreLicencesUnavailable = "notSupported" | "missingPermission";
+
+/**
+ * Amounts are whole numbers in the currency's smallest unit (cents), as stores keep them.
+ * Statuses are the store's own words ("active", "completed", "paid"…).
+ */
+export interface StoreLicence {
+  id: string;
+  product: string;
+  /** The variation or plan, like "Business"; null when the store doesn't say. */
+  plan: string | null;
+  status: string;
+  /** Null for a licence that never expires. */
+  expiresAt: string | null;
+  sitesUsed: number;
+  /** Null for unlimited sites. */
+  siteLimit: number | null;
+  /** The key's last four characters. The full key never leaves the server. */
+  keyEnding: string;
+}
+
+export interface StoreSubscription {
+  id: string;
+  product: string;
+  status: string;
+  /** What each renewal charges, in the snapshot's currency. */
+  amount: number;
+  /** The store's word for how often it bills, like "monthly" or "yearly". */
+  interval: string;
+  nextBillingAt: string | null;
+}
+
+export interface StoreOrder {
+  id: string;
+  invoiceNumber: string;
+  createdAt: string | null;
+  total: number;
+  currency: string | null;
+  status: string;
+  paymentStatus: string;
+}
+
+/** What one store knows about one email address, as it was when it was read. */
+export interface StoreCustomerSnapshot {
+  /** False when the store has no customer with this email; everything below is then empty. */
+  found: boolean;
+  /** What they have spent in all, in `currency`. */
+  lifetimeValue: number;
+  purchaseCount: number;
+  /** The currency of their newest order, which the totals and subscriptions are shown in; null without orders. */
+  currency: string | null;
+  licences: StoreLicence[];
+  /** Null when the licences could be read. */
+  licencesUnavailable: StoreLicencesUnavailable | null;
+  subscriptions: StoreSubscription[];
+  /** The newest orders first, at most ten. */
+  orders: StoreOrder[];
+}
+
+/** One connected store's answer for a customer: GET /api/customers/:customerId/purchases returns one per store. */
+export interface StorePurchases {
+  connector: StoreConnectorId;
+  /** The store's host name, like "lumenplugins.com". */
+  storeName: string;
+  storeUrl: string;
+  /** Null when the store couldn't be read and nothing was read before. */
+  snapshot: StoreCustomerSnapshot | null;
+  /** When the snapshot was read from the store. */
+  fetchedAt: string | null;
+  /** Why the last read failed; the snapshot, when there is one, is then an older copy. */
+  problem: StoreProblem | null;
+}
+
+/** Settings → FluentCart. The application password is never sent back: `connected` says one is saved. */
+export interface FluentCartSettings {
+  connected: boolean;
+  /** "" until connected. */
+  storeUrl: string;
+  username: string;
+}
+
+export interface FluentCartSettingsInput {
+  storeUrl: string;
+  username: string;
+  /** Required when connecting, and when the address or username changes; left out, the saved one stays. */
+  applicationPassword?: string;
+}
+
+/** What Test connection found. `problem` null means the store answered and the user may read what the card shows. */
+export interface StoreConnectionTest {
+  problem: StoreProblem | null;
+  licencesUnavailable: StoreLicencesUnavailable | null;
+}
+
 // ---------- Knowledge base ----------
 
 export interface KbCategory {

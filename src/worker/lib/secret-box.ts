@@ -17,7 +17,8 @@ const VERSION = "v1";
 const IV_BYTES = 12;
 const KEY_BYTES = 32;
 
-function toBase64(bytes: Uint8Array): string {
+/** Bytes as base64. Store connectors use it for HTTP Basic credentials too. */
+export function toBase64(bytes: Uint8Array): string {
   let binary = "";
   for (const byte of bytes) {
     binary += String.fromCharCode(byte);

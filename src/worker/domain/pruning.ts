@@ -1,7 +1,18 @@
 import { and, eq, inArray, lt, lte, type SQL } from "drizzle-orm";
 import type { SQLiteColumn, SQLiteTable } from "drizzle-orm/sqlite-core";
 import type { Db } from "../db/client";
-import { emailChanges, jobs, notifications, outbox, passwordResets, ratingRequests, sessions, signInFailures, widgetChatSessions } from "../db/schema";
+import {
+  emailChanges,
+  jobs,
+  notifications,
+  outbox,
+  passwordResets,
+  ratingRequests,
+  sessions,
+  signInFailures,
+  storeLookups,
+  widgetChatSessions,
+} from "../db/schema";
 import { isoTime } from "../lib/time";
 
 /**
@@ -26,6 +37,8 @@ const DEAD_JOB_RETENTION_DAYS = 30;
 const OUTBOX_RETENTION_DAYS = 7;
 /** Notifications the agent has read; unread ones stay. */
 const READ_NOTIFICATION_RETENTION_DAYS = 90;
+/** A store's answer is used for ten minutes (domain/stores.ts); a day's are kept to show while a store can't be reached. */
+const STORE_LOOKUP_RETENTION_DAYS = 1;
 
 /** Rows one delete removes, and how many deletes one table gets per sweep: up to 10,000 rows a table a day. */
 const ROWS_PER_DELETE = 1000;
@@ -76,6 +89,12 @@ function pruneRules(now: Date): PruneRule[] {
       table: notifications,
       key: notifications.id,
       condition: and(eq(notifications.read, true), lt(notifications.createdAt, daysBefore(now, READ_NOTIFICATION_RETENTION_DAYS))),
+    },
+    {
+      name: "old store lookups",
+      table: storeLookups,
+      key: storeLookups.id,
+      condition: lt(storeLookups.fetchedAt, daysBefore(now, STORE_LOOKUP_RETENTION_DAYS)),
     },
   ];
 }

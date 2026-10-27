@@ -48,6 +48,7 @@ import { pruneOldRows } from "./domain/pruning";
 import { sweepDataExports } from "./domain/data-export";
 import { allTrashKinds } from "./domain/trash-kinds";
 import { savedReplyRoutes } from "./routes/saved-replies";
+import { storeRoutes } from "./routes/stores";
 import { searchRoutes } from "./routes/search";
 import { tagRoutes } from "./routes/tags";
 import { trashRoutes } from "./routes/trash";
@@ -140,6 +141,8 @@ function createApp(): Hono<AppEnv> {
   memberRoutes.route("/", aiSettingsRoutes);
   // The AI teammate: drafting replies.
   memberRoutes.route("/", aiRoutes);
+  // Stores: a customer's purchases, and Settings → FluentCart.
+  memberRoutes.route("/", storeRoutes);
   // Email: mailboxes, uploads and attachments, and the dev outbox.
   memberRoutes.route("/", mailboxRoutes);
   memberRoutes.route("/", fileRoutes);

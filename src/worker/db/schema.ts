@@ -17,6 +17,8 @@ import type {
   NotificationKind,
   OutboxEmail,
   SatisfactionScore,
+  StoreConnectorId,
+  StoreCustomerSnapshot,
   TagColor,
   TicketChannel,
   TicketPriority,
@@ -846,4 +848,25 @@ export const dataExports = sqliteTable(
       .on(table.workspaceId)
       .where(sql`status = 'running'`),
   ],
+);
+
+// ---------- Stores ----------
+
+/**
+ * A connected store's answer for one email: a short cache of the live lookup
+ * (domain/stores.ts), not a copy of the store. Used for STORE_LOOKUP_FRESH_MINUTES,
+ * kept for a day to show while the store can't be reached, then pruned.
+ */
+export const storeLookups = sqliteTable(
+  "store_lookups",
+  {
+    id: text("id").primaryKey(),
+    workspaceId: workspaceId(),
+    connector: text("connector").$type<StoreConnectorId>().notNull(),
+    /** Lower-case. */
+    email: text("email").notNull(),
+    snapshot: text("snapshot", { mode: "json" }).$type<StoreCustomerSnapshot>().notNull(),
+    fetchedAt: text("fetched_at").notNull(),
+  },
+  (table) => [uniqueIndex("store_lookups_email").on(table.workspaceId, table.connector, table.email), index("store_lookups_fetched").on(table.fetchedAt)],
 );

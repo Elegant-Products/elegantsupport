@@ -1,0 +1,254 @@
+import { env } from "cloudflare:workers";
+import { vi } from "vitest";
+import type { Id } from "../../src/shared/types";
+import { customers } from "../../src/worker/db/schema";
+import { saveFluentCartSettings } from "../../src/worker/domain/fluentcart-settings";
+import { newId } from "../../src/worker/lib/ids";
+import { db } from "./world";
+
+/**
+ * Store connector tests: a FluentCart store that answers like the one in FluentCart's
+ * REST API docs (dev.fluentcart.com/restapi), shaped from their examples. Every request
+ * to the store is answered here; nothing reaches a real site.
+ */
+
+export const STORE_URL = "https://shop.lumenplugins.com";
+export const STORE_USERNAME = "support-bot";
+export const APPLICATION_PASSWORD = "abcd EFGH ijkl MNOP qrst UVWX";
+/** The email the demo customer bought with; the helpdesk keeps it lower-case. */
+export const TOM_EMAIL = "tom@beckerwerk.de";
+export const TOM_LICENCE_KEY = "LUMEN-A1B2-C3D4-7F3A";
+
+/** Connects FluentCart for the workspace, as Settings → FluentCart saves it. */
+export async function connectFluentCart(workspaceId: Id): Promise<void> {
+  await saveFluentCartSettings(
+    db,
+    env.SETTINGS_ENCRYPTION_KEY,
+    workspaceId,
+    { storeUrl: STORE_URL, username: STORE_USERNAME, applicationPassword: APPLICATION_PASSWORD },
+    new Date(),
+  );
+}
+
+export async function addCustomer(workspaceId: Id, email: string): Promise<Id> {
+  const customerId = newId("cu");
+  const now = new Date().toISOString();
+  await db
+    .insert(customers)
+    .values({ id: customerId, workspaceId, name: "Tom Becker", email, company: null, licence: null, createdAt: now, lastSeenAt: null, trashedAt: null });
+  return customerId;
+}
+
+// ---------- The store's answers, as FluentCart documents them ----------
+
+function customerSearch() {
+  return {
+    customers: {
+      total: 2,
+      per_page: 50,
+      current_page: 1,
+      last_page: 1,
+      data: [
+        // A search for the email also finds a longer address that contains it.
+        { id: 12, email: "tom@beckerwerk.de.au", first_name: "Tom", last_name: "Brown", purchase_count: 9, ltv: 99900 },
+        {
+          id: 7,
+          user_id: 5,
+          email: "Tom@Beckerwerk.de",
+          first_name: "Tom",
+          last_name: "Becker",
+          full_name: "Tom Becker",
+          status: "active",
+          purchase_value: 46700,
+          purchase_count: "3",
+          ltv: 46700,
+          first_purchase_date: "2025-06-10 09:15:00",
+          last_purchase_date: "2026-09-20 14:25:00",
+        },
+      ],
+    },
+  };
+}
+
+function customerOrders() {
+  return {
+    orders: {
+      total: 3,
+      per_page: 10,
+      current_page: 1,
+      last_page: 1,
+      data: [
+        {
+          id: 42,
+          invoice_no: "INV-042",
+          customer_id: 7,
+          status: "completed",
+          payment_status: "paid",
+          payment_method: "stripe",
+          currency: "EUR",
+          total_amount: 19900,
+          created_at: "2026-09-20 14:25:00",
+        },
+        {
+          id: 35,
+          invoice_no: "INV-035",
+          customer_id: 7,
+          status: "completed",
+          payment_status: "paid",
+          payment_method: "stripe",
+          currency: "EUR",
+          total_amount: 7900,
+          created_at: "2026-02-05 11:30:00",
+        },
+        {
+          id: 28,
+          invoice_no: "INV-028",
+          customer_id: 7,
+          status: "refunded",
+          payment_status: "refunded",
+          payment_method: "paypal",
+          currency: "EUR",
+          total_amount: 18900,
+          created_at: "2025-06-10 09:15:00",
+        },
+      ],
+    },
+  };
+}
+
+function subscriptionSearch() {
+  return {
+    data: {
+      current_page: 1,
+      data: [
+        {
+          id: 15,
+          status: "active",
+          item_name: "Lumen Forms Pro - Business Annual",
+          parent_order_id: 42,
+          customer_id: 7,
+          billing_interval: "yearly",
+          recurring_amount: 19900,
+          next_billing_date: "2026-11-17 14:25:00",
+        },
+        // Someone else's subscription whose item name matched the search.
+        {
+          id: 16,
+          status: "active",
+          item_name: "tom@beckerwerk.de setup",
+          customer_id: 18,
+          billing_interval: "monthly",
+          recurring_amount: 1900,
+          next_billing_date: "2026-11-01 09:00:00",
+        },
+      ],
+      per_page: 50,
+      total: 2,
+      last_page: 1,
+    },
+  };
+}
+
+function customerLicences() {
+  return {
+    licenses: {
+      current_page: 1,
+      data: [
+        {
+          id: 1,
+          status: "active",
+          limit: 3,
+          activation_count: 3,
+          license_key: TOM_LICENCE_KEY,
+          product_id: 10,
+          variation_id: 15,
+          order_id: 42,
+          customer_id: 7,
+          expiration_date: "2026-11-17 14:25:00",
+          product_variant: { id: 15, title: "Business", price: 19900, product_id: 10 },
+          order: { id: 42, invoice_no: "INV-042", status: "completed", total_amount: 19900 },
+          product: { ID: 10, post_title: "Lumen Forms Pro" },
+          activations_count: 3,
+        },
+        {
+          id: 2,
+          status: "active",
+          limit: 0,
+          activation_count: 5,
+          license_key: "LIFE-0000-1111-9Z8Y",
+          product_id: 11,
+          customer_id: 7,
+          expiration_date: null,
+          product_variant: { id: 21, title: "Agency" },
+          product: { ID: 11, post_title: "Lumen Checkout" },
+        },
+      ],
+      per_page: 10,
+      total: 2,
+      last_page: 1,
+    },
+  };
+}
+
+// ---------- The stand-in store ----------
+
+export interface StoreCall {
+  url: URL;
+  authorization: string | null;
+}
+
+/** How the stand-in answers: per part of the API, a JSON body (the docs' examples by default), a refusal, or no answer. */
+export interface StoreBehaviour {
+  customers?: number | "unreachable";
+  subscriptions?: number;
+  licences?: number;
+}
+
+const WORDPRESS_ERRORS: Record<number, { code: string; message: string }> = {
+  401: { code: "incorrect_password", message: "The provided password is an invalid application password." },
+  403: { code: "rest_forbidden", message: "Sorry, you are not allowed to do that." },
+  404: { code: "rest_no_route", message: "No route was found matching the URL and request method." },
+  500: { code: "internal_server_error", message: "There has been a critical error on this website." },
+};
+
+function refusal(status: number): Response {
+  return Response.json({ ...WORDPRESS_ERRORS[status], data: { status } }, { status });
+}
+
+function answerFor(path: string, behaviour: StoreBehaviour): Response {
+  if (path.startsWith("/licensing/")) {
+    if (behaviour.licences) {
+      return refusal(behaviour.licences);
+    }
+    return Response.json(customerLicences());
+  }
+  if (path.startsWith("/subscriptions")) {
+    if (behaviour.subscriptions) {
+      return refusal(behaviour.subscriptions);
+    }
+    return Response.json(subscriptionSearch());
+  }
+  if (path.endsWith("/orders")) {
+    return Response.json(customerOrders());
+  }
+  if (typeof behaviour.customers === "number") {
+    return refusal(behaviour.customers);
+  }
+  return Response.json(customerSearch());
+}
+
+/** Answers every request to the store and returns them, as the store received them. */
+export function stubFluentCart(behaviour: StoreBehaviour = {}): StoreCall[] {
+  const calls: StoreCall[] = [];
+  vi.spyOn(globalThis, "fetch").mockImplementation(async (input, init) => {
+    const request = new Request(input, init);
+    const url = new URL(request.url);
+    calls.push({ url, authorization: request.headers.get("Authorization") });
+    if (behaviour.customers === "unreachable") {
+      throw new DOMException("The operation was aborted due to timeout", "TimeoutError");
+    }
+    const path = url.pathname.replace("/wp-json/fluent-cart/v2", "");
+    return answerFor(path, behaviour);
+  });
+  return calls;
+}
