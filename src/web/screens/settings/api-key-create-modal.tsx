@@ -47,11 +47,13 @@ function ApiKeyNameModal({ onCreated, onClose }: { onCreated: (secret: string) =
   }
 
   const submitError = errorMessage(createApiKey.error, t("common:states.saveFailed"));
+  const hasUnsavedInput = name.trim() !== "";
 
   return (
     <Modal
       open
       onClose={onClose}
+      hasUnsavedInput={hasUnsavedInput}
       title={t("api.keys.modal.title")}
       description={t("api.keys.modal.description")}
       footer={<FormModalFooter formId={FORM_ID} submitLabel={t("api.keys.modal.submit")} loading={createApiKey.isPending} onCancel={onClose} />}
@@ -82,6 +84,7 @@ function ApiKeyCreatedModal({ secret, onClose }: { secret: string; onClose: () =
     <Modal
       open
       onClose={onClose}
+      dismissible={false}
       title={t("api.keys.modal.doneTitle")}
       footer={
         <Button variant="primary" onClick={onClose}>

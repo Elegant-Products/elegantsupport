@@ -1,4 +1,4 @@
-import { useEffect, useRef, type MouseEvent, type ReactNode, type SyntheticEvent } from "react";
+import { useEffect, useId, useRef, useState, type MouseEvent, type ReactNode, type SyntheticEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { X } from "lucide-react";
 import { cx } from "../lib/cx";
@@ -19,11 +19,13 @@ function focusStartingPoint(body: HTMLElement | null, closeButton: HTMLElement |
 /**
  * Opens and closes a <dialog> as a modal when `open` changes, so focus is
  * trapped and the page behind is inert. Escape and a click on the backdrop
- * call onClose. Spread the returned props onto the <dialog>. `onOpened` runs
- * right after it opens.
+ * call `onDismiss`, which is `onClose` unless the owner says otherwise (to
+ * ask before discarding input, or to ignore them). Spread the returned props
+ * onto the <dialog>. `onOpened` runs right after it opens.
  */
-export function useModalDialog(open: boolean, onClose: () => void, onOpened?: () => void) {
+export function useModalDialog(open: boolean, onClose: () => void, onOpened?: () => void, onDismiss: () => void = onClose) {
   const dialogRef = useRef<HTMLDialogElement>(null);
+  const pressStartedOnBackdrop = useRef(false);
 
   useEffect(() => {
     const dialog = dialogRef.current;
@@ -42,17 +44,23 @@ export function useModalDialog(open: boolean, onClose: () => void, onOpened?: ()
   function onCancel(event: SyntheticEvent<HTMLDialogElement>) {
     // Escape: let the owner close it, so `open` stays the one source of truth.
     event.preventDefault();
-    onClose();
+    onDismiss();
+  }
+
+  function onMouseDown(event: MouseEvent<HTMLDialogElement>) {
+    pressStartedOnBackdrop.current = event.target === dialogRef.current;
   }
 
   function onClick(event: MouseEvent<HTMLDialogElement>) {
-    const clickedBackdrop = event.target === dialogRef.current;
+    // A drag that starts in a field (selecting text) and ends on the backdrop is a click on the
+    // <dialog> too, so the press has to have started on the backdrop as well.
+    const clickedBackdrop = event.target === dialogRef.current && pressStartedOnBackdrop.current;
     if (clickedBackdrop) {
-      onClose();
+      onDismiss();
     }
   }
 
-  return { ref: dialogRef, onClose, onCancel, onClick };
+  return { ref: dialogRef, onClose, onCancel, onMouseDown, onClick };
 }
 
 interface ModalProps {
@@ -64,6 +72,14 @@ interface ModalProps {
   /** Buttons for the bottom row. The main action goes last. */
   footer?: ReactNode;
   width?: "narrow" | "wide";
+  /**
+   * False for a dialog that must be answered with its own buttons, like a
+   * one-time secret: Escape and a click outside do nothing and there is no
+   * close button. The footer then has to hold the way out.
+   */
+  dismissible?: boolean;
+  /** True while the dialog holds input that closing would lose: Escape, a click outside and the close button ask first. */
+  hasUnsavedInput?: boolean;
 }
 
 /**
@@ -71,40 +87,78 @@ interface ModalProps {
  * focus is trapped, Escape closes it and the page behind is inert. When it
  * opens, focus goes to the first field in the body, or to the close button.
  */
-export function Modal({ open, onClose, title, description, children, footer, width = "narrow" }: ModalProps) {
+export function Modal({ open, onClose, title, description, children, footer, width = "narrow", dismissible = true, hasUnsavedInput = false }: ModalProps) {
   const { t } = useTranslation();
+  const titleId = useId();
   const bodyRef = useRef<HTMLDivElement>(null);
   const closeButtonRef = useRef<HTMLButtonElement>(null);
-  const dialogProps = useModalDialog(open, onClose, () => focusStartingPoint(bodyRef.current, closeButtonRef.current));
+  const [askingToDiscard, setAskingToDiscard] = useState(false);
+
+  function askBeforeClosing() {
+    if (hasUnsavedInput) {
+      setAskingToDiscard(true);
+      return;
+    }
+    onClose();
+  }
+
+  function discardAndClose() {
+    setAskingToDiscard(false);
+    onClose();
+  }
+
+  function ignoreDismiss() {}
+
+  const dismiss = dismissible ? askBeforeClosing : ignoreDismiss;
+  const dialogProps = useModalDialog(open, onClose, () => focusStartingPoint(bodyRef.current, closeButtonRef.current), dismiss);
 
   return (
-    <dialog
-      {...dialogProps}
-      className={cx(
-        "m-auto rounded-panel border border-line bg-surface p-0 text-text shadow-modal backdrop:bg-backdrop",
-        width === "wide" ? "w-[min(720px,calc(100vw-32px))]" : "w-[min(480px,calc(100vw-32px))]",
-      )}
-    >
-      {open ? (
-        <div className="flex flex-col">
-          <div className="flex items-start justify-between gap-4 px-5 pt-5">
-            <div className="flex flex-col gap-1">
-              <h2 className="text-base font-semibold">{title}</h2>
-              {description ? <p className="text-muted">{description}</p> : null}
+    <>
+      <dialog
+        {...dialogProps}
+        aria-labelledby={titleId}
+        className={cx(
+          "m-auto rounded-panel border border-line bg-surface p-0 text-text shadow-modal backdrop:bg-backdrop",
+          width === "wide" ? "w-[min(720px,calc(100vw-32px))]" : "w-[min(480px,calc(100vw-32px))]",
+        )}
+      >
+        {open ? (
+          <div className="flex flex-col">
+            <div className="flex items-start justify-between gap-4 px-5 pt-5">
+              <div className="flex flex-col gap-1">
+                <h2 id={titleId} className="text-base font-semibold">
+                  {title}
+                </h2>
+                {description ? <p className="text-muted">{description}</p> : null}
+              </div>
+              {dismissible ? (
+                <IconButton ref={closeButtonRef} label={t("actions.close")} size="small" onClick={askBeforeClosing}>
+                  <X className="size-4" aria-hidden="true" />
+                </IconButton>
+              ) : null}
             </div>
-            <IconButton ref={closeButtonRef} label={t("actions.close")} size="small" onClick={onClose}>
-              <X className="size-4" aria-hidden="true" />
-            </IconButton>
+            {children ? (
+              <div ref={bodyRef} className="px-5 pt-4">
+                {children}
+              </div>
+            ) : null}
+            {footer ? <div className="mt-5 flex justify-end gap-2 border-t border-line bg-paper px-5 py-3">{footer}</div> : <div className="h-5" />}
           </div>
-          {children ? (
-            <div ref={bodyRef} className="px-5 pt-4">
-              {children}
-            </div>
-          ) : null}
-          {footer ? <div className="mt-5 flex justify-end gap-2 border-t border-line bg-paper px-5 py-3">{footer}</div> : <div className="h-5" />}
-        </div>
+        ) : null}
+      </dialog>
+      {hasUnsavedInput ? (
+        <ConfirmDialog
+          open={askingToDiscard}
+          onClose={() => setAskingToDiscard(false)}
+          onConfirm={discardAndClose}
+          title={t("modal.discardTitle")}
+          body={t("modal.discardBody")}
+          confirmLabel={t("modal.discard")}
+          cancelLabel={t("modal.keepEditing")}
+          danger
+        />
       ) : null}
-    </dialog>
+    </>
   );
 }
 
@@ -115,13 +169,26 @@ interface ConfirmDialogProps {
   title: string;
   body: ReactNode;
   confirmLabel: string;
+  /** Defaults to "Cancel". */
+  cancelLabel?: string;
   danger?: boolean;
   loading?: boolean;
   error?: string | null;
 }
 
 /** "Delete this article?" with Cancel and the action itself. */
-export function ConfirmDialog({ open, onClose, onConfirm, title, body, confirmLabel, danger = false, loading = false, error }: ConfirmDialogProps) {
+export function ConfirmDialog({
+  open,
+  onClose,
+  onConfirm,
+  title,
+  body,
+  confirmLabel,
+  cancelLabel,
+  danger = false,
+  loading = false,
+  error,
+}: ConfirmDialogProps) {
   const { t } = useTranslation();
   return (
     <Modal
@@ -136,7 +203,7 @@ export function ConfirmDialog({ open, onClose, onConfirm, title, body, confirmLa
               {error}
             </p>
           ) : null}
-          <Button onClick={onClose}>{t("actions.cancel")}</Button>
+          <Button onClick={onClose}>{cancelLabel ?? t("actions.cancel")}</Button>
           <Button variant={danger ? "danger" : "primary"} onClick={onConfirm} loading={loading}>
             {confirmLabel}
           </Button>

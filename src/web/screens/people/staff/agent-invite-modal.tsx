@@ -62,11 +62,13 @@ export function InviteAgentModal({ roles, onClose }: { roles: Role[]; onClose: (
   // "Already on your team" belongs to the email field. Any other failure goes under the form.
   const saveError = splitSaveError(inviteAgent.error, ALREADY_ON_TEAM, t("common:states.saveFailed"));
   const emailFieldError = emailError ?? saveError.fieldError;
+  const hasUnsavedInput = email.trim() !== "";
 
   return (
     <Modal
       open
       onClose={onClose}
+      hasUnsavedInput={hasUnsavedInput}
       title={t("agents.invite.title")}
       description={t("agents.invite.description")}
       footer={<FormModalFooter formId={FORM_ID} submitLabel={t("agents.invite.submit")} loading={inviteAgent.isPending} onCancel={onClose} />}

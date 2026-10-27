@@ -115,6 +115,7 @@ export function RuleModal({ rule, lookups, onClose }: { rule: AutomationRule | n
     return fieldError;
   }
 
+  const hasUnsavedInput = JSON.stringify(draft) !== JSON.stringify(draftFrom(rule));
   const title = rule ? t("editor.editTitle") : t("editor.newTitle");
   const submitLabel = rule ? t("common:actions.save") : t("editor.create");
 
@@ -122,6 +123,7 @@ export function RuleModal({ rule, lookups, onClose }: { rule: AutomationRule | n
     <Modal
       open
       onClose={onClose}
+      hasUnsavedInput={hasUnsavedInput}
       title={title}
       description={t("editor.description")}
       width="wide"

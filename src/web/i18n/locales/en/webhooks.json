@@ -75,7 +75,7 @@
     "rolledTitle": "New signing secret",
     "warning": "Copy the signing secret now. You won't see it again. Your server uses it to check the signature on each request.",
     "secret": "Signing secret",
-    "done": "Done"
+    "done": "Done, I've copied it"
   },
   "roll": {
     "title": "Roll the signing secret?",

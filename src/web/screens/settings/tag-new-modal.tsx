@@ -55,12 +55,14 @@ export function NewTagModal({ existingTags, onClose }: { existingTags: Tag[]; on
   }
 
   const submitError = errorMessage(createTag.error, t("common:states.saveFailed"));
+  const hasUnsavedInput = name.trim() !== "";
   const previewName = name.trim() === "" ? t("tags.modal.namePlaceholder") : name.trim();
 
   return (
     <Modal
       open
       onClose={onClose}
+      hasUnsavedInput={hasUnsavedInput}
       title={t("tags.modal.title")}
       footer={<FormModalFooter formId={FORM_ID} submitLabel={t("tags.modal.submit")} loading={createTag.isPending} onCancel={onClose} />}
     >

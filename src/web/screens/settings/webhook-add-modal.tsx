@@ -121,6 +121,8 @@ function EndpointFormModal({ initialUrl, initialEvents, title, description, subm
     errors.events = allErrors.events;
   }
 
+  const hasUnsavedInput = url !== initialUrl || events.join(",") !== initialEvents.join(",");
+
   function submit(event: FormEvent) {
     event.preventDefault();
     setTriedToSubmit(true);
@@ -135,6 +137,7 @@ function EndpointFormModal({ initialUrl, initialEvents, title, description, subm
     <Modal
       open
       onClose={onClose}
+      hasUnsavedInput={hasUnsavedInput}
       title={title}
       description={description}
       footer={<FormModalFooter formId={FORM_ID} submitLabel={submitLabel} loading={saving} onCancel={onClose} />}

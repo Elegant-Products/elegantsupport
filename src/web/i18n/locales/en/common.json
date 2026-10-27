@@ -32,6 +32,12 @@
     "copied": "Copied",
     "back": "Back"
   },
+  "modal": {
+    "discardTitle": "Discard what you've entered?",
+    "discardBody": "It hasn't been saved yet.",
+    "discard": "Discard",
+    "keepEditing": "Keep editing"
+  },
   "states": {
     "loading": "Loading",
     "loadFailed": "{{what}} didn't load.",

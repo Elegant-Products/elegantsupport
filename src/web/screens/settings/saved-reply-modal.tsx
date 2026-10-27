@@ -70,6 +70,7 @@ export function SavedReplyModal({ reply, onClose }: { reply: SavedReply | null; 
     );
   }
 
+  const hasUnsavedInput = values.name !== (reply?.name ?? "") || values.body !== (reply?.body ?? "");
   const submitError = errorMessage(saveSavedReply.error, t("common:states.saveFailed"));
   const title = reply ? t("savedReplies.modal.editTitle") : t("savedReplies.modal.newTitle");
   const submitLabel = reply ? t("common:actions.save") : t("savedReplies.modal.create");
@@ -78,6 +79,7 @@ export function SavedReplyModal({ reply, onClose }: { reply: SavedReply | null; 
     <Modal
       open
       onClose={onClose}
+      hasUnsavedInput={hasUnsavedInput}
       title={title}
       width="wide"
       footer={<FormModalFooter formId={FORM_ID} submitLabel={submitLabel} loading={saveSavedReply.isPending} onCancel={onClose} />}

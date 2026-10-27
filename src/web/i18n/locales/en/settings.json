@@ -238,7 +238,7 @@
         "doneTitle": "Your new API key",
         "warning": "Copy this key now. It won't be shown again.",
         "secret": "API key",
-        "done": "Done"
+        "done": "Done, I've copied it"
       }
     }
   },
