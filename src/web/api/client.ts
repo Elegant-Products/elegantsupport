@@ -296,7 +296,15 @@ export interface ApiClient {
   setSetupChecklistDismissed(dismissed: boolean): Promise<SetupChecklist>;
 }
 
-/** An error the screens can show as-is: what happened and what to do. */
+/** The status of an ApiError for a call that never got an answer (offline, blocked, the server unreachable). */
+export const NETWORK_ERROR_STATUS = 0;
+
+/**
+ * A failed call. For a 4xx the message is the Worker's own sentence about what
+ * to fix, ready to show. For a network failure, a 5xx, a 413 or a 429 it is
+ * our own sentence in the app's language; screens show a 5xx with their own
+ * wording instead (see errorMessage).
+ */
 export class ApiError extends Error {
   constructor(
     message: string,

@@ -90,6 +90,15 @@
     "body": "This page doesn't exist or has moved.",
     "action": "Go to the inbox"
   },
+  "errors": {
+    "network": "We couldn't reach the server. Check your connection and try again.",
+    "server": "Our server had a problem and couldn't finish that. Try again in a moment.",
+    "tooManyRequests": "That was too many requests in a short time. Wait a moment, then try again.",
+    "tooLarge": "That's too large to send. Try something smaller.",
+    "notAccepted": "The server didn't accept that. Reload the page and try again.",
+    "uploadStopped": "{{name}} stopped uploading. Check your connection and try again.",
+    "fileNotLoaded": "We couldn't load that file. Download it instead."
+  },
   "routeError": {
     "title": "This page couldn't be shown",
     "body": "A part of it stopped working unexpectedly. Reload to try again, or go back to the inbox.",

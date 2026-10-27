@@ -1,6 +1,7 @@
 import type { Attachment } from "../../../shared/types";
-import { ApiError, type ApiClient } from "../client";
-import { errorFrom, requestJson } from "./request";
+import type { ApiClient } from "../client";
+import i18n from "../../i18n";
+import { apiErrorFor, errorFrom, networkError, requestJson } from "./request";
 
 /** Uploads and attachments, stored in R2 by the Worker. */
 
@@ -31,10 +32,9 @@ function uploadWithProgress(file: File, onProgress: (fraction: number) => void):
         resolve(request.response as Attachment);
         return;
       }
-      const message = (request.response as { message?: string } | null)?.message ?? "Something went wrong on our side. Try again in a moment.";
-      reject(new ApiError(message, request.status));
+      reject(apiErrorFor(request.status, request.response as { message?: string } | null));
     };
-    request.onerror = () => reject(new ApiError(`${file.name} stopped uploading. Check your connection and try again.`, 503));
+    request.onerror = () => reject(networkError(i18n.t("errors.uploadStopped", { name: file.name })));
     request.send(uploadForm(file));
   });
 }
@@ -44,7 +44,7 @@ async function readAttachment(attachment: Attachment): Promise<Blob> {
   try {
     response = await fetch(attachmentUrl(attachment), { credentials: "same-origin" });
   } catch {
-    throw new ApiError("We couldn't load that file. Download it instead.", 503);
+    throw networkError(i18n.t("errors.fileNotLoaded"));
   }
   if (!response.ok) {
     throw await errorFrom(response);
