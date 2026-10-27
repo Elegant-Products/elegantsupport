@@ -32,7 +32,7 @@ function PermissionItem({ label, isAllowed }: { label: string; isAllowed: boolea
   }
   return (
     <li className="flex items-start gap-2 text-[13px] text-muted">
-      <Minus className="mt-0.5 size-4 shrink-0 text-faint" aria-hidden="true" />
+      <Minus className="mt-0.5 size-4 shrink-0 text-muted" aria-hidden="true" />
       <span>
         {label}
         <span className="sr-only">: {t("roles.notAllowed")}</span>

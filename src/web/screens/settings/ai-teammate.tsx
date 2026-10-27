@@ -8,6 +8,7 @@ import { ChoiceGroup } from "../../components/choice-group";
 import { Textarea, TextInput } from "../../components/fields";
 import { Select } from "../../components/select";
 import { LoadingCard, Panel } from "../../components/layout";
+import { useLeaveGuard, valuesDiffer } from "../../components/leave-guard";
 import { SectionError } from "../../components/states";
 import { Checkbox, Switch } from "../../components/toggles";
 import { useToast } from "../../components/toast";
@@ -62,6 +63,22 @@ function AiSettingsForm({ settings }: { settings: AiSettings }) {
   const showKeyField = !hasSavedKey || replacingKey;
   const showHandoff = mode === "resolve_simple";
 
+  /** What Save sends, apart from a new key. */
+  function valuesToSave(): AiSettingsInput {
+    return { enabled, provider, model: model.trim(), mode, useKnowledgeBase, handoffMessage: handoffMessage.trim() };
+  }
+
+  const savedValues: AiSettingsInput = {
+    enabled: settings.enabled,
+    provider: settings.provider,
+    model: settings.model,
+    mode: settings.mode,
+    useKnowledgeBase: settings.useKnowledgeBase,
+    handoffMessage: settings.handoffMessage,
+  };
+  const isDirty = valuesDiffer(valuesToSave(), savedValues) || apiKey.trim() !== "";
+  const { leaveDialog } = useLeaveGuard(isDirty);
+
   function findError(field: AiField): string | undefined {
     if (field === "apiKey" && enabled && !hasSavedKey && apiKey.trim() === "") {
       return t("ai.connection.apiKeyRequired");
@@ -99,14 +116,7 @@ function AiSettingsForm({ settings }: { settings: AiSettings }) {
       focusFirstError(FIELD_IDS, nextErrors);
       return;
     }
-    const input: AiSettingsInput = {
-      enabled,
-      provider,
-      model: model.trim(),
-      mode,
-      useKnowledgeBase,
-      handoffMessage: handoffMessage.trim(),
-    };
+    const input = valuesToSave();
     if (showKeyField && apiKey.trim() !== "") {
       input.apiKey = apiKey.trim();
     }
@@ -204,11 +214,12 @@ function AiSettingsForm({ settings }: { settings: AiSettings }) {
         ) : null}
       </Panel>
 
-      <FormFooter error={saveError}>
+      <FormFooter error={saveError} unsaved={isDirty}>
         <Button type="submit" variant="primary" loading={saveSettings.isPending}>
           {t("common:actions.save")}
         </Button>
       </FormFooter>
+      {leaveDialog}
     </form>
   );
 }

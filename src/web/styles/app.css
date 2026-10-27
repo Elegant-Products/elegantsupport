@@ -8,6 +8,22 @@
    Below md the sidebar is a drawer instead, which is never a rail. */
 @custom-variant rail (&:where([data-sidebar="rail"], [data-sidebar="rail"] *));
 
+/* Loading indicators stay hidden for their first 300 ms, so an answer that comes
+   back quickly never flashes a spinner or skeleton (os/good-ux.md 3.2). They keep
+   their space, so nothing moves when they appear. Hidden with visibility, so screen
+   readers skip them too. Use as `animation: es-reveal-after-delay ...` or the class. */
+@keyframes es-reveal-after-delay {
+  from {
+    visibility: hidden;
+  }
+  to {
+    visibility: visible;
+  }
+}
+.es-loading-delay {
+  animation: es-reveal-after-delay 0s linear 300ms both;
+}
+
 @keyframes es-shimmer {
   from {
     background-position: -200px 0;

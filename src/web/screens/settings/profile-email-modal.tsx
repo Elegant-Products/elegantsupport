@@ -53,6 +53,7 @@ export function EmailChangeModal({ open, onClose }: { open: boolean; onClose: ()
     });
   }
 
+  const hasUnsavedInput = email.trim() !== "";
   let formError: string | null = null;
   if (requestChange.isError && !isAboutTheAddress(requestChange.error)) {
     formError = errorMessage(requestChange.error, t("common:states.saveFailed"));
@@ -62,6 +63,7 @@ export function EmailChangeModal({ open, onClose }: { open: boolean; onClose: ()
     <Modal
       open={open}
       onClose={close}
+      hasUnsavedInput={hasUnsavedInput}
       title={t("email.modalTitle")}
       description={t("email.modalDescription")}
       footer={<FormModalFooter formId={FORM_ID} submitLabel={t("email.send")} loading={requestChange.isPending} onCancel={close} />}

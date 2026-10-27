@@ -37,19 +37,28 @@ export function useTrashActions() {
     return t(toastKey, { name: target.name });
   }
 
-  async function restore(target: TrashTarget, options: RestoreOptions = {}) {
+  /** Restores the record and says so. Returns false when it failed, which the screen shows from `error`. */
+  async function restore(target: TrashTarget, options: RestoreOptions = {}): Promise<boolean> {
     try {
       await restoreMutation.mutateAsync(target);
     } catch {
-      // Shown by the screen, read from `error`.
-      return;
+      return false;
     }
     const openPath = options.openPath;
     if (openPath) {
       showToast(restoredMessage(target), "success", { label: t("toast.open"), onSelect: () => navigate(openPath) });
-      return;
+      return true;
     }
     showToast(restoredMessage(target));
+    return true;
+  }
+
+  /** The toast's Undo. The screen it was pressed on may be gone, so a failure is said in a toast that offers Retry. */
+  async function undoMove(target: TrashTarget) {
+    const restored = await restore(target);
+    if (!restored) {
+      showToast(t("toast.undoFailed", { name: target.name }), "error", { label: t("toast.retry"), onSelect: () => void undoMove(target) });
+    }
   }
 
   /** Moves the record to Trash, then runs `onMoved` (e.g. to leave its page) and offers Undo. */
@@ -61,7 +70,7 @@ export function useTrashActions() {
       return;
     }
     onMoved?.();
-    showToast(t("toast.moved", { name: target.name }), "success", { label: t("toast.undo"), onSelect: () => void restore(target) });
+    showToast(t("toast.moved", { name: target.name }), "success", { label: t("toast.undo"), onSelect: () => void undoMove(target) });
   }
 
   const failure = moveMutation.error ?? restoreMutation.error;

@@ -5,7 +5,7 @@
  */
 
 export const controlBase =
-  "w-full rounded-control border bg-surface text-ink placeholder:text-faint transition-[border-color,box-shadow] duration-150 " +
+  "w-full rounded-control border bg-surface text-ink placeholder:text-muted transition-[border-color,box-shadow] duration-150 " +
   "focus:border-brand-500 focus:shadow-focus focus:outline-none disabled:cursor-not-allowed disabled:bg-sunken disabled:text-faint";
 
 export function borderFor(hasError: boolean): string {

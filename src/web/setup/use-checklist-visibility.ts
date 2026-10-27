@@ -12,6 +12,15 @@ export function useHideSetupChecklist(onHidden?: () => void) {
   const { showToast } = useToast();
   const setDismissed = useSetSetupChecklistDismissed();
 
+  /** The toast's Undo. The card is gone by now, so a failure is said in a toast that offers Retry. */
+  async function undoHide() {
+    try {
+      await setDismissed.mutateAsync(false);
+    } catch {
+      showToast(t("hidden.undoFailed"), "error", { label: t("hidden.retry"), onSelect: () => void undoHide() });
+    }
+  }
+
   async function hide() {
     try {
       await setDismissed.mutateAsync(true);
@@ -19,7 +28,7 @@ export function useHideSetupChecklist(onHidden?: () => void) {
       // The card stays and says so (hideFailed).
       return;
     }
-    showToast(t("hidden.toast"), "info", { label: t("hidden.undo"), onSelect: () => setDismissed.mutate(false) });
+    showToast(t("hidden.toast"), "info", { label: t("hidden.undo"), onSelect: () => void undoHide() });
     if (onHidden) {
       onHidden();
     }

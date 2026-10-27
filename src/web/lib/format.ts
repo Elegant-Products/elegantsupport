@@ -1,4 +1,16 @@
-import type { TFunction } from "i18next";
+import i18n, { type TFunction } from "i18next";
+
+// This is the same shared i18next instance the app starts in ../i18n, imported from the
+// package so the Worker, which only uses initials() from here, doesn't load the app's strings.
+
+/**
+ * Dates, numbers and sizes follow the language the app is shown in, not the
+ * browser's own locale, so a screen never mixes the two. Read when a value is
+ * formatted, never at module top level, so it follows a language change.
+ */
+function appLocale(): string {
+  return i18n.language;
+}
 
 const MINUTE = 60_000;
 const HOUR = 60 * MINUTE;
@@ -26,11 +38,16 @@ export function relativeTime(iso: string | null, t: TFunction): string {
 }
 
 export function formatDate(iso: string): string {
-  return new Intl.DateTimeFormat(undefined, { day: "numeric", month: "short", year: "numeric" }).format(new Date(iso));
+  return new Intl.DateTimeFormat(appLocale(), { day: "numeric", month: "short", year: "numeric" }).format(new Date(iso));
 }
 
 export function formatDateTime(iso: string): string {
-  return new Intl.DateTimeFormat(undefined, { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" }).format(new Date(iso));
+  return new Intl.DateTimeFormat(appLocale(), { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" }).format(new Date(iso));
+}
+
+/** "Monday 9:00 AM". */
+export function formatWeekdayAndTime(moment: Date): string {
+  return new Intl.DateTimeFormat(appLocale(), { weekday: "long", hour: "numeric", minute: "2-digit" }).format(moment);
 }
 
 /** A length of time in whole minutes: "12 min", "2 hr", "1 hr 20 min". */
@@ -46,22 +63,26 @@ export function formatDuration(minutes: number, t: TFunction): string {
   return t("common:duration.hoursAndMinutes", { hours, minutes: restMinutes });
 }
 
+/** A file size: "512 B", "48 KB", "2.5 MB". The unit words come from the strings. */
 export function formatBytes(bytes: number): string {
-  if (bytes < 1024) {
-    return `${bytes} B`;
+  const kilobyte = 1024;
+  const megabyte = 1024 * 1024;
+  if (bytes < kilobyte) {
+    return i18n.t("common:size.bytes", { value: formatNumber(bytes) });
   }
-  if (bytes < 1024 * 1024) {
-    return `${Math.round(bytes / 1024)} KB`;
+  if (bytes < megabyte) {
+    return i18n.t("common:size.kilobytes", { value: formatNumber(Math.round(bytes / kilobyte)) });
   }
-  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+  const megabytes = new Intl.NumberFormat(appLocale(), { minimumFractionDigits: 1, maximumFractionDigits: 1 }).format(bytes / megabyte);
+  return i18n.t("common:size.megabytes", { value: megabytes });
 }
 
 export function formatMoney(amount: number): string {
-  return new Intl.NumberFormat(undefined, { style: "currency", currency: "USD", maximumFractionDigits: 0 }).format(amount);
+  return new Intl.NumberFormat(appLocale(), { style: "currency", currency: "USD", maximumFractionDigits: 0 }).format(amount);
 }
 
 export function formatNumber(value: number): string {
-  return new Intl.NumberFormat().format(value);
+  return new Intl.NumberFormat(appLocale()).format(value);
 }
 
 /** "Sara Malik" → "Sara". */

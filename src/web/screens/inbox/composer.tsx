@@ -54,6 +54,8 @@ function ReplyComposer({ ticket }: { ticket: Ticket }) {
   const attachments = useMessageAttachments(initialDraft.attachments);
   // Sending was stopped by a file still uploading or one that failed.
   const [filesHeldSend, setFilesHeldSend] = useState(false);
+  // Which send is in flight, so the button that was pressed is the one that shows the spinner.
+  const [sendingAfter, setSendingAfter] = useState<AfterSend | null>(null);
   const fileDrop = useFileDrop(addFiles);
   const addMessage = useAddMessage();
   const changes = useTicketChanges(ticket.id);
@@ -95,6 +97,10 @@ function ReplyComposer({ ticket }: { ticket: Ticket }) {
   }
 
   function send(afterSend: AfterSend = "nothing") {
+    // The box is already empty while the message goes out, so a second press would only say "write a message".
+    if (addMessage.isPending) {
+      return;
+    }
     if (!hasContent) {
       setValidationError(t("composer.empty"));
       return;
@@ -110,6 +116,7 @@ function ReplyComposer({ ticket }: { ticket: Ticket }) {
     const sentFiles = uploadedFiles;
     setBody("");
     attachments.clear();
+    setSendingAfter(afterSend);
     addMessage.mutate(
       { ticketId: ticket.id, kind: mode, body: sentText.trim(), attachments: sentFiles },
       {
@@ -121,6 +128,7 @@ function ReplyComposer({ ticket }: { ticket: Ticket }) {
           setBody(sentText);
           attachments.restore(sentFiles);
         },
+        onSettled: () => setSendingAfter(null),
       },
     );
   }
@@ -236,13 +244,13 @@ function ReplyComposer({ ticket }: { ticket: Ticket }) {
   function finishButton() {
     if (inLiveChat) {
       return (
-        <Button onClick={sendAndEndChat} loading={endChat.isPending} disabled={addMessage.isPending}>
+        <Button onClick={sendAndEndChat} loading={endChat.isPending || sendingAfter === "endChat"} disabled={addMessage.isPending}>
           {t("chat.end")}
         </Button>
       );
     }
     return (
-      <Button onClick={() => send("close")} disabled={addMessage.isPending}>
+      <Button onClick={() => send("close")} loading={sendingAfter === "close"} disabled={addMessage.isPending}>
         {t("composer.sendAndClose")}
       </Button>
     );
@@ -327,12 +335,12 @@ function ReplyComposer({ ticket }: { ticket: Ticket }) {
           {mode === "reply" ? (
             <>
               {finishButton()}
-              <Button variant="primary" onClick={() => send()}>
+              <Button variant="primary" onClick={() => send()} loading={sendingAfter === "nothing"} disabled={addMessage.isPending}>
                 {t("composer.send")}
               </Button>
             </>
           ) : (
-            <Button variant="primary" onClick={() => send()}>
+            <Button variant="primary" onClick={() => send()} loading={sendingAfter === "nothing"} disabled={addMessage.isPending}>
               {t("composer.addNote")}
             </Button>
           )}

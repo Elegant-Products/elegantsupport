@@ -113,7 +113,11 @@
   --es-ink: color-mix(in oklab, var(--es-accent) 12%, var(--es-base-ink)); /* headings, strong text */
   --es-text: color-mix(in oklab, var(--es-accent) 8%, var(--es-base-text)); /* body text */
   --es-muted: color-mix(in oklab, var(--es-accent) 8%, var(--es-base-muted)); /* metadata, captions */
-  --es-faint: color-mix(in oklab, var(--es-accent) 6%, var(--es-base-faint)); /* placeholders, disabled */
+  --es-faint: color-mix(
+    in oklab,
+    var(--es-accent) 6%,
+    var(--es-base-faint)
+  ); /* disabled text and decoration only: too light to read (2.6:1). Placeholders and real content use --es-muted */
   --es-paper: color-mix(in oklab, var(--es-accent) 2%, var(--es-base-paper)); /* app background */
   --es-surface: var(--es-base-surface); /* panels, cards, inputs */
   --es-surface-sunken: color-mix(in oklab, var(--es-accent) 3%, var(--es-base-sunken)); /* table headers, wells */

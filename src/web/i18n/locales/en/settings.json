@@ -247,7 +247,7 @@
         "doneTitle": "Your new API key",
         "warning": "Copy this key now. It won't be shown again.",
         "secret": "API key",
-        "done": "Done"
+        "done": "Done, I've copied it"
       }
     }
   },
@@ -295,6 +295,7 @@
       "label": "Allowed websites",
       "hint": "The widget only loads on these sites, so nobody can put your widget on theirs.",
       "add": "Add",
+      "placeholder": "lumenplugins.com",
       "invalid": "Enter a website address like lumenplugins.com.",
       "duplicate": "{{domain}} is already on the list.",
       "empty": "No websites yet. Add the site where you pasted the snippet.",

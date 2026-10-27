@@ -294,7 +294,7 @@ function Dropdown<Value extends string>({ shared, trigger, multiple = false, isS
                 aria-label={t("select.search")}
                 aria-controls={listId}
                 aria-activedescendant={activeOption ? optionId(listId, activeOption.value) : undefined}
-                className="h-10 w-full bg-transparent text-sm text-ink placeholder:text-faint focus:outline-none focus-visible:shadow-none"
+                className="h-10 w-full bg-transparent text-sm text-ink placeholder:text-muted focus:outline-none focus-visible:shadow-none"
               />
             </div>
           ) : null}

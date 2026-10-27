@@ -20,6 +20,7 @@
     "value": "Value",
     "check": "Check DNS records",
     "dnsDelay": "New records can take a few hours to show.",
+    "stillWaiting": "Still waiting on {{missing}} of {{total}} records · checked {{checked}}",
     "checkFailed": "We couldn't check the records. Try again in a moment.",
     "allFound": "Every record is in place. Replies go out from {{domain}}."
   },

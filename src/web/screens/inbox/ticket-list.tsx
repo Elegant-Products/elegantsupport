@@ -19,7 +19,8 @@ import { PresenceAvatar } from "../../components/presence";
 import { inboxPath } from "./links";
 import { useShortcut } from "../../shortcuts/handlers";
 import { ShortcutHint } from "../../shortcuts/shortcut-hint";
-import { hiddenInOnePane, listWidth } from "./inbox-layout";
+import { SetupInboxLink } from "../../setup/setup-inbox-link";
+import { hiddenInOnePane, listWidth, shownOnlyInOnePane } from "./inbox-layout";
 import { SelectionCheckbox } from "../../components/toggles";
 import { useTicketSelection, type TicketSelection } from "./use-ticket-selection";
 import { useBulkActions } from "./use-bulk-actions";
@@ -43,6 +44,7 @@ export function TicketList({ filter, selectedTicketId }: { filter: TicketFilter;
       aria-label={t("list.label")}
       className={cx("flex shrink-0 flex-col border-r border-line bg-surface", listWidth, selectedTicketId && hiddenInOnePane)}
     >
+      <SetupInboxLink className={shownOnlyInOnePane} />
       {selecting ? (
         <BulkBar selection={selection} bulk={bulk} tags={tags.data ?? []} />
       ) : (

@@ -76,7 +76,7 @@
   },
   "error": {
     "title": "This page didn't load",
-    "body": "Something went wrong on our side. Try again in a moment.",
+    "body": "This page couldn't load because our server had a problem. Try again in a moment.",
     "action": "Try again"
   },
   "missing": {

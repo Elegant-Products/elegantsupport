@@ -72,11 +72,13 @@ function MailboxDetailsModal({ onCreated, onClose }: { onCreated: (mailbox: Mail
   }
 
   const submitError = errorMessage(createMailbox.error, t("common:states.saveFailed"));
+  const hasUnsavedInput = values.name.trim() !== "" || values.supportAddress.trim() !== "";
 
   return (
     <Modal
       open
       onClose={onClose}
+      hasUnsavedInput={hasUnsavedInput}
       title={t("mailboxes.modal.title")}
       description={t("mailboxes.modal.description")}
       footer={<FormModalFooter formId={FORM_ID} submitLabel={t("mailboxes.modal.submit")} loading={createMailbox.isPending} onCancel={onClose} />}

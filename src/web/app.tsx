@@ -27,10 +27,22 @@ import { ComponentsPage } from "./screens/gallery/components-page";
 import { WidgetDemoPage } from "./screens/gallery/widget-demo";
 import { OutboxPage } from "./screens/gallery/outbox-page";
 import { NotFoundPage } from "./screens/not-found";
+import { RootRouteError, SectionRouteError } from "./screens/route-error";
 import { getExtraRoutes, getSettingsSections, getTrashKinds } from "./extensions";
 import { TrashLayout } from "./trash/trash-layout";
 import { TrashKindPage } from "./trash/trash-kind-page";
 import { SectionIndex } from "./components/section-list";
+import { devToolsAvailable } from "./lib/dev-tools";
+
+/** The pages for developers. The dev outbox also needs the Worker's dev-only endpoint, which exists only under the dev server. */
+function devRoutes(): RouteObject[] {
+  return [
+    { path: "dev/components", element: <ComponentsPage /> },
+    { path: "dev/widget", element: <WidgetDemoPage /> },
+    { path: "dev/account", element: <AccountScreensPage /> },
+    { path: "dev/outbox", element: <OutboxPage /> },
+  ];
+}
 
 function buildRoutes(): RouteObject[] {
   const extraRoutes = getExtraRoutes();
@@ -74,16 +86,12 @@ function buildRoutes(): RouteObject[] {
         ...getSettingsSections().map((section) => ({ path: section.path, element: section.element })),
       ],
     },
-    { path: "dev/components", element: <ComponentsPage /> },
-    { path: "dev/widget", element: <WidgetDemoPage /> },
-    { path: "dev/account", element: <AccountScreensPage /> },
-    // The Worker's dev outbox exists only under the dev server, so the page does too.
-    ...(import.meta.env.DEV ? [{ path: "dev/outbox", element: <OutboxPage /> }] : []),
+    ...(devToolsAvailable ? devRoutes() : []),
     ...extraRoutes.filter((route) => route.insideShell).map((route) => ({ path: route.path, element: route.element })),
     { path: "*", element: <NotFoundPage /> },
   ];
 
-  return [
+  const publicRoutes: RouteObject[] = [
     { path: "/sign-in", element: <SignInPage /> },
     { path: "/forgot-password", element: <ForgotPasswordPage /> },
     { path: "/reset-password/:token", element: <ResetPasswordPage /> },
@@ -94,8 +102,12 @@ function buildRoutes(): RouteObject[] {
     // An app connecting to the MCP server: its sign-in sends the browser here.
     { path: "/connect", element: <ConnectAppPage /> },
     ...extraRoutes.filter((route) => !route.insideShell).map((route) => ({ path: route.path, element: route.element })),
-    { path: "/", element: <AppShell />, children: shellChildren },
+    // A page that crashes shows its error inside the shell, so the sidebar and top bar keep working.
+    { path: "/", element: <AppShell />, children: [{ errorElement: <SectionRouteError />, children: shellChildren }] },
   ];
+
+  // Anything the shell's own error element doesn't catch (the shell itself, sign-in) lands here.
+  return [{ errorElement: <RootRouteError />, children: publicRoutes }];
 }
 
 export function App() {

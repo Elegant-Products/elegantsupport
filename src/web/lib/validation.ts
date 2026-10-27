@@ -13,16 +13,22 @@ export function isValidUrl(value: string): boolean {
   }
 }
 
+const FIRST_SERVER_ERROR = 500;
+
 /**
- * What to show for a failed call: the API's own message when it sent one (for
- * example "already on your team"), otherwise the fallback. Null when there is
- * no error, so `errorMessage(mutation.error, …)` can go straight into a prop.
+ * What to show for a failed call. A failure the user can act on keeps its own
+ * message: the Worker's "already on your team", "no connection", "too many
+ * requests". A server fault (5xx) and anything that isn't an ApiError gets the
+ * caller's `fallback`, which says what was being done ("Couldn't save the
+ * article…"). Null when there is no error, so `errorMessage(mutation.error, …)`
+ * can go straight into a prop.
  */
 export function errorMessage(error: unknown, fallback: string): string | null {
   if (error === null || error === undefined) {
     return null;
   }
-  if (error instanceof ApiError) {
+  const isServerFault = error instanceof ApiError && error.status >= FIRST_SERVER_ERROR;
+  if (error instanceof ApiError && !isServerFault) {
     return error.message;
   }
   return fallback;

@@ -74,6 +74,7 @@ export function TeamModal({ team, onClose }: { team: Team | null; onClose: () =>
   const saveError = splitSaveError(saveTeam.error, NAME_TAKEN, t("common:states.saveFailed"));
   const nameFieldError = nameError ?? saveError.fieldError;
 
+  const hasUnsavedInput = name !== (team?.name ?? "") || description !== (team?.description ?? "") || memberIds.join(",") !== (team?.memberIds ?? []).join(",");
   const title = isEditing ? t("teams.modal.editTitle") : t("teams.modal.newTitle");
   const submitLabel = isEditing ? t("common:actions.save") : t("teams.modal.create");
 
@@ -81,6 +82,7 @@ export function TeamModal({ team, onClose }: { team: Team | null; onClose: () =>
     <Modal
       open
       onClose={onClose}
+      hasUnsavedInput={hasUnsavedInput}
       title={title}
       footer={<FormModalFooter formId={FORM_ID} submitLabel={submitLabel} loading={saveTeam.isPending} onCancel={onClose} />}
     >

@@ -4,6 +4,7 @@ import type { Profile } from "../../../shared/types";
 import { useUpdateProfile } from "../../api/queries";
 import { Button } from "../../components/button";
 import { TextInput } from "../../components/fields";
+import { useLeaveGuard } from "../../components/leave-guard";
 import { Panel } from "../../components/layout";
 import { useToast } from "../../components/toast";
 import { errorMessage, focusField } from "../../lib/validation";
@@ -22,6 +23,8 @@ export function ProfileDetails({ profile }: { profile: Profile }) {
   const [name, setName] = useState(profile.name);
   const [jobTitle, setJobTitle] = useState(profile.jobTitle);
   const [nameError, setNameError] = useState<string | null>(null);
+  const isDirty = name.trim() !== profile.name || jobTitle.trim() !== profile.jobTitle;
+  const { leaveDialog } = useLeaveGuard(isDirty);
 
   function findNameError(value: string): string | null {
     if (value.trim() === "") {
@@ -72,11 +75,12 @@ export function ProfileDetails({ profile }: { profile: Profile }) {
             onChange={(event) => setJobTitle(event.target.value)}
           />
         </div>
-        <FormFooter error={saveError}>
+        <FormFooter error={saveError} unsaved={isDirty}>
           <Button type="submit" variant="primary" loading={updateProfile.isPending}>
             {t("common:actions.save")}
           </Button>
         </FormFooter>
+        {leaveDialog}
       </form>
     </Panel>
   );

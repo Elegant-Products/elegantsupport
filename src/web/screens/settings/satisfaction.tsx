@@ -7,6 +7,7 @@ import { useSaveSatisfactionSettings, useSatisfactionSettings } from "../../api/
 import { Button } from "../../components/button";
 import { TextInput } from "../../components/fields";
 import { LoadingCard, Panel } from "../../components/layout";
+import { useLeaveGuard, valuesDiffer } from "../../components/leave-guard";
 import { SectionPage } from "../../components/section-layout";
 import { Select, type SelectOption } from "../../components/select";
 import { SectionError } from "../../components/states";
@@ -61,6 +62,8 @@ function SatisfactionForm({ saved }: { saved: SatisfactionSettings }) {
   const saveSettings = useSaveSatisfactionSettings();
   const [settings, setSettings] = useState<SatisfactionSettings>(saved);
   const [questionError, setQuestionError] = useState<string | null>(null);
+  const isDirty = valuesDiffer(settings, saved);
+  const { leaveDialog } = useLeaveGuard(isDirty);
 
   function change<Key extends keyof SatisfactionSettings>(key: Key, value: SatisfactionSettings[Key]) {
     setSettings((current) => ({ ...current, [key]: value }));
@@ -121,11 +124,12 @@ function SatisfactionForm({ saved }: { saved: SatisfactionSettings }) {
           ) : null}
         </Panel>
 
-        <FormFooter error={saveError}>
+        <FormFooter error={saveError} unsaved={isDirty}>
           <Button type="submit" variant="primary" loading={saveSettings.isPending}>
             {t("common:actions.save")}
           </Button>
         </FormFooter>
+        {leaveDialog}
       </form>
 
       <SatisfactionEmailPreview settings={settings} />

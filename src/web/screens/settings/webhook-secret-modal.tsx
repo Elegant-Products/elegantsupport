@@ -11,6 +11,7 @@ export function WebhookSecretModal({ title, secret, onClose }: { title: string; 
     <Modal
       open
       onClose={onClose}
+      dismissible={false}
       title={title}
       footer={
         <Button variant="primary" onClick={onClose}>

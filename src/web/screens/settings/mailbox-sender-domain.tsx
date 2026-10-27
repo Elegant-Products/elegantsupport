@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { RefreshCw } from "lucide-react";
 import { outboundStatusOf } from "../../../shared/sender-domain";
@@ -8,7 +9,11 @@ import { Button } from "../../components/button";
 import { CopyField } from "../../components/layout";
 import { InlineMessage, SectionError, Skeleton } from "../../components/states";
 import { useToast } from "../../components/toast";
+import { relativeTime } from "../../lib/format";
+import { useNow } from "../../lib/use-now";
 import { errorMessage } from "../../lib/validation";
+
+const CHECKED_LABEL_REFRESH_MS = 30_000;
 
 /**
  * The DNS records a mailbox's support domain needs before replies can go out from
@@ -37,10 +42,15 @@ function SenderDomainRecords({ mailboxId, domain }: { mailboxId: string; domain:
   const { showToast } = useToast();
   const verify = useVerifySenderDomain(mailboxId);
   const verifyError = errorMessage(verify.error, t("senderDomain.checkFailed"));
+  // When the last check finished, so a check that finds nothing new still answers: "checked just now".
+  const [lastCheckedAt, setLastCheckedAt] = useState<string | null>(null);
+  // Re-renders now and then, so "checked 3 min ago" keeps counting.
+  useNow(CHECKED_LABEL_REFRESH_MS);
 
   function check() {
     verify.mutate(undefined, {
       onSuccess: (checked) => {
+        setLastCheckedAt(new Date().toISOString());
         if (outboundStatusOf(checked) === "verified") {
           showToast(t("senderDomain.allFound", { domain: checked.domain }));
         }
@@ -49,6 +59,8 @@ function SenderDomainRecords({ mailboxId, domain }: { mailboxId: string; domain:
   }
 
   const allFound = outboundStatusOf(domain) === "verified";
+  const recordsMissing = domain.records.filter((record) => !record.verified).length;
+  const showStillWaiting = lastCheckedAt !== null && !allFound && !verify.isPending && !verifyError;
 
   return (
     <div className="flex flex-col gap-3 border-t border-line pt-4">
@@ -69,6 +81,11 @@ function SenderDomainRecords({ mailboxId, domain }: { mailboxId: string; domain:
         </Button>
         {allFound ? null : <span className="text-[13px] text-muted">{t("senderDomain.dnsDelay")}</span>}
       </div>
+      {showStillWaiting ? (
+        <InlineMessage tone="info">
+          {t("senderDomain.stillWaiting", { missing: recordsMissing, total: domain.records.length, checked: relativeTime(lastCheckedAt, t) })}
+        </InlineMessage>
+      ) : null}
       {verifyError ? <InlineMessage tone="error">{verifyError}</InlineMessage> : null}
     </div>
   );
