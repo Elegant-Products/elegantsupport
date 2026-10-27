@@ -12,7 +12,7 @@ import type {
   WidgetConfig,
   WidgetContactMessage,
 } from "../../shared/types";
-import { TURNSTILE_FRAME_PATH } from "../../shared/widget";
+import { turnstileFrameUrl } from "../../shared/widget";
 
 /**
  * The widget's own calls to the Worker's public widget API. Not the dashboard's
@@ -76,15 +76,13 @@ export function createWidgetApi(apiBase: string) {
   }
 
   /** The spam check's frame for the page the widget is on (routes/turnstile-frame.ts), as a full address. */
-  function turnstileFrameUrl(embedKey: string): string {
-    const url = new URL(`${apiBase}${TURNSTILE_FRAME_PATH}`, window.location.href);
-    url.searchParams.set("key", embedKey);
-    url.searchParams.set("origin", window.location.origin);
-    return url.toString();
+  function frameUrl(embedKey: string): string {
+    const apiUrl = new URL(apiBase, window.location.href).toString();
+    return turnstileFrameUrl(apiUrl, embedKey, window.location.origin);
   }
 
   return {
-    turnstileFrameUrl,
+    turnstileFrameUrl: frameUrl,
     config: (embedKey: string) => call<WidgetConfig>("GET", withKey("/widget/config", embedKey), null),
     suggestArticles: (embedKey: string, question: string) => call<WidgetArticleSummary[]>("GET", withKey("/widget/articles", embedKey, { q: question }), null),
     getArticle: (embedKey: string, articleId: Id) => call<WidgetArticle>("GET", withKey(`/widget/articles/${encodeURIComponent(articleId)}`, embedKey), null),

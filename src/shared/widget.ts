@@ -99,6 +99,17 @@ export function contactFormProblems(values: ContactFormValues, rules: ContactFor
 /** The frame's address under the API, with ?key=<embed key>&origin=<the page's origin>. */
 export const TURNSTILE_FRAME_PATH = "/widget/turnstile-frame";
 
+/**
+ * The frame's full address, for the page at `pageOrigin` (like "https://lumenplugins.com").
+ * `apiUrl` is the install's API as a full address, like "https://help.example.com/api".
+ */
+export function turnstileFrameUrl(apiUrl: string, embedKey: string, pageOrigin: string): string {
+  const url = new URL(`${apiUrl}${TURNSTILE_FRAME_PATH}`);
+  url.searchParams.set("key", embedKey);
+  url.searchParams.set("origin", pageOrigin);
+  return url.toString();
+}
+
 /** Marks the frame's messages, so the widget can tell them from anything else the page posts. */
 export const TURNSTILE_MESSAGE_KIND = "elegantsupport:turnstile";
 
