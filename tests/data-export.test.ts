@@ -214,7 +214,10 @@ describe("the sweep", () => {
     const { workspaceId, adminCookie } = await workspaceWithAdmin();
     const dataExport = (await (await startExport(adminCookie)).json()) as DataExport;
     await runExportToTheEnd(workspaceId);
-    await db.update(dataExports).set({ expiresAt: new Date(Date.now() - 1000).toISOString() }).where(eq(dataExports.id, dataExport.id));
+    await db
+      .update(dataExports)
+      .set({ expiresAt: new Date(Date.now() - 1000).toISOString() })
+      .where(eq(dataExports.id, dataExport.id));
 
     expect(await exportsOf(adminCookie)).toEqual([]);
     expect((await callApi(`/exports/${dataExport.id}/download`, withCookie(adminCookie))).status).toBe(404);
@@ -227,7 +230,10 @@ describe("the sweep", () => {
   it("ends an export whose job died, so another can start", async () => {
     const { workspaceId, adminCookie } = await workspaceWithAdmin();
     const dataExport = (await (await startExport(adminCookie)).json()) as DataExport;
-    await db.update(jobs).set({ status: "dead" }).where(and(eq(jobs.workspaceId, workspaceId), eq(jobs.kind, DATA_EXPORT_JOB)));
+    await db
+      .update(jobs)
+      .set({ status: "dead" })
+      .where(and(eq(jobs.workspaceId, workspaceId), eq(jobs.kind, DATA_EXPORT_JOB)));
 
     await sweepDataExports(env, db, new Date());
     const [failed] = await exportsOf(adminCookie);

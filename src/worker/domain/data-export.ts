@@ -43,12 +43,7 @@ export function toDataExport(row: DataExportRow): DataExport {
 
 /** The workspace's exports, newest first. Ones past their DATA_EXPORT_KEEP_DAYS wait for the sweep but are no longer listed. */
 export async function listDataExports(db: Db, workspaceId: Id, now: Date): Promise<DataExport[]> {
-  const rows = await db
-    .select()
-    .from(dataExports)
-    .where(eq(dataExports.workspaceId, workspaceId))
-    .orderBy(desc(dataExports.startedAt))
-    .limit(HISTORY_LENGTH);
+  const rows = await db.select().from(dataExports).where(eq(dataExports.workspaceId, workspaceId)).orderBy(desc(dataExports.startedAt)).limit(HISTORY_LENGTH);
   const list: DataExport[] = [];
   for (const row of rows) {
     if (!isExpired(row, now)) {

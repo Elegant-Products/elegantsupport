@@ -125,7 +125,7 @@ async function nextFile(context: PartContext, cursor: DataExportCursor): Promise
 
 /** Compresses the file into its ZIP entry and puts it in R2 as the archive's next piece. */
 async function storePiece(env: Env, row: DataExportRow, index: number, path: string, text: string): Promise<ZipEntryRecord> {
-  const entry = await zipEntry(path, new TextEncoder().encode(text), new Date(row.startedAt));
+  const entry = await zipEntry(path, text, new Date(row.startedAt));
   await env.FILES.put(dataExportPieceKey(row.workspaceId, row.id, index), entry.bytes);
   return entry.record;
 }
@@ -203,7 +203,13 @@ async function packArchive(env: Env, db: Db, row: DataExportRow, files: ZipEntry
 
   await db
     .update(dataExports)
-    .set({ status: "completed", files: [], sizeBytes: length, finishedAt: isoTime(now), expiresAt: isoTime(new Date(now.getTime() + DATA_EXPORT_KEEP_DAYS * DAY_MS)) })
+    .set({
+      status: "completed",
+      files: [],
+      sizeBytes: length,
+      finishedAt: isoTime(now),
+      expiresAt: isoTime(new Date(now.getTime() + DATA_EXPORT_KEEP_DAYS * DAY_MS)),
+    })
     .where(eq(dataExports.id, row.id));
   await deleteStoredFilesUnder(env, dataExportPiecesPrefix(row.workspaceId, row.id));
 }

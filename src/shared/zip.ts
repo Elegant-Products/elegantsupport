@@ -1,6 +1,6 @@
 /**
- * Just enough of the ZIP format (PKWARE's APPNOTE) to write an archive one file at a
- * time: each file is compressed whole with deflate into its own entry (zipEntry), and
+ * Just enough of the ZIP format (PKWARE's APPNOTE) to write an archive of text files one
+ * at a time: each file is compressed whole with deflate into its own entry (zipEntry), and
  * once every entry is written, zipDirectory makes the central directory that ends the
  * archive. The entries and the directory, one after the other, are the archive. So an
  * archive can be built across many runs, each keeping only its own entries' bytes.
@@ -19,7 +19,7 @@ export interface ZipEntryRecord {
 
 export interface ZipEntry {
   /** The local file header followed by the compressed bytes. */
-  bytes: Uint8Array;
+  bytes: Uint8Array<ArrayBuffer>;
   record: ZipEntryRecord;
 }
 
@@ -83,8 +83,8 @@ function dosDate(date: Date): number {
 
 // ---------- Entries ----------
 
-async function deflate(content: Uint8Array): Promise<Uint8Array> {
-  const compressed = new Blob([content]).stream().pipeThrough(new CompressionStream("deflate-raw"));
+async function deflate(text: string): Promise<Uint8Array<ArrayBuffer>> {
+  const compressed = new Blob([text]).stream().pipeThrough(new CompressionStream("deflate-raw"));
   return new Uint8Array(await new Response(compressed).arrayBuffer());
 }
 
@@ -93,10 +93,11 @@ export function zipEntryLength(record: ZipEntryRecord): number {
   return LOCAL_HEADER_LENGTH + new TextEncoder().encode(record.name).byteLength + record.compressedSize;
 }
 
-/** One file, compressed, with the local header that goes before it. */
-export async function zipEntry(name: string, content: Uint8Array, modifiedAt: Date): Promise<ZipEntry> {
+/** One text file, as UTF-8, compressed, with the local header that goes before it. */
+export async function zipEntry(name: string, text: string, modifiedAt: Date): Promise<ZipEntry> {
   const nameBytes = new TextEncoder().encode(name);
-  const compressed = await deflate(content);
+  const content = new TextEncoder().encode(text);
+  const compressed = await deflate(text);
   const record: ZipEntryRecord = { name, crc32: crc32(content), compressedSize: compressed.byteLength, size: content.byteLength };
 
   const bytes = new Uint8Array(LOCAL_HEADER_LENGTH + nameBytes.byteLength + compressed.byteLength);
@@ -119,7 +120,7 @@ export async function zipEntry(name: string, content: Uint8Array, modifiedAt: Da
 
 // ---------- The central directory ----------
 
-function centralHeader(record: ZipEntryRecord, offset: number, modifiedAt: Date): Uint8Array {
+function centralHeader(record: ZipEntryRecord, offset: number, modifiedAt: Date): Uint8Array<ArrayBuffer> {
   const nameBytes = new TextEncoder().encode(record.name);
   const bytes = new Uint8Array(CENTRAL_HEADER_LENGTH + nameBytes.byteLength);
   const header = new DataView(bytes.buffer);
@@ -140,7 +141,7 @@ function centralHeader(record: ZipEntryRecord, offset: number, modifiedAt: Date)
   return bytes;
 }
 
-function endOfDirectory(entryCount: number, directoryLength: number, directoryOffset: number): Uint8Array {
+function endOfDirectory(entryCount: number, directoryLength: number, directoryOffset: number): Uint8Array<ArrayBuffer> {
   const bytes = new Uint8Array(END_OF_DIRECTORY_LENGTH);
   const record = new DataView(bytes.buffer);
   record.setUint32(0, END_OF_DIRECTORY_SIGNATURE, true);
@@ -156,8 +157,8 @@ function endOfDirectory(entryCount: number, directoryLength: number, directoryOf
  * other from the archive's first byte: each entry's header in the central directory,
  * then the end-of-directory record.
  */
-export function zipDirectory(records: ZipEntryRecord[], modifiedAt: Date): Uint8Array {
-  const headers: Uint8Array[] = [];
+export function zipDirectory(records: ZipEntryRecord[], modifiedAt: Date): Uint8Array<ArrayBuffer> {
+  const headers: Uint8Array<ArrayBuffer>[] = [];
   let offset = 0;
   let directoryLength = 0;
   for (const record of records) {
