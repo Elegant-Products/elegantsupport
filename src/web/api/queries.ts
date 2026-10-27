@@ -52,6 +52,7 @@ export const keys = {
   attachmentFile: (attachmentId: Id) => ["attachments", "file", attachmentId] as QueryKey,
   attachmentText: (attachmentId: Id) => ["attachments", "text", attachmentId] as QueryKey,
   aiSettings: ["ai-settings"] as QueryKey,
+  fluentCartSettings: ["fluentcart-settings"] as QueryKey,
   widgetSettings: ["widget-settings"] as QueryKey,
   apiKeys: ["api-keys"] as QueryKey,
   mcpServerUrl: ["mcp-server-url"] as QueryKey,
@@ -89,6 +90,7 @@ export const useSavedReplies = () => useQuery({ queryKey: keys.savedReplies, que
 export const useKbCategories = () => useQuery({ queryKey: keys.kbCategories, queryFn: api.listKbCategories });
 export const useWidgetSettings = () => useQuery({ queryKey: keys.widgetSettings, queryFn: api.getWidgetSettings });
 export const useAiSettings = () => useQuery({ queryKey: keys.aiSettings, queryFn: api.getAiSettings });
+export const useFluentCartSettings = () => useQuery({ queryKey: keys.fluentCartSettings, queryFn: api.getFluentCartSettings });
 export const useApiKeys = () => useQuery({ queryKey: keys.apiKeys, queryFn: api.listApiKeys });
 export const useMcpServerUrl = () => useQuery({ queryKey: keys.mcpServerUrl, queryFn: api.getMcpServerUrl });
 export const useMcpConnections = () => useQuery({ queryKey: keys.mcpConnections, queryFn: api.listMcpConnections });
@@ -550,6 +552,10 @@ export function useCustomerRatings(customerId: Id) {
   return useQuery({ queryKey: keys.customerRatings(customerId), queryFn: () => api.listCustomerRatings(customerId) });
 }
 export const useSaveAiSettings = () => useApiMutation(api.saveAiSettings, [keys.aiSettings]);
+
+export const useSaveFluentCartSettings = () => useApiMutation(api.saveFluentCartSettings, [keys.fluentCartSettings]);
+export const useTestFluentCartConnection = () => useMutation({ mutationFn: api.testFluentCartConnection });
+export const useDisconnectFluentCart = () => useApiMutation(api.disconnectFluentCart, [keys.fluentCartSettings]);
 
 export const useCreateApiKey = () => useApiMutation(api.createApiKey, [keys.apiKeys]);
 export const useRevokeApiKey = () => useApiMutation(api.revokeApiKey, [keys.apiKeys]);

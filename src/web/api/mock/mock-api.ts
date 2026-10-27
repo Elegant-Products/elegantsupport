@@ -47,6 +47,7 @@ import { runAutomations } from "./automation-engine";
 import { closeStalePendingTickets, saveAutoClose } from "./auto-close";
 import { allowMcpConsent, denyMcpConsent, getMcpConsent } from "./mcp-consent";
 import * as dataExports from "./data-export";
+import * as stores from "./stores";
 
 /**
  * In-memory ApiClient for the dummy frontend. Each call waits a little like
@@ -402,6 +403,12 @@ export function createMockApi(): ApiClient {
         store.aiSettings = { ...settings, keyHint };
         return store.aiSettings;
       }),
+
+    // ---------- Stores ----------
+    getFluentCartSettings: () => respond("getFluentCartSettings", () => store.fluentCart),
+    saveFluentCartSettings: (input) => respond("saveFluentCartSettings", () => stores.saveFluentCartSettings(input)),
+    testFluentCartConnection: () => respond("testFluentCartConnection", stores.testFluentCartConnection),
+    disconnectFluentCart: () => respond("disconnectFluentCart", stores.disconnectFluentCart),
 
     // ---------- Search ----------
     search: (query) =>

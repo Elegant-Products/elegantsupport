@@ -66,6 +66,7 @@ export const store = {
   kbCategories: [...data.kbCategories],
   kbArticles: [...data.kbArticles],
   aiSettings: { ...data.aiSettings },
+  fluentCart: { ...data.fluentCartSettings },
   widgetSettings: { ...data.widgetSettings },
   preferences: loadSavedPreferences(),
   apiKeys: [...data.apiKeys],

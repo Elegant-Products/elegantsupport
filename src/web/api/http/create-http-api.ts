@@ -9,6 +9,7 @@ import { knowledgeBaseApi } from "./knowledge-base";
 import { liveApi } from "./live";
 import { peopleApi } from "./people";
 import { settingsApi } from "./settings";
+import { storesApi } from "./stores";
 import { trashApi } from "./trash";
 import { workspaceApi } from "./workspace";
 
@@ -28,6 +29,7 @@ export function createHttpApi(): ApiClient {
     ...emailApi,
     ...knowledgeBaseApi,
     ...settingsApi,
+    ...storesApi,
     ...developersApi,
     ...trashApi,
     ...dataExportApi,

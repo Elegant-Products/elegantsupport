@@ -43,6 +43,7 @@ import { MailboxSettings } from "./screens/settings/mailboxes";
 import { TagSettings } from "./screens/settings/tags";
 import { SavedReplySettings } from "./screens/settings/saved-replies";
 import { AiTeammateSettings } from "./screens/settings/ai-teammate";
+import { FluentCartSettingsPage } from "./screens/settings/fluentcart";
 import { ApiAndMcpSettings } from "./screens/settings/api-and-mcp";
 import { WebhookSettings } from "./screens/settings/webhooks";
 import { DataExportSettings } from "./screens/settings/data-export";
@@ -73,6 +74,7 @@ registerNavItem({ id: "trash", labelKey: "common:nav.trash", path: "/trash", ico
 registerNavItem({ id: "settings", labelKey: "common:nav.settings", path: "/settings", icon: Settings, order: 90, shortcutId: "nav.settings" });
 
 registerSettingsGroup({ id: "workspace", labelKey: "settings:groups.workspace", order: 10 });
+registerSettingsGroup({ id: "integrations", labelKey: "settings:groups.integrations", order: 15 });
 registerSettingsGroup({ id: "personal", labelKey: "appearance:group", order: 20 });
 
 registerSettingsSection({
@@ -137,6 +139,15 @@ registerSettingsSection({
 });
 registerSettingsSection({ id: "ai", labelKey: "settings:nav.aiTeammate", path: "ai", group: "workspace", element: <AiTeammateSettings />, order: 60 });
 registerSettingsSection({ id: "api", labelKey: "settings:nav.apiAndMcp", path: "api", group: "workspace", element: <ApiAndMcpSettings />, order: 70 });
+// Stores whose purchases show beside each customer's tickets. FluentCart is the first.
+registerSettingsSection({
+  id: "fluentcart",
+  labelKey: "stores:fluentCart.nav",
+  path: "fluentcart",
+  group: "integrations",
+  element: <FluentCartSettingsPage />,
+  order: 10,
+});
 // Profile comes first in the personal group.
 registerSettingsSection({ id: "profile", labelKey: "profile:nav", path: "profile", group: "personal", element: <ProfileSettings />, order: 5 });
 registerSettingsSection({

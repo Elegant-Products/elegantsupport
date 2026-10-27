@@ -6,6 +6,7 @@ import type {
   ApiKey,
   ConversationEvent,
   Customer,
+  FluentCartSettings,
   HelpCentreSettingsInput,
   KbArticle,
   KbCategory,
@@ -1310,6 +1311,13 @@ export const aiSettings: AiSettings = {
   mode: "resolve_simple",
   useKnowledgeBase: true,
   handoffMessage: "I've passed this to a teammate, who will reply here soon.",
+};
+
+/** The example's own shop, connected so the ticket sidebar shows each customer's purchases (store-fixtures.ts). */
+export const fluentCartSettings: FluentCartSettings = {
+  connected: true,
+  storeUrl: "https://lumenplugins.com",
+  username: "helpdesk",
 };
 
 export const apiKeys: ApiKey[] = [

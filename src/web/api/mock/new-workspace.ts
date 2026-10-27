@@ -43,6 +43,7 @@ export function emptyForNewWorkspace(store: MockStore): void {
   store.kbCategories = store.kbCategories.slice(0, 1);
   store.kbArticles = [];
   store.aiSettings = { ...store.aiSettings, enabled: false, keyHint: null };
+  store.fluentCart = { connected: false, storeUrl: "", username: "" };
   store.widgetSettings = { ...store.widgetSettings, allowedDomains: [] };
   store.apiKeys = [];
   store.mcpConnections = [];

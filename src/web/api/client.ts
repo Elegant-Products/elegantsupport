@@ -7,6 +7,8 @@ import type {
   ApiKey,
   Attachment,
   Customer,
+  FluentCartSettings,
+  FluentCartSettingsInput,
   CustomerRating,
   DataExport,
   HelpCentrePreview,
@@ -69,6 +71,7 @@ import type {
   MailboxConfirmationLink,
   InstallStatus,
   InstallSetupInput,
+  StoreConnectionTest,
 } from "../../shared/types";
 
 /**
@@ -236,6 +239,15 @@ export interface ApiClient {
   // AI teammate
   getAiSettings(): Promise<AiSettings>;
   saveAiSettings(input: AiSettingsInput): Promise<AiSettings>;
+
+  // Stores. Settings → FluentCart; the application password never comes back.
+  getFluentCartSettings(): Promise<FluentCartSettings>;
+  /** Needs the application password when connecting, and when the address or username changes. */
+  saveFluentCartSettings(input: FluentCartSettingsInput): Promise<FluentCartSettings>;
+  /** Reads one row of each list with the saved credentials and says what, if anything, is wrong. A 409 before connecting. */
+  testFluentCartConnection(): Promise<StoreConnectionTest>;
+  /** Forgets the credentials and everything looked up from the store. */
+  disconnectFluentCart(): Promise<void>;
 
   // Search
   /** Tickets, messages, customers, articles, saved replies and teammates. Needs at least 2 characters. */

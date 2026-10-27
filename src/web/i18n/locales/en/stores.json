@@ -1,0 +1,51 @@
+{
+  "fluentCart": {
+    "nav": "FluentCart",
+    "description": "Show each customer's orders, subscriptions and licences from your FluentCart store beside their tickets.",
+    "what": "FluentCart settings",
+    "notConnected": "Not connected",
+    "connected": "Connected to {{store}}",
+    "connect": "Connect",
+    "saved": "FluentCart settings saved",
+    "connection": {
+      "title": "Connection",
+      "storeUrl": "Store address",
+      "storeUrlHint": "Your WordPress site's address, starting with https://.",
+      "storeUrlInvalid": "Enter an address that starts with https://, like https://example.com.",
+      "username": "WordPress username",
+      "usernameHint": "A user who can view customers, orders, subscriptions and licences in FluentCart.",
+      "usernameRequired": "Enter the WordPress username.",
+      "password": "Application password",
+      "passwordHint": "Create one in WordPress under Users → Profile → Application Passwords. It's stored encrypted and never shown again.",
+      "passwordNeededAgain": "A new address or username needs its own application password.",
+      "passwordRequired": "Enter the application password.",
+      "passwordSaved": "Application password saved",
+      "replacePassword": "Replace",
+      "keepPassword": "Keep saved password",
+      "docsLink": "How application passwords work"
+    },
+    "test": {
+      "title": "Check the connection",
+      "description": "ElegantSupport looks customers up in {{store}} when a ticket opens.",
+      "action": "Test connection",
+      "working": "Connected. Customers, orders, subscriptions and licences can be read.",
+      "workingWithoutPro": "Connected. Licences need FluentCart Pro, so tickets show orders and subscriptions only.",
+      "workingWithoutLicencePermission": "Connected, but this user can't view licences, so tickets show orders and subscriptions only.",
+      "failed": "The test didn't run. Try again."
+    },
+    "disconnect": {
+      "action": "Disconnect",
+      "title": "Disconnect FluentCart?",
+      "body": "Purchases from {{store}} stop showing beside tickets. You can connect again at any time.",
+      "confirm": "Disconnect",
+      "done": "FluentCart disconnected"
+    }
+  },
+  "problems": {
+    "unreachable": "The store didn't answer. Check the address, and that the site is online and doesn't redirect it.",
+    "wrongPassword": "WordPress refused the username or application password. Check both, or create a new application password.",
+    "missingPermission": "This WordPress user can't view customers or subscriptions in FluentCart. Use a user who can.",
+    "notInstalled": "FluentCart wasn't found at this address. Check the address and that FluentCart is active.",
+    "unexpectedAnswer": "The store answered with an error. Try again in a moment."
+  }
+}
