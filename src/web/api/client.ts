@@ -8,6 +8,7 @@ import type {
   Attachment,
   Customer,
   CustomerRating,
+  DataExport,
   HelpCentrePreview,
   HelpCentreSettings,
   HelpCentreSettingsInput,
@@ -297,6 +298,11 @@ export interface ApiClient {
   listWebhookDeliveries(endpointId: Id): Promise<WebhookDelivery[]>;
   /** Sends a delivery's request again and returns the new delivery. */
   resendWebhookDelivery(deliveryId: Id): Promise<WebhookDelivery>;
+  // Export data. The archive downloads from dataExportUrl (api/index.ts).
+  /** The workspace's exports, newest first, until each expires. The mock moves a running one forward on each call; the Worker's run as background jobs. */
+  listDataExports(): Promise<DataExport[]>;
+  /** Starts an export of everything the workspace holds. A 409 while one is running. */
+  startDataExport(): Promise<DataExport>;
   // Setup checklist
   /** Which first-run steps the workspace has done, and whether the signed-in agent hid the checklist. */
   getSetupChecklist(): Promise<SetupChecklist>;

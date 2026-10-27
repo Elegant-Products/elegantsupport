@@ -3,7 +3,8 @@ import type { HelpCentreSettings } from "../../shared/types";
 import type { ApiClient } from "./client";
 import { createHttpApi } from "./http/create-http-api";
 import { attachmentUrl as httpAttachmentUrl } from "./http/files";
-import type { Attachment } from "../../shared/types";
+import { dataExportUrl as httpDataExportUrl } from "./http/data-export";
+import type { Attachment, DataExport } from "../../shared/types";
 
 /**
  * The one place that decides which backend the dashboard talks to: the in-memory
@@ -50,6 +51,16 @@ export function attachmentUrl(attachment: Attachment): string {
     return mockFiles.attachmentUrl(attachment);
   }
   return httpAttachmentUrl(attachment);
+}
+
+const mockDataExports = usesMockApi ? await import("./mock/data-export") : null;
+
+/** Where the browser downloads a finished data export's archive: the Worker's route, or the mock's archive in the page. */
+export function dataExportUrl(dataExport: DataExport): string {
+  if (mockDataExports) {
+    return mockDataExports.dataExportUrl(dataExport);
+  }
+  return httpDataExportUrl(dataExport);
 }
 
 /**

@@ -54,6 +54,7 @@ export * from "./components/select-option-row";
 export * from "./components/select-value";
 export * from "./components/sidebar-card";
 export * from "./components/states";
+export * from "./components/progress-bar";
 export * from "./components/swatch-group";
 export * from "./components/table";
 export * from "./components/tap-area";

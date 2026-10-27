@@ -30,6 +30,7 @@ import { FormattedText } from "../../components/formatted-text";
 import { SwatchGroup } from "../../components/swatch-group";
 import { Keys } from "../../components/keys";
 import { ProgressRing } from "../../components/progress-ring";
+import { ProgressBar } from "../../components/progress-bar";
 import { AvailabilityPill, PresenceAvatar, PresenceDot, TeammatePresence, TypingIndicator } from "../../components/presence";
 import { SectionLayout, SectionPage } from "../../components/section-layout";
 import { SectionList } from "../../components/section-list";
@@ -607,6 +608,13 @@ function StatesSection() {
         <span className="flex items-center gap-2 rounded-md bg-deep p-2">
           <ProgressRing done={3} total={6} size={18} onSidebar label={t("sample.ringLabel", { done: 3, total: 6 })} />
         </span>
+      </Row>
+      <Row label={t("labels.progressBar")}>
+        <div className="flex w-full max-w-sm flex-col gap-3">
+          <ProgressBar percent={0} label={t("sample.barLabel", { percent: 0 })} />
+          <ProgressBar percent={40} label={t("sample.barLabel", { percent: 40 })} />
+          <ProgressBar percent={100} label={t("sample.barLabel", { percent: 100 })} />
+        </div>
       </Row>
       <SectionError what={t("sample.tickets")} onRetry={() => undefined} />
       <div className="rounded-panel border border-line">

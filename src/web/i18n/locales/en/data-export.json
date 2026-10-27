@@ -1,0 +1,33 @@
+{
+  "nav": "Export data",
+  "description": "Download a copy of everything in this workspace, to keep or to move to another helpdesk.",
+  "start": {
+    "title": "New export",
+    "description": "A ZIP of JSON files with every conversation and its messages and notes, customers, help centre articles and categories, saved replies, tags, teams, teammates and settings. A README in the archive describes each file. Files attached to messages are listed but not included.",
+    "keep_one": "Each export can be downloaded for {{count}} day.",
+    "keep_other": "Each export can be downloaded for {{count}} days.",
+    "button": "Start export",
+    "running": "Export running",
+    "started": "Export started",
+    "failed": "The export didn't start. Check your connection and try again."
+  },
+  "list": {
+    "title": "Exports",
+    "emptyTitle": "No exports yet",
+    "emptyBody": "Start an export to download a copy of this workspace's data.",
+    "startedBy": "Started by {{name}}",
+    "progress_one": "{{done}} of {{total}} conversation",
+    "progress_other": "{{done}} of {{total}} conversations",
+    "progressLabel": "Export progress",
+    "ready": "{{size}} · Available until {{date}}",
+    "download": "Download",
+    "downloadLabel": "Download {{fileName}}, {{size}}",
+    "workspaceFallback": "Workspace",
+    "failedFallback": "The export stopped. Start it again."
+  },
+  "statuses": {
+    "running": "Running",
+    "completed": "Ready",
+    "failed": "Failed"
+  }
+}

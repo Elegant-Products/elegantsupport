@@ -45,6 +45,7 @@ import { SavedReplySettings } from "./screens/settings/saved-replies";
 import { AiTeammateSettings } from "./screens/settings/ai-teammate";
 import { ApiAndMcpSettings } from "./screens/settings/api-and-mcp";
 import { WebhookSettings } from "./screens/settings/webhooks";
+import { DataExportSettings } from "./screens/settings/data-export";
 import { webhookEndpointTrash } from "./screens/settings/webhook-trash";
 import { InboxSubnav } from "./screens/inbox/inbox-subnav";
 import { AppearanceSettings } from "./screens/settings/appearance";
@@ -148,6 +149,15 @@ registerSettingsSection({
 });
 // Webhooks: their own section beside API and MCP, since each endpoint carries a delivery log.
 registerSettingsSection({ id: "webhooks", labelKey: "webhooks:nav", path: "webhooks", group: "workspace", element: <WebhookSettings />, order: 75 });
+// Export data: everything the workspace holds, as a ZIP to download.
+registerSettingsSection({
+  id: "export",
+  labelKey: "data-export:nav",
+  path: "export",
+  group: "workspace",
+  element: <DataExportSettings />,
+  order: 80,
+});
 registerSettingsSection({ id: "appearance", labelKey: "appearance:nav", path: "appearance", group: "personal", element: <AppearanceSettings />, order: 10 });
 registerSettingsSection({ id: "branding", labelKey: "settings:nav.branding", path: "branding", group: "workspace", element: <BrandingSettings />, order: 15 });
 registerSettingsSection({

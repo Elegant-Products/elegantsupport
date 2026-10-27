@@ -1,5 +1,6 @@
 import type { ApiClient } from "../client";
 import { accountApi } from "./account";
+import { dataExportApi } from "./data-export";
 import { developersApi } from "./developers";
 import { emailApi } from "./email";
 import { filesApi } from "./files";
@@ -29,5 +30,6 @@ export function createHttpApi(): ApiClient {
     ...settingsApi,
     ...developersApi,
     ...trashApi,
+    ...dataExportApi,
   };
 }

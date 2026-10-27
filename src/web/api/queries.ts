@@ -5,6 +5,7 @@ import type {
   AgentPreferences,
   Attachment,
   CoreSetupStepId,
+  DataExport,
   Id,
   LiveEvent,
   LiveRecords,
@@ -70,6 +71,7 @@ export const keys = {
   webhookEndpoints: ["webhooks", "endpoints"] as QueryKey,
   webhookDeliveries: (endpointId: Id) => ["webhooks", "deliveries", endpointId] as QueryKey,
   setupChecklist: ["setup-checklist"] as QueryKey,
+  dataExports: ["data-exports"] as QueryKey,
 };
 
 // ---------- Reads ----------
@@ -662,6 +664,35 @@ export function useCoreSetupStepDone(stepId: CoreSetupStepId) {
     select: (checklist) => checklist.completedSteps.includes(stepId),
   });
 }
+
+// ---------- Export data ----------
+
+/** How often the list checks again while an export runs. */
+const DATA_EXPORT_POLL_MS = 2000;
+
+/** Whether any export in the list is still being written. */
+export function hasRunningExport(dataExports: DataExport[] | undefined): boolean {
+  if (!dataExports) {
+    return false;
+  }
+  return dataExports.some((dataExport) => dataExport.status === "running");
+}
+
+/** Checks again every 2 seconds while an export is running, and stops when none is. */
+export function useDataExports() {
+  return useQuery({
+    queryKey: keys.dataExports,
+    queryFn: api.listDataExports,
+    refetchInterval: (query) => {
+      if (hasRunningExport(query.state.data)) {
+        return DATA_EXPORT_POLL_MS;
+      }
+      return false;
+    },
+  });
+}
+
+export const useStartDataExport = () => useApiMutation(api.startDataExport, [keys.dataExports]);
 
 export const useSetSetupChecklistDismissed = () => useApiMutation(api.setSetupChecklistDismissed, [keys.setupChecklist]);
 

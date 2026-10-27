@@ -46,6 +46,7 @@ import { listRules, registerAutomationRuleTrashKind, reorderRules, saveRule } fr
 import { runAutomations } from "./automation-engine";
 import { closeStalePendingTickets, saveAutoClose } from "./auto-close";
 import { allowMcpConsent, denyMcpConsent, getMcpConsent } from "./mcp-consent";
+import * as dataExports from "./data-export";
 
 /**
  * In-memory ApiClient for the dummy frontend. Each call waits a little like
@@ -471,6 +472,12 @@ export function createMockApi(): ApiClient {
     sendWebhookTestEvent: (endpointId) => respond("sendWebhookTestEvent", () => webhooks.sendWebhookTestEvent(endpointId)),
     listWebhookDeliveries: (endpointId) => respond("listWebhookDeliveries", () => webhooks.listWebhookDeliveries(endpointId)),
     resendWebhookDelivery: (deliveryId) => respond("resendWebhookDelivery", () => webhooks.resendWebhookDelivery(deliveryId)),
+    // ---------- Export data ----------
+    listDataExports: () => respond("listDataExports", dataExports.listDataExports),
+    startDataExport: async () => {
+      const prepared = await dataExports.prepareDataExport();
+      return respond("startDataExport", () => dataExports.startDataExport(prepared));
+    },
     // ---------- Setup checklist ----------
     getSetupChecklist: () => respond("getSetupChecklist", setupChecklist),
     setSetupChecklistDismissed: (dismissed) => respond("setSetupChecklistDismissed", () => setSetupChecklistDismissed(dismissed)),
