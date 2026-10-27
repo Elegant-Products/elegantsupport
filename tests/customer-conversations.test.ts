@@ -1,7 +1,7 @@
 import { env } from "cloudflare:workers";
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { attachments, customers, messages } from "../src/worker/db/schema";
+import { attachments, messages } from "../src/worker/db/schema";
 import { createCustomerConversation, type CustomerConversationInput } from "../src/worker/domain/customer-conversations";
 import { addMailbox, ticketRow } from "./support/email-world";
 import { addUpload } from "./support/inbox-world";
@@ -45,7 +45,6 @@ describe("createCustomerConversation", () => {
     const email = `${crypto.randomUUID()}@example.com`;
     const first = await createCustomerConversation(env, db, workspaceId, input({ customer: { email, name: "" } }), new Date());
     expect(first.customer.name).toBe(email.split("@")[0]);
-    await db.update(customers).set({ name: email }).where(eq(customers.id, first.customer.id));
 
     const again = await createCustomerConversation(env, db, workspaceId, input({ customer: { email: email.toUpperCase(), name: "Ana Silva" } }), new Date());
     expect(again).toMatchObject({ newCustomer: false, customer: { id: first.customer.id, name: "Ana Silva" } });

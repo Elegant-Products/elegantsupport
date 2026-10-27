@@ -10,6 +10,7 @@ import type { SignedInMember } from "../env";
 import { notFound, RequestError } from "../lib/errors";
 import { newId } from "../lib/ids";
 import { isoTime } from "../lib/time";
+import { upsertCustomer, type FoundCustomer } from "./customer-conversations";
 import { checkHasContent, signatureFor } from "./replies";
 import { emitConversationEvent, tellNewAssignee } from "./ticket-effects";
 import { getFullTicket, getTicketSummary } from "./ticket-records";
@@ -28,14 +29,6 @@ export function nextTicketNumber(workspaceId: Id): SQL<number> {
   return sql<number>`(SELECT COALESCE(MAX(${tickets.number}), 0) + 1 FROM ${tickets} WHERE ${tickets.workspaceId} = ${workspaceId})`;
 }
 
-interface Recipient {
-  id: Id;
-  name: string;
-  email: string;
-  /** Not saved yet: the address is new to the workspace. */
-  isNew: boolean;
-}
-
 const emailAddress = z.email();
 
 function checkCustomerNotTrashed(customer: { name: string; trashedAt: string | null }): void {
@@ -44,24 +37,27 @@ function checkCustomerNotTrashed(customer: { name: string; trashedAt: string | n
   }
 }
 
-/** The customer behind an email address: the one who already has it, or a new one who goes by their address until they reply. */
-async function customerForEmail(db: Db, workspaceId: Id, rawEmail: string): Promise<Recipient> {
+/**
+ * The customer behind an email address: the one who already has it, or a new one,
+ * added by upsertCustomer like every other customer (so a new one goes by the start of
+ * their address until they write in with their name). One in Trash is refused: the
+ * agent restores them first.
+ */
+async function customerForEmail(db: Db, workspaceId: Id, rawEmail: string, now: Date): Promise<FoundCustomer> {
   const email = rawEmail.trim();
   if (!emailAddress.safeParse(email).success) {
     throw new RequestError(422, `“${email}” isn't an email address. Check it and try again.`);
   }
-  const lowerEmail = email.toLowerCase();
-  const existing = await db.query.customers.findFirst({ where: and(eq(customers.workspaceId, workspaceId), eq(customers.email, lowerEmail)) });
+  const existing = await db.query.customers.findFirst({ where: and(eq(customers.workspaceId, workspaceId), eq(customers.email, email.toLowerCase())) });
   if (existing) {
     checkCustomerNotTrashed(existing);
-    return { id: existing.id, name: existing.name, email: existing.email, isNew: false };
   }
-  return { id: newId("cu"), name: email, email: lowerEmail, isNew: true };
+  return upsertCustomer(db, workspaceId, { email, name: "" }, now);
 }
 
-async function recipientFor(db: Db, workspaceId: Id, to: ConversationRecipient): Promise<Recipient> {
+async function recipientFor(db: Db, workspaceId: Id, to: ConversationRecipient, now: Date): Promise<FoundCustomer> {
   if (to.kind === "email") {
-    return customerForEmail(db, workspaceId, to.email);
+    return customerForEmail(db, workspaceId, to.email, now);
   }
   const customer = await db.query.customers.findFirst({ where: and(eq(customers.workspaceId, workspaceId), eq(customers.id, to.customerId)) });
   if (!customer) {
@@ -80,20 +76,6 @@ async function checkInput(db: Db, workspaceId: Id, input: NewConversationInput):
   if (!mailbox) {
     throw notFound("mailbox");
   }
-}
-
-function insertCustomer(db: Db, workspaceId: Id, recipient: Recipient, now: Date): Statement {
-  return db.insert(customers).values({
-    id: recipient.id,
-    workspaceId,
-    name: recipient.name,
-    email: recipient.email,
-    company: null,
-    licence: null,
-    createdAt: isoTime(now),
-    lastSeenAt: null,
-    trashedAt: null,
-  });
 }
 
 function insertTicket(db: Db, workspaceId: Id, ticketId: Id, customerId: Id, input: NewConversationInput, now: Date): Statement {
@@ -142,14 +124,12 @@ export async function startConversation(env: Env, db: Db, member: SignedInMember
   await checkAssignee(db, workspaceId, input.assignee);
   await checkTags(db, workspaceId, input.tagIds);
   const files = await findUploadedFiles(db, workspaceId, input.attachmentIds);
-  const recipient = await recipientFor(db, workspaceId, input.to);
   const signature = await signatureFor(db, member, null, "reply");
+  // Last, after every check: a new customer is saved here.
+  const recipient = await recipientFor(db, workspaceId, input.to, now);
 
   const ticketId = newId("tk");
   const statements: Statement[] = [];
-  if (recipient.isNew) {
-    statements.push(insertCustomer(db, workspaceId, recipient, now));
-  }
   statements.push(insertTicket(db, workspaceId, ticketId, recipient.id, input, now));
   statements.push(...linkTags(db, workspaceId, ticketId, input.tagIds));
   const added = addThreadMessage(
