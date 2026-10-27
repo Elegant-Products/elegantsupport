@@ -18,11 +18,14 @@ import { jsonBody, queryParams } from "../lib/validation";
  */
 export const knowledgeBaseRoutes = new Hono<AppEnv>();
 
+/** More collections than a help centre has; the domain looks them up in chunks either way. */
+const MAX_PUBLIC_CATEGORIES = 500;
+
 const helpCentreSettingsSchema = z.object({
   enabled: z.boolean(),
   title: z.string().trim().min(1).max(HELP_CENTRE_TITLE_MAX_LENGTH),
   intro: z.string().trim().max(HELP_CENTRE_INTRO_MAX_LENGTH),
-  publicCategoryIds: z.array(z.string().min(1)),
+  publicCategoryIds: z.array(z.string().min(1)).max(MAX_PUBLIC_CATEGORIES),
   contactUs: z.boolean(),
 }) satisfies z.ZodType<HelpCentreSettingsInput>;
 

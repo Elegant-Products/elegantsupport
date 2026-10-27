@@ -1,35 +1,74 @@
-import { and, eq, inArray, isNotNull, isNull, ne, notInArray, or, type SQL, sql } from "drizzle-orm";
-import { countInboxViews, isInView, orderForView } from "../../shared/inbox-views";
+import { and, asc, count, desc, eq, inArray, isNotNull, isNull, ne, notInArray, type SQL, sql } from "drizzle-orm";
 import type { Assignee, Id, InboxCounts, InboxView, Ticket, TicketFilter, TicketPatch, TicketSummary } from "../../shared/types";
-import { runTogether, type Db, type Statement } from "../db/client";
+import { runTogether, selectByIds, type Db, type Statement } from "../db/client";
 import { agents, customers, tags, tickets, ticketTags } from "../db/schema";
 import type { SignedInMember } from "../env";
 import { notFound, RequestError } from "../lib/errors";
-import { getFullTicket, getTicketSummary, selectTicketSummaries } from "./ticket-records";
+import { getFullTicket, getTicketSummary, ticketSummaryQuery, toTicketSummaries } from "./ticket-records";
 import { endChat } from "./live-chat";
 import { statusColumns } from "./ticket-status";
 import { afterTicketChange, agentChanger, type TicketChanger } from "./ticket-effects";
 
 /**
  * The inbox: listing tickets by view, the views' counts, opening a ticket and
- * changing its properties. Which view a ticket is in, and the order, come from
- * shared/inbox-views.ts, the same code the dashboard and the mock use.
+ * changing its properties. Which view a ticket is in, and the order, are the rules of
+ * shared/inbox-views.ts, the code the dashboard and the mock use; here they run in SQL,
+ * so lists and counts never load the whole inbox. tests/inbox-views-sql.test.ts checks
+ * the SQL against the shared rules ticket by ticket.
  */
 
 // ---------- Lists and counts ----------
 
-/** A first cut in SQL; isInView then decides exactly, the same way the dashboard does. */
-function roughlyInView(view: InboxView): SQL | undefined {
+/** isInView (shared/inbox-views.ts) as a condition on the tickets table. */
+function inView(view: InboxView, currentAgentId: Id): SQL | undefined {
   if (view === "snoozed") {
     return isNotNull(tickets.snoozedUntil);
   }
-  if (view === "closed") {
-    return and(isNull(tickets.snoozedUntil), eq(tickets.status, "closed"));
+  const notSnoozed = isNull(tickets.snoozedUntil);
+  const notClosed = ne(tickets.status, "closed");
+  switch (view) {
+    case "unassigned":
+      return and(notSnoozed, notClosed, eq(tickets.assigneeKind, "none"));
+    case "chats":
+      return and(notSnoozed, notClosed, isNotNull(tickets.chatStatus), ne(tickets.chatStatus, "ended"));
+    case "mine":
+      return and(notSnoozed, notClosed, eq(tickets.assigneeKind, "agent"), eq(tickets.assigneeAgentId, currentAgentId));
+    case "ai":
+      return and(notSnoozed, notClosed, eq(tickets.assigneeKind, "ai"));
+    case "pending":
+      return and(notSnoozed, eq(tickets.status, "pending"));
+    case "closed":
+      return and(notSnoozed, eq(tickets.status, "closed"));
+    default:
+      return and(notSnoozed, notClosed);
   }
-  if (view === "pending") {
-    return and(isNull(tickets.snoozedUntil), eq(tickets.status, "pending"));
+}
+
+/** A chat waiting for a person: the chat queue puts these first (waitingSince in shared/inbox-views.ts). */
+const isWaitingChat = sql`(${tickets.chatStatus} = 'waiting' AND ${tickets.chatWaitingSince} IS NOT NULL)`;
+
+/** orderForView (shared/inbox-views.ts) in SQL. The id breaks ties, so a page always ends at the same ticket. */
+function orderOfView(view: InboxView): SQL[] {
+  if (view === "chats") {
+    return [
+      sql`CASE WHEN ${isWaitingChat} THEN 0 ELSE 1 END`,
+      sql`CASE WHEN ${isWaitingChat} THEN ${tickets.chatWaitingSince} END`,
+      desc(tickets.lastMessageAt),
+      asc(tickets.id),
+    ];
   }
-  return and(isNull(tickets.snoozedUntil), ne(tickets.status, "closed"));
+  if (view === "snoozed") {
+    return [asc(tickets.snoozedUntil), asc(tickets.id)];
+  }
+  return [desc(tickets.lastMessageAt), asc(tickets.id)];
+}
+
+function hasTagCondition(tagId: Id | undefined): SQL | undefined {
+  if (!tagId) {
+    return undefined;
+  }
+  return sql`EXISTS (SELECT 1 FROM ticket_tags AS ticket_tag JOIN tags AS tag ON tag.id = ticket_tag.tag_id
+                      WHERE ticket_tag.ticket_id = ${tickets.id} AND ticket_tag.tag_id = ${tagId} AND tag.trashed_at IS NULL)`;
 }
 
 /** The subject, the customer's name, "#1044" or any message in the thread contains the words, ignoring case. */
@@ -46,36 +85,62 @@ function matchesSearch(search: string): SQL | undefined {
                 WHERE message.ticket_id = ${tickets.id} AND instr(lower(message.body), ${needle}) > 0))`;
 }
 
-function hasTag(ticket: TicketSummary, tagId: Id | undefined): boolean {
-  if (!tagId) {
-    return true;
-  }
-  return ticket.tagIds.includes(tagId);
-}
-
-/** The tickets a view and its filters show, in the order the list shows them. Trash is left out. */
-export async function listTickets(db: Db, member: SignedInMember, filter: TicketFilter): Promise<TicketSummary[]> {
+/** The tickets a view and its filters show. Trash is left out. */
+function filterCondition(member: SignedInMember, filter: TicketFilter): SQL | undefined {
   let inMailbox: SQL | undefined;
   if (filter.mailboxId) {
     inMailbox = eq(tickets.mailboxId, filter.mailboxId);
   }
-  const condition = and(isNull(tickets.trashedAt), roughlyInView(filter.view), inMailbox, matchesSearch(filter.search ?? ""));
-  const candidates = await selectTicketSummaries(db, member.workspace.id, condition);
-  const shown: TicketSummary[] = [];
-  for (const ticket of candidates) {
-    if (isInView(ticket, filter.view, member.agent.id) && hasTag(ticket, filter.tagId)) {
-      shown.push(ticket);
-    }
-  }
-  return shown.sort(orderForView(filter.view));
+  return and(isNull(tickets.trashedAt), inView(filter.view, member.agent.id), inMailbox, hasTagCondition(filter.tagId), matchesSearch(filter.search ?? ""));
 }
 
-/** Every view but Closed counts; closed tickets only ever count while snoozed, which closing ends. */
+/** The tickets a view and its filters show, in the order the list shows them. Trash is left out. */
+export async function listTickets(db: Db, member: SignedInMember, filter: TicketFilter): Promise<TicketSummary[]> {
+  const rows = await ticketSummaryQuery(db, member.workspace.id, filterCondition(member, filter)).orderBy(...orderOfView(filter.view));
+  return toTicketSummaries(rows);
+}
+
+/** The first `limit` tickets of listTickets, and how many it has in all: what the MCP server's lists show. */
+export async function listTicketsPage(
+  db: Db,
+  member: SignedInMember,
+  filter: TicketFilter,
+  limit: number,
+): Promise<{ total: number; tickets: TicketSummary[] }> {
+  const condition = filterCondition(member, filter);
+  const rows = await ticketSummaryQuery(db, member.workspace.id, condition)
+    .orderBy(...orderOfView(filter.view))
+    .limit(limit);
+  const [counted] = await db
+    .select({ total: count() })
+    .from(tickets)
+    .innerJoin(customers, eq(customers.id, tickets.customerId))
+    .where(and(eq(tickets.workspaceId, member.workspace.id), condition));
+  return { total: counted.total, tickets: toTicketSummaries(rows) };
+}
+
+/** How many tickets are in the view, as one SUM in the counting query. */
+function countOf(view: InboxView, currentAgentId: Id): SQL<number> {
+  return sql<number>`COALESCE(SUM(CASE WHEN ${inView(view, currentAgentId)} THEN 1 ELSE 0 END), 0)`;
+}
+
+/** The numbers beside the views, counted in one query: countInboxViews (shared/inbox-views.ts) in SQL. Trash is left out. */
 export async function getInboxCounts(db: Db, member: SignedInMember): Promise<InboxCounts> {
-  const countable = and(isNull(tickets.trashedAt), or(ne(tickets.status, "closed"), isNotNull(tickets.snoozedUntil)));
-  const summaries = await selectTicketSummaries(db, member.workspace.id, countable);
+  const agentId = member.agent.id;
+  const [counts] = await db
+    .select({
+      unassigned: countOf("unassigned", agentId),
+      chats: countOf("chats", agentId),
+      mine: countOf("mine", agentId),
+      ai: countOf("ai", agentId),
+      all: countOf("all", agentId),
+      pending: countOf("pending", agentId),
+      snoozed: countOf("snoozed", agentId),
+    })
+    .from(tickets)
+    .where(and(eq(tickets.workspaceId, member.workspace.id), isNull(tickets.trashedAt)));
   const hasConversations = await workspaceHasConversations(db, member.workspace.id);
-  return { ...countInboxViews(summaries, member.agent.id), hasConversations };
+  return { ...counts, hasConversations };
 }
 
 /** Whether the workspace has ever had a conversation, closed and Trash included. A brand-new inbox says how to get one. */
@@ -138,10 +203,12 @@ export async function checkTags(db: Db, workspaceId: Id, tagIds: Id[] | undefine
   if (!tagIds || tagIds.length === 0) {
     return;
   }
-  const found = await db
-    .select({ id: tags.id })
-    .from(tags)
-    .where(and(eq(tags.workspaceId, workspaceId), inArray(tags.id, tagIds), isNull(tags.trashedAt)));
+  const found = await selectByIds([...new Set(tagIds)], (chunk) =>
+    db
+      .select({ id: tags.id })
+      .from(tags)
+      .where(and(eq(tags.workspaceId, workspaceId), inArray(tags.id, chunk), isNull(tags.trashedAt))),
+  );
   if (found.length !== new Set(tagIds).size) {
     throw notFound("tag");
   }

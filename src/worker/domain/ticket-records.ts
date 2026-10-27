@@ -1,6 +1,6 @@
 import { and, asc, eq, type SQL, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/sqlite-core";
-import type { Assignee, Attachment, Id, LiveChat, Message, Ticket, TicketRef, TicketSummary } from "../../shared/types";
+import type { Assignee, Attachment, Id, LiveChat, Message, MessageDelivery, Ticket, TicketRef, TicketSummary } from "../../shared/types";
 import type { Db } from "../db/client";
 import { attachments, customers, messages, tickets } from "../db/schema";
 import { notFound } from "../lib/errors";
@@ -92,19 +92,32 @@ function toTicketSummary(row: SummaryRow): TicketSummary {
   };
 }
 
-/** Summaries of the workspace's tickets that match `condition` (on the tickets table). */
-export async function selectTicketSummaries(db: Db, workspaceId: Id, condition: SQL | undefined): Promise<TicketSummary[]> {
-  const rows = await db
+/**
+ * The query behind selectTicketSummaries, for a caller that orders or limits it (the
+ * inbox's lists). Its rows become summaries through toTicketSummaries.
+ */
+export function ticketSummaryQuery(db: Db, workspaceId: Id, condition: SQL | undefined) {
+  return db
     .select(summaryColumns)
     .from(tickets)
     .innerJoin(customers, eq(customers.id, tickets.customerId))
     .leftJoin(mergedInto, eq(mergedInto.id, tickets.mergedIntoTicketId))
-    .where(and(eq(tickets.workspaceId, workspaceId), condition));
+    .where(and(eq(tickets.workspaceId, workspaceId), condition))
+    .$dynamic();
+}
+
+export function toTicketSummaries(rows: SummaryRow[]): TicketSummary[] {
   const summaries: TicketSummary[] = [];
   for (const row of rows) {
     summaries.push(toTicketSummary(row));
   }
   return summaries;
+}
+
+/** Summaries of the workspace's tickets that match `condition` (on the tickets table). */
+export async function selectTicketSummaries(db: Db, workspaceId: Id, condition: SQL | undefined): Promise<TicketSummary[]> {
+  const rows = await ticketSummaryQuery(db, workspaceId, condition);
+  return toTicketSummaries(rows);
 }
 
 export async function getTicketSummary(db: Db, workspaceId: Id, ticketId: Id): Promise<TicketSummary> {
@@ -157,7 +170,19 @@ function toMessage(row: MessageRow, eventTicketNumber: number | null, files: Att
     attachments: files,
     rating,
     signature: row.signature,
+    delivery: toDelivery(row),
+    sentBy: row.senderEmail,
   };
+}
+
+function toDelivery(row: MessageRow): MessageDelivery | null {
+  if (row.deliveryStatus === "failed") {
+    return { status: "failed", problem: row.deliveryProblem ?? "" };
+  }
+  if (row.deliveryStatus === "sent") {
+    return { status: "sent" };
+  }
+  return null;
 }
 
 async function attachmentsByMessage(db: Db, workspaceId: Id, ticketId: Id): Promise<Map<Id, Attachment[]>> {

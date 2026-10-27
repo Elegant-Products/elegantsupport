@@ -1,7 +1,7 @@
 import { and, desc, eq, inArray, sql } from "drizzle-orm";
 import { attachmentProblem } from "../../shared/attachments";
 import type { Id } from "../../shared/types";
-import type { Db } from "../db/client";
+import { selectByIds, type Db } from "../db/client";
 import { attachments, emailMessages, mailboxes, messages, tickets } from "../db/schema";
 import { newId } from "../lib/ids";
 import { isoTime } from "../lib/time";
@@ -84,17 +84,23 @@ async function alreadyReceived(db: Db, workspaceId: Id, headerMessageId: string 
 
 // ---------- The ticket it answers ----------
 
+/** The ticket of the newest email the headers name. A long thread's References can name hundreds, so they're looked up in chunks. */
 async function ticketByHeaders(db: Db, workspaceId: Id, referencedIds: string[]): Promise<Id | null> {
-  if (referencedIds.length === 0) {
-    return null;
+  const newestPerChunk = await selectByIds(referencedIds, (chunk) =>
+    db
+      .select({ ticketId: emailMessages.ticketId, createdAt: emailMessages.createdAt })
+      .from(emailMessages)
+      .where(and(eq(emailMessages.workspaceId, workspaceId), inArray(emailMessages.headerMessageId, chunk)))
+      .orderBy(desc(emailMessages.createdAt))
+      .limit(1),
+  );
+  let newest: { ticketId: Id; createdAt: string } | null = null;
+  for (const row of newestPerChunk) {
+    if (newest === null || row.createdAt > newest.createdAt) {
+      newest = row;
+    }
   }
-  const [row] = await db
-    .select({ ticketId: emailMessages.ticketId })
-    .from(emailMessages)
-    .where(and(eq(emailMessages.workspaceId, workspaceId), inArray(emailMessages.headerMessageId, referencedIds)))
-    .orderBy(desc(emailMessages.createdAt))
-    .limit(1);
-  return row?.ticketId ?? null;
+  return newest?.ticketId ?? null;
 }
 
 /** The +tag of a reply address is the ticket's id (email/reply-email.ts). */
@@ -177,7 +183,8 @@ export async function acceptInboundEmail(
   if (threadId === null) {
     messageId = await startConversation(env, db, mailbox, email, attachmentIds, now);
   } else {
-    messageId = await addCustomerMessage(env, db, workspaceId, threadId, { body: email.body, attachmentIds }, now);
+    const sender = { email: email.fromAddress, name: email.fromName };
+    messageId = await addCustomerMessage(env, db, workspaceId, threadId, { body: email.body, attachmentIds, sender }, now);
   }
   const ticketId = await recordOriginal(env, db, workspaceId, email, messageId, now);
   return { kind: "added", ticketId, newTicket: threadId === null };

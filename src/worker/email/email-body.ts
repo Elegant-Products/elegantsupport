@@ -1,4 +1,5 @@
 import { Marked, type Tokens } from "marked";
+import { escapeHtml } from "../lib/html";
 
 /**
  * An agent's reply (Markdown, from the composer) as the email's HTML part. HTML
@@ -7,10 +8,6 @@ import { Marked, type Tokens } from "marked";
  */
 
 const SAFE_LINK = /^(https?:|mailto:)/i;
-
-function escapeHtml(text: string): string {
-  return text.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;");
-}
 
 const markdown = new Marked({
   gfm: true,

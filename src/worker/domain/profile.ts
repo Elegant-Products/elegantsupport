@@ -3,7 +3,7 @@ import { isStrongPassword } from "../../shared/passwords";
 import type { EmailChangeLink, Profile, ProfilePatch } from "../../shared/types";
 import { deleteAppAccessStatements, revokeMcpGrants } from "../auth/app-access";
 import { hashPassword, verifyPassword } from "../auth/passwords";
-import { recordSignInFailure, SIGN_IN_WINDOW_MINUTES, signInLimitReached } from "../auth/sign-in-limit";
+import { countSignInTry, forgetSignInTry, SIGN_IN_WINDOW_MINUTES } from "../auth/sign-in-limit";
 import { hashToken } from "../auth/tokens";
 import { runTogether, type Db, type Statement } from "../db/client";
 import { agents, emailChanges, sessions, users } from "../db/schema";
@@ -192,15 +192,16 @@ export async function changePassword(
   now: Date,
 ): Promise<void> {
   const email = member.agent.email;
-  if (await signInLimitReached(db, email, ipAddress, now)) {
+  const tryId = await countSignInTry(db, email, ipAddress, now);
+  if (tryId === null) {
     throw new RequestError(429, `Too many wrong passwords. Wait ${SIGN_IN_WINDOW_MINUTES} minutes and try again.`);
   }
   const [user] = await db.select({ passwordHash: users.passwordHash }).from(users).where(eq(users.id, member.agent.userId));
   const matches = user.passwordHash !== null && (await verifyPassword(input.currentPassword, user.passwordHash));
   if (!matches) {
-    await recordSignInFailure(db, email, ipAddress, now);
     throw new RequestError(403, "That isn't your current password. Check it and try again.");
   }
+  await forgetSignInTry(db, tryId);
   if (!isStrongPassword(input.newPassword)) {
     throw new RequestError(400, "Your new password doesn't meet the rules listed under it.");
   }

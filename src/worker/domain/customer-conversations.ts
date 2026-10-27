@@ -8,7 +8,7 @@ import { publishLiveEvent } from "../hooks/realtime";
 import { notFound, RequestError } from "../lib/errors";
 import { newId } from "../lib/ids";
 import { isoTime } from "../lib/time";
-import { nextTicketNumber } from "./conversations";
+import { takeTicketNumber, takenTicketNumber } from "./conversations";
 import { emitConversationEvent } from "./ticket-effects";
 import { getTicketSummary } from "./ticket-records";
 import { addThreadMessage, findUploadedFiles } from "./thread";
@@ -92,12 +92,17 @@ export interface FoundCustomer {
   isNew: boolean;
 }
 
-function nameFor(customer: CustomerConversationInput["customer"]): string {
-  const name = customer.name.trim();
+/** What a customer goes by until a message gives their name: the start of their address. */
+function nameFromAddress(email: string): string {
+  return email.split("@")[0];
+}
+
+function nameFor(given: CustomerConversationInput["customer"], email: string): string {
+  const name = given.name.trim();
   if (name !== "") {
     return name;
   }
-  return customer.email.split("@")[0];
+  return nameFromAddress(email);
 }
 
 async function customerByEmail(db: Db, workspaceId: Id, email: string) {
@@ -105,16 +110,18 @@ async function customerByEmail(db: Db, workspaceId: Id, email: string) {
 }
 
 /**
- * The customer with this address, or a new one. Addresses are stored lower-case. A
- * customer still known only by their address takes the name given now. One in Trash
- * still gets the conversation: a customer's message is never lost.
+ * The customer with this address, or a new one: every customer is added here, whoever
+ * starts the conversation (the customer, an agent, an import), so they all get the same
+ * defaults. Addresses are stored lower-case. A customer still known only by their
+ * address takes the name given now. One in Trash still gets the conversation: a
+ * customer's message is never lost (an agent's new conversation refuses them first).
  */
 export async function upsertCustomer(db: Db, workspaceId: Id, given: CustomerConversationInput["customer"], now: Date): Promise<FoundCustomer> {
   const email = given.email.trim().toLowerCase();
-  const name = nameFor(given);
+  const name = nameFor(given, email);
   const existing = await customerByEmail(db, workspaceId, email);
   if (existing) {
-    const knownOnlyByAddress = existing.name === existing.email && given.name.trim() !== "";
+    const knownOnlyByAddress = existing.name === nameFromAddress(existing.email) && given.name.trim() !== "";
     if (knownOnlyByAddress) {
       await db.update(customers).set({ name }).where(eq(customers.id, existing.id));
       return { id: existing.id, name, email, isNew: false };
@@ -148,7 +155,7 @@ function insertTicket(db: Db, workspaceId: Id, ticketId: Id, mailboxId: Id, cust
   return db.insert(tickets).values({
     id: ticketId,
     workspaceId,
-    number: nextTicketNumber(workspaceId),
+    number: takenTicketNumber(workspaceId),
     subject: subjectOf(input),
     status: "open",
     priority: "normal",
@@ -197,10 +204,10 @@ export async function createCustomerConversation(
   const added = addThreadMessage(
     db,
     workspaceId,
-    { ticketId, kind: "customer", authorId: customer.id, authorName: customer.name, body: input.body, signature: null, files },
+    { ticketId, kind: "customer", authorId: customer.id, authorName: customer.name, body: input.body, signature: null, senderEmail: null, files },
     now,
   );
-  await runTogether(db, [insertTicket(db, workspaceId, ticketId, mailboxId, customer.id, input, now), ...added.statements]);
+  await runTogether(db, [takeTicketNumber(db, workspaceId), insertTicket(db, workspaceId, ticketId, mailboxId, customer.id, input, now), ...added.statements]);
 
   await publishLiveEvent(env, workspaceId, arrivalEvent(ticketId, input.channel, customer.name));
   const customerData = { id: customer.id, name: customer.name, email: customer.email };

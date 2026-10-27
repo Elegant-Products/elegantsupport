@@ -307,7 +307,14 @@ export interface Message {
   rating: SatisfactionRating | null;
   /** The agent's email signature as it went out under this reply, as Markdown with its variables filled in. Null for everything else. */
   signature: string | null;
+  /** Whether an email reply reached the customer. Null for everything that doesn't go by email, and for a reply not sent yet. */
+  delivery: MessageDelivery | null;
+  /** The address a customer's email came from when it isn't the ticket customer's own (someone else on the thread, or a forged sender). Null otherwise. */
+  sentBy: string | null;
 }
+
+/** "failed": Postmark refused the email, sending it ran out of tries, or it bounced or was reported as spam. The problem is the provider's own words. */
+export type MessageDelivery = { status: "sent" } | { status: "failed"; problem: string };
 
 export interface Ticket extends TicketSummary {
   messages: Message[];
@@ -759,6 +766,14 @@ export interface TrashRecords {
 }
 
 export type TrashKind = keyof TrashRecords;
+
+/**
+ * What one "Restore all" call did. Each call restores a bounded number of records, so
+ * the client calls again while `remaining` is above zero.
+ */
+export interface RestoreAllResult {
+  remaining: number;
+}
 
 /** A record as listTrash returns it: in Trash, so its trashedAt is always set. */
 export type InTrash<Item> = Item & { trashedAt: string };

@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, inArray, isNull, sql } from "drizzle-orm";
+import { and, asc, eq, inArray, isNull, sql } from "drizzle-orm";
 import { excerptAround, plainText, SEARCH_MIN_LENGTH } from "../../shared/search";
 import type {
   HelpCentreArticle,
@@ -10,7 +10,7 @@ import type {
   Id,
   Workspace,
 } from "../../shared/types";
-import type { Db } from "../db/client";
+import { selectByIds, type Db } from "../db/client";
 import { kbArticles, kbCategories, workspaces } from "../db/schema";
 import { notFound } from "../lib/errors";
 import { readHelpCentreSettings } from "./help-centre-settings";
@@ -50,28 +50,35 @@ export interface PublicHelpCentre {
   articles: ArticleRow[];
 }
 
+function byPosition(a: CategoryRow, b: CategoryRow): number {
+  return a.position - b.position;
+}
+
+function mostReadFirst(a: ArticleRow, b: ArticleRow): number {
+  return b.views - a.views;
+}
+
 export async function loadPublicHelpCentre(db: Db, workspace: Workspace): Promise<PublicHelpCentre> {
   const settings = await readHelpCentreSettings(db, workspace);
   if (settings.publicCategoryIds.length === 0) {
     return { workspace, settings, categories: [], articles: [] };
   }
-  const categories = await db
-    .select()
-    .from(kbCategories)
-    .where(and(eq(kbCategories.workspaceId, workspace.id), inArray(kbCategories.id, settings.publicCategoryIds)))
-    .orderBy(kbCategories.position);
-  const articles = await db
-    .select()
-    .from(kbArticles)
-    .where(
-      and(
-        eq(kbArticles.workspaceId, workspace.id),
-        eq(kbArticles.status, "published"),
-        isNull(kbArticles.trashedAt),
-        inArray(kbArticles.categoryId, settings.publicCategoryIds),
+  const categories = await selectByIds(settings.publicCategoryIds, (chunk) =>
+    db
+      .select()
+      .from(kbCategories)
+      .where(and(eq(kbCategories.workspaceId, workspace.id), inArray(kbCategories.id, chunk))),
+  );
+  categories.sort(byPosition);
+  const articles = await selectByIds(settings.publicCategoryIds, (chunk) =>
+    db
+      .select()
+      .from(kbArticles)
+      .where(
+        and(eq(kbArticles.workspaceId, workspace.id), eq(kbArticles.status, "published"), isNull(kbArticles.trashedAt), inArray(kbArticles.categoryId, chunk)),
       ),
-    )
-    .orderBy(desc(kbArticles.views));
+  );
+  articles.sort(mostReadFirst);
   return { workspace, settings, categories, articles };
 }
 

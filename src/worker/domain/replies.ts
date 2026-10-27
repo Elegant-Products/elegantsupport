@@ -67,7 +67,7 @@ export async function addAgentMessage(env: Env, db: Db, member: SignedInMember, 
   const added = addThreadMessage(
     db,
     workspaceId,
-    { ticketId, kind: input.kind, authorId: member.agent.id, authorName: member.agent.name, body: input.body, signature, files },
+    { ticketId, kind: input.kind, authorId: member.agent.id, authorName: member.agent.name, body: input.body, signature, senderEmail: null, files },
     now,
   );
   const statements: Statement[] = [...added.statements];

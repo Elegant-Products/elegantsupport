@@ -5,7 +5,7 @@ import { runTogether, type Db } from "../db/client";
 import { customers, messages, tickets } from "../db/schema";
 import { notifyAgent, publishLiveEvent, type AgentNotification } from "../hooks/realtime";
 import { notFound, RequestError } from "../lib/errors";
-import { addEvent } from "./thread";
+import { addRatingEvent } from "./thread";
 import { emitConversationEvent } from "./ticket-effects";
 import { getTicketSummary } from "./ticket-records";
 import { readSettingsDocument, writeSettingsDocument } from "./workspace-settings";
@@ -126,23 +126,31 @@ export function badRatingNotification(ticket: TicketRow, customerName: string, r
 
 /**
  * Adds the customer's rating to the thread as a "rated" event, then tells the
- * dashboards, queues the conversation.rated webhook and, for Bad, the assignee.
- * The caller checks ratingRefusal first.
+ * dashboards, queues the conversation.rated webhook and, for Bad, the assignee. The
+ * rating email's page and the widget both record through here. The caller checks
+ * ratingRefusal (or its own rules) first; a rating that lands second anyway, sent at
+ * the same moment, isn't added and returns false, with nothing else done.
  */
-export async function recordRating(env: Env, db: Db, workspaceId: Id, ticketId: Id, rating: SatisfactionRating, now: Date): Promise<void> {
+export async function recordRating(env: Env, db: Db, workspaceId: Id, ticketId: Id, rating: SatisfactionRating, now: Date): Promise<boolean> {
   const ticket = await db.query.tickets.findFirst({ where: and(eq(tickets.workspaceId, workspaceId), eq(tickets.id, ticketId)) });
   if (!ticket) {
     throw notFound("ticket");
   }
   const customer = await db.query.customers.findFirst({ where: eq(customers.id, ticket.customerId) });
   const customerName = customer?.name ?? "";
-  await runTogether(db, addEvent(db, workspaceId, { ticketId, event: "rated", authorId: ticket.customerId, authorName: customerName, rating }, now));
+  const added = addRatingEvent(db, workspaceId, { ticketId, customerId: ticket.customerId, customerName, score: rating.score, comment: rating.comment }, now);
+  await runTogether(db, added.statements);
+  const event = await findRatingEvent(db, workspaceId, ticketId);
+  if (!event || event.id !== added.messageId) {
+    return false;
+  }
   await publishLiveEvent(env, workspaceId, { type: "ticket_changed", ticketId });
   await emitConversationEvent(env, db, workspaceId, "conversation.rated", await getTicketSummary(db, workspaceId, ticketId), { rating });
   const notification = badRatingNotification(ticket, customerName, rating);
   if (notification) {
     await notifyAgent(env, db, workspaceId, notification);
   }
+  return true;
 }
 
 /** The comment a customer adds after rating, on the same "rated" event. */

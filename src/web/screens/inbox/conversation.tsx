@@ -1,6 +1,6 @@
 import { useEffect, useRef, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import { FileWarning, MessagesSquare, StickyNote } from "lucide-react";
+import { AlertTriangle, FileWarning, MessagesSquare, StickyNote } from "lucide-react";
 import type { Message, Ticket, TicketRef } from "../../../shared/types";
 import { useAgents, useMailboxes, useTicket } from "../../api/queries";
 import { AttachmentList } from "../../components/attachment";
@@ -168,7 +168,7 @@ function Thread({ ticket }: { ticket: Ticket }) {
           {mailbox ? ` · ${t("ticket.via", { mailbox: mailbox.supportAddress })}` : ""}
         </p>
         {ticket.messages.map((message) => (
-          <ThreadItem key={message.id} message={message} />
+          <ThreadItem key={message.id} message={message} customerName={ticket.customerName} />
         ))}
         {customerTyping ? <TypingIndicator label={t("chat.typing", { name: customerFirstName })} /> : null}
       </div>
@@ -176,17 +176,28 @@ function Thread({ ticket }: { ticket: Ticket }) {
   );
 }
 
-function ThreadItem({ message }: { message: Message }) {
+function ThreadItem({ message, customerName }: { message: Message; customerName: string }) {
   if (message.event === "rated") {
     return <RatingEventLine message={message} />;
   }
   if (message.kind === "event") {
     return <ConversationEventLine message={message} />;
   }
-  return <MessageBlock message={message} />;
+  return <MessageBlock message={message} customerName={customerName} />;
 }
 
-function MessageBlock({ message }: { message: Message }) {
+/** A customer email from another address than the customer's: someone else on the thread, or a forged sender. */
+function SentBy({ email, customer }: { email: string; customer: string }) {
+  const { t } = useTranslation("inbox");
+  return (
+    <span className="inline-flex min-w-0 items-center gap-1 text-xs font-medium text-warn" title={t("thread.sentByHint", { email, customer })}>
+      <AlertTriangle className="size-3.5 shrink-0" aria-hidden="true" />
+      <span className="truncate">{t("thread.sentBy", { email })}</span>
+    </span>
+  );
+}
+
+function MessageBlock({ message, customerName }: { message: Message; customerName: string }) {
   const { t } = useTranslation("inbox");
   const isNote = message.kind === "note";
   const isAi = message.authorId === "ai";
@@ -212,6 +223,7 @@ function MessageBlock({ message }: { message: Message }) {
             </span>
           ) : null}
           {isAi && !isNote ? <span className="min-w-0 truncate text-xs text-muted">{t("thread.aiReply")}</span> : null}
+          {message.sentBy !== null ? <SentBy email={message.sentBy} customer={customerName} /> : null}
         </div>
         <time dateTime={message.createdAt} title={formatDateTime(message.createdAt)} className="shrink-0 text-xs text-muted">
           {relativeTime(message.createdAt, t)}
@@ -220,7 +232,19 @@ function MessageBlock({ message }: { message: Message }) {
       {message.body !== "" ? <MessageBody body={message.body} /> : null}
       {message.signature ? <FormattedText markdown={message.signature} className="border-t border-line pt-3 text-[13px] text-muted" /> : null}
       {message.attachments.length > 0 ? <AttachmentList attachments={message.attachments} /> : null}
+      {message.delivery?.status === "failed" ? <NotDelivered problem={message.delivery.problem} /> : null}
     </article>
+  );
+}
+
+/** An email reply that bounced, was refused or couldn't be sent, with the reason the email provider gave. */
+function NotDelivered({ problem }: { problem: string }) {
+  const { t } = useTranslation("inbox");
+  return (
+    <Callout tone="warn" title={t("thread.notDelivered")}>
+      <p>{t("thread.notDeliveredBody")}</p>
+      {problem !== "" ? <p className="text-[13px] text-muted">{t("thread.notDeliveredReason", { problem })}</p> : null}
+    </Callout>
   );
 }
 

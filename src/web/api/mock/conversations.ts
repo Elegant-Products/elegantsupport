@@ -8,10 +8,10 @@ import { appendMessage, currentAgent, newId, nextTicketNumber, notFound, store }
 /** An agent starting an email conversation, as the Worker will: find or create the customer, then the ticket and its first message. */
 
 function newCustomer(email: string): Customer {
-  // The customer's name isn't known yet, so they go by their address until they reply or someone edits them.
+  // The customer's name isn't known yet, so they go by the start of their address until they reply or someone edits them.
   const customer: Customer = {
     id: newId("cu"),
-    name: email,
+    name: email.split("@")[0],
     email,
     company: null,
     createdAt: new Date().toISOString(),

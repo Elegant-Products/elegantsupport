@@ -53,9 +53,9 @@ trashRoutes.put("/trash/:kind/:id", async (context) => {
 trashRoutes.post("/trash/:kind/restore-all", async (context) => {
   const kind = context.req.param("kind");
   const rules = rulesFor(kind);
-  await restoreAllFromTrash(context.env, context.var.db, context.var.member, rules, new Date());
+  const result = await restoreAllFromTrash(context.env, context.var.db, context.var.member, rules, new Date());
   await announceTrashChange(context.env, context.var.member.workspace.id, kind);
-  return context.body(null, 204);
+  return context.json(result);
 });
 
 trashRoutes.post("/trash/:kind/:id/restore", async (context) => {

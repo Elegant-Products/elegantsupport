@@ -3,10 +3,11 @@ import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { MAX_ATTACHMENT_BYTES } from "../src/shared/attachments";
 import type { Attachment, OutboxEmail } from "../src/shared/types";
-import { outbox } from "../src/worker/db/schema";
-import { deleteOldOutboxEmail, sendEmail } from "../src/worker/email/send";
 import { tinyPng } from "./support/email-world";
-import { addAgent, addWorkspace, callApi, db, signInAs, withCookie } from "./support/world";
+import { attachments, messages } from "../src/worker/db/schema";
+import { deleteStoredFiles, deleteUnsentUploads } from "../src/worker/domain/files";
+import { newId } from "../src/worker/lib/ids";
+import { addAgent, addTicket, addWorkspace, callApi, db, signInAs, withCookie } from "./support/world";
 
 async function signedInAgent(roleId = "agent") {
   const workspaceId = await addWorkspace();
@@ -95,27 +96,62 @@ describe("the dev outbox", () => {
     expect(Array.isArray((await response.json()) as OutboxEmail[])).toBe(true);
     expect((await callApi("/dev/outbox")).status).toBe(401);
   });
+});
 
-  it("keeps email for a day: it holds working links", async () => {
-    const workspaceId = await addWorkspace();
-    const sentAt = new Date();
-    const email = {
+describe("files nobody needs any more", () => {
+  const DAY_MS = 24 * 60 * 60_000;
+
+  async function storedUpload(workspaceId: string, createdAt: Date, messageId: string | null = null): Promise<string> {
+    const attachmentId = newId("att");
+    const storageKey = `${workspaceId}/attachments/${attachmentId}`;
+    await env.FILES.put(storageKey, "bytes");
+    await db.insert(attachments).values({
+      id: attachmentId,
       workspaceId,
-      from: "a@example.com",
-      to: "b@example.com",
-      replyTo: null,
-      subject: "Hi",
-      text: "Hi",
-      html: null,
-      headers: {},
-      attachments: [],
-    };
-    await sendEmail(env, db, email, sentAt);
-    const kept = () => db.select().from(outbox).where(eq(outbox.workspaceId, workspaceId));
+      messageId,
+      fileName: "notes.txt",
+      sizeBytes: 5,
+      contentType: "text/plain",
+      width: null,
+      height: null,
+      storageKey,
+      createdAt: createdAt.toISOString(),
+    });
+    return storageKey;
+  }
 
-    await deleteOldOutboxEmail(db, new Date(sentAt.getTime() + 23 * 60 * 60_000));
-    expect(await kept()).toHaveLength(1);
-    await deleteOldOutboxEmail(db, new Date(sentAt.getTime() + 24 * 60 * 60_000));
-    expect(await kept()).toHaveLength(0);
+  it("delete uploads no message took within a day, file and row, and keep the rest", async () => {
+    const workspaceId = await addWorkspace();
+    const now = new Date();
+    const abandoned = await storedUpload(workspaceId, new Date(now.getTime() - 2 * DAY_MS));
+    const fresh = await storedUpload(workspaceId, new Date(now.getTime() - 60_000));
+    const ticketId = await addTicket(workspaceId);
+    const [message] = await db.select().from(messages).where(eq(messages.ticketId, ticketId));
+    const sent = await storedUpload(workspaceId, new Date(now.getTime() - 2 * DAY_MS), message.id);
+
+    await deleteUnsentUploads(env, db, now);
+    expect(await env.FILES.get(abandoned)).toBeNull();
+    expect(await db.select().from(attachments).where(eq(attachments.storageKey, abandoned))).toEqual([]);
+    expect(await env.FILES.get(fresh)).not.toBeNull();
+    expect(await env.FILES.get(sent)).not.toBeNull();
+  });
+
+  it("are deleted from R2 in calls of at most 1,000 keys", async () => {
+    const callSizes: number[] = [];
+    const fakeEnv = {
+      FILES: {
+        delete: async (keys: string[]) => {
+          callSizes.push(keys.length);
+        },
+      },
+    } as unknown as Env;
+    const keys: string[] = [];
+    for (let index = 0; index < 2500; index++) {
+      keys.push(`ws/attachments/${index}`);
+    }
+    await deleteStoredFiles(fakeEnv, keys);
+    expect(callSizes).toEqual([1000, 1000, 500]);
+    await deleteStoredFiles(fakeEnv, []);
+    expect(callSizes).toHaveLength(3);
   });
 });

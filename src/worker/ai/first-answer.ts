@@ -161,7 +161,7 @@ async function decide(env: Env, db: Db, workspaceId: Id, settings: StoredAiSetti
 // ---------- Writing it down ----------
 
 function aiMessage(db: Db, workspaceId: Id, ticketId: Id, kind: "reply" | "note", body: string, now: Date) {
-  return addThreadMessage(db, workspaceId, { ticketId, kind, authorId: AI_AUTHOR_ID, authorName: AI_AUTHOR_NAME, body, signature: null, files: [] }, now);
+  return addThreadMessage(db, workspaceId, { ticketId, kind, authorId: AI_AUTHOR_ID, authorName: AI_AUTHOR_NAME, body, signature: null, senderEmail: null, files: [] }, now);
 }
 
 function outcomeRow(db: Db, workspaceId: Id, ticketId: Id, outcome: "answered" | "handed_off", reason: string, now: Date): Statement {

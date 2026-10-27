@@ -1,8 +1,8 @@
 import { env } from "cloudflare:workers";
 import { eq } from "drizzle-orm";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { jobs } from "../src/worker/db/schema";
-import { deleteFinishedJobs, enqueueJob, runDueJobs, type JobHandler } from "../src/worker/jobs/run-jobs";
+import { enqueueJob, runDueJobs, type JobHandler } from "../src/worker/jobs/run-jobs";
 import { addWorkspace, db } from "./support/world";
 
 const MINUTE_MS = 60_000;
@@ -64,7 +64,8 @@ describe("background jobs", () => {
       await runDueJobs(db, env, handlers, now);
       const job = await onlyJobOf(workspaceId);
       if (job.status === "pending") {
-        waits.push((Date.parse(job.runAt) - now.getTime()) / MINUTE_MS);
+        // The run's clock moves on from `now` by the milliseconds the run itself took.
+        waits.push(Math.round((Date.parse(job.runAt) - now.getTime()) / MINUTE_MS));
         now = new Date(job.runAt);
       }
     }
@@ -120,18 +121,67 @@ describe("background jobs", () => {
     expect(await onlyJobOf(workspaceId)).toMatchObject({ status: "dead", lastError: 'No handler for jobs of kind "test.unknown".' });
   });
 
-  it("are deleted a day after they're done; dead ones stay", async () => {
+  it("are skipped when their claim was taken over while they waited in the run", async () => {
     const workspaceId = await addWorkspace();
     const now = new Date();
-    await enqueueJob(db, workspaceId, "test.record", {}, now);
-    await enqueueJob(db, workspaceId, "test.unknown", {}, now);
-    await runDueJobs(db, env, { "test.record": async () => {} }, now);
+    await enqueueJob(db, workspaceId, "test.first", {}, new Date(now.getTime() - 1));
+    await enqueueJob(db, workspaceId, "test.second", {}, now);
+    const ran: string[] = [];
+    const handlers: Record<string, JobHandler> = {
+      // While the first job runs, the second one's lease runs out and another run claims it.
+      "test.first": async () => {
+        ran.push("first");
+        await db.update(jobs).set({ claimedBy: "run_other" }).where(eq(jobs.kind, "test.second"));
+      },
+      "test.second": async () => {
+        ran.push("second");
+      },
+    };
+    await runDueJobs(db, env, handlers, now);
+    expect(ran).toEqual(["first"]);
+    const [second] = await db.select().from(jobs).where(eq(jobs.kind, "test.second"));
+    expect(second).toMatchObject({ status: "running", claimedBy: "run_other" });
+  });
 
-    await deleteFinishedJobs(db, new Date(now.getTime() + DAY_MS - MINUTE_MS));
-    expect(await db.select().from(jobs).where(eq(jobs.workspaceId, workspaceId))).toHaveLength(2);
-    await deleteFinishedJobs(db, new Date(now.getTime() + DAY_MS));
-    const left = await db.select().from(jobs).where(eq(jobs.workspaceId, workspaceId));
-    expect(left).toHaveLength(1);
-    expect(left[0].status).toBe("dead");
+  it("start nothing more once the run has used its time, and hand the rest back untried", async () => {
+    const workspaceId = await addWorkspace();
+    const now = new Date();
+    await enqueueJob(db, workspaceId, "test.slow", {}, new Date(now.getTime() - 1));
+    await enqueueJob(db, workspaceId, "test.waiting", {}, now);
+    let clockMs = Date.now();
+    const clock = vi.spyOn(Date, "now").mockImplementation(() => clockMs);
+    const ran: string[] = [];
+    const handlers: Record<string, JobHandler> = {
+      "test.slow": async () => {
+        ran.push("slow");
+        clockMs += 6 * MINUTE_MS;
+      },
+      "test.waiting": async () => {
+        ran.push("waiting");
+      },
+    };
+    try {
+      await runDueJobs(db, env, handlers, now);
+    } finally {
+      clock.mockRestore();
+    }
+    expect(ran).toEqual(["slow"]);
+    const [waiting] = await db.select().from(jobs).where(eq(jobs.kind, "test.waiting"));
+    expect(waiting).toMatchObject({ status: "pending", attempts: 0, claimedBy: null, leaseUntil: null });
+  });
+
+  it("take at most ten of one workspace's jobs per run, so another workspace's job isn't held up", async () => {
+    const busyWorkspaceId = await addWorkspace();
+    const quietWorkspaceId = await addWorkspace();
+    const now = new Date();
+    for (let index = 0; index < 40; index++) {
+      await enqueueJob(db, busyWorkspaceId, "test.count", {}, new Date(now.getTime() - 60_000));
+    }
+    await enqueueJob(db, quietWorkspaceId, "test.count", {}, now);
+    const handlers: Record<string, JobHandler> = { "test.count": async () => {} };
+    await runDueJobs(db, env, handlers, now);
+    const busyDone = await db.select().from(jobs).where(eq(jobs.workspaceId, busyWorkspaceId));
+    expect(busyDone.filter((job) => job.status === "done")).toHaveLength(10);
+    expect((await onlyJobOf(quietWorkspaceId)).status).toBe("done");
   });
 });

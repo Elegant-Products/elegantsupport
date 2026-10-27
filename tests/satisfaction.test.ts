@@ -5,7 +5,7 @@ import type { CustomerRating, SatisfactionSettings } from "../src/shared/types";
 import { hashToken } from "../src/worker/auth/tokens";
 import { customers, jobs, messages, outbox, ratingRequests, tickets } from "../src/worker/db/schema";
 import { ratingEmail } from "../src/worker/domain/rating-email";
-import { badRatingNotification } from "../src/worker/domain/satisfaction";
+import { badRatingNotification, recordRating } from "../src/worker/domain/satisfaction";
 import { getFullTicket } from "../src/worker/domain/ticket-records";
 import { askForRating } from "../src/worker/hooks/automations";
 import { jobHandlers } from "../src/worker/jobs/handlers";
@@ -181,6 +181,24 @@ describe("the rating pages", () => {
     const reopenedId = await addTicket(workspaceId, { status: "open" });
     const reopenedToken = await addRatingLink(workspaceId, reopenedId);
     expect(await (await callApi(`/rate/${reopenedToken}?score=good`)).text()).toContain("open again");
+  });
+
+  it("record one rating when two pass the already-rated check at the same moment", async () => {
+    const { workspaceId } = await workspaceWithAdmin();
+    const ticketId = await addTicket(workspaceId, { status: "closed" });
+    const [before] = await db.select().from(tickets).where(eq(tickets.id, ticketId));
+    // Both submits already passed ratingRefusal, as two requests at the same moment can.
+    const first = await recordRating(env, db, workspaceId, ticketId, { score: "good", comment: "" }, new Date());
+    const second = await recordRating(env, db, workspaceId, ticketId, { score: "bad", comment: "" }, new Date());
+    expect([first, second]).toEqual([true, false]);
+
+    const rated = await db
+      .select()
+      .from(messages)
+      .where(and(eq(messages.ticketId, ticketId), eq(messages.event, "rated")));
+    expect(rated.map((event) => event.ratingScore)).toEqual(["good"]);
+    const [after] = await db.select().from(tickets).where(eq(tickets.id, ticketId));
+    expect(after.messageCount).toBe(before.messageCount + 1);
   });
 
   it("tell the assignee about a Bad rating, with the comment when there is one", async () => {

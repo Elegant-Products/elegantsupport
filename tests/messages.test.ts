@@ -1,7 +1,9 @@
+import { env } from "cloudflare:workers";
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import type { Message, Ticket } from "../src/shared/types";
 import { agents, customers } from "../src/worker/db/schema";
+import { createCustomerConversation } from "../src/worker/domain/customer-conversations";
 import { addMailbox, addUpload, getTicket, messageOf, post, setTicket, signedInAs, ticketRow } from "./support/inbox-world";
 import { addAgent, addTag, addTicket, addWorkspace, db } from "./support/world";
 
@@ -109,11 +111,29 @@ describe("starting a conversation", () => {
     const response = await post("/tickets", newConversation(mailboxId, { assignee: { kind: "agent", agentId: teammate.agentId }, tagIds: [tagId] }), cookie);
     expect(response.status).toBe(201);
     const ticket = (await response.json()) as Ticket;
-    expect(ticket).toMatchObject({ subject: "Your renewal", status: "pending", channel: "email", customerName: "Lena@Example.com", tagIds: [tagId] });
+    expect(ticket).toMatchObject({ subject: "Your renewal", status: "pending", channel: "email", customerName: "lena", tagIds: [tagId] });
     expect(ticket.assignee).toEqual({ kind: "agent", agentId: teammate.agentId });
     expect(ticket.messages.map((message) => message.kind)).toEqual(["reply"]);
     const customer = await db.query.customers.findFirst({ where: eq(customers.id, ticket.customerId) });
     expect(customer?.email).toBe("lena@example.com");
+  });
+
+  it("adds the customer the way a customer's own first message does, so their name arrives when they write in", async () => {
+    const { workspaceId, cookie } = await signedInAs();
+    const mailboxId = await addMailbox(workspaceId);
+    const started = (await (
+      await post("/tickets", newConversation(mailboxId, { to: { kind: "email", email: " Ana.Silva@Example.com " } }), cookie)
+    ).json()) as Ticket;
+    expect(started.customerName).toBe("ana.silva");
+
+    const answer = await createCustomerConversation(
+      env,
+      db,
+      workspaceId,
+      { channel: "widget", customer: { email: "ana.silva@example.com", name: "Ana Silva" }, subject: "Thanks", body: "Thanks!", attachmentIds: [] },
+      new Date(),
+    );
+    expect(answer).toMatchObject({ newCustomer: false, customer: { id: started.customerId, name: "Ana Silva" } });
   });
 
   it("reuses the customer who already has the address, and numbers tickets one after another", async () => {

@@ -1,6 +1,6 @@
 import { and, asc, eq, inArray, isNotNull, isNull } from "drizzle-orm";
 import type { Id, Team, TeamInput } from "../../shared/types";
-import { runTogether, type Db, type Statement } from "../db/client";
+import { runTogether, selectByIds, type Db, type Statement } from "../db/client";
 import { agents, teamMembers, teams } from "../db/schema";
 import type { SignedInMember } from "../env";
 import { newId } from "../lib/ids";
@@ -26,11 +26,13 @@ async function membershipsOf(db: Db, workspaceId: Id, teamIds: Id[]): Promise<Me
   if (teamIds.length === 0) {
     return [];
   }
-  const rows = await db
-    .select({ teamId: teamMembers.teamId, agentId: teamMembers.agentId, agentTrashedAt: agents.trashedAt })
-    .from(teamMembers)
-    .innerJoin(agents, eq(agents.id, teamMembers.agentId))
-    .where(and(eq(teamMembers.workspaceId, workspaceId), inArray(teamMembers.teamId, teamIds)));
+  const rows = await selectByIds(teamIds, (chunk) =>
+    db
+      .select({ teamId: teamMembers.teamId, agentId: teamMembers.agentId, agentTrashedAt: agents.trashedAt })
+      .from(teamMembers)
+      .innerJoin(agents, eq(agents.id, teamMembers.agentId))
+      .where(and(eq(teamMembers.workspaceId, workspaceId), inArray(teamMembers.teamId, chunk))),
+  );
   const memberships: Membership[] = [];
   for (const row of rows) {
     memberships.push({ teamId: row.teamId, agentId: row.agentId, agentTrashed: row.agentTrashedAt !== null });
@@ -85,10 +87,12 @@ async function checkMembers(db: Db, workspaceId: Id, memberIds: Id[]): Promise<I
   if (unique.length === 0) {
     return unique;
   }
-  const found = await db
-    .select({ id: agents.id })
-    .from(agents)
-    .where(and(eq(agents.workspaceId, workspaceId), inArray(agents.id, unique), isNull(agents.trashedAt)));
+  const found = await selectByIds(unique, (chunk) =>
+    db
+      .select({ id: agents.id })
+      .from(agents)
+      .where(and(eq(agents.workspaceId, workspaceId), inArray(agents.id, chunk), isNull(agents.trashedAt))),
+  );
   if (found.length !== unique.length) {
     throw notFound("teammate");
   }

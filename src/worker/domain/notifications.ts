@@ -1,7 +1,7 @@
 import { and, desc, eq, inArray, isNull } from "drizzle-orm";
 import { channelsFor, deliveryFor } from "../../shared/notification-preferences";
 import type { AgentAvailability, AgentPreferences, Id, Notification, NotificationChannels, NotificationDelivery, NotificationKind } from "../../shared/types";
-import type { Db } from "../db/client";
+import { chunkIds, runTogether, type Db, type Statement } from "../db/client";
 import { agents, notifications, tickets, users } from "../db/schema";
 import type { SignedInMember } from "../env";
 import { newId } from "../lib/ids";
@@ -40,10 +40,16 @@ export async function markNotificationsRead(db: Db, member: SignedInMember, noti
   if (notificationIds.length === 0) {
     return;
   }
-  await db
-    .update(notifications)
-    .set({ read: true })
-    .where(and(eq(notifications.workspaceId, member.workspace.id), eq(notifications.agentId, member.agent.id), inArray(notifications.id, notificationIds)));
+  const statements: Statement[] = [];
+  for (const chunk of chunkIds(notificationIds)) {
+    statements.push(
+      db
+        .update(notifications)
+        .set({ read: true })
+        .where(and(eq(notifications.workspaceId, member.workspace.id), eq(notifications.agentId, member.agent.id), inArray(notifications.id, chunk))),
+    );
+  }
+  await runTogether(db, statements);
 }
 
 export async function markAllNotificationsRead(db: Db, member: SignedInMember): Promise<void> {

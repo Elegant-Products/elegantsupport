@@ -1,4 +1,4 @@
-import type { InTrash, TrashRecords } from "../../../shared/types";
+import type { InTrash, RestoreAllResult, TrashRecords } from "../../../shared/types";
 import type { ApiClient } from "../client";
 import { requestJson } from "./request";
 
@@ -13,5 +13,12 @@ export const trashApi: Pick<ApiClient, "moveToTrash" | "restoreFromTrash" | "del
   restoreFromTrash: (kind, id) => requestJson<void>("POST", `${itemPath(kind, id)}/restore`),
   deleteForever: (kind, id) => requestJson<void>("DELETE", itemPath(kind, id)),
   listTrash: <Kind extends keyof TrashRecords>(kind: Kind) => requestJson<Array<InTrash<TrashRecords[Kind]>>>("GET", `/trash/${encodeURIComponent(kind)}`),
-  restoreAllFromTrash: (kind) => requestJson<void>("POST", `/trash/${encodeURIComponent(kind)}/restore-all`),
+  restoreAllFromTrash: async (kind) => {
+    // Each call restores a bounded number; keep going until nothing is left.
+    let remaining = 1;
+    while (remaining > 0) {
+      const result = await requestJson<RestoreAllResult>("POST", `/trash/${encodeURIComponent(kind)}/restore-all`);
+      remaining = result.remaining;
+    }
+  },
 };

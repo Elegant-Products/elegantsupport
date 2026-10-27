@@ -1,4 +1,4 @@
-import { and, eq, inArray, isNotNull } from "drizzle-orm";
+import { and, eq, isNotNull, type SQL } from "drizzle-orm";
 import { OWNER_ROLE_ID } from "../../shared/roles";
 import type { Id, TrashRecords } from "../../shared/types";
 import type { Db, Statement } from "../db/client";
@@ -7,6 +7,7 @@ import {
   attachments,
   automationRules,
   customers,
+  emailMessages,
   kbArticles,
   messages,
   savedReplies,
@@ -44,19 +45,31 @@ async function announceTicket(env: Env, workspaceId: Id, ticketId: Id): Promise<
   await publishLiveEvent(env, workspaceId, { type: "ticket_changed", ticketId });
 }
 
-/** The files on the given tickets' messages. */
-async function filesOfTickets(db: Db, workspaceId: Id, ticketIds: Id[]): Promise<string[]> {
-  if (ticketIds.length === 0) {
-    return [];
-  }
-  const rows = await db
+/**
+ * What the tickets that match keep in the FILES bucket: their messages' attachments and
+ * their inbound emails as they arrived (.eml). One join each, never a list of ticket
+ * ids, since a customer can have more tickets than D1 binds parameters for one query.
+ */
+async function filesOfTicketsWhere(db: Db, workspaceId: Id, ticketCondition: SQL): Promise<string[]> {
+  const attachmentRows = await db
     .select({ key: attachments.storageKey })
     .from(attachments)
     .innerJoin(messages, eq(messages.id, attachments.messageId))
-    .where(and(eq(attachments.workspaceId, workspaceId), inArray(messages.ticketId, ticketIds)));
+    .innerJoin(tickets, eq(tickets.id, messages.ticketId))
+    .where(and(eq(attachments.workspaceId, workspaceId), eq(tickets.workspaceId, workspaceId), ticketCondition));
+  const emailRows = await db
+    .select({ key: emailMessages.originalStorageKey })
+    .from(emailMessages)
+    .innerJoin(tickets, eq(tickets.id, emailMessages.ticketId))
+    .where(and(eq(emailMessages.workspaceId, workspaceId), eq(tickets.workspaceId, workspaceId), isNotNull(emailMessages.originalStorageKey), ticketCondition));
   const keys: string[] = [];
-  for (const row of rows) {
+  for (const row of attachmentRows) {
     keys.push(row.key);
+  }
+  for (const row of emailRows) {
+    if (row.key !== null) {
+      keys.push(row.key);
+    }
   }
   return keys;
 }
@@ -80,18 +93,6 @@ function deleteTicket(db: Db, workspaceId: Id, ticketId: Id): Statement[] {
     .where(and(eq(tickets.workspaceId, workspaceId), eq(tickets.mergedIntoTicketId, ticketId)));
   const remove = db.delete(tickets).where(and(eq(tickets.workspaceId, workspaceId), eq(tickets.id, ticketId)));
   return [unlinkMerged, remove];
-}
-
-async function ticketIdsOfCustomer(db: Db, workspaceId: Id, customerId: Id): Promise<Id[]> {
-  const rows = await db
-    .select({ id: tickets.id })
-    .from(tickets)
-    .where(and(eq(tickets.workspaceId, workspaceId), eq(tickets.customerId, customerId)));
-  const ids: Id[] = [];
-  for (const row of rows) {
-    ids.push(row.id);
-  }
-  return ids;
 }
 
 /** The Owner can't be trashed, and nobody can trash themselves. */
@@ -125,7 +126,7 @@ export const trashKinds: OpenTrashKinds = {
     permission: "deleteTickets",
     listTrashed: (db, workspaceId) => selectTicketSummaries(db, workspaceId, isNotNull(tickets.trashedAt)),
     afterRestore: rescheduleSnooze,
-    storedFiles: (db, workspaceId, ticketId) => filesOfTickets(db, workspaceId, [ticketId]),
+    storedFiles: (db, workspaceId, ticketId) => filesOfTicketsWhere(db, workspaceId, eq(tickets.id, ticketId)),
     deleteForever: deleteTicket,
     announce: announceTicket,
   },
@@ -155,7 +156,7 @@ export const trashKinds: OpenTrashKinds = {
     table: customers,
     permission: "deleteTickets",
     listTrashed: trashedCustomers,
-    storedFiles: async (db, workspaceId, customerId) => filesOfTickets(db, workspaceId, await ticketIdsOfCustomer(db, workspaceId, customerId)),
+    storedFiles: (db, workspaceId, customerId) => filesOfTicketsWhere(db, workspaceId, eq(tickets.customerId, customerId)),
     deleteForever: (db, workspaceId, id) => [
       db.delete(tickets).where(and(eq(tickets.workspaceId, workspaceId), eq(tickets.customerId, id))),
       db.delete(customers).where(and(eq(customers.workspaceId, workspaceId), eq(customers.id, id))),

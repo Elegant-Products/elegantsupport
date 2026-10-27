@@ -1,11 +1,11 @@
 import { z } from "zod";
-import type { TicketPatch, TicketSummary } from "../../../shared/types";
+import type { TicketFilter, TicketPatch } from "../../../shared/types";
 import { addAgentMessage } from "../../domain/replies";
 import { getFullTicket } from "../../domain/ticket-records";
-import { listTickets, updateTicket } from "../../domain/tickets";
+import { listTicketsPage, updateTicket } from "../../domain/tickets";
 import { RequestError } from "../../lib/errors";
 import { inboxViewSchema, newMessageSchema, ticketPatchSchema } from "../../lib/schemas";
-import { defineTool, firstPage, MAX_LISTED, type McpTool } from "./tool";
+import { defineTool, MAX_LISTED, type McpTool, type ToolContext } from "./tool";
 
 /** Conversations (tickets): the inbox's views, search, one thread, replying, and changing status, assignee or tags. */
 
@@ -15,9 +15,10 @@ const VIEWS_EXPLAINED =
 
 const conversationId = z.string().min(1).describe("The conversation's id, like tk_… (not its #number).");
 
-function listed(view: string, tickets: TicketSummary[]): object {
-  const { total, shown } = firstPage(tickets);
-  return { view, total, shown: shown.length, conversations: shown };
+/** The view's first MAX_LISTED conversations, limited in SQL, and how many it has in all. */
+async function listed(context: ToolContext, filter: TicketFilter): Promise<object> {
+  const { total, tickets } = await listTicketsPage(context.db, context.member, filter, MAX_LISTED);
+  return { view: filter.view, total, shown: tickets.length, conversations: tickets };
 }
 
 const listConversations = defineTool({
@@ -34,9 +35,8 @@ const listConversations = defineTool({
   }),
   readOnly: true,
   permission: "workTickets",
-  run: async ({ db, member }, input) => {
-    const tickets = await listTickets(db, member, { view: input.view, mailboxId: input.mailboxId, tagId: input.tagId });
-    return listed(input.view, tickets);
+  run: async (context, input) => {
+    return listed(context, { view: input.view, mailboxId: input.mailboxId, tagId: input.tagId });
   },
 });
 
@@ -53,9 +53,8 @@ const searchConversations = defineTool({
   }),
   readOnly: true,
   permission: "workTickets",
-  run: async ({ db, member }, input) => {
-    const tickets = await listTickets(db, member, { view: input.view, search: input.query });
-    return listed(input.view, tickets);
+  run: async (context, input) => {
+    return listed(context, { view: input.view, search: input.query });
   },
 });
 

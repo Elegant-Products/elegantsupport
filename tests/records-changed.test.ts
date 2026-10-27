@@ -46,7 +46,7 @@ describe("records_changed live events", () => {
   it("follow restoring a whole kind from Trash", async () => {
     const { cookie } = await signedInAs("admin");
     const restored = await sendWithoutBody("POST", "/trash/team/restore-all", cookie);
-    expect(restored.status).toBe(204);
+    expect(restored.status).toBe(200);
     expect(await liveEventsSoFar(cookie, 1)).toEqual([recordsChanged("trash")]);
   });
 });

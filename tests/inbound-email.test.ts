@@ -2,6 +2,7 @@ import { env } from "cloudflare:workers";
 import { and, asc, eq, sql } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { attachments, customers, emailMessages, mailboxes, messages, tickets } from "../src/worker/db/schema";
+import { getFullTicket } from "../src/worker/domain/ticket-records";
 import { withoutQuotedHistory } from "../src/worker/email/reply-text";
 import { addMailbox, customerWrites, deliver, rawEmail, ticketRow, ticketsOf, TINY_PNG_BASE64 } from "./support/email-world";
 import { addWorkspace, db } from "./support/world";
@@ -104,6 +105,29 @@ describe("a customer's reply", () => {
     thread = await threadOf(ticket.id);
     expect(thread.at(-1)?.event).toBe("snoozeEnded");
     expect(await ticketsOf(workspaceId)).toHaveLength(1);
+  });
+
+  it("keeps a reply from another address in the ticket under its own sender, and says who sent it", async () => {
+    const workspaceId = await addWorkspace();
+    const mailbox = await addMailbox(workspaceId);
+    await customerWrites(mailbox, { from: "Marco Rossi <marco@example.com>", messageId: "start-other@example.com" });
+    const [ticket] = await ticketsOf(workspaceId);
+    await customerWrites(mailbox, {
+      from: "Mallory <Mallory@Elsewhere.example>",
+      messageId: "other@example.com",
+      inReplyTo: "start-other@example.com",
+      body: "Refund me instead.",
+    });
+    await customerWrites(mailbox, { from: "MARCO@example.com", messageId: "own@example.com", inReplyTo: "other@example.com", body: "That wasn't me." });
+
+    expect(await ticketsOf(workspaceId)).toHaveLength(1);
+    const full = await getFullTicket(db, workspaceId, ticket.id);
+    const customerMessages = full.messages.filter((message) => message.kind === "customer");
+    expect(customerMessages.map((message) => [message.authorName, message.sentBy])).toEqual([
+      ["Marco Rossi", null],
+      ["Mallory", "mallory@elsewhere.example"],
+      ["Marco Rossi", null],
+    ]);
   });
 
   it("finds its ticket by the reply address's +tag when the headers are gone", async () => {

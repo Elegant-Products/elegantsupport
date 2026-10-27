@@ -25,6 +25,7 @@ export default defineConfig(async () => {
             // (a test that needs one sets it itself).
             POSTMARK_SERVER_TOKEN: "",
             POSTMARK_ACCOUNT_TOKEN: "",
+            POSTMARK_WEBHOOK_PASSWORD: "",
           },
         },
       }),

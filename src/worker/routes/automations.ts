@@ -99,5 +99,5 @@ automationRoutes.get("/settings/auto-close", async (context) => {
 
 automationRoutes.put("/settings/auto-close", canManageSettings, jsonBody(autoCloseSchema), async (context) => {
   const settings = context.req.valid("json");
-  return context.json(await saveAutoClose(context.env, context.var.db, context.var.member.workspace.id, settings, new Date()));
+  return context.json(await saveAutoClose(context.var.db, context.var.member.workspace.id, settings, new Date()));
 });

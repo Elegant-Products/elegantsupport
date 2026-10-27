@@ -1,8 +1,9 @@
 import { env } from "cloudflare:workers";
 import { and, desc, eq } from "drizzle-orm";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { Id } from "../src/shared/types";
+import type { Id, Message } from "../src/shared/types";
 import { attachments, automationRules, emailMessages, jobs, mailboxes, messages, outbox, tickets } from "../src/worker/db/schema";
+import { getFullTicket } from "../src/worker/domain/ticket-records";
 import { addressPart } from "../src/worker/email/addresses";
 import { sendReplyEmail, sendSystemEmail } from "../src/worker/hooks/email";
 import { jobHandlers } from "../src/worker/jobs/handlers";
@@ -10,7 +11,7 @@ import { runDueJobs } from "../src/worker/jobs/run-jobs";
 import { newId } from "../src/worker/lib/ids";
 import { attachmentStorageKey } from "../src/worker/lib/storage-keys";
 import { addMailbox, customerWrites, ticketRow, ticketsOf, tinyPng, type TestMailbox } from "./support/email-world";
-import { addAgent, addWorkspace, db, type TestAgent } from "./support/world";
+import { addAgent, addWorkspace, callApi, db, type TestAgent } from "./support/world";
 
 const POSTMARK_ENV = { ...env, POSTMARK_SERVER_TOKEN: "test-server-token" };
 
@@ -238,6 +239,111 @@ describe("sendReplyEmail through Postmark", () => {
     await runJobs(POSTMARK_ENV);
     const refused = await db.select().from(jobs).where(eq(jobs.workspaceId, conversation.workspaceId));
     expect(refused.find((job) => job.payload !== null && (job.payload as { messageId: string }).messageId === second)?.status).toBe("done");
+  });
+});
+
+describe("a reply's delivery", () => {
+  const WEBHOOK_PASSWORD = "test-webhook-password";
+
+  async function deliveryOf(conversation: Conversation, messageId: Id): Promise<Message["delivery"]> {
+    const ticket = await getFullTicket(db, conversation.workspaceId, conversation.ticketId);
+    return ticket.messages.find((message) => message.id === messageId)?.delivery ?? null;
+  }
+
+  function postmarkEvent(body: unknown, password: string | null): Promise<Response> {
+    const headers: Record<string, string> = { "Content-Type": "application/json" };
+    if (password !== null) {
+      headers.Authorization = `Basic ${btoa(`postmark:${password}`)}`;
+    }
+    return callApi("/email/postmark-events", { method: "POST", headers, body: JSON.stringify(body) });
+  }
+
+  function bounce(messageId: string, type = "HardBounce") {
+    return {
+      RecordType: "Bounce",
+      Type: type,
+      MessageID: messageId,
+      Description: "The server was unable to deliver your message (ex: unknown user, mailbox not found).",
+      Email: "x@example.com",
+    };
+  }
+
+  afterEach(() => {
+    Object.assign(env, { POSTMARK_WEBHOOK_PASSWORD: "" });
+  });
+
+  it("is sent once Postmark takes it, with Postmark's id kept on the reply", async () => {
+    const conversation = await emailConversation();
+    const messageId = await addReply(conversation);
+    vi.spyOn(globalThis, "fetch").mockResolvedValue(Response.json({ ErrorCode: 0, MessageID: "pm-sent-1" }));
+    await sendReplyEmail(POSTMARK_ENV, db, conversation.workspaceId, conversation.ticketId, messageId);
+    expect(await deliveryOf(conversation, messageId)).toBeNull();
+    await runJobs(POSTMARK_ENV);
+    expect(await deliveryOf(conversation, messageId)).toEqual({ status: "sent" });
+    const [row] = await db.select().from(messages).where(eq(messages.id, messageId));
+    expect(row.providerMessageId).toBe("pm-sent-1");
+  });
+
+  it("is Not delivered, with Postmark's reason, when Postmark refuses it", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const conversation = await emailConversation();
+    const messageId = await addReply(conversation);
+    vi.spyOn(globalThis, "fetch").mockResolvedValue(
+      Response.json({ ErrorCode: 406, Message: "You tried to send to a recipient that has been marked as inactive." }, { status: 422 }),
+    );
+    await sendReplyEmail(POSTMARK_ENV, db, conversation.workspaceId, conversation.ticketId, messageId);
+    await runJobs(POSTMARK_ENV);
+    const delivery = await deliveryOf(conversation, messageId);
+    expect(delivery?.status).toBe("failed");
+    expect(delivery).toMatchObject({ problem: expect.stringContaining("marked as inactive") });
+  });
+
+  it("is Not delivered when its last try fails", async () => {
+    const conversation = await emailConversation();
+    const messageId = await addReply(conversation);
+    vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response("busy", { status: 503 }));
+    await sendReplyEmail(POSTMARK_ENV, db, conversation.workspaceId, conversation.ticketId, messageId);
+    // Five tries already failed; the next one is the last.
+    await db.update(jobs).set({ attempts: 5 }).where(eq(jobs.workspaceId, conversation.workspaceId));
+    await runJobs(POSTMARK_ENV);
+    const [job] = await db.select().from(jobs).where(eq(jobs.workspaceId, conversation.workspaceId));
+    expect(job.status).toBe("dead");
+    expect(await deliveryOf(conversation, messageId)).toEqual({ status: "failed", problem: expect.stringContaining("Postmark answered 503") });
+  });
+
+  it("turns Not delivered when Postmark's webhook reports a hard bounce or a spam complaint, and ignores a soft bounce", async () => {
+    Object.assign(env, { POSTMARK_WEBHOOK_PASSWORD: WEBHOOK_PASSWORD });
+    const conversation = await emailConversation();
+    const bounced = await addReply(conversation);
+    const reported = await addReply(conversation);
+    const soft = await addReply(conversation);
+    await db.update(messages).set({ deliveryStatus: "sent", providerMessageId: "pm-bounced" }).where(eq(messages.id, bounced));
+    await db.update(messages).set({ deliveryStatus: "sent", providerMessageId: "pm-reported" }).where(eq(messages.id, reported));
+    await db.update(messages).set({ deliveryStatus: "sent", providerMessageId: "pm-soft" }).where(eq(messages.id, soft));
+
+    expect((await postmarkEvent(bounce("pm-bounced"), WEBHOOK_PASSWORD)).status).toBe(204);
+    const complaint = {
+      RecordType: "SpamComplaint",
+      Type: "SpamComplaint",
+      MessageID: "pm-reported",
+      Description: "The subscriber explicitly marked this message as spam.",
+    };
+    expect((await postmarkEvent(complaint, WEBHOOK_PASSWORD)).status).toBe(204);
+    expect((await postmarkEvent(bounce("pm-soft", "SoftBounce"), WEBHOOK_PASSWORD)).status).toBe(204);
+    // An email that isn't a reply (a password reset, say) is answered and ignored.
+    expect((await postmarkEvent(bounce("pm-unknown"), WEBHOOK_PASSWORD)).status).toBe(204);
+
+    expect(await deliveryOf(conversation, bounced)).toEqual({ status: "failed", problem: bounce("pm-bounced").Description });
+    expect(await deliveryOf(conversation, reported)).toEqual({ status: "failed", problem: complaint.Description });
+    expect(await deliveryOf(conversation, soft)).toEqual({ status: "sent" });
+  });
+
+  it("only takes Postmark's webhook with the right password, and not at all while it isn't set up", async () => {
+    expect((await postmarkEvent(bounce("pm-x"), WEBHOOK_PASSWORD)).status).toBe(404);
+    Object.assign(env, { POSTMARK_WEBHOOK_PASSWORD: WEBHOOK_PASSWORD });
+    expect((await postmarkEvent(bounce("pm-x"), null)).status).toBe(401);
+    expect((await postmarkEvent(bounce("pm-x"), "wrong-password")).status).toBe(401);
+    expect((await postmarkEvent({ RecordType: "Bounce" }, WEBHOOK_PASSWORD)).status).toBe(400);
   });
 });
 

@@ -12,6 +12,11 @@ SETTINGS_ENCRYPTION_KEY=
 # Postmark → your server → API Tokens.
 # POSTMARK_SERVER_TOKEN=
 
+# Optional: the password in Postmark's bounce and spam complaint webhook URL, so a reply that
+# bounces shows "Not delivered" in its thread (src/worker/README.md, "Email"). Any long random
+# string: openssl rand -hex 24
+# POSTMARK_WEBHOOK_PASSWORD=
+
 # Optional: lets the Mailboxes settings show each support address's DNS records
 # (DKIM and Return-Path) and check them. Postmark → Account → API Tokens.
 # POSTMARK_ACCOUNT_TOKEN=

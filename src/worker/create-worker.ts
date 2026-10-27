@@ -7,12 +7,11 @@ import { readApiKey } from "./auth/api-key-auth";
 import { requireMember } from "./auth/middleware";
 import { openDb } from "./db/client";
 import { receiveEmail } from "./email/receive-email";
-import { deleteOldOutboxEmail } from "./email/send";
 import type { AppEnv } from "./env";
 import { getExtensionRoutes, getHostJobHandlers } from "./extensions";
 import { helpCentreApp } from "./help-centre/app";
 import { jobHandlers } from "./jobs/handlers";
-import { deleteFinishedJobs, runDueJobs } from "./jobs/run-jobs";
+import { runDueJobs } from "./jobs/run-jobs";
 import { RequestError } from "./lib/errors";
 import { closeStalePendingTicketsEverywhere } from "./domain/auto-close";
 import { deleteExpiredHelpCentrePreviews } from "./domain/help-centre-preview";
@@ -32,6 +31,7 @@ import { peopleRoutes } from "./routes/people";
 import { devOutboxRoutes } from "./routes/dev-outbox";
 import { fileRoutes, imageRoutes } from "./routes/files";
 import { mailboxRoutes } from "./routes/mailboxes";
+import { postmarkEventRoutes } from "./routes/postmark-events";
 import { ratingPageRoutes } from "./routes/rating-pages";
 import { satisfactionRoutes } from "./routes/satisfaction";
 import { webhookRoutes } from "./routes/webhooks";
@@ -42,6 +42,8 @@ import { widgetSiteRoutes } from "./routes/widget-site";
 import { turnstileFrameRoutes } from "./routes/turnstile-frame";
 // ---------- Tickets area: tags, saved replies, search and Trash ----------
 import { purgeExpiredTrash } from "./domain/trash";
+import { deleteUnsentUploads } from "./domain/files";
+import { pruneOldRows } from "./domain/pruning";
 import { allTrashKinds } from "./domain/trash-kinds";
 import { savedReplyRoutes } from "./routes/saved-replies";
 import { searchRoutes } from "./routes/search";
@@ -97,6 +99,8 @@ function createApp(): Hono<AppEnv> {
   app.route("/", imageRoutes);
   // The rating email's links: the customer has no account; the link's token is the key.
   app.route("/", ratingPageRoutes);
+  // Postmark's bounce and spam complaint webhook, behind its own Basic auth.
+  app.route("/", postmarkEventRoutes);
 
   // The website widget, public and called from customers' sites: its live chat, and
   // widget.js's config, articles and contact form. CORS is open to any origin here (and
@@ -168,14 +172,24 @@ function createApp(): Hono<AppEnv> {
   return app;
 }
 
-/** The daily cron in wrangler.jsonc: deletes for good whatever has been in Trash for 30 days. */
-const DAILY_CRON = "0 3 * * *";
 /**
- * The hourly cron in wrangler.jsonc: closes tickets left in Pending (auto-close), deletes
- * expired MCP sign-in records and help-centre preview links, and jobs and outbox email
- * older than a day.
+ * The hourly cron in wrangler.jsonc: queues tickets left in Pending for auto-close,
+ * deletes for good what has been in Trash for 30 days, and deletes expired MCP sign-in
+ * records and help-centre preview links. Each sweep is bounded, so the run stays within
+ * D1's queries per invocation.
  */
 const HOURLY_CRON = "0 * * * *";
+/** The daily cron in wrangler.jsonc: deletes uploads no message took, and prunes rows that have done their job (domain/pruning.ts). */
+const DAILY_CRON = "0 3 * * *";
+
+/** Runs one of a cron's sweeps; a sweep that fails is logged and the cron goes on to the next. */
+async function runSweep(name: string, sweep: () => Promise<void>): Promise<void> {
+  try {
+    await sweep();
+  } catch (error) {
+    console.error(`ElegantSupport ${name} sweep failed`, error);
+  }
+}
 
 /** /help and the pages under it, not an address that only starts the same, like /helpful. */
 function isHelpCentrePath(pathname: string): boolean {
@@ -204,15 +218,15 @@ export function createWorker() {
       const db = openDb(env.DB);
       const now = new Date();
       if (controller.cron === DAILY_CRON) {
-        await purgeExpiredTrash(env, db, allTrashKinds(), now);
+        await runSweep("unsent uploads", () => deleteUnsentUploads(env, db, now));
+        await runSweep("pruning", () => pruneOldRows(db, now));
         return;
       }
       if (controller.cron === HOURLY_CRON) {
-        await closeStalePendingTicketsEverywhere(env, db, now);
-        await deleteExpiredOAuthRecords(db);
-        await deleteExpiredHelpCentrePreviews(db, now);
-        await deleteFinishedJobs(db, now);
-        await deleteOldOutboxEmail(db, now);
+        await runSweep("auto-close", () => closeStalePendingTicketsEverywhere(db, now));
+        await runSweep("Trash purge", () => purgeExpiredTrash(env, db, allTrashKinds(), now));
+        await runSweep("expired MCP sign-in records", () => deleteExpiredOAuthRecords(db));
+        await runSweep("expired help centre previews", () => deleteExpiredHelpCentrePreviews(db, now));
         return;
       }
       await runDueJobs(db, env, { ...jobHandlers, ...getHostJobHandlers() }, now);

@@ -1,6 +1,7 @@
 import { Hono } from "hono";
 import { z } from "zod";
 import type { BulkTicketChange, NewConversationInput, TicketFilter } from "../../shared/types";
+import { MAX_BULK_TICKETS_PER_REQUEST } from "../../shared/bulk";
 import { requirePermission } from "../auth/middleware";
 import { bulkUpdateTickets } from "../domain/bulk";
 import { startConversation } from "../domain/conversations";
@@ -8,7 +9,7 @@ import { mergeTicket } from "../domain/merge";
 import { addAgentMessage } from "../domain/replies";
 import { getInboxCounts, listTickets, openTicket, updateTicket } from "../domain/tickets";
 import type { AppEnv } from "../env";
-import { assigneeSchema, attachmentIdsSchema, inboxViewSchema, newMessageSchema, ticketPatchSchema, ticketStatusSchema } from "../lib/schemas";
+import { assigneeSchema, attachmentIdsSchema, inboxViewSchema, newMessageSchema, tagIdsSchema, ticketPatchSchema, ticketStatusSchema } from "../lib/schemas";
 import { jsonBody, queryParams } from "../lib/validation";
 
 /** The inbox: lists by view, the views' counts, one ticket, changing tickets, their messages, merging, and new conversations. */
@@ -53,10 +54,8 @@ const bulkChangeSchema = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("restore") }),
 ]) satisfies z.ZodType<BulkTicketChange>;
 
-const MAX_BULK_TICKETS = 200;
-
 const bulkSchema = z.object({
-  ticketIds: z.array(z.string().min(1)).min(1).max(MAX_BULK_TICKETS),
+  ticketIds: z.array(z.string().min(1)).min(1).max(MAX_BULK_TICKETS_PER_REQUEST),
   change: bulkChangeSchema,
 });
 
@@ -75,7 +74,7 @@ const newConversationSchema = z.object({
   attachmentIds: attachmentIdsSchema,
   status: ticketStatusSchema,
   assignee: assigneeSchema,
-  tagIds: z.array(z.string().min(1)),
+  tagIds: tagIdsSchema,
 }) satisfies z.ZodType<NewConversationInput>;
 
 ticketRoutes.post("/tickets/bulk", canWorkTickets, jsonBody(bulkSchema), async (context) => {

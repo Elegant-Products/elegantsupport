@@ -5,7 +5,7 @@ import { isStrongPassword, MIN_PASSWORD_LENGTH } from "../../shared/passwords";
 import { OWNER_ROLE_ID } from "../../shared/roles";
 import type { AcceptInviteInput, Agent, Id, Invite, InviteStatus } from "../../shared/types";
 import { hashPassword, verifyPassword } from "../auth/passwords";
-import { recordSignInFailure, SIGN_IN_WINDOW_MINUTES, signInLimitReached } from "../auth/sign-in-limit";
+import { countSignInTry, forgetSignInTry, SIGN_IN_WINDOW_MINUTES } from "../auth/sign-in-limit";
 import { hashToken } from "../auth/tokens";
 import { runTogether, type Db, type Statement } from "../db/client";
 import { agents, invites, users, workspaces } from "../db/schema";
@@ -219,13 +219,14 @@ async function checkExistingAccount(db: Db, row: InviteRow, password: string, ip
   if (storedHash === null) {
     throw new RequestError(409, "This email doesn't have an account yet. Create one to join.");
   }
-  if (await signInLimitReached(db, row.user.email, ipAddress, now)) {
+  const tryId = await countSignInTry(db, row.user.email, ipAddress, now);
+  if (tryId === null) {
     throw new RequestError(429, `Too many sign-in attempts. Wait ${SIGN_IN_WINDOW_MINUTES} minutes and try again, or reset your password.`);
   }
   if (!(await verifyPassword(password, storedHash))) {
-    await recordSignInFailure(db, row.user.email, ipAddress, now);
     throw new RequestError(403, "That password doesn't match this account. Check it and try again.");
   }
+  await forgetSignInTry(db, tryId);
 }
 
 /** Joins the workspace. The route then signs the person in to it. */

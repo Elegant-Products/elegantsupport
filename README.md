@@ -56,6 +56,7 @@ src/
   shared/helpful-votes.ts "Was this helpful?" answers: the total and the share that said Yes. Web and Worker share it.
   shared/markdown.ts     Article Markdown as plain text, for the widget's previews and the help centre's excerpts. Web and Worker share it.
   shared/widget.ts       The widget's rules: settings limits, allowed sites, article suggestions, the contact form's checks. Web and Worker share it.
+  shared/bulk.ts         How many tickets one bulk change request takes (the dashboard splits a bigger selection). Web and Worker share it.
   shared/inbox-views.ts  Which inbox view a ticket belongs in, each view's order and the counts. Web and Worker share it.
   web/
     api/client.ts        ApiClient: everything the dashboard can ask the backend.

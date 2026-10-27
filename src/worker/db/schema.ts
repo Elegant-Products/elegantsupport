@@ -10,6 +10,7 @@ import type {
   ConversationEvent,
   CustomerLicence,
   KbCategoryIcon,
+  MessageDelivery,
   Mailbox,
   MessageKind,
   NotificationKind,
@@ -49,6 +50,8 @@ export const workspaces = sqliteTable("workspaces", {
   timezone: text("timezone").notNull(),
   brandColor: text("brand_color").notNull(),
   logoUrl: text("logo_url"),
+  /** The last ticket number given (domain/conversations.ts → takeTicketNumber); never goes down. */
+  lastTicketNumber: integer("last_ticket_number").notNull().default(0),
   createdAt: text("created_at").notNull(),
 });
 
@@ -155,7 +158,7 @@ export const sessions = sqliteTable(
   (table) => [index("sessions_user").on(table.userId)],
 );
 
-/** Wrong passwords, kept for the sign-in limit (auth/sign-in-limit.ts). */
+/** Password tries, kept for the sign-in limit (auth/sign-in-limit.ts): each is counted before its password is checked, and a right one is removed. */
 export const signInFailures = sqliteTable(
   "sign_in_failures",
   {
@@ -359,9 +362,27 @@ export const messages = sqliteTable(
     ratingScore: text("rating_score").$type<SatisfactionScore>(),
     ratingComment: text("rating_comment"),
     signature: text("signature"),
+    /** An email reply's delivery (domain/email-delivery.ts): null until sent and for everything that isn't one. */
+    deliveryStatus: text("delivery_status").$type<MessageDelivery["status"]>(),
+    /** Why a failed reply didn't arrive, in the provider's words. */
+    deliveryProblem: text("delivery_problem"),
+    /** Postmark's MessageID for the reply, which its bounce and spam complaint webhooks name. */
+    providerMessageId: text("provider_message_id"),
+    /** A customer email's sender, when that isn't the ticket's customer (domain/customer-messages.ts). */
+    senderEmail: text("sender_email"),
     createdAt: text("created_at").notNull(),
   },
-  (table) => [index("messages_ticket").on(table.ticketId, table.createdAt), index("messages_workspace_author").on(table.workspaceId, table.authorId)],
+  (table) => [
+    index("messages_ticket").on(table.ticketId, table.createdAt),
+    index("messages_workspace_author").on(table.workspaceId, table.authorId),
+    index("messages_provider_message")
+      .on(table.providerMessageId)
+      .where(sql`provider_message_id IS NOT NULL`),
+    // A conversation is rated once (domain/thread.ts → addRatingEvent).
+    uniqueIndex("messages_one_rating")
+      .on(table.ticketId)
+      .where(sql`event = 'rated'`),
+  ],
 );
 
 /** A file in R2. message_id is null between the upload and the message it goes with. */
@@ -489,7 +510,11 @@ export const workspaceSettings = sqliteTable(
     value: text("value", { mode: "json" }).notNull(),
     updatedAt: text("updated_at").notNull(),
   },
-  (table) => [primaryKey({ columns: [table.workspaceId, table.kind] })],
+  (table) => [
+    primaryKey({ columns: [table.workspaceId, table.kind] }),
+    // The widget's embed key, which every public widget call looks up (domain/widget-access.ts).
+    index("workspace_settings_embed_key").on(sql`json_extract(${table.value}, '$.embedKey')`),
+  ],
 );
 
 // ---------- Automations ----------
