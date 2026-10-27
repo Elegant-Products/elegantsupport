@@ -32,6 +32,11 @@
     "copied": "Copied",
     "back": "Back"
   },
+  "counter": {
+    "remaining_one": "{{count}} character left",
+    "remaining_other": "{{count}} characters left",
+    "limitReached": "Character limit reached"
+  },
   "leaveGuard": {
     "title": "Leave without saving?",
     "body": "Your changes haven't been saved.",

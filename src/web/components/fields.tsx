@@ -1,4 +1,5 @@
 import { useId, type ComponentProps, type ReactNode } from "react";
+import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
 import { Search } from "lucide-react";
 import { cx } from "../lib/cx";
@@ -187,11 +188,26 @@ export function Textarea({ label, hint, error, required, id, fieldClassName, cla
 /** The counter turns amber past this share of the limit. */
 const NEAR_LIMIT_SHARE = 0.9;
 
+/** What a screen reader hears: nothing until the limit is close, then how many characters are left. */
+function remainingAnnouncement(length: number, max: number, t: TFunction): string {
+  if (length >= max) {
+    return t("counter.limitReached");
+  }
+  return t("counter.remaining", { count: max - length });
+}
+
 function CharacterCount({ length, max }: { length: number; max: number }) {
+  const { t } = useTranslation();
   const nearLimit = length > max * NEAR_LIMIT_SHARE;
   return (
-    <span className={cx("text-xs tabular-nums", nearLimit ? "text-warn" : "text-muted")} aria-live="polite">
-      {length}/{max}
-    </span>
+    <>
+      <span className={cx("text-xs tabular-nums", nearLimit ? "text-warn" : "text-muted")}>
+        {length}/{max}
+      </span>
+      {/* Announcing every keystroke would talk over the typing, so this only fills in near the limit. */}
+      <span className="sr-only" aria-live="polite">
+        {nearLimit ? remainingAnnouncement(length, max, t) : ""}
+      </span>
+    </>
   );
 }
