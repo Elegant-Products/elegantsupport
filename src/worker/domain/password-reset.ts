@@ -1,6 +1,7 @@
 import { and, eq, gt, isNull } from "drizzle-orm";
 import { isStrongPassword, MIN_PASSWORD_LENGTH } from "../../shared/passwords";
 import type { PasswordResetLink } from "../../shared/types";
+import { deleteAppAccessStatements, revokeMcpGrants } from "../auth/app-access";
 import { hashPassword } from "../auth/passwords";
 import { clearSignInFailures } from "../auth/sign-in-limit";
 import { hashToken } from "../auth/tokens";
@@ -96,10 +97,11 @@ export async function getPasswordResetLink(db: Db, token: string, now: Date): Pr
 }
 
 /**
- * Sets the new password, retires every reset link the account has, and signs it out
- * everywhere: whoever knew the old password is no longer signed in.
+ * Sets the new password, retires every reset link the account has, signs it out
+ * everywhere, and turns off its API keys and connected apps (auth/app-access.ts):
+ * whoever knew the old password has no way in left.
  */
-export async function resetPassword(db: Db, token: string, password: string, now: Date): Promise<void> {
+export async function resetPassword(env: Env, db: Db, token: string, password: string, now: Date): Promise<void> {
   const row = await findResetLink(db, token);
   if (!linkWorks(row.reset, now)) {
     throw new RequestError(410, "This link has expired. Ask for a new one.");
@@ -118,6 +120,8 @@ export async function resetPassword(db: Db, token: string, password: string, now
       .set({ usedAt: isoTime(now) })
       .where(and(eq(passwordResets.userId, userId), isNull(passwordResets.usedAt))),
     db.delete(sessions).where(eq(sessions.userId, userId)),
+    ...deleteAppAccessStatements(db, userId),
   ]);
+  await revokeMcpGrants(env, db, userId);
   await clearSignInFailures(db, row.email);
 }

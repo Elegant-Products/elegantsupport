@@ -68,7 +68,7 @@ accountLinkRoutes.get("/account/password-reset/:token", async (context) => {
 
 accountLinkRoutes.post("/account/password-reset/:token", jsonBody(newPasswordSchema), async (context) => {
   const { password } = context.req.valid("json");
-  await resetPassword(context.var.db, context.req.param("token"), password, new Date());
+  await resetPassword(context.env, context.var.db, context.req.param("token"), password, new Date());
   return context.body(null, 204);
 });
 

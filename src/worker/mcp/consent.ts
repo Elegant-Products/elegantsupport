@@ -96,22 +96,35 @@ export async function denyConsent(env: Env, request: Request, handle: string): P
   return { result: { redirectTo: denied.redirectTo }, headers: denied.headers };
 }
 
-/**
- * Revokes the grant behind a connection whose row was just deleted, with its tokens.
- * The deleted row already refuses the app; this also stops it refreshing. The agent's
- * grants are their userId's in the store.
- */
-export async function revokeConnectionGrant(env: Env, agentId: Id, connectionId: Id): Promise<void> {
+/** Every grant an agent made. The agent's grants are their userId's in the store. */
+async function grantsOf(env: Env, agentId: Id) {
   const helpers = oauthHelpers(env);
+  const grants = [];
   let cursor: string | undefined;
   do {
     const page = await helpers.listUserGrants(agentId, { cursor });
-    for (const grant of page.items) {
-      if (grant.metadata?.connectionId === connectionId) {
-        await helpers.revokeGrant(grant.id, agentId);
-        return;
-      }
-    }
+    grants.push(...page.items);
     cursor = page.cursor;
   } while (cursor);
+  return grants;
+}
+
+/**
+ * Revokes the grant behind a connection whose row was just deleted, with its tokens.
+ * The deleted row already refuses the app; this also stops it refreshing.
+ */
+export async function revokeConnectionGrant(env: Env, agentId: Id, connectionId: Id): Promise<void> {
+  for (const grant of await grantsOf(env, agentId)) {
+    if (grant.metadata?.connectionId === connectionId) {
+      await oauthHelpers(env).revokeGrant(grant.id, agentId);
+      return;
+    }
+  }
+}
+
+/** Revokes every grant an agent made, with its tokens, after their connection rows were deleted. */
+export async function revokeAllGrants(env: Env, agentId: Id): Promise<void> {
+  for (const grant of await grantsOf(env, agentId)) {
+    await oauthHelpers(env).revokeGrant(grant.id, agentId);
+  }
 }

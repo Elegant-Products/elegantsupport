@@ -45,7 +45,7 @@
   },
   "password": {
     "title": "Password",
-    "description": "Change the password you sign in with.",
+    "description": "Change the password you sign in with. It signs you out of your other browsers and turns off your API keys and connected apps.",
     "current": "Current password",
     "currentRequired": "Enter your current password.",
     "new": "New password",
@@ -53,7 +53,7 @@
     "confirm": "Confirm new password",
     "mismatch": "This doesn't match the new password. Type it again.",
     "submit": "Change password",
-    "changed": "Password changed"
+    "changed": "Password changed. Your API keys and connected apps were turned off."
   },
   "signature": {
     "title": "Email signature",

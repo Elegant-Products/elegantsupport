@@ -1,6 +1,7 @@
 import { and, eq, ne } from "drizzle-orm";
 import { isStrongPassword } from "../../shared/passwords";
 import type { EmailChangeLink, Profile, ProfilePatch } from "../../shared/types";
+import { deleteAppAccessStatements, revokeMcpGrants } from "../auth/app-access";
 import { hashPassword, verifyPassword } from "../auth/passwords";
 import { recordSignInFailure, SIGN_IN_WINDOW_MINUTES, signInLimitReached } from "../auth/sign-in-limit";
 import { hashToken } from "../auth/tokens";
@@ -179,8 +180,10 @@ export interface PasswordChange {
 /**
  * Wrong guesses at the current password count toward the sign-in limit. Other
  * browsers signed in to the account are signed out; this one (`sessionToken`) stays.
+ * The person's API keys and connected apps are turned off, as on a reset.
  */
 export async function changePassword(
+  env: Env,
   db: Db,
   member: SignedInMember,
   input: PasswordChange,
@@ -210,5 +213,7 @@ export async function changePassword(
       .set({ passwordHash: await hashPassword(input.newPassword) })
       .where(eq(users.id, member.agent.userId)),
     db.delete(sessions).where(and(eq(sessions.userId, member.agent.userId), ne(sessions.tokenHash, await hashToken(sessionToken)))),
+    ...deleteAppAccessStatements(db, member.agent.userId),
   ]);
+  await revokeMcpGrants(env, db, member.agent.userId);
 }

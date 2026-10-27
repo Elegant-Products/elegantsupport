@@ -94,6 +94,19 @@ function isCurrentPassword(password: string): boolean {
   return password === saved;
 }
 
+/**
+ * A new password turns off the person's API keys and connected apps, as on the server.
+ * Every key in the demo is the signed-in agent's, so only their password reaches them.
+ */
+export function turnOffAppAccessOf(email: string): void {
+  const me = currentAgent();
+  if (me.email.toLowerCase() !== email.toLowerCase()) {
+    return;
+  }
+  store.apiKeys = [];
+  store.mcpConnections = store.mcpConnections.filter((connection) => connection.agentName !== me.name);
+}
+
 export function changePassword(currentPassword: string, newPassword: string): void {
   if (!isCurrentPassword(currentPassword)) {
     throw new ApiError("That isn't your current password. Check it and try again.", 403);
@@ -105,6 +118,7 @@ export function changePassword(currentPassword: string, newPassword: string): vo
     throw new ApiError("Your new password is the same as your current one. Choose a different one.", 400);
   }
   store.profile.password = newPassword;
+  turnOffAppAccessOf(currentAgent().email);
 }
 
 /**

@@ -3,6 +3,7 @@ import { isStrongPassword, MIN_PASSWORD_LENGTH } from "../../../shared/passwords
 import type { AcceptInviteInput } from "../../../shared/types";
 import { ApiError } from "../client";
 import * as data from "./fixtures";
+import { turnOffAppAccessOf } from "./profile";
 import { notFound, store } from "./store";
 
 /**
@@ -113,6 +114,7 @@ export function resetPassword(token: string, password: string): void {
   checkNewPassword(password);
   // A link works once.
   link.expired = true;
+  turnOffAppAccessOf(link.email);
 }
 
 function findInvite(token: string): MockInvite {

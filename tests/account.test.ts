@@ -1,7 +1,7 @@
 import { and, eq } from "drizzle-orm";
 import { env, exports } from "cloudflare:workers";
 import { describe, expect, it } from "vitest";
-import type { Agent, EmailChangeLink, Invite, PasswordResetLink, Profile } from "../src/shared/types";
+import type { Agent, ApiKey, EmailChangeLink, Invite, PasswordResetLink, Profile } from "../src/shared/types";
 import { verifyPassword } from "../src/worker/auth/passwords";
 import { hashToken } from "../src/worker/auth/tokens";
 import { agents, emailChanges, jobs, outbox, passwordResets, sessions, users } from "../src/worker/db/schema";
@@ -9,6 +9,7 @@ import { requestPasswordReset } from "../src/worker/domain/password-reset";
 import { jobHandlers } from "../src/worker/jobs/handlers";
 import { runDueJobs } from "../src/worker/jobs/run-jobs";
 import { addEmailChange, addInvite, addResetLink } from "./support/account-links";
+import { connectApp, mcpCall, refresh } from "./support/mcp-world";
 import { addAgent, addWorkspace, callApi, db, jsonRequest, PASSWORD, sessionCookieFrom, signInAs, withCookie } from "./support/world";
 
 const NEW_PASSWORD = "a-new-password-7";
@@ -113,6 +114,48 @@ describe("changing the password", () => {
     expect(await verifyPassword(NEW_PASSWORD, (await userRow(me.userId)).passwordHash ?? "")).toBe(true);
     expect((await callApi("/me", withCookie(cookie))).status).toBe(200);
     expect((await callApi("/me", withCookie(otherBrowser))).status).toBe(401);
+  });
+});
+
+/** An admin's API key, the secret as the caller would send it. */
+async function newApiKey(cookie: string): Promise<string> {
+  const created = await callApi("/api-keys", jsonRequest("POST", { name: "Script" }, cookie));
+  return ((await created.json()) as { apiKey: ApiKey; secret: string }).secret;
+}
+
+function withKey(secret: string): RequestInit {
+  return { headers: { Authorization: `Bearer ${secret}` } };
+}
+
+describe("a new password turns off the person's API keys and connected apps", () => {
+  async function adminWithAccess() {
+    const workspaceId = await addWorkspace();
+    const me = await addAgent(workspaceId, { roleId: "admin" });
+    const cookie = await signInAs(me);
+    const teammate = await addAgent(workspaceId, { roleId: "admin" });
+    return { me, cookie, myKey: await newApiKey(cookie), teammateKey: await newApiKey(await signInAs(teammate)), app: await connectApp(cookie) };
+  }
+
+  it("on a reset: their keys and apps stop, refreshing too, and a teammate's key keeps working", async () => {
+    const { me, myKey, teammateKey, app } = await adminWithAccess();
+    expect((await callApi("/tickets?view=all", withKey(myKey))).status).toBe(200);
+
+    const token = await addResetLink(me.userId);
+    expect((await callApi(`/account/password-reset/${token}`, jsonRequest("POST", { password: NEW_PASSWORD }))).status).toBe(204);
+
+    expect((await callApi("/tickets?view=all", withKey(myKey))).status).toBe(401);
+    expect((await callApi("/tickets?view=all", withKey(teammateKey))).status).toBe(200);
+    expect((await mcpCall(app.access_token, "tools/list")).status).toBe(401);
+    expect((await refresh(app.clientId, app.refresh_token)).status).toBe(400);
+  });
+
+  it("on a change from the profile", async () => {
+    const { cookie, myKey, app } = await adminWithAccess();
+    const changed = await callApi("/me/password", jsonRequest("POST", { currentPassword: PASSWORD, newPassword: NEW_PASSWORD }, cookie));
+    expect(changed.status).toBe(204);
+    expect((await callApi("/tickets?view=all", withKey(myKey))).status).toBe(401);
+    expect((await mcpCall(app.access_token, "tools/list")).status).toBe(401);
+    expect((await refresh(app.clientId, app.refresh_token)).status).toBe(400);
   });
 });
 
@@ -240,7 +283,10 @@ describe("emailed links", () => {
   it("get their token when the email goes: none waits in the queue, and the link keeps only its hash", async () => {
     const { workspaceId, me } = await signedIn();
     await requestPasswordReset(env, db, me.email, new Date());
-    const [queued] = await db.select().from(jobs).where(and(eq(jobs.workspaceId, workspaceId), eq(jobs.kind, "email.account")));
+    const [queued] = await db
+      .select()
+      .from(jobs)
+      .where(and(eq(jobs.workspaceId, workspaceId), eq(jobs.kind, "email.account")));
     expect(JSON.stringify(queued.payload)).not.toMatch(/[0-9a-f]{64}/);
     const [waiting] = await db.select().from(passwordResets).where(eq(passwordResets.userId, me.userId));
     expect(waiting.tokenHash).toBeNull();
@@ -257,7 +303,10 @@ describe("emailed links", () => {
     await callApi("/me/email-change", jsonRequest("POST", { newEmail: "changed-mind@example.com" }, cookie));
     await callApi("/me/email-change", jsonRequest("DELETE", {}, cookie));
     await runDueJobs(db, env, jobHandlers, new Date());
-    const sent = await db.select().from(outbox).where(and(eq(outbox.workspaceId, workspaceId), eq(outbox.toAddress, "changed-mind@example.com")));
+    const sent = await db
+      .select()
+      .from(outbox)
+      .where(and(eq(outbox.workspaceId, workspaceId), eq(outbox.toAddress, "changed-mind@example.com")));
     expect(sent).toHaveLength(0);
   });
 });

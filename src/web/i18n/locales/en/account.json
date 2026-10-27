@@ -40,7 +40,7 @@
     "expiredDescription": "Reset links work once, for one hour. Ask for a new one and use it straight away.",
     "newLink": "Send a new link",
     "doneTitle": "Password changed",
-    "doneDescription": "Sign in with your new password."
+    "doneDescription": "Sign in with your new password. Your API keys and connected apps were turned off: create new keys and connect your apps again in Settings → API and MCP."
   },
   "invite": {
     "loadingTitle": "Join your team",

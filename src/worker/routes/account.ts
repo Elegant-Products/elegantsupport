@@ -52,6 +52,6 @@ accountRoutes.post("/me/password", jsonBody(passwordChangeSchema), async (contex
   if (!sessionToken) {
     throw new RequestError(401, "You're signed out. Sign in again to carry on.");
   }
-  await changePassword(context.var.db, context.var.member, context.req.valid("json"), sessionToken, ipAddressOf(context), new Date());
+  await changePassword(context.env, context.var.db, context.var.member, context.req.valid("json"), sessionToken, ipAddressOf(context), new Date());
   return context.body(null, 204);
 });
