@@ -11,6 +11,7 @@ import { findApiKeyMember } from "../auth/api-key-auth";
 import { findMcpConnectionMember } from "../auth/mcp-connection-auth";
 import { openDb } from "../db/client";
 import { API_KEY_START } from "../domain/api-keys";
+import { appOrigin } from "../lib/app-url";
 import type { SignedInMember } from "../env";
 import { oauthStore } from "./oauth-store";
 import { handleMcpRequest } from "./protocol";
@@ -66,9 +67,9 @@ export function withOAuthStore(env: Env): OAuthEnv {
   return { ...env, OAUTH_KV: oauthStore(openDb(env.DB)) };
 }
 
-/** The install's public address, like "https://help.example.com": APP_URL's origin. */
+/** The OAuth issuer: the install's public address (APP_URL's origin). */
 export function issuerFor(env: Env): string {
-  return new URL(env.APP_URL).origin;
+  return appOrigin(env);
 }
 
 export function mcpServerUrl(env: Env): string {

@@ -47,13 +47,13 @@ const STOP_WORDS = new Set(
 );
 
 /** The workspace's help-centre articles, most read first, each with its address on this install. */
-export async function loadHelpCentreArticles(db: Db, workspaceId: Id, appUrl: string): Promise<KnowledgeArticle[]> {
+export async function loadHelpCentreArticles(env: Env, db: Db, workspaceId: Id): Promise<KnowledgeArticle[]> {
   const row = await db.query.workspaces.findFirst({ where: eq(workspaces.id, workspaceId) });
   if (!row) {
     return [];
   }
   const help = await loadPublicHelpCentre(db, toWorkspace(row));
-  const address = await helpCentreAddress(db, workspaceId, appUrl);
+  const address = await helpCentreAddress(env, db, workspaceId);
   const articles: KnowledgeArticle[] = [];
   for (const article of help.articles) {
     articles.push({ id: article.id, title: article.title, body: article.body, url: `${address}${helpCentrePaths.article(article.slug)}` });

@@ -11,6 +11,7 @@ import { runTogether, type Db, type Statement } from "../db/client";
 import { agents, invites, users, workspaces } from "../db/schema";
 import type { SignedInMember } from "../env";
 import { sendSystemEmail } from "../hooks/email";
+import { appOrigin } from "../lib/app-url";
 import { newId } from "../lib/ids";
 import { notFound, RequestError } from "../lib/errors";
 import { isoTime, minutesFrom } from "../lib/time";
@@ -53,8 +54,8 @@ export interface NewInvite {
   roleId: Id;
 }
 
-/** Adds the person as invited and emails them the link. `appUrl` is where the dashboard is, like "https://help.example.com". */
-export async function inviteAgent(env: Env, db: Db, member: SignedInMember, input: NewInvite, appUrl: string, now: Date): Promise<Agent> {
+/** Adds the person as invited and emails them the link. */
+export async function inviteAgent(env: Env, db: Db, member: SignedInMember, input: NewInvite, now: Date): Promise<Agent> {
   const workspaceId = member.workspace.id;
   const email = input.email.trim().toLowerCase();
   if (input.roleId === OWNER_ROLE_ID) {
@@ -113,7 +114,7 @@ export async function inviteAgent(env: Env, db: Db, member: SignedInMember, inpu
   );
   await runTogether(db, statements);
 
-  const link = `${appUrl}/invite/${token}`;
+  const link = `${appOrigin(env)}/invite/${token}`;
   await sendSystemEmail(
     env,
     inviteEmail({ workspaceId: member.workspace.id, to: email, inviterName: member.agent.name, workspaceName: member.workspace.name, link }),

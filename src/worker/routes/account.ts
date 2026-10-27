@@ -4,7 +4,7 @@ import type { ProfilePatch } from "../../shared/types";
 import { readSessionToken } from "../auth/session-cookie";
 import { cancelEmailChange, changePassword, getProfile, requestEmailChange, resendEmailChange, updateProfile, type PasswordChange } from "../domain/profile";
 import type { AppEnv } from "../env";
-import { appUrlOf, ipAddressOf } from "../lib/app-url";
+import { ipAddressOf } from "../lib/app-url";
 import { RequestError } from "../lib/errors";
 import { emailSchema, imageUrlSchema } from "../lib/schemas";
 import { jsonBody } from "../lib/validation";
@@ -36,11 +36,11 @@ accountRoutes.patch("/me/profile", jsonBody(profilePatchSchema), async (context)
 
 accountRoutes.post("/me/email-change", jsonBody(emailChangeSchema), async (context) => {
   const { newEmail } = context.req.valid("json");
-  return context.json(await requestEmailChange(context.env, context.var.db, context.var.member, newEmail, appUrlOf(context), new Date()));
+  return context.json(await requestEmailChange(context.env, context.var.db, context.var.member, newEmail, new Date()));
 });
 
 accountRoutes.post("/me/email-change/resend", async (context) => {
-  return context.json(await resendEmailChange(context.env, context.var.db, context.var.member, appUrlOf(context), new Date()));
+  return context.json(await resendEmailChange(context.env, context.var.db, context.var.member, new Date()));
 });
 
 accountRoutes.delete("/me/email-change", async (context) => {

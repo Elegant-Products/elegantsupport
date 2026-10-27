@@ -59,12 +59,12 @@ knowledgeBaseRoutes.post("/kb/articles", requirePermission("editKnowledgeBase"),
 // ---------- Settings → Help centre ----------
 
 knowledgeBaseRoutes.get("/settings/help-centre", async (context) => {
-  const address = await helpCentreAddress(context.var.db, context.var.member.workspace.id, context.req.url);
+  const address = await helpCentreAddress(context.env, context.var.db, context.var.member.workspace.id);
   return context.json(await getHelpCentreSettings(context.var.db, context.var.member.workspace, address));
 });
 
 knowledgeBaseRoutes.put("/settings/help-centre", requirePermission("manageSettings"), jsonBody(helpCentreSettingsSchema), async (context) => {
-  const address = await helpCentreAddress(context.var.db, context.var.member.workspace.id, context.req.url);
+  const address = await helpCentreAddress(context.env, context.var.db, context.var.member.workspace.id);
   const input = context.req.valid("json");
   return context.json(await saveHelpCentreSettings(context.var.db, context.var.member.workspace, input, address, new Date()));
 });
@@ -72,6 +72,6 @@ knowledgeBaseRoutes.put("/settings/help-centre", requirePermission("manageSettin
 /** Preview: a short-lived link to the help centre that opens it even while it's off. */
 knowledgeBaseRoutes.post("/settings/help-centre/preview", async (context) => {
   const { db, member } = context.var;
-  const address = await helpCentreAddress(db, member.workspace.id, context.req.url);
+  const address = await helpCentreAddress(context.env, db, member.workspace.id);
   return context.json(await createHelpCentrePreview(db, member.workspace.id, address, new Date()));
 });

@@ -7,6 +7,7 @@ import { hashToken, randomToken } from "../auth/tokens";
 import { runTogether, type Db } from "../db/client";
 import { agents, passwordResets, sessions, users } from "../db/schema";
 import { sendSystemEmail } from "../hooks/email";
+import { appOrigin } from "../lib/app-url";
 import { notFound, RequestError } from "../lib/errors";
 import { isoTime, minutesFrom } from "../lib/time";
 import { passwordResetEmail } from "./account-emails";
@@ -44,7 +45,7 @@ async function emailedRecently(db: Db, userId: string, now: Date): Promise<boole
  * Emails a reset link when the address has an account; otherwise does nothing. The
  * route runs this after it has answered, so the time taken can't give the answer away.
  */
-export async function requestPasswordReset(env: Env, db: Db, email: string, appUrl: string, now: Date): Promise<void> {
+export async function requestPasswordReset(env: Env, db: Db, email: string, now: Date): Promise<void> {
   const user = await findAccount(db, email);
   if (!user || (await emailedRecently(db, user.id, now))) {
     return;
@@ -61,7 +62,7 @@ export async function requestPasswordReset(env: Env, db: Db, email: string, appU
     expiresAt: isoTime(minutesFrom(now, LINK_MINUTES)),
     usedAt: null,
   });
-  await sendSystemEmail(env, passwordResetEmail({ workspaceId, to: user.email, link: `${appUrl}/reset-password/${token}` }));
+  await sendSystemEmail(env, passwordResetEmail({ workspaceId, to: user.email, link: `${appOrigin(env)}/reset-password/${token}` }));
 }
 
 /** An email goes out as a job, and every job belongs to a workspace: a reset email belongs to the account's first one. */

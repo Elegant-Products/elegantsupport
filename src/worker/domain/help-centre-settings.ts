@@ -2,6 +2,7 @@ import { and, eq, inArray } from "drizzle-orm";
 import type { HelpCentreSettings, HelpCentreSettingsInput, Id, Workspace } from "../../shared/types";
 import type { Db } from "../db/client";
 import { kbCategories } from "../db/schema";
+import { appOrigin } from "../lib/app-url";
 import { notFound } from "../lib/errors";
 import { getHelpCentreHosting } from "../extensions";
 import { readSettingsDocument, writeSettingsDocument } from "./workspace-settings";
@@ -13,12 +14,11 @@ import { readSettingsDocument, writeSettingsDocument } from "./workspace-setting
  */
 
 /**
- * Where customers reach the workspace's help centre, like https://support.example.com/help.
- * `appUrl` is any address on the install (a request's, or APP_URL). A host decides it
- * with setHelpCentreHosting (extensions.ts).
+ * Where customers reach the workspace's help centre, like https://support.example.com/help:
+ * /help on APP_URL, unless a host decides otherwise with setHelpCentreHosting (extensions.ts).
  */
-export async function helpCentreAddress(db: Db, workspaceId: Id, appUrl: string): Promise<string> {
-  return getHelpCentreHosting().addressOf(db, workspaceId, new URL(appUrl).origin);
+export async function helpCentreAddress(env: Env, db: Db, workspaceId: Id): Promise<string> {
+  return getHelpCentreHosting().addressOf(db, workspaceId, appOrigin(env));
 }
 
 /** A workspace that never saved these settings: on, named after the workspace, every category public, with Contact us. */

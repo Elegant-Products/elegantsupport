@@ -107,7 +107,7 @@ helpCentreApp.use(async (context, next) => {
   }
   const help = await loadPublicHelpCentre(db, workspace);
   const t = helpCentreTranslator(workspace.defaultLanguage);
-  const site = presentSite(help, await helpCentreAddress(db, workspace.id, context.req.url));
+  const site = presentSite(help, await helpCentreAddress(context.env, db, workspace.id));
   const linkToken = context.req.query(PREVIEW_PARAM);
   if (linkToken !== undefined) {
     return openPreviewLink(context, db, workspace.id, linkToken, { site, t, language: workspace.defaultLanguage, preview: false });

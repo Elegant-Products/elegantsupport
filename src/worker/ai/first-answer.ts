@@ -129,7 +129,7 @@ async function decide(env: Env, db: Db, workspaceId: Id, settings: StoredAiSetti
     return handOff("“Answer from the knowledge base” is off, so the AI teammate doesn't reply on its own.");
   }
   const question = questionOf(ticket);
-  const articles = findRelevantArticles(await loadHelpCentreArticles(db, workspaceId, env.APP_URL), question);
+  const articles = findRelevantArticles(await loadHelpCentreArticles(env, db, workspaceId), question);
   if (articles.length === 0) {
     return handOff("No help-centre article matches this question.");
   }

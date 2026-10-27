@@ -5,6 +5,7 @@ import type { Attachment, Id } from "../../shared/types";
 import type { Db } from "../db/client";
 import { attachments } from "../db/schema";
 import type { SignedInMember } from "../env";
+import { appOrigin } from "../lib/app-url";
 import { newId } from "../lib/ids";
 import { readImageFacts } from "../lib/image-size";
 import { notFound, RequestError } from "../lib/errors";
@@ -125,12 +126,12 @@ function checkImage(file: IncomingFile): string {
  * Stores an image for an article, reply, logo or photo. Its address is public and
  * unguessable, so the help centre and email clients can show it without signing in.
  */
-export async function uploadImage(env: Env, member: SignedInMember, file: IncomingFile, origin: string): Promise<{ url: string }> {
+export async function uploadImage(env: Env, member: SignedInMember, file: IncomingFile): Promise<{ url: string }> {
   const contentType = checkImage(file);
   const imageName = `${newId("img")}.${IMAGE_EXTENSIONS[contentType]}`;
   const workspaceId = member.workspace.id;
   await env.FILES.put(imageStorageKey(workspaceId, imageName), file.bytes, { httpMetadata: { contentType } });
-  return { url: `${origin}/api/images/${workspaceId}/${imageName}` };
+  return { url: `${appOrigin(env)}/api/images/${workspaceId}/${imageName}` };
 }
 
 /** A public image, by the address uploadImage gave it. */

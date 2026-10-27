@@ -5,6 +5,7 @@ import type { Db } from "../db/client";
 import { customers, ratingRequests, tickets, workspaces } from "../db/schema";
 import { sendSystemEmail } from "../hooks/email";
 import { enqueueJob, type JobHandler } from "../jobs/run-jobs";
+import { appOrigin } from "../lib/app-url";
 import { isoTime } from "../lib/time";
 import { ratingEmail } from "./rating-email";
 import { getSatisfactionSettings, ratingRefusal } from "./satisfaction";
@@ -70,7 +71,7 @@ export const sendRatingEmail: JobHandler = async (db, env, job) => {
 
   const settings = await getSatisfactionSettings(db, workspaceId);
   const email = ratingEmail({
-    appUrl: env.APP_URL,
+    appUrl: appOrigin(env),
     token,
     workspaceName: row.workspace.name,
     customerName: row.customer.name,

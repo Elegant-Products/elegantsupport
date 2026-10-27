@@ -8,7 +8,6 @@ import { inviteAgent, type NewInvite } from "../domain/invites";
 import { listTeams, saveTeam } from "../domain/teams";
 import { listRoles } from "../domain/workspace";
 import type { AppEnv } from "../env";
-import { appUrlOf } from "../lib/app-url";
 import { emailSchema } from "../lib/schemas";
 import { jsonBody, queryParams } from "../lib/validation";
 
@@ -45,7 +44,7 @@ peopleRoutes.get("/agents", async (context) => {
 
 peopleRoutes.post("/agents", canManageTeam, jsonBody(inviteSchema), async (context) => {
   const input = context.req.valid("json");
-  return context.json(await inviteAgent(context.env, context.var.db, context.var.member, input, appUrlOf(context), new Date()), 201);
+  return context.json(await inviteAgent(context.env, context.var.db, context.var.member, input, new Date()), 201);
 });
 
 peopleRoutes.put("/agents/:agentId/role", canManageTeam, jsonBody(roleChangeSchema), async (context) => {

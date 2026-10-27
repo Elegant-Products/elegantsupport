@@ -42,7 +42,7 @@ export { createSession, moveSession } from "./auth/sessions";
 export { readSessionToken, setSessionCookie } from "./auth/session-cookie";
 
 // ---------- Helpers ----------
-export { appUrlOf, ipAddressOf } from "./lib/app-url";
+export { appOrigin, ipAddressOf } from "./lib/app-url";
 export { forbidden, notFound, RequestError } from "./lib/errors";
 export { newId } from "./lib/ids";
 export { isoTime } from "./lib/time";

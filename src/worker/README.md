@@ -118,7 +118,7 @@ A rating is a `rated` event in the ticket's thread (`domain/satisfaction.ts`), s
 - **Links:** each email holds a random 256-bit token; `rating_requests` keeps its SHA-256 for 30 days, like sessions and password resets. No signing secret to set: a random token stored as a hash can't be forged either, and it can be expired or replaced. The row's id is the job's, so a job that runs twice replaces its link.
 - **Pages** (`routes/rating-pages.ts`, public, at `/api/rate/<token>`): GET shows the choice; only the form's POST records it, so mail systems' link checkers, which open every link, can't rate. In a browser a nonce'd script submits the clicked score straight away, so it is still one click. Then an optional comment. The pages send `Referrer-Policy: no-referrer` and `Cache-Control: no-store`, since the token is in the address.
 - After a rating: `ticket_changed`, the `conversation.rated` webhook, and for Bad a `rating_bad` notification to the assignee.
-- **`APP_URL`** (a var in `wrangler.jsonc`) is the dashboard's public address, for the links in email a job sends and for the MCP server (see "The MCP server"). Set it to your own address when you deploy.
+- **`APP_URL`** (a var in `wrangler.jsonc`) is the dashboard's public address. Every link that leaves the install starts there (`appOrigin(env)` in `lib/app-url.ts`): account and rating emails, the help centre's address, uploaded images, the AI teammate's article links, and the MCP server (see "The MCP server"). Never the request's own host, which can be any hostname that reaches the Worker (a `workers.dev` address, a help centre's custom domain), so a request sent to another hostname can't make a reset or invite link point there. Set it to your own address when you deploy.
 
 ## Webhooks
 

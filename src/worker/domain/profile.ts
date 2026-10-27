@@ -8,6 +8,7 @@ import { runTogether, type Db, type Statement } from "../db/client";
 import { agents, emailChanges, sessions, users } from "../db/schema";
 import type { SignedInMember } from "../env";
 import { sendSystemEmail } from "../hooks/email";
+import { appOrigin } from "../lib/app-url";
 import { notFound, RequestError } from "../lib/errors";
 import { isoTime, minutesFrom } from "../lib/time";
 import { emailChangeEmail } from "./account-emails";
@@ -90,7 +91,7 @@ async function checkAddressIsFree(db: Db, email: string, ownUserId: string): Pro
 }
 
 /** Replaces any earlier link with a new one for `newEmail` and emails it there. */
-async function sendConfirmationLink(env: Env, db: Db, member: SignedInMember, newEmail: string, appUrl: string, now: Date): Promise<void> {
+async function sendConfirmationLink(env: Env, db: Db, member: SignedInMember, newEmail: string, now: Date): Promise<void> {
   const userId = member.agent.userId;
   const token = randomToken();
   await runTogether(db, [
@@ -104,28 +105,28 @@ async function sendConfirmationLink(env: Env, db: Db, member: SignedInMember, ne
       expiresAt: isoTime(minutesFrom(now, EMAIL_LINK_MINUTES)),
     }),
   ]);
-  const link = `${appUrl}/confirm-email/${token}`;
+  const link = `${appOrigin(env)}/confirm-email/${token}`;
   await sendSystemEmail(env, emailChangeEmail({ workspaceId: member.workspace.id, to: newEmail, currentEmail: member.agent.email, link }));
 }
 
 /** The route has checked it looks like an email address. */
-export async function requestEmailChange(env: Env, db: Db, member: SignedInMember, newEmail: string, appUrl: string, now: Date): Promise<Profile> {
+export async function requestEmailChange(env: Env, db: Db, member: SignedInMember, newEmail: string, now: Date): Promise<Profile> {
   const email = newEmail.trim().toLowerCase();
   if (email === member.agent.email) {
     throw new RequestError(409, "That's already your email.");
   }
   await checkAddressIsFree(db, email, member.agent.userId);
-  await sendConfirmationLink(env, db, member, email, appUrl, now);
+  await sendConfirmationLink(env, db, member, email, now);
   return getProfile(db, member);
 }
 
 /** Sends a fresh link for the waiting change; the earlier one stops working. */
-export async function resendEmailChange(env: Env, db: Db, member: SignedInMember, appUrl: string, now: Date): Promise<Profile> {
+export async function resendEmailChange(env: Env, db: Db, member: SignedInMember, now: Date): Promise<Profile> {
   const profile = await getProfile(db, member);
   if (profile.pendingEmail === null) {
     throw new RequestError(409, "There's no email change waiting. Start it again from your profile.");
   }
-  await sendConfirmationLink(env, db, member, profile.pendingEmail, appUrl, now);
+  await sendConfirmationLink(env, db, member, profile.pendingEmail, now);
   return getProfile(db, member);
 }
 

@@ -1,10 +1,12 @@
-import { eq } from "drizzle-orm";
-import { env } from "cloudflare:workers";
+import { and, eq } from "drizzle-orm";
+import { env, exports } from "cloudflare:workers";
 import { describe, expect, it } from "vitest";
 import type { Agent, EmailChangeLink, Invite, PasswordResetLink, Profile } from "../src/shared/types";
 import { verifyPassword } from "../src/worker/auth/passwords";
-import { agents, emailChanges, passwordResets, sessions, users } from "../src/worker/db/schema";
+import { agents, emailChanges, outbox, passwordResets, sessions, users } from "../src/worker/db/schema";
 import { requestPasswordReset } from "../src/worker/domain/password-reset";
+import { jobHandlers } from "../src/worker/jobs/handlers";
+import { runDueJobs } from "../src/worker/jobs/run-jobs";
 import { addEmailChange, addInvite, addResetLink } from "./support/account-links";
 import { addAgent, addWorkspace, callApi, db, jsonRequest, PASSWORD, sessionCookieFrom, signInAs, withCookie } from "./support/world";
 
@@ -125,9 +127,9 @@ describe("password reset", () => {
   it("stores an hour-long link only for an account with a password, at most once a minute", async () => {
     const { me } = await signedIn();
     const now = new Date();
-    await requestPasswordReset(env, db, me.email.toUpperCase(), "https://help.example.com", now);
-    await requestPasswordReset(env, db, me.email, "https://help.example.com", now);
-    await requestPasswordReset(env, db, "nobody@example.com", "https://help.example.com", now);
+    await requestPasswordReset(env, db, me.email.toUpperCase(), now);
+    await requestPasswordReset(env, db, me.email, now);
+    await requestPasswordReset(env, db, "nobody@example.com", now);
     const links = await db.select().from(passwordResets).where(eq(passwordResets.userId, me.userId));
     expect(links).toHaveLength(1);
     expect(Date.parse(links[0].expiresAt) - Date.parse(links[0].createdAt)).toBe(60 * 60_000);
@@ -204,5 +206,33 @@ describe("invites", () => {
 
   it("are a 404 when the link is unknown", async () => {
     expect((await callApi("/invites/not-a-token")).status).toBe(404);
+  });
+});
+
+describe("emailed links", () => {
+  async function sentTo(workspaceId: string, address: string): Promise<string> {
+    await runDueJobs(db, env, jobHandlers, new Date());
+    const [email] = await db
+      .select()
+      .from(outbox)
+      .where(and(eq(outbox.workspaceId, workspaceId), eq(outbox.toAddress, address)));
+    return email.textBody;
+  }
+
+  it("start at APP_URL, whatever hostname the request came in on", async () => {
+    const workspaceId = await addWorkspace();
+    const admin = await addAgent(workspaceId, { roleId: "admin" });
+    const cookie = await signInAs(admin);
+    // Another hostname that reaches the same Worker, like a help centre's custom domain.
+    const request = new Request("https://help.customer-domain.example/api/agents", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Cookie: cookie, Origin: "https://help.customer-domain.example" },
+      body: JSON.stringify({ email: "jonas@example.com", roleId: "agent" }),
+    });
+    expect((await exports.default.fetch(request)).status).toBe(201);
+
+    const text = await sentTo(workspaceId, "jonas@example.com");
+    expect(text).toContain(`${env.APP_URL}/invite/`);
+    expect(text).not.toContain("customer-domain");
   });
 });

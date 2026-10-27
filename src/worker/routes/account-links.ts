@@ -10,7 +10,7 @@ import { getInstallStatus, setUpInstall } from "../domain/install";
 import { getPasswordResetLink, requestPasswordReset, resetPassword } from "../domain/password-reset";
 import { confirmEmailChange, getEmailChangeLink } from "../domain/profile";
 import type { AppEnv } from "../env";
-import { appUrlOf, ipAddressOf } from "../lib/app-url";
+import { ipAddressOf } from "../lib/app-url";
 import { emailSchema, timezoneSchema } from "../lib/schemas";
 import { jsonBody } from "../lib/validation";
 
@@ -54,7 +54,7 @@ async function signInAfter(context: Context<AppEnv>, signedIn: SignedIn, now: Da
  */
 accountLinkRoutes.post("/account/password-reset", jsonBody(resetRequestSchema), (context) => {
   const { email } = context.req.valid("json");
-  const work = requestPasswordReset(context.env, context.var.db, email, appUrlOf(context), new Date()).catch((error: unknown) => {
+  const work = requestPasswordReset(context.env, context.var.db, email, new Date()).catch((error: unknown) => {
     console.error("ElegantSupport password reset failed", error);
   });
   context.executionCtx.waitUntil(work);

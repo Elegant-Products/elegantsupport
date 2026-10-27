@@ -36,8 +36,7 @@ async function uploadedFile(request: Request): Promise<IncomingFile> {
 
 fileRoutes.post("/images", async (context) => {
   const file = await uploadedFile(context.req.raw);
-  const origin = new URL(context.req.url).origin;
-  return context.json(await uploadImage(context.env, context.var.member, file, origin), 201);
+  return context.json(await uploadImage(context.env, context.var.member, file), 201);
 });
 
 fileRoutes.post("/attachments", requirePermission("workTickets"), async (context) => {

@@ -39,15 +39,15 @@ function latestCustomerMessage(thread: Message[]): string {
   return "";
 }
 
-async function articlesFor(db: Db, workspaceId: Id, ticket: Ticket, appUrl: string, useKnowledgeBase: boolean): Promise<KnowledgeArticle[]> {
+async function articlesFor(env: Env, db: Db, workspaceId: Id, ticket: Ticket, useKnowledgeBase: boolean): Promise<KnowledgeArticle[]> {
   if (!useKnowledgeBase) {
     return [];
   }
-  const articles = await loadHelpCentreArticles(db, workspaceId, appUrl);
+  const articles = await loadHelpCentreArticles(env, db, workspaceId);
   return findRelevantArticles(articles, `${ticket.subject}\n${latestCustomerMessage(ticket.messages)}`);
 }
 
-export async function draftAiReply(env: Env, db: Db, member: SignedInMember, ticketId: Id, appUrl: string, now: Date): Promise<AiDraft> {
+export async function draftAiReply(env: Env, db: Db, member: SignedInMember, ticketId: Id, now: Date): Promise<AiDraft> {
   const workspaceId = member.workspace.id;
   const settings = await readAiSettings(db, workspaceId);
   checkAiIsOn(settings);
@@ -58,7 +58,7 @@ export async function draftAiReply(env: Env, db: Db, member: SignedInMember, tic
     subject: ticket.subject,
     customer: { name: customer.name, email: customer.email, company: customer.company },
     thread: ticket.messages,
-    articles: await articlesFor(db, workspaceId, ticket, appUrl, settings.useKnowledgeBase),
+    articles: await articlesFor(env, db, workspaceId, ticket, settings.useKnowledgeBase),
   });
   const task = {
     feature: "draft_reply" as const,

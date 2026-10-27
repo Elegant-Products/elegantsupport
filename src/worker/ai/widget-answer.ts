@@ -52,7 +52,7 @@ export async function answerWidgetQuestion(
   if (!ai.useKnowledgeBase) {
     return DONT_KNOW;
   }
-  const articles = findRelevantArticles(await loadHelpCentreArticles(db, workspaceId, appOrigin), question);
+  const articles = findRelevantArticles(await loadHelpCentreArticles(env, db, workspaceId), question);
   if (articles.length === 0) {
     return DONT_KNOW;
   }
