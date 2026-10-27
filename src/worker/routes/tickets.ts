@@ -1,6 +1,7 @@
 import { Hono } from "hono";
 import { z } from "zod";
 import type { BulkTicketChange, NewConversationInput, TicketFilter } from "../../shared/types";
+import { MAX_BULK_TICKETS_PER_REQUEST } from "../../shared/bulk";
 import { requirePermission } from "../auth/middleware";
 import { bulkUpdateTickets } from "../domain/bulk";
 import { startConversation } from "../domain/conversations";
@@ -53,10 +54,8 @@ const bulkChangeSchema = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("restore") }),
 ]) satisfies z.ZodType<BulkTicketChange>;
 
-const MAX_BULK_TICKETS = 200;
-
 const bulkSchema = z.object({
-  ticketIds: z.array(z.string().min(1)).min(1).max(MAX_BULK_TICKETS),
+  ticketIds: z.array(z.string().min(1)).min(1).max(MAX_BULK_TICKETS_PER_REQUEST),
   change: bulkChangeSchema,
 });
 

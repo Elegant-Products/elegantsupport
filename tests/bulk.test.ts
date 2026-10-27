@@ -1,5 +1,10 @@
+import { env } from "cloudflare:workers";
 import { describe, expect, it } from "vitest";
+import { MAX_BULK_TICKETS_PER_REQUEST } from "../src/shared/bulk";
 import type { BulkTicketResult } from "../src/shared/types";
+import { bulkUpdateTickets } from "../src/worker/domain/bulk";
+import { memberFor } from "./support/email-world";
+import { countingDb } from "./support/query-count";
 import { post, sameCustomer, signedInAs } from "./support/inbox-world";
 import { addTag, addTicket, addWorkspace } from "./support/world";
 
@@ -61,5 +66,29 @@ describe("bulk changes", () => {
     expect((await post("/tickets/bulk", { ticketIds: [theirTicket], change: { kind: "explode" } }, cookie)).status).toBe(400);
     const result = await bulk(cookie, { ticketIds: [theirTicket], change: { kind: "status", status: "closed" } });
     expect(result.failed).toEqual([{ ticketId: theirTicket, reason: "This ticket doesn't exist or was deleted." }]);
+  });
+});
+
+describe("bulk changes and D1's queries per invocation", () => {
+  it("close the most tickets one request takes in well under D1's 1,000 queries", async () => {
+    const { workspaceId, me } = await signedInAs("admin");
+    const ticketIds: string[] = [];
+    for (let index = 0; index < MAX_BULK_TICKETS_PER_REQUEST; index++) {
+      ticketIds.push(await addTicket(workspaceId));
+    }
+    const counted = countingDb(env.DB);
+    const result = await bulkUpdateTickets(env, counted.db, await memberFor(me), ticketIds, { kind: "status", status: "closed" }, new Date());
+    expect(result.updated).toHaveLength(MAX_BULK_TICKETS_PER_REQUEST);
+    expect(counted.queries()).toBeLessThan(600);
+  });
+
+  it("refuse more tickets than one request takes", async () => {
+    const { workspaceId, cookie } = await signedInAs();
+    const ticketIds: string[] = [];
+    for (let index = 0; index <= MAX_BULK_TICKETS_PER_REQUEST; index++) {
+      ticketIds.push(await addTicket(workspaceId));
+    }
+    const response = await post("/tickets/bulk", { ticketIds, change: { kind: "priority", priority: "high" } }, cookie);
+    expect(response.status).toBe(400);
   });
 });

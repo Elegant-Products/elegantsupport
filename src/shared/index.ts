@@ -8,6 +8,7 @@ export * from "./types";
 export * from "./agent-preferences";
 export * from "./ai";
 export * from "./attachments";
+export * from "./bulk";
 export * from "./business-hours";
 export * from "./helpful-votes";
 export * from "./help-centre";

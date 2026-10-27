@@ -1,6 +1,32 @@
-import type { AiDraft, BulkTicketResult, InboxCounts, Mailbox, Message, SavedReply, SearchResults, Tag, Ticket, TicketSummary } from "../../../shared/types";
+import { MAX_BULK_TICKETS_PER_REQUEST } from "../../../shared/bulk";
+import type {
+  AiDraft,
+  BulkTicketChange,
+  BulkTicketResult,
+  Id,
+  InboxCounts,
+  Mailbox,
+  Message,
+  SavedReply,
+  SearchResults,
+  Tag,
+  Ticket,
+  TicketSummary,
+} from "../../../shared/types";
 import type { ApiClient } from "../client";
 import { queryString, requestJson } from "./request";
+
+/** A big selection goes in several requests, MAX_BULK_TICKETS_PER_REQUEST tickets each, and their results are put together. */
+async function bulkUpdateTickets(ticketIds: Id[], change: BulkTicketChange): Promise<BulkTicketResult> {
+  const result: BulkTicketResult = { updated: [], failed: [] };
+  for (let start = 0; start < ticketIds.length; start += MAX_BULK_TICKETS_PER_REQUEST) {
+    const part = ticketIds.slice(start, start + MAX_BULK_TICKETS_PER_REQUEST);
+    const partResult = await requestJson<BulkTicketResult>("POST", "/tickets/bulk", { ticketIds: part, change });
+    result.updated.push(...partResult.updated);
+    result.failed.push(...partResult.failed);
+  }
+  return result;
+}
 
 /** The inbox: tickets, their threads, live chat, mailboxes, tags, saved replies and search. */
 export const inboxApi: Pick<
@@ -33,7 +59,7 @@ export const inboxApi: Pick<
   getTicket: (ticketId) => requestJson<Ticket>("GET", `/tickets/${encodeURIComponent(ticketId)}`),
   updateTicket: (ticketId, patch) => requestJson<Ticket>("PATCH", `/tickets/${encodeURIComponent(ticketId)}`, patch),
   mergeTicket: (sourceId, targetId) => requestJson<Ticket>("POST", `/tickets/${encodeURIComponent(sourceId)}/merge`, { targetId }),
-  bulkUpdateTickets: (ticketIds, change) => requestJson<BulkTicketResult>("POST", "/tickets/bulk", { ticketIds, change }),
+  bulkUpdateTickets,
   addMessage: (ticketId, input) => requestJson<Message>("POST", `/tickets/${encodeURIComponent(ticketId)}/messages`, input),
   draftAiReply: async (ticketId) => {
     const result = await requestJson<AiDraft>("POST", `/tickets/${encodeURIComponent(ticketId)}/ai-draft`, {});
