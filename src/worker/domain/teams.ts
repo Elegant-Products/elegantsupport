@@ -61,8 +61,7 @@ async function presentTeams(db: Db, workspaceId: Id, rows: TeamRow[]): Promise<T
 }
 
 /** Every team not in Trash, oldest first. */
-export async function listTeams(db: Db, member: SignedInMember): Promise<Team[]> {
-  const workspaceId = member.workspace.id;
+export async function listTeams(db: Db, workspaceId: Id): Promise<Team[]> {
   const rows = await db
     .select()
     .from(teams)

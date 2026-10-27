@@ -39,7 +39,7 @@ const customerSearchSchema = z.object({ search: z.string().max(200).optional() }
 // ---------- The team ----------
 
 peopleRoutes.get("/agents", async (context) => {
-  return context.json(await listAgents(context.var.db, context.var.member, new Date()));
+  return context.json(await listAgents(context.var.db, context.var.member.workspace.id, new Date()));
 });
 
 peopleRoutes.post("/agents", canManageTeam, jsonBody(inviteSchema), async (context) => {
@@ -53,11 +53,11 @@ peopleRoutes.put("/agents/:agentId/role", canManageTeam, jsonBody(roleChangeSche
 });
 
 peopleRoutes.get("/roles", async (context) => {
-  return context.json(await listRoles(context.var.db, context.var.member));
+  return context.json(await listRoles(context.var.db, context.var.member.workspace.id));
 });
 
 peopleRoutes.get("/teams", async (context) => {
-  return context.json(await listTeams(context.var.db, context.var.member));
+  return context.json(await listTeams(context.var.db, context.var.member.workspace.id));
 });
 
 peopleRoutes.post("/teams", canManageTeam, jsonBody(teamSchema), async (context) => {

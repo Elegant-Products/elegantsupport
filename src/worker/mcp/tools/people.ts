@@ -39,7 +39,7 @@ const getWorkspaceReference = defineTool({
   permission: null,
   run: async ({ db, member, now }) => {
     const teammates = [];
-    for (const agent of await listAgents(db, member, now)) {
+    for (const agent of await listAgents(db, member.workspace.id, now)) {
       if (agent.status === "active") {
         teammates.push({ id: agent.id, name: agent.name, email: agent.email, roleId: agent.roleId, availability: agent.availability });
       }
@@ -49,13 +49,13 @@ const getWorkspaceReference = defineTool({
       categories.push({ id: category.id, name: category.name });
     }
     const mailboxes = [];
-    for (const mailbox of await listMailboxes(db, member)) {
+    for (const mailbox of await listMailboxes(db, member.workspace.id)) {
       mailboxes.push({ id: mailbox.id, name: mailbox.name, supportAddress: mailbox.supportAddress });
     }
     // Tags go with conversations, so they need the same permission.
     const tags: Pick<Tag, "id" | "name">[] = [];
     if (hasPermission(member, "workTickets")) {
-      for (const tag of await listTags(db, member)) {
+      for (const tag of await listTags(db, member.workspace.id)) {
         tags.push({ id: tag.id, name: tag.name });
       }
     }

@@ -1,6 +1,6 @@
 import { and, eq, isNull } from "drizzle-orm";
 import { BUILT_IN_ROLES, OWNER_ROLE_ID } from "../../shared/roles";
-import type { BuiltInRoleId, Permission, Role, Workspace, WorkspacePatch } from "../../shared/types";
+import type { BuiltInRoleId, Id, Permission, Role, Workspace, WorkspacePatch } from "../../shared/types";
 import { builtInRolePermissions, isOwnerOnlyPermission, knownPermissions } from "../auth/permissions";
 import type { Db } from "../db/client";
 import { roles, workspaces } from "../db/schema";
@@ -84,11 +84,11 @@ function roleOrder(role: Role): string {
 }
 
 /** Every role not in Trash. */
-export async function listRoles(db: Db, member: SignedInMember): Promise<Role[]> {
+export async function listRoles(db: Db, workspaceId: Id): Promise<Role[]> {
   const rows = await db
     .select()
     .from(roles)
-    .where(and(eq(roles.workspaceId, member.workspace.id), isNull(roles.trashedAt)));
+    .where(and(eq(roles.workspaceId, workspaceId), isNull(roles.trashedAt)));
   const list = rows.map(toRole);
   return list.sort((a, b) => roleOrder(a).localeCompare(roleOrder(b)));
 }

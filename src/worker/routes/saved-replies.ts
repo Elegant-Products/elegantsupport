@@ -19,7 +19,7 @@ const savedReplySchema = z.object({
 });
 
 savedReplyRoutes.get("/saved-replies", canWorkTickets, async (context) => {
-  return context.json(await listSavedReplies(context.var.db, context.var.member));
+  return context.json(await listSavedReplies(context.var.db, context.var.member.workspace.id));
 });
 
 /** Other open dashboards refresh their saved replies. */

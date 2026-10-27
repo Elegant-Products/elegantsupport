@@ -116,8 +116,7 @@ export async function getAgent(db: Db, workspaceId: Id, agentId: Id, now: Date):
 }
 
 /** The team as People → Staff lists it: everyone not in Trash, invited people included, oldest member first. */
-export async function listAgents(db: Db, member: SignedInMember, now: Date): Promise<Agent[]> {
-  const workspaceId = member.workspace.id;
+export async function listAgents(db: Db, workspaceId: Id, now: Date): Promise<Agent[]> {
   const rows = await db
     .select({ agent: agents, user: users })
     .from(agents)

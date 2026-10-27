@@ -44,8 +44,8 @@ function toMailbox(row: MailboxRow): Mailbox {
   };
 }
 
-export async function listMailboxes(db: Db, member: SignedInMember): Promise<Mailbox[]> {
-  const rows = await db.select().from(mailboxes).where(eq(mailboxes.workspaceId, member.workspace.id)).orderBy(asc(mailboxes.createdAt));
+export async function listMailboxes(db: Db, workspaceId: Id): Promise<Mailbox[]> {
+  const rows = await db.select().from(mailboxes).where(eq(mailboxes.workspaceId, workspaceId)).orderBy(asc(mailboxes.createdAt));
   const list: Mailbox[] = [];
   for (const row of rows) {
     list.push(toMailbox(row));

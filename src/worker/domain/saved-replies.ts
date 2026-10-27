@@ -22,11 +22,11 @@ export function toSavedReply(row: SavedReplyRow): SavedReply {
 }
 
 /** The workspace's saved replies, not in Trash, oldest first. */
-export async function listSavedReplies(db: Db, member: SignedInMember): Promise<SavedReply[]> {
+export async function listSavedReplies(db: Db, workspaceId: Id): Promise<SavedReply[]> {
   const rows = await db
     .select()
     .from(savedReplies)
-    .where(and(eq(savedReplies.workspaceId, member.workspace.id), isNull(savedReplies.trashedAt)))
+    .where(and(eq(savedReplies.workspaceId, workspaceId), isNull(savedReplies.trashedAt)))
     .orderBy(asc(savedReplies.createdAt));
   const list: SavedReply[] = [];
   for (const row of rows) {

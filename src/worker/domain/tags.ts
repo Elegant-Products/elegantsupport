@@ -1,5 +1,5 @@
 import { and, asc, eq, isNull, sql } from "drizzle-orm";
-import type { Tag, TagColor } from "../../shared/types";
+import type { Id, Tag, TagColor } from "../../shared/types";
 import type { Db } from "../db/client";
 import { tags } from "../db/schema";
 import type { SignedInMember } from "../env";
@@ -15,11 +15,11 @@ export function toTag(row: TagRow): Tag {
 }
 
 /** The workspace's tags, not in Trash, in the order they were made. */
-export async function listTags(db: Db, member: SignedInMember): Promise<Tag[]> {
+export async function listTags(db: Db, workspaceId: Id): Promise<Tag[]> {
   const rows = await db
     .select()
     .from(tags)
-    .where(and(eq(tags.workspaceId, member.workspace.id), isNull(tags.trashedAt)))
+    .where(and(eq(tags.workspaceId, workspaceId), isNull(tags.trashedAt)))
     .orderBy(asc(sql`${tags}.rowid`));
   const list: Tag[] = [];
   for (const row of rows) {

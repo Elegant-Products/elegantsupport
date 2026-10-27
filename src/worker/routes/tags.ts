@@ -22,7 +22,7 @@ const newTagSchema = z.object({
 });
 
 tagRoutes.get("/tags", canWorkTickets, async (context) => {
-  return context.json(await listTags(context.var.db, context.var.member));
+  return context.json(await listTags(context.var.db, context.var.member.workspace.id));
 });
 
 tagRoutes.post("/tags", canWorkTickets, jsonBody(newTagSchema), async (context) => {

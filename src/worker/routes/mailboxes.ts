@@ -17,7 +17,7 @@ const newMailboxSchema = z.object({
 
 // Every member: the inbox filters by mailbox.
 mailboxRoutes.get("/mailboxes", async (context) => {
-  return context.json(await listMailboxes(context.var.db, context.var.member));
+  return context.json(await listMailboxes(context.var.db, context.var.member.workspace.id));
 });
 
 mailboxRoutes.post("/mailboxes", canManageSettings, jsonBody(newMailboxSchema), async (context) => {
