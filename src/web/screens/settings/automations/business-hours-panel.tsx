@@ -11,6 +11,7 @@ import { Select } from "../../../components/select";
 import { InlineMessage, SectionError } from "../../../components/states";
 import { useToast } from "../../../components/toast";
 import { Switch } from "../../../components/toggles";
+import { formatWeekdayAndTime } from "../../../lib/format";
 import { errorMessage, focusField } from "../../../lib/validation";
 import { FormFooter } from "../settings-parts";
 import { timezoneOptions } from "../timezone-options";
@@ -149,11 +150,6 @@ function BusinessHoursForm({ saved }: { saved: BusinessHours }) {
   );
 }
 
-/** "Monday 9:00 AM", in the viewer's own time. */
-function formatOpening(moment: Date): string {
-  return new Intl.DateTimeFormat(undefined, { weekday: "long", hour: "numeric", minute: "2-digit" }).format(moment);
-}
-
 /** Whether the team is open right now by the hours on screen, so a change shows its effect before it's saved. */
 function OpenNowLine({ hours }: { hours: BusinessHours }) {
   const { t } = useTranslation("automations");
@@ -165,5 +161,5 @@ function OpenNowLine({ hours }: { hours: BusinessHours }) {
   if (!opensAt) {
     return <InlineMessage tone="info">{t("hours.neverOpen")}</InlineMessage>;
   }
-  return <InlineMessage tone="info">{t("hours.closedNow", { when: formatOpening(opensAt) })}</InlineMessage>;
+  return <InlineMessage tone="info">{t("hours.closedNow", { when: formatWeekdayAndTime(opensAt) })}</InlineMessage>;
 }
