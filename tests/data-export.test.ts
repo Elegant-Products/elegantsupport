@@ -109,6 +109,13 @@ describe("starting an export", () => {
     expect(second.status).toBe(409);
   });
 
+  it("starts only one when two starts arrive together", async () => {
+    const { adminCookie } = await workspaceWithAdmin();
+    const responses = await Promise.all([startExport(adminCookie), startExport(adminCookie)]);
+    const statuses = responses.map((response) => response.status).sort();
+    expect(statuses).toEqual([201, 409]);
+  });
+
   it("counts the conversations not in Trash", async () => {
     const { workspaceId, adminCookie } = await workspaceWithAdmin();
     await addTicket(workspaceId);

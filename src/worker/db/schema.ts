@@ -842,5 +842,8 @@ export const dataExports = sqliteTable(
     index("data_exports_expires")
       .on(table.expiresAt)
       .where(sql`expires_at IS NOT NULL`),
+    uniqueIndex("data_exports_one_running")
+      .on(table.workspaceId)
+      .where(sql`status = 'running'`),
   ],
 );

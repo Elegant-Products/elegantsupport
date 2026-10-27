@@ -74,7 +74,7 @@ export async function startDataExport(db: Db, member: SignedInMember, now: Date)
     .where(and(eq(dataExports.workspaceId, workspaceId), eq(dataExports.status, "running")))
     .get();
   if (running) {
-    throw new RequestError(409, "An export is already running. Wait for it to finish, then start another.");
+    throw alreadyRunning();
   }
 
   const row: DataExportRow = {
@@ -92,8 +92,24 @@ export async function startDataExport(db: Db, member: SignedInMember, now: Date)
     finishedAt: null,
     expiresAt: null,
   };
-  await runTogether(db, [db.insert(dataExports).values(row), jobStatement(db, workspaceId, DATA_EXPORT_JOB, { exportId: row.id }, now)]);
+  try {
+    await runTogether(db, [db.insert(dataExports).values(row), jobStatement(db, workspaceId, DATA_EXPORT_JOB, { exportId: row.id }, now)]);
+  } catch (error) {
+    // Another start won the race between the check above and this write (data_exports_one_running).
+    if (isOneRunningViolation(error)) {
+      throw alreadyRunning();
+    }
+    throw error;
+  }
   return toDataExport(row);
+}
+
+function alreadyRunning(): RequestError {
+  return new RequestError(409, "An export is already running. Wait for it to finish, then start another.");
+}
+
+function isOneRunningViolation(error: unknown): boolean {
+  return error instanceof Error && error.message.includes("UNIQUE constraint failed: data_exports.workspace_id");
 }
 
 export interface DataExportArchive {

@@ -23,3 +23,5 @@ CREATE TABLE data_exports (
 );
 CREATE INDEX data_exports_workspace ON data_exports (workspace_id, started_at);
 CREATE INDEX data_exports_expires ON data_exports (expires_at) WHERE expires_at IS NOT NULL;
+-- One running export per workspace, so two clicks at once can't start two.
+CREATE UNIQUE INDEX data_exports_one_running ON data_exports (workspace_id) WHERE status = 'running';
