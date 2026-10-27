@@ -343,7 +343,6 @@ export async function demoRows(): Promise<DemoRows> {
       name: customer.name,
       email: customer.email.toLowerCase(),
       company: customer.company,
-      licence: customer.licence,
       createdAt: customer.createdAt,
       lastSeenAt: customer.lastSeenAt,
       trashedAt: customer.trashedAt,

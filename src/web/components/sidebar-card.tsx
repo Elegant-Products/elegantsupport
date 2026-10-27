@@ -11,7 +11,7 @@ interface SidebarCardProps {
 
 /**
  * One card in a page's side column, like the ticket page's Overview,
- * Customer, Licence and Other conversations. Every card shares the same
+ * Customer, Purchases and Other conversations. Every card shares the same
  * padding, radius and heading; rows inside are a PropertyList.
  */
 export function SidebarCard({ title, icon, action, children }: SidebarCardProps) {
@@ -42,4 +42,9 @@ export function SidebarCardText({ children }: { children: ReactNode }) {
 /** A quiet note at the bottom of a card, like where its data came from. */
 export function SidebarCardFootnote({ children }: { children: ReactNode }) {
   return <p className="px-2.5 pt-1 pb-2 text-xs text-muted">{children}</p>;
+}
+
+/** A small heading inside a card's body, over a group of rows, like a store's Licences or Recent orders. */
+export function SidebarCardSubheading({ children }: { children: ReactNode }) {
+  return <h4 className="px-2.5 pt-3 pb-1 text-xs font-medium text-muted">{children}</h4>;
 }

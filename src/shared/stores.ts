@@ -1,6 +1,9 @@
+import type { StoreCustomerSnapshot } from "./types";
+
 /**
- * Store connections: the rule for a store's address. Settings → FluentCart checks it
- * before saving and the Worker checks it again. Web and Worker share it.
+ * Store connections: the rule for a store's address (Settings → FluentCart checks it
+ * before saving and the Worker checks it again), and the snapshot for an email a store
+ * doesn't know. Web and Worker share them.
  */
 
 /**
@@ -32,4 +35,18 @@ export function normalizeStoreUrl(value: string): string | null {
 /** "https://shop.example.com/store" → "shop.example.com": how the dashboard names a store. */
 export function storeNameOf(storeUrl: string): string {
   return new URL(storeUrl).hostname;
+}
+
+/** What a store answers for an email it has no customer for. */
+export function emptyStoreSnapshot(): StoreCustomerSnapshot {
+  return {
+    found: false,
+    lifetimeValue: 0,
+    purchaseCount: 0,
+    currency: null,
+    licences: [],
+    licencesUnavailable: null,
+    subscriptions: [],
+    orders: [],
+  };
 }

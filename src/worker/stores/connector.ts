@@ -30,17 +30,3 @@ export const STORE_REQUEST_TIMEOUT_MS = 8000;
 
 /** Each list in a snapshot (orders, subscriptions, licences) holds at most this many, newest first. */
 export const STORE_LIST_LIMIT = 10;
-
-/** The snapshot for an email the store has no customer for. */
-export function notFoundSnapshot(): StoreCustomerSnapshot {
-  return {
-    found: false,
-    lifetimeValue: 0,
-    purchaseCount: 0,
-    currency: null,
-    licences: [],
-    licencesUnavailable: null,
-    subscriptions: [],
-    orders: [],
-  };
-}

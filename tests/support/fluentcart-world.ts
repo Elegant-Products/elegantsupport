@@ -35,7 +35,7 @@ export async function addCustomer(workspaceId: Id, email: string): Promise<Id> {
   const now = new Date().toISOString();
   await db
     .insert(customers)
-    .values({ id: customerId, workspaceId, name: "Tom Becker", email, company: null, licence: null, createdAt: now, lastSeenAt: null, trashedAt: null });
+    .values({ id: customerId, workspaceId, name: "Tom Becker", email, company: null, createdAt: now, lastSeenAt: null, trashedAt: null });
   return customerId;
 }
 

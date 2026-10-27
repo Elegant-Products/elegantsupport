@@ -13,7 +13,6 @@ import { SectionError } from "../../../components/states";
 import { RowLink, Table, TableBody, TableHeader, TableRow, Td, Th } from "../../../components/table";
 import { relativeTime } from "../../../lib/format";
 import { useDebouncedValue } from "../../../lib/use-debounced-value";
-import { LicenceBadge } from "./licence-badge";
 
 const SEARCH_DELAY_MS = 250;
 
@@ -115,7 +114,6 @@ function CustomersTable({ customers, dimmed }: { customers: Customer[]; dimmed: 
       <TableHeader>
         <Th>{t("list.columns.customer")}</Th>
         <Th>{t("list.columns.company")}</Th>
-        <Th>{t("list.columns.licence")}</Th>
         <Th align="right">{t("list.columns.tickets")}</Th>
         <Th>{t("list.columns.lastSeen")}</Th>
       </TableHeader>
@@ -145,9 +143,6 @@ function CustomerRow({ customer }: { customer: Customer }) {
         </div>
       </Td>
       <Td>{customer.company ?? t("list.noCompany")}</Td>
-      <Td>
-        <LicenceCell licence={customer.licence} />
-      </Td>
       <Td align="right" numeric>
         {customer.ticketCount}
       </Td>
@@ -155,18 +150,5 @@ function CustomerRow({ customer }: { customer: Customer }) {
         {relativeTime(customer.lastSeenAt, t)}
       </Td>
     </TableRow>
-  );
-}
-
-function LicenceCell({ licence }: { licence: Customer["licence"] }) {
-  const { t } = useTranslation("customers");
-  if (!licence) {
-    return <span className="text-muted">{t("list.noLicence")}</span>;
-  }
-  return (
-    <div className="flex items-center gap-2">
-      <LicenceBadge status={licence.status} />
-      <span className="truncate text-text">{licence.product}</span>
-    </div>
   );
 }

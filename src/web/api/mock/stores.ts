@@ -1,12 +1,32 @@
-import { normalizeStoreUrl } from "../../../shared/stores";
-import type { FluentCartSettings, FluentCartSettingsInput, StoreConnectionTest } from "../../../shared/types";
+import { emptyStoreSnapshot, normalizeStoreUrl, storeNameOf } from "../../../shared/stores";
+import type { FluentCartSettings, FluentCartSettingsInput, Id, StoreConnectionTest, StorePurchases } from "../../../shared/types";
 import { ApiError } from "../client";
-import { store } from "./store";
+import { demoStoreSnapshot } from "./store-fixtures";
+import { notFound, store } from "./store";
 
 /**
- * Stores in the mock: Settings → FluentCart. The mock keeps no password, only that
- * one was saved, and its store always answers Test connection.
+ * Stores in the mock: a customer's purchases from the example's FluentCart store
+ * (store-fixtures.ts), and Settings → FluentCart. The mock keeps no password, only that
+ * one was saved, and its store always answers.
  */
+
+/** When each customer's purchases were last "read from the store", like the Worker's cache: Refresh reads them again. */
+const fetchedAt = new Map<Id, string>();
+
+export function getCustomerPurchases(customerId: Id, refresh: boolean): StorePurchases[] {
+  const customer = store.customers.find((candidate) => candidate.id === customerId) ?? notFound("customer");
+  if (!store.fluentCart.connected) {
+    return [];
+  }
+  let readAt = fetchedAt.get(customerId);
+  if (readAt === undefined || refresh) {
+    readAt = new Date().toISOString();
+    fetchedAt.set(customerId, readAt);
+  }
+  const snapshot = demoStoreSnapshot(customer.email) ?? emptyStoreSnapshot();
+  const storeUrl = store.fluentCart.storeUrl;
+  return [{ connector: "fluentcart", storeName: storeNameOf(storeUrl), storeUrl, snapshot, fetchedAt: readAt, problem: null }];
+}
 
 export function saveFluentCartSettings(input: FluentCartSettingsInput): FluentCartSettings {
   const storeUrl = normalizeStoreUrl(input.storeUrl);
@@ -31,4 +51,5 @@ export function testFluentCartConnection(): StoreConnectionTest {
 
 export function disconnectFluentCart(): void {
   store.fluentCart = { connected: false, storeUrl: "", username: "" };
+  fetchedAt.clear();
 }

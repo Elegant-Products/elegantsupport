@@ -405,6 +405,7 @@ export function createMockApi(): ApiClient {
       }),
 
     // ---------- Stores ----------
+    getCustomerPurchases: (customerId, refresh) => respond("getCustomerPurchases", () => stores.getCustomerPurchases(customerId, refresh)),
     getFluentCartSettings: () => respond("getFluentCartSettings", () => store.fluentCart),
     saveFluentCartSettings: (input) => respond("saveFluentCartSettings", () => stores.saveFluentCartSettings(input)),
     testFluentCartConnection: () => respond("testFluentCartConnection", stores.testFluentCartConnection),

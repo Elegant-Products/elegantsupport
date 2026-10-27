@@ -131,7 +131,7 @@ export async function upsertCustomer(db: Db, workspaceId: Id, given: CustomerCon
   const id = newId("cu");
   await db
     .insert(customers)
-    .values({ id, workspaceId, name, email, company: null, licence: null, createdAt: isoTime(now), lastSeenAt: null, trashedAt: null })
+    .values({ id, workspaceId, name, email, company: null, createdAt: isoTime(now), lastSeenAt: null, trashedAt: null })
     .onConflictDoNothing();
   // Two messages from a new address at once: the first one added the customer.
   const created = await customerByEmail(db, workspaceId, email);

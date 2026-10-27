@@ -1,15 +1,15 @@
 import { useTranslation } from "react-i18next";
 import type { Ticket } from "../../../shared/types";
 import { CustomerCard } from "./customer-card";
-import { LicenceCard } from "./licence-card";
 import { OtherConversationsCard } from "./other-conversations-card";
+import { PurchaseCards } from "../people/customers/purchases";
 import { TicketProperties } from "./ticket-properties";
 import { shownWhenWide } from "./inbox-layout";
 import { cx } from "../../lib/cx";
 
 /**
  * The ticket page's right column: a stack of cards for the ticket's
- * Overview, the customer, their licence and their other conversations. Each
+ * Overview, the customer, their purchases from each connected store and their other conversations. Each
  * card loads on its own. A ticket in Trash, or merged into another, shows no
  * Overview, since it can't be changed. It shows only when the inbox is wide (inbox-layout.ts).
  */
@@ -24,7 +24,7 @@ export function ConversationSidebar({ ticket }: { ticket: Ticket }) {
     >
       {canChange ? <TicketProperties ticket={ticket} /> : null}
       <CustomerCard customerId={ticket.customerId} />
-      <LicenceCard customerId={ticket.customerId} />
+      <PurchaseCards customerId={ticket.customerId} />
       <OtherConversationsCard ticket={ticket} />
     </aside>
   );

@@ -72,6 +72,7 @@ import type {
   InstallStatus,
   InstallSetupInput,
   StoreConnectionTest,
+  StorePurchases,
 } from "../../shared/types";
 
 /**
@@ -240,7 +241,13 @@ export interface ApiClient {
   getAiSettings(): Promise<AiSettings>;
   saveAiSettings(input: AiSettingsInput): Promise<AiSettings>;
 
-  // Stores. Settings → FluentCart; the application password never comes back.
+  // Stores
+  /**
+   * What each connected store knows about the customer, by their email: one answer per store, none when no store
+   * is connected. Answers can be up to 10 minutes old; `refresh` asks the stores again.
+   */
+  getCustomerPurchases(customerId: Id, refresh: boolean): Promise<StorePurchases[]>;
+  // Settings → FluentCart. The application password never comes back.
   getFluentCartSettings(): Promise<FluentCartSettings>;
   /** Needs the application password when connecting, and when the address or username changes. */
   saveFluentCartSettings(input: FluentCartSettingsInput): Promise<FluentCartSettings>;

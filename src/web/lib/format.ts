@@ -81,6 +81,23 @@ export function formatMoney(amount: number): string {
   return new Intl.NumberFormat(appLocale(), { style: "currency", currency: "USD", maximumFractionDigits: 0 }).format(amount);
 }
 
+/**
+ * An amount a store keeps in the currency's smallest unit (cents), like "$199.00".
+ * Without a currency it is the number alone; an unknown currency code shows the code.
+ */
+export function formatStoreAmount(minorUnits: number, currency: string | null): string {
+  const amount = minorUnits / 100;
+  const plainAmount = new Intl.NumberFormat(appLocale(), { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(amount);
+  if (currency === null) {
+    return plainAmount;
+  }
+  try {
+    return new Intl.NumberFormat(appLocale(), { style: "currency", currency }).format(amount);
+  } catch {
+    return `${plainAmount} ${currency}`;
+  }
+}
+
 export function formatNumber(value: number): string {
   return new Intl.NumberFormat(appLocale()).format(value);
 }

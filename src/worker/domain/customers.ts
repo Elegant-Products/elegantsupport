@@ -25,7 +25,6 @@ function toCustomer(row: CustomerRow, ticketCount: number): Customer {
     createdAt: row.createdAt,
     ticketCount,
     lastSeenAt: row.lastSeenAt,
-    licence: row.licence,
     trashedAt: row.trashedAt,
   };
 }

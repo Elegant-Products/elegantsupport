@@ -234,7 +234,6 @@ export const customers: Customer[] = [
     createdAt: ago(210 * DAY),
     ticketCount: 4,
     lastSeenAt: ago(12 * MINUTE),
-    licence: { source: "fluentcart", product: "Lumen Forms Pro", plan: "Agency", status: "active", sites: 25, renewsAt: ago(-140 * DAY) },
     trashedAt: null,
   },
   {
@@ -245,7 +244,6 @@ export const customers: Customer[] = [
     createdAt: ago(90 * DAY),
     ticketCount: 2,
     lastSeenAt: ago(2 * HOUR),
-    licence: { source: "fluentcart", product: "Lumen Forms Pro", plan: "Personal", status: "expired", sites: 1, renewsAt: null },
     trashedAt: null,
   },
   {
@@ -256,7 +254,6 @@ export const customers: Customer[] = [
     createdAt: ago(30 * DAY),
     ticketCount: 3,
     lastSeenAt: ago(40 * MINUTE),
-    licence: { source: "edd", product: "Lumen Checkout", plan: "Business", status: "active", sites: 3, renewsAt: ago(-300 * DAY) },
     trashedAt: null,
   },
   {
@@ -267,7 +264,6 @@ export const customers: Customer[] = [
     createdAt: ago(400 * DAY),
     ticketCount: 6,
     lastSeenAt: ago(1 * DAY),
-    licence: { source: "freemius", product: "Lumen Forms Pro", plan: "Business", status: "active", sites: 3, renewsAt: ago(-20 * DAY) },
     trashedAt: null,
   },
   {
@@ -278,7 +274,6 @@ export const customers: Customer[] = [
     createdAt: ago(5 * DAY),
     ticketCount: 1,
     lastSeenAt: ago(3 * HOUR),
-    licence: null,
     trashedAt: null,
   },
   {
@@ -289,7 +284,6 @@ export const customers: Customer[] = [
     createdAt: ago(150 * DAY),
     ticketCount: 2,
     lastSeenAt: ago(5 * HOUR),
-    licence: { source: "stripe", product: "Lumen Checkout", plan: "Agency", status: "active", sites: 50, renewsAt: ago(-60 * DAY) },
     trashedAt: null,
   },
   {
@@ -300,7 +294,6 @@ export const customers: Customer[] = [
     createdAt: ago(12 * DAY),
     ticketCount: 1,
     lastSeenAt: ago(6 * HOUR),
-    licence: { source: "fluentcart", product: "Lumen Forms Pro", plan: "Personal", status: "refunded", sites: 1, renewsAt: null },
     trashedAt: null,
   },
   {
@@ -311,7 +304,6 @@ export const customers: Customer[] = [
     createdAt: ago(60 * DAY),
     ticketCount: 2,
     lastSeenAt: ago(25 * MINUTE),
-    licence: { source: "edd", product: "Lumen Checkout", plan: "Personal", status: "active", sites: 1, renewsAt: ago(-200 * DAY) },
     trashedAt: null,
   },
   {
@@ -322,7 +314,6 @@ export const customers: Customer[] = [
     createdAt: ago(7 * DAY),
     ticketCount: 1,
     lastSeenAt: ago(7 * DAY),
-    licence: null,
     trashedAt: ago(6 * DAY),
   },
 ];
@@ -342,7 +333,6 @@ export const arrivingChatCustomer: Customer = {
   createdAt: ago(70 * DAY),
   ticketCount: 1,
   lastSeenAt: ago(0),
-  licence: { source: "fluentcart", product: "Lumen Forms Pro", plan: "Business", status: "active", sites: 3, renewsAt: ago(-250 * DAY) },
   trashedAt: null,
 };
 

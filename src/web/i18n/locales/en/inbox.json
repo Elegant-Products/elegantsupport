@@ -143,13 +143,6 @@
     "company": "Company",
     "customerSince": "Customer since",
     "lastSeen": "Last seen",
-    "licence": "Licence",
-    "licenceFrom": "From {{source}}",
-    "product": "Product",
-    "plan": "Plan",
-    "sites": "Sites",
-    "renews": "Renews",
-    "noLicence": "No licence found for this email.",
     "otherConversations": "Other conversations",
     "firstConversation": "This is the first conversation with {{name}}."
   },

@@ -8,7 +8,6 @@ import type {
   AutomationCondition,
   AutomationTrigger,
   ConversationEvent,
-  CustomerLicence,
   DataExportStatus,
   KbCategoryIcon,
   MessageDelivery,
@@ -274,7 +273,6 @@ export const customers = sqliteTable(
     /** Stored lower-case; one customer per address in a workspace. */
     email: text("email").notNull(),
     company: text("company"),
-    licence: text("licence", { mode: "json" }).$type<CustomerLicence>(),
     createdAt: text("created_at").notNull(),
     lastSeenAt: text("last_seen_at"),
     trashedAt: text("trashed_at"),

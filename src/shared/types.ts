@@ -587,8 +587,6 @@ export interface Customer {
   createdAt: string;
   ticketCount: number;
   lastSeenAt: string | null;
-  /** Filled by a licence-lookup integration (FluentCart, EDD, Freemius, Stripe). */
-  licence: CustomerLicence | null;
   /** When it was moved to Trash; null while it isn't in Trash. */
   trashedAt: string | null;
 }
@@ -600,15 +598,6 @@ export interface Customer {
 export interface TrashedCustomer extends Customer {
   /** All their conversations, those in Trash included. */
   conversationCount: number;
-}
-
-export interface CustomerLicence {
-  source: "fluentcart" | "edd" | "freemius" | "stripe";
-  product: string;
-  plan: string;
-  status: "active" | "expired" | "refunded";
-  sites: number;
-  renewsAt: string | null;
 }
 
 // ---------- Stores: a customer's purchases ----------

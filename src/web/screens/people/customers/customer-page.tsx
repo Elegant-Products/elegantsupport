@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import { useTranslation } from "react-i18next";
-import { KeyRound, MessageSquare, Trash2, UserX } from "lucide-react";
+import { MessageSquare, Trash2, UserX } from "lucide-react";
 import type { Customer } from "../../../../shared/types";
 import { useCustomer, useCustomerTickets } from "../../../api/queries";
 import { Avatar, StatusBadge } from "../../../components/badges";
@@ -13,10 +13,10 @@ import { isNotFound } from "../../../lib/validation";
 import { TrashedNotice } from "../../../trash/trashed-notice";
 import { useTrashActions } from "../../../trash/use-trash-actions";
 import { ticketPath } from "../../inbox/links";
-import { LicenceBadge, licenceSourceName } from "./licence-badge";
 import { CustomerRatingsPanel } from "./customer-ratings-panel";
+import { PurchasePanels } from "./purchases";
 
-/** One customer: who they are, their licence, every ticket they have opened and the ratings they gave. Each panel loads on its own. */
+/** One customer: who they are, their purchases from each connected store, every ticket they have opened and the ratings they gave. Each panel loads on its own. */
 export function CustomerPage() {
   const params = useParams();
   const customerId = params.customerId ?? "";
@@ -32,7 +32,7 @@ export function CustomerPage() {
       <CustomerHeader customerId={customerId} />
       <div className="grid items-start gap-6 @3xl:grid-cols-2">
         <DetailsPanel customerId={customerId} />
-        <LicencePanel customerId={customerId} />
+        <PurchasePanels customerId={customerId} />
       </div>
       <TicketsPanel customerId={customerId} />
       <CustomerRatingsPanel customerId={customerId} />
@@ -141,51 +141,6 @@ function DetailsPanel({ customerId }: { customerId: string }) {
           { label: t("detail.details.company"), value: data.company ?? t("detail.none") },
           { label: t("detail.details.customerSince"), value: formatDate(data.createdAt) },
           { label: t("detail.details.lastSeen"), value: relativeTime(data.lastSeenAt, t) },
-        ]}
-      />
-    </Panel>
-  );
-}
-
-function LicencePanel({ customerId }: { customerId: string }) {
-  const { t } = useTranslation("customers");
-  const customer = useCustomer(customerId);
-
-  if (customer.isPending) {
-    return (
-      <Panel title={t("detail.licence.title")}>
-        <SkeletonRows rows={4} />
-      </Panel>
-    );
-  }
-  if (customer.isError || !customer.data) {
-    return <SectionError what={t("detail.licence.what")} onRetry={() => void customer.refetch()} retrying={customer.isFetching} />;
-  }
-
-  const { licence, email } = customer.data;
-  if (!licence) {
-    return (
-      <Panel title={t("detail.licence.title")}>
-        <EmptyState
-          icon={<KeyRound className="size-5" />}
-          title={t("detail.licence.emptyTitle")}
-          body={t("detail.licence.emptyBody", { email })}
-          className="py-6"
-        />
-      </Panel>
-    );
-  }
-
-  const renews = licence.renewsAt ? formatDate(licence.renewsAt) : t("detail.none");
-  return (
-    <Panel title={t("detail.licence.title")} actions={<LicenceBadge status={licence.status} />}>
-      <DetailList
-        items={[
-          { label: t("detail.licence.product"), value: licence.product },
-          { label: t("detail.licence.plan"), value: licence.plan },
-          { label: t("detail.licence.sites"), value: licence.sites },
-          { label: t("detail.licence.renews"), value: renews },
-          { label: t("detail.licence.source"), value: licenceSourceName(licence.source, t) },
         ]}
       />
     </Panel>

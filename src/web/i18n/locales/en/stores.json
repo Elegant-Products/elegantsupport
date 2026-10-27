@@ -47,5 +47,44 @@
     "missingPermission": "This WordPress user can't view customers or subscriptions in FluentCart. Use a user who can.",
     "notInstalled": "FluentCart wasn't found at this address. Check the address and that FluentCart is active.",
     "unexpectedAnswer": "The store answered with an error. Try again in a moment."
+  },
+  "card": {
+    "title": "Purchases",
+    "refresh": "Refresh purchases from {{store}}",
+    "from": "From {{store}}",
+    "fromUpdated": "From {{store}}, updated {{time}}",
+    "stale": "Couldn't refresh from {{store}}. Showing what it said {{time}}.",
+    "notFound": "No purchases found for this email in {{store}}.",
+    "lifetimeValue": "Lifetime value",
+    "orderCount": "Orders",
+    "licences": "Licences",
+    "noLicences": "No licences.",
+    "licencesNotSupported": {
+      "fluentcart": "Licences need FluentCart Pro."
+    },
+    "licencesNoPermission": "The store's user can't view licences.",
+    "expires": "Expires",
+    "lifetime": "Lifetime",
+    "sites": "Sites",
+    "sitesOf": "{{used}} of {{limit}}",
+    "sitesUnlimited": "{{used}}, unlimited",
+    "key": "Key",
+    "keyEnding": "•••• {{ending}}",
+    "subscriptions": "Subscriptions",
+    "renewsOn": "{{amount}} on {{date}}",
+    "recentOrders": "Recent orders",
+    "statuses": {
+      "active": "Active",
+      "expired": "Expired",
+      "disabled": "Disabled",
+      "trialing": "Trial",
+      "completed": "Completed",
+      "processing": "Processing",
+      "on-hold": "On hold",
+      "pending": "Pending",
+      "canceled": "Cancelled",
+      "refunded": "Refunded",
+      "failed": "Failed"
+    }
   }
 }

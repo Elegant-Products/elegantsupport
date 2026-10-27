@@ -102,7 +102,6 @@ export async function addTicket(workspaceId: Id, options: TicketOptions = {}): P
       name: "Marco Rossi",
       email: `${customerId}@example.com`,
       company: null,
-      licence: null,
       createdAt: NOW,
       lastSeenAt: null,
       trashedAt: null,

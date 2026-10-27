@@ -60,6 +60,7 @@ src/
   shared/widget.ts       The widget's rules: settings limits, allowed sites, article suggestions, the contact form's checks. Web and Worker share it.
   shared/bulk.ts         How many tickets one bulk change request takes (the dashboard splits a bigger selection). Web and Worker share it.
   shared/inbox-views.ts  Which inbox view a ticket belongs in, each view's order and the counts. Web and Worker share it.
+  shared/stores.ts       Store connections: the rule for a store's address, and the answer for an email a store doesn't know. Web and Worker share it.
   shared/data-export.ts  Export data: how long an archive is kept, its file name and its README.txt. Web and Worker share it.
   shared/zip.ts          Writes a ZIP one compressed file at a time, for the data export. Web and Worker share it.
   web/

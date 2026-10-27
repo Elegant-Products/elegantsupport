@@ -1,6 +1,6 @@
 {
   "list": {
-    "description": "People who have written to you, with their licence and ticket history.",
+    "description": "People who have written to you, with their ticket history.",
     "searchLabel": "Search customers",
     "searchPlaceholder": "Search by name, email or company",
     "tableLabel": "Customers",
@@ -8,11 +8,9 @@
     "columns": {
       "customer": "Customer",
       "company": "Company",
-      "licence": "Licence",
       "tickets": "Tickets",
       "lastSeen": "Last seen"
     },
-    "noLicence": "No licence",
     "noCompany": "–",
     "empty": {
       "title": "No customers yet",
@@ -23,19 +21,6 @@
       "title": "No customers match “{{search}}”",
       "body": "Check the spelling, or search by name, email address or company.",
       "action": "Clear search"
-    }
-  },
-  "licence": {
-    "status": {
-      "active": "Active",
-      "expired": "Expired",
-      "refunded": "Refunded"
-    },
-    "sources": {
-      "fluentcart": "FluentCart",
-      "edd": "Easy Digital Downloads",
-      "freemius": "Freemius",
-      "stripe": "Stripe"
     }
   },
   "detail": {
@@ -50,17 +35,6 @@
       "company": "Company",
       "customerSince": "Customer since",
       "lastSeen": "Last seen"
-    },
-    "licence": {
-      "title": "Licence",
-      "what": "Licence",
-      "product": "Product",
-      "plan": "Plan",
-      "sites": "Sites",
-      "renews": "Renews",
-      "source": "Source",
-      "emptyTitle": "No licence found",
-      "emptyBody": "No licence was found for {{email}}. If they bought with a different address, check the order in your store."
     },
     "tickets": {
       "title": "Tickets",

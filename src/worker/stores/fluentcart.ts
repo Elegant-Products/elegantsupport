@@ -1,3 +1,4 @@
+import { emptyStoreSnapshot } from "../../shared/stores";
 import type {
   StoreConnectionTest,
   StoreCustomerSnapshot,
@@ -8,7 +9,7 @@ import type {
   StoreSubscription,
 } from "../../shared/types";
 import { toBase64 } from "../lib/secret-box";
-import { notFoundSnapshot, STORE_LIST_LIMIT, STORE_REQUEST_TIMEOUT_MS, StoreError, type StoreConnector } from "./connector";
+import { STORE_LIST_LIMIT, STORE_REQUEST_TIMEOUT_MS, StoreError, type StoreConnector } from "./connector";
 
 /**
  * FluentCart's REST API (https://dev.fluentcart.com/restapi), read with a WordPress
@@ -317,7 +318,7 @@ async function lookupCustomer(credentials: FluentCartCredentials, email: string)
   const search = await getJson(credentials, "/customers", { search: email, per_page: String(CUSTOMER_SEARCH_SIZE) });
   const customer = customerWithEmail(pageRows(search, "customers"), email);
   if (!customer) {
-    return notFoundSnapshot();
+    return emptyStoreSnapshot();
   }
   const customerId = readText(customer.id);
   const [orders, subscriptions, licencesRead] = await Promise.all([

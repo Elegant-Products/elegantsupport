@@ -17,7 +17,6 @@ function newCustomer(email: string): Customer {
     createdAt: new Date().toISOString(),
     ticketCount: 0,
     lastSeenAt: null,
-    licence: null,
     trashedAt: null,
   };
   store.customers = [...store.customers, customer];
