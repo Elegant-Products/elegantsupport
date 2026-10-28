@@ -20,10 +20,13 @@ function summariesOf(articles: KbArticle[]): WidgetArticleSummary[] {
   return summaries;
 }
 
-/** The first two sentences of an article, without Markdown symbols. */
+/**
+ * The first two sentences of an article, without Markdown symbols. A sentence ends at ".", "!"
+ * or "?" followed by a space, so a full stop inside ".test" or "4.1.2" doesn't end one.
+ */
 function summarise(body: string): string {
   const plain = stripMarkdown(body).replace(/\s+/g, " ").trim();
-  const sentences = plain.match(/[^.!?]+[.!?]/g) ?? [plain];
+  const sentences = plain.split(/(?<=[.!?])\s+/);
   return sentences.slice(0, 2).join(" ").trim();
 }
 
