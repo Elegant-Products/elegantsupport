@@ -289,6 +289,8 @@ A host (the cloud edition) builds its own Worker on this one instead of forking 
 
 It then exports `createWorker()`'s result as its default and re-exports `WorkspaceRealtime`. Its tables come from its own migrations, applied after these. Sessions carry the workspace they act in; `moveSession` moves one to another of the person's workspaces.
 
+The public demo (demo.elegantsupport.ai, deployed from the cloud repo) is the plainest host: `createWorker()` with nothing registered, reached only for `/help`, on a database loaded by `scripts/seed-demo.ts --remote`. Its var `DEMO_NOTHING_SAVED="true"` makes the help centre save nothing a visitor does: no article views or votes are counted, and Contact us shows its sent page without creating a conversation.
+
 ## The AI teammate
 
 Everything lives in `ai/`. Settings → AI teammate (`domain/ai-settings.ts`) holds the provider, the encrypted key, the model, the mode, "Answer from the knowledge base" and the handoff message. Default models are in `shared/ai.ts`, the one place to change them.

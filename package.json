@@ -28,7 +28,7 @@
     "format": "prettier --write src tests scripts",
     "cf:typegen": "wrangler types --include-runtime=false --env-file=/dev/null",
     "db:migrate:local": "wrangler d1 migrations apply DB --local",
-    "db:seed:local": "tsx scripts/seed-local.ts"
+    "db:seed:local": "tsx scripts/seed-demo.ts"
   },
   "cloudflare": {
     "bindings": {

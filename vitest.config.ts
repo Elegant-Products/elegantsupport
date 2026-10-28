@@ -20,6 +20,8 @@ export default defineConfig(async () => {
             APP_URL: "https://helpdesk.example.com",
             // Turnstile is off unless a test turns it on (tests/support/turnstile-world.ts).
             TURNSTILE_SITE_KEY: "",
+            // The public demo's "save nothing" switch, off (one test turns it on).
+            DEMO_NOTHING_SAVED: "",
             TURNSTILE_SECRET_KEY: "",
             // The optional secrets, off, so tests never use a developer's own from .dev.vars
             // (a test that needs one sets it itself).

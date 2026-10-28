@@ -65,6 +65,16 @@ export const helpCentreApp = new Hono<HelpCentreEnv>().basePath(HELP_CENTRE_ROUT
 // The vote and the contact form are plain form posts: refuse them from other sites.
 helpCentreApp.use(csrf());
 
+/**
+ * The public demo (the var DEMO_NOTHING_SAVED): visitors see every page and every answer, but
+ * nothing they do is saved. No article view or vote is counted, and Contact us creates no
+ * conversation, so no email or webhook goes out.
+ */
+function savesNothing(env: Env): boolean {
+  const flag: string = env.DEMO_NOTHING_SAVED;
+  return flag === "true";
+}
+
 /** A preview is for the agent who opened it: never cached on the way, never listed by search engines. */
 function keepPrivate(context: HelpCentreContext): void {
   context.header("Cache-Control", "no-store");
@@ -151,7 +161,7 @@ helpCentreApp.get("/articles/:slug", async (context) => {
     return notFoundPage(context);
   }
   // An agent's preview isn't a reader's visit.
-  if (!page.preview) {
+  if (!page.preview && !savesNothing(context.env)) {
     await countArticleView(db, help.workspace.id, article.id);
   }
   return sendPage(context, <ArticlePage page={page} article={article} answer={readHelpfulAnswer(context, article.id)} />);
@@ -174,7 +184,7 @@ helpCentreApp.post("/articles/:slug/vote", async (context) => {
     return notFoundPage(context);
   }
   const firstAnswer = rememberHelpfulAnswer(context, article.id, answer);
-  if (firstAnswer && !page.preview) {
+  if (firstAnswer && !page.preview && !savesNothing(context.env)) {
     await recordHelpfulVote(db, help.workspace.id, article.id, answer === "yes");
   }
   return context.redirect(`${pageLink(helpCentrePaths.article(article.slug))}#vote`, 303);
@@ -269,6 +279,9 @@ helpCentreApp.post("/contact", async (context) => {
       const refused = <ContactPage page={page} settings={settings} values={values} errors={{}} formError={formError} spamCheckUrl={spamCheckUrl} />;
       return sendPage(context, refused, 403);
     }
+  }
+  if (savesNothing(context.env)) {
+    return sendPage(context, <ContactSentPage page={page} email={values.email} />);
   }
   try {
     await receiveContactForm(context.env, db, help.workspace.id, values, new Date());

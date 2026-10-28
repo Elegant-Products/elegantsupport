@@ -1,4 +1,4 @@
-import { exports } from "cloudflare:workers";
+import { env, exports } from "cloudflare:workers";
 import { and, eq } from "drizzle-orm";
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import type { HelpCentrePreview, HelpCentreSettingsInput, StoredWidgetSettings } from "../src/shared/types";
@@ -369,6 +369,29 @@ describe("contact us", () => {
     await useSettings({ contactUs: false });
     expect((await page("/contact")).status).toBe(404);
     expect((await page("/contact", postForm({ name: "Ana", email: "ana@example.com", message: "Hi" }))).status).toBe(404);
+  });
+
+  it("saves nothing on the public demo: the same answers, but no ticket, vote or view", async () => {
+    await addMailbox(workspaceId);
+    await useWidget({ nameField: "optional", subjectField: "hidden", spamProtection: false });
+    const article = await addKbArticle(workspaceId, publicCategory.id);
+    const email = `demo-${crypto.randomUUID()}@example.com`;
+    Object.assign(env, { DEMO_NOTHING_SAVED: "true" });
+    try {
+      const sent = await page("/contact", postForm({ name: "Ana", email, message: "Hello from the demo" }));
+      expect(sent.status).toBe(200);
+      expect(sent.html).toContain("We got your message");
+      expect(await ticketsFrom(email)).toEqual([]);
+
+      const voted = await callHelpCentre(`/articles/${article.slug}/vote`, postForm({ helpful: "yes" }));
+      const cookie = (voted.headers.get("Set-Cookie") ?? "").split(";")[0];
+      const read = await page(`/articles/${article.slug}`, { headers: { Cookie: cookie } });
+      expect(read.html).toContain("Thanks for letting us know.");
+      const row = await articleRow(article.id);
+      expect([row.views, row.helpfulCount, row.notHelpfulCount]).toEqual([0, 0, 0]);
+    } finally {
+      Object.assign(env, { DEMO_NOTHING_SAVED: "" });
+    }
   });
 });
 

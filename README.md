@@ -48,7 +48,7 @@ A personal demo link, like `http://localhost:5182/inbox/unassigned?demo=AbC123`,
 
 ```
 migrations/              The database schema as hand-written SQL, applied in order.
-scripts/seed-local.ts    Loads the mock's demo data into the local database.
+scripts/seed-demo.ts     Loads the mock's demo data into the local database, or a deployed one.
 tests/                   The Worker's tests (Vitest in the Workers runtime).
 wrangler.jsonc           The Worker, its D1 database, R2 bucket, Durable Object, cron and assets.
 src/

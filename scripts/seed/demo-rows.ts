@@ -178,7 +178,7 @@ function conversations(): Pick<DemoRows, "tickets" | "ticketTags" | "messages" |
           contentType: file.contentType,
           width: file.width,
           height: file.height,
-          // seed-local.ts puts the file from public/demo-files here.
+          // seed-demo.ts puts the file from public/demo-files here.
           storageKey: attachmentStorageKey(workspaceId, file.id),
           createdAt: message.createdAt,
         });

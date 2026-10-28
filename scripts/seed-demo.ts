@@ -1,5 +1,7 @@
 /**
- * Loads the mock's "Lumen Plugins" demo into the local D1 (`npm run db:seed:local`).
+ * Loads the mock's "Lumen Plugins" demo into a D1 database: the local one
+ * (`npm run db:seed:local`), or with `--remote --config <wrangler config>` a deployed one,
+ * as the cloud repo's `npm run deploy:demo` does for the public demo's help centre.
  * It applies the migrations, removes any earlier demo, then inserts the rows from
  * seed/demo-rows.ts. Run it again whenever you want a fresh demo.
  *
@@ -8,11 +10,19 @@
  */
 import { spawnSync } from "node:child_process";
 import { mkdirSync, writeFileSync } from "node:fs";
+import { parseArgs } from "node:util";
 import { drizzle } from "drizzle-orm/sqlite-proxy";
 import * as schema from "../src/worker/db/schema";
 import * as fixtures from "../src/web/api/mock/fixtures";
 import { DEMO_PASSWORD, demoRows, type DemoRows } from "./seed/demo-rows";
 import { webhookRows } from "./seed/webhook-rows";
+
+const { values: options } = parseArgs({
+  options: {
+    remote: { type: "boolean", default: false },
+    config: { type: "string" },
+  },
+});
 
 const SQL_FILE = ".wrangler/seed.sql";
 /** wrangler.jsonc → r2_buckets. */
@@ -58,6 +68,15 @@ function run(command: string, args: string[]): void {
     console.error(result.stdout, result.stderr);
     throw new Error(`${command} ${args.join(" ")} failed`);
   }
+}
+
+/** wrangler's flags for the database to seed: local or deployed, and the config that names it. */
+function databaseFlags(): string[] {
+  const flags = [options.remote ? "--remote" : "--local"];
+  if (options.config) {
+    flags.push(`--config=${options.config}`);
+  }
+  return flags;
 }
 
 /** The demo's attachments go into the local R2 bucket from public/demo-files, where the mock reads them. */
@@ -110,8 +129,13 @@ async function main(): Promise<void> {
   mkdirSync(".wrangler", { recursive: true });
   writeFileSync(SQL_FILE, statements.join("\n"));
 
-  run("npx", ["wrangler", "d1", "migrations", "apply", "DB", "--local"]);
-  run("npx", ["wrangler", "d1", "execute", "DB", "--local", `--file=${SQL_FILE}`]);
+  run("npx", ["wrangler", "d1", "migrations", "apply", "DB", ...databaseFlags()]);
+  run("npx", ["wrangler", "d1", "execute", "DB", ...databaseFlags(), `--file=${SQL_FILE}`]);
+  if (options.remote) {
+    // The public demo has no bucket: only its help centre reads these rows, and its dashboard reads the files from /demo-files.
+    console.log(`Seeded ${rows.tickets.length} tickets for ${fixtures.workspace.name} into the deployed database.`);
+    return;
+  }
   putDemoFiles(rows.attachments);
   console.log(`Seeded ${rows.tickets.length} tickets for ${fixtures.workspace.name}. Sign in as ${rows.users[0].email} with the password "${DEMO_PASSWORD}".`);
 }

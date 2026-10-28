@@ -31,7 +31,7 @@ async function buildWidget(): Promise<string> {
   throw new Error("The widget build produced no script.");
 }
 
-/** The embed key from ?key=, or the demo workspace's (scripts/seed-local.ts loads it from the mock's fixtures). */
+/** The embed key from ?key=, or the demo workspace's (scripts/seed-demo.ts loads it from the mock's fixtures). */
 function embedKeyFrom(url: URL): string {
   return url.searchParams.get("key") ?? widgetSettings.embedKey;
 }
