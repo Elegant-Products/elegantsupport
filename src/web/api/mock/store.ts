@@ -1,9 +1,11 @@
-import type { Agent, AgentAvailability, AgentPreferences, ConversationEvent, Id, Message, MessageKind, Role, Ticket } from "../../../shared/types";
+import type { Agent, AgentAvailability, AgentPreferences, ColorScheme, ConversationEvent, Id, Message, MessageKind, Role, Ticket } from "../../../shared/types";
 import { readStored, writeStored } from "../../lib/storage";
 import { ApiError } from "../client";
 import * as data from "./fixtures";
 import { firstLine } from "../../../shared/message-preview";
 import { emptyForNewWorkspace, startsAsNewWorkspace } from "./new-workspace";
+import { readUrlSwitch } from "./url-switch";
+import { applyAppearance } from "../../theme/theme";
 
 /**
  * The mock's in-memory data and the helpers that change it. The API methods
@@ -28,6 +30,34 @@ function loadSavedPreferences(): AgentPreferences {
   } catch {
     return { ...data.preferences };
   }
+}
+
+/**
+ * ?scheme=light or ?scheme=dark starts the demo's agent in those colours, whatever was saved.
+ * elegantsupport.ai frames demo pages with ?scheme=light, so they match the light site around
+ * them. The tab remembers it, like ?seed=. ?scheme= clears it.
+ */
+function schemeFromAddress(): ColorScheme | null {
+  const asked = readUrlSwitch("scheme", "es-mock-scheme");
+  if (asked === "light" || asked === "dark") {
+    return asked;
+  }
+  return null;
+}
+
+/**
+ * The saved preferences, with the address's colours when it asks for some. Those are painted
+ * straight away too: the mock loads before the theme starts, and the preferences arrive a
+ * moment after the first paint, which would otherwise show the system's colours first.
+ */
+function loadStartingPreferences(): AgentPreferences {
+  const preferences = loadSavedPreferences();
+  const scheme = schemeFromAddress();
+  if (scheme !== null) {
+    preferences.scheme = scheme;
+    applyAppearance(preferences);
+  }
+  return preferences;
 }
 
 export function rememberPreferences(preferences: AgentPreferences): void {
@@ -68,7 +98,7 @@ export const store = {
   aiSettings: { ...data.aiSettings },
   fluentCart: { ...data.fluentCartSettings },
   widgetSettings: { ...data.widgetSettings },
-  preferences: loadSavedPreferences(),
+  preferences: loadStartingPreferences(),
   apiKeys: [...data.apiKeys],
   mcpConnections: [...data.mcpConnections],
   notifications: structuredClone(data.notifications),
