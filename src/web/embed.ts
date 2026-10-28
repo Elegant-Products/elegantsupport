@@ -1,4 +1,4 @@
-import { usesMockApi } from "./api";
+import { usesMockApi } from "./api/mode";
 import { commandPalette } from "./search/palette-state";
 
 /**

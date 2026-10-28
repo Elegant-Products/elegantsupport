@@ -1,20 +1,18 @@
 import { HELP_CENTRE_ROUTE } from "../../shared/help-centre";
 import type { HelpCentreSettings } from "../../shared/types";
 import type { ApiClient } from "./client";
+import { usesMockApi } from "./mode";
 import { createHttpApi } from "./http/create-http-api";
 import { attachmentUrl as httpAttachmentUrl } from "./http/files";
 import { dataExportUrl as httpDataExportUrl } from "./http/data-export";
 import type { Attachment, DataExport } from "../../shared/types";
 
 /**
- * The one place that decides which backend the dashboard talks to: the in-memory
- * mock (the default, until the Worker covers everything) or the Worker's API.
- * VITE_API=http picks the Worker; see the README.
- *
+ * The one place that loads the backend the dashboard talks to (api/mode.ts decides which).
  * The mock is imported only when it's chosen. VITE_API is fixed at build time, so
  * a build for the Worker drops the mock and its demo data from the bundle.
  */
-export const usesMockApi = import.meta.env.VITE_API !== "http";
+export { usesMockApi };
 
 /**
  * The mock starts with someone signed in: the demo's own Asad, or the person a

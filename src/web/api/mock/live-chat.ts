@@ -4,6 +4,7 @@ import { firstLine } from "../../../shared/message-preview";
 import { deliverNotification } from "./notifications";
 import { endSnooze, snoozesDue } from "./snooze";
 import { startsAsNewWorkspace } from "./new-workspace";
+import { showsOnlyThePage } from "../../embed";
 import { appendMessage, currentAgent, newId, nextTicketNumber, store } from "./store";
 import { runAutomations } from "./automation-engine";
 
@@ -152,7 +153,8 @@ function scheduleArrivingChat(): void {
     return;
   }
   // A brand-new workspace (?seed=new) has no widget on a site yet, so no chat can arrive.
-  if (startsAsNewWorkspace()) {
+  // A frame on the marketing site (embed.ts) shows one part of the demo; a chat arriving would only distract.
+  if (startsAsNewWorkspace() || showsOnlyThePage) {
     return;
   }
   arrivalScheduled = true;
@@ -214,7 +216,8 @@ const CLOSED_TICKET_REPLY_MS = 40_000;
 let closedTicketReplyScheduled = false;
 
 function scheduleClosedTicketReply(): void {
-  if (closedTicketReplyScheduled) {
+  // A frame on the marketing site (embed.ts) shows one part of the demo; a reply arriving would only distract.
+  if (closedTicketReplyScheduled || showsOnlyThePage) {
     return;
   }
   closedTicketReplyScheduled = true;
