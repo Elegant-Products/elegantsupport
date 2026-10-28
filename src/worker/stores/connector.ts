@@ -1,7 +1,7 @@
 import type { StoreConnectionTest, StoreConnectorId, StoreCustomerSnapshot, StoreProblem } from "../../shared/types";
 
 /**
- * A store ElegantSupport can look a customer up in, live. FluentCart is the first
+ * A store Elegant Support can look a customer up in, live. FluentCart is the first
  * (fluentcart.ts); SureCart, Easy Digital Downloads and WooCommerce each add one file
  * like it, a settings module (domain/<store>-settings.ts) and a line in
  * connectedStores (domain/stores.ts). Nothing else changes: the cache, the API route,

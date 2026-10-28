@@ -69,7 +69,7 @@ async function unlessRefused(send: () => Promise<void>, what: string): Promise<v
     await send();
   } catch (error) {
     if (error instanceof PermanentSendError) {
-      console.error(`ElegantSupport couldn't send ${what}`, error);
+      console.error(`Elegant Support couldn't send ${what}`, error);
       return;
     }
     throw error;
@@ -84,7 +84,7 @@ export const sendReplyEmailJob: JobHandler = async (db, env, job) => {
   } catch (error) {
     // Postmark refused the email itself: sending it again won't help.
     if (error instanceof PermanentSendError) {
-      console.error(`ElegantSupport couldn't send reply ${payload.messageId}`, error);
+      console.error(`Elegant Support couldn't send reply ${payload.messageId}`, error);
       await recordReplyNotDelivered(env, db, job.workspaceId, payload.messageId, error.message);
       return;
     }

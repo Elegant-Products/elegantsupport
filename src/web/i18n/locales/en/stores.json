@@ -26,7 +26,7 @@
     },
     "test": {
       "title": "Check the connection",
-      "description": "ElegantSupport looks customers up in {{store}} when a ticket opens.",
+      "description": "Elegant Support looks customers up in {{store}} when a ticket opens.",
       "action": "Test connection",
       "working": "Connected. Customers, orders, subscriptions and licences can be read.",
       "workingWithoutPro": "Connected. Licences need FluentCart Pro, so tickets show orders and subscriptions only.",

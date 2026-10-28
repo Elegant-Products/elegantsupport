@@ -185,7 +185,7 @@ export async function purgeExpiredTrash(env: Env, db: Db, kinds: TrashKindRules<
       const deleted = await purgeKind(env, db, rules, cutoff, budget);
       budget -= deleted;
     } catch (error) {
-      console.error("ElegantSupport Trash purge failed for one kind", error);
+      console.error("Elegant Support Trash purge failed for one kind", error);
     }
   }
 }
@@ -202,7 +202,7 @@ async function purgeKind(env: Env, db: Db, rules: TrashKindRules<TrashedRecord>,
     try {
       await deleteRecord(env, db, rules, record.workspaceId, record.id);
     } catch (error) {
-      console.error(`ElegantSupport Trash purge failed for ${record.id} in workspace ${record.workspaceId}`, error);
+      console.error(`Elegant Support Trash purge failed for ${record.id} in workspace ${record.workspaceId}`, error);
     }
   }
   return expired.length;

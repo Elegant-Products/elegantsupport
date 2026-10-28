@@ -64,7 +64,7 @@ describe("MCP sign-in", () => {
       capabilities: {},
       clientInfo: { name: "test", version: "1" },
     });
-    expect(await initialize.json()).toMatchObject({ result: { protocolVersion: "2025-11-25", serverInfo: { name: "ElegantSupport" } } });
+    expect(await initialize.json()).toMatchObject({ result: { protocolVersion: "2025-11-25", serverInfo: { name: "Elegant Support" } } });
 
     const listed = await callTool(tokens.access_token, "list_conversations", { view: "all" });
     expect(listed.isError).toBe(false);

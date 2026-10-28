@@ -150,7 +150,7 @@ async function requestStore(credentials: FluentCartCredentials, path: string, qu
     });
   } catch (error) {
     const reason = error instanceof Error ? error.name : "unknown";
-    console.error("ElegantSupport couldn't reach the FluentCart store", { path, reason });
+    console.error("Elegant Support couldn't reach the FluentCart store", { path, reason });
     throw new StoreError("unreachable");
   }
   if (response.status >= 300 && response.status < 400) {

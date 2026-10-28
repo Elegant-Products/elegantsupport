@@ -56,7 +56,7 @@ async function importKey(secret: string): Promise<CryptoKey> {
   const raw = readKeyBytes(secret);
   if (raw === null) {
     console.error("SETTINGS_ENCRYPTION_KEY is missing or isn't 32 bytes of base64. See src/worker/README.md → Secrets.");
-    throw new RequestError(501, "This server isn't set up to store API keys yet. Ask whoever runs ElegantSupport to set SETTINGS_ENCRYPTION_KEY.");
+    throw new RequestError(501, "This server isn't set up to store API keys yet. Ask whoever runs Elegant Support to set SETTINGS_ENCRYPTION_KEY.");
   }
   return crypto.subtle.importKey("raw", raw, "AES-GCM", false, ["encrypt", "decrypt"]);
 }

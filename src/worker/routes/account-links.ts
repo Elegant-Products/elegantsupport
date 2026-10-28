@@ -56,7 +56,7 @@ async function signInAfter(context: Context<AppEnv>, signedIn: SignedIn, now: Da
 accountLinkRoutes.post("/account/password-reset", jsonBody(resetRequestSchema), (context) => {
   const { email } = context.req.valid("json");
   const work = requestPasswordReset(context.env, context.var.db, email, new Date()).catch((error: unknown) => {
-    console.error("ElegantSupport password reset failed", error);
+    console.error("Elegant Support password reset failed", error);
   });
   context.executionCtx.waitUntil(work);
   return context.body(null, 204);

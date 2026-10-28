@@ -132,7 +132,7 @@ function buildServers(issuer: string): OAuthServers {
     accessTokenTTL: ACCESS_TOKEN_TTL_SECONDS,
   });
   const resource = new OAuthResourceServer<OAuthEnv, McpCaller>({
-    resourceMetadata: { resource: resourceUrl, authorization_servers: [issuer], resource_name: "ElegantSupport" },
+    resourceMetadata: { resource: resourceUrl, authorization_servers: [issuer], resource_name: "Elegant Support" },
     validateToken: (env) => (resourceUrl, token) => {
       if (token.startsWith(API_KEY_START)) {
         return validateApiKey(env, resourceUrl, token);

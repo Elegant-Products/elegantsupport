@@ -21,7 +21,7 @@ async function readApiKey(env: Env, workspaceId: Id, encryptedApiKey: string): P
       throw error;
     }
     // SETTINGS_ENCRYPTION_KEY changed since the key was saved, so it has to be entered again.
-    console.error("ElegantSupport couldn't decrypt a workspace's AI key; it needs to be entered again", { workspaceId });
+    console.error("Elegant Support couldn't decrypt a workspace's AI key; it needs to be entered again", { workspaceId });
     throw new AiError("noKey");
   }
 }

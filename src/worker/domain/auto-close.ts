@@ -84,7 +84,7 @@ export async function closeStalePendingTicketsEverywhere(db: Db, now: Date): Pro
     try {
       await queueStaleTickets(db, row.workspaceId, settings.days, now);
     } catch (error) {
-      console.error(`ElegantSupport auto-close sweep failed for workspace ${row.workspaceId}`, error);
+      console.error(`Elegant Support auto-close sweep failed for workspace ${row.workspaceId}`, error);
     }
   }
 }

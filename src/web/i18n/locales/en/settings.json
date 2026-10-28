@@ -46,7 +46,7 @@
     "saved": "Workspace settings saved"
   },
   "mailboxes": {
-    "description": "A mailbox is a support address your customers write to. Forward its email to ElegantSupport and it arrives in the inbox.",
+    "description": "A mailbox is a support address your customers write to. Forward its email to Elegant Support and it arrives in the inbox.",
     "what": "Mailboxes",
     "add": "Add mailbox",
     "forwardingAddress": "Forwarding address",
@@ -219,7 +219,7 @@
     },
     "keys": {
       "title": "API keys",
-      "description": "Keys let scripts and other tools use the ElegantSupport API.",
+      "description": "Keys let scripts and other tools use the Elegant Support API.",
       "what": "API keys",
       "create": "Create API key",
       "name": "Name",

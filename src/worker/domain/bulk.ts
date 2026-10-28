@@ -68,7 +68,7 @@ function reasonFor(error: unknown): string {
   if (error instanceof RequestError) {
     return error.message;
   }
-  console.error("ElegantSupport bulk change failed for one ticket", error);
+  console.error("Elegant Support bulk change failed for one ticket", error);
   return "Something went wrong with this ticket. Try again.";
 }
 

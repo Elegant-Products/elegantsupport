@@ -1,4 +1,4 @@
-# ElegantSupport
+# Elegant Support
 
 An open-source, agent-first helpdesk for software and plugin companies. Email inbox, tickets, a public knowledge base, a REST API and an MCP server, so AI agents and people work the same queue.
 

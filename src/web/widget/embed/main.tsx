@@ -30,7 +30,7 @@ function ownScript(): HTMLScriptElement | null {
 }
 
 function warn(message: string) {
-  console.warn(`ElegantSupport widget: ${message}`);
+  console.warn(`Elegant Support widget: ${message}`);
 }
 
 /** An async script can run before <body> exists. */

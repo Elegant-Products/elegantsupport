@@ -24,7 +24,7 @@ function awayUntilOf(config: WidgetConfig): Date | null {
 
 /**
  * The focus ring is mixed from the accent, so on the customer's site it takes their
- * brand colour, not ElegantSupport's own. The tokens are worked out on the shadow
+ * brand colour, not Elegant Support's own. The tokens are worked out on the shadow
  * root's host, so the accent is set there.
  */
 function useBrandAccent(containerRef: RefObject<HTMLElement | null>, brandColor: string) {

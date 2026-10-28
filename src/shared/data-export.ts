@@ -22,7 +22,7 @@ export function dataExportFileName(workspaceName: string, startedAt: string): st
  */
 export function dataExportReadme(workspaceName: string, exportedAt: string): string {
   const perFile = DATA_EXPORT_RECORDS_PER_FILE.toLocaleString("en");
-  return `ElegantSupport data export
+  return `Elegant Support data export
 Workspace: ${workspaceName}
 Exported: ${exportedAt}
 

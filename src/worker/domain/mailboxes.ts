@@ -138,7 +138,7 @@ async function initialOutboundStatus(env: Env, supportAddress: string): Promise<
     const domain = await findOrAddDomain(accountToken, domainOf(supportAddress));
     return outboundStatusOf(toSenderDomain(domain));
   } catch (error) {
-    console.error("ElegantSupport couldn't add the sender domain at Postmark", error);
+    console.error("Elegant Support couldn't add the sender domain at Postmark", error);
     return "not_configured";
   }
 }

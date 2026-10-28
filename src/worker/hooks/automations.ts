@@ -18,7 +18,7 @@ export async function runAutomations(env: Env, db: Db, workspaceId: Id, trigger:
   try {
     await runAutomationRules(env, db, workspaceId, trigger, ticketId, new Date());
   } catch (error) {
-    console.error("ElegantSupport automation rules failed", { workspaceId, trigger, ticketId, error });
+    console.error("Elegant Support automation rules failed", { workspaceId, trigger, ticketId, error });
   }
 }
 
@@ -33,7 +33,7 @@ export async function emitWebhookEvent(_env: Env, db: Db, workspaceId: Id, event
   try {
     await emitEvent(db, workspaceId, event, payload, new Date());
   } catch (error) {
-    console.error("ElegantSupport couldn't queue a webhook event", { workspaceId, event, error });
+    console.error("Elegant Support couldn't queue a webhook event", { workspaceId, event, error });
   }
 }
 
@@ -46,6 +46,6 @@ export async function askForRating(_env: Env, db: Db, workspaceId: Id, ticketId:
   try {
     await scheduleRatingEmail(db, workspaceId, ticketId, new Date());
   } catch (error) {
-    console.error("ElegantSupport couldn't queue the rating email", { workspaceId, ticketId, error });
+    console.error("Elegant Support couldn't queue the rating email", { workspaceId, ticketId, error });
   }
 }

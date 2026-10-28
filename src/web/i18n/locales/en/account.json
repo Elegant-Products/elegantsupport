@@ -107,7 +107,7 @@
   "confirmEmail": {
     "title": "Confirm your new email",
     "what": "Your confirmation link",
-    "description": "Use {{email}} to sign in and get email from ElegantSupport from now on.",
+    "description": "Use {{email}} to sign in and get email from Elegant Support from now on.",
     "submit": "Confirm email",
     "failed": "We couldn't confirm your email. Check your connection and try again.",
     "doneTitle": "Email confirmed",
@@ -120,7 +120,7 @@
   "confirmMailbox": {
     "title": "Confirm your support address",
     "what": "Your confirmation link",
-    "description": "{{workspace}} added {{address}} as a support address on ElegantSupport. Confirm it so their replies to customers go out from it.",
+    "description": "{{workspace}} added {{address}} as a support address on Elegant Support. Confirm it so their replies to customers go out from it.",
     "submit": "Confirm address",
     "failed": "We couldn't confirm the address. Check your connection and try again.",
     "doneTitle": "Address confirmed",

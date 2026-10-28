@@ -21,6 +21,6 @@
   "returningAllowed": "{{app}} is connected. If nothing happens, return to the app yourself.",
   "returningCancelled": "Nothing was connected. If nothing happens, return to the app yourself.",
   "invalidTitle": "This app can't connect",
-  "noRequest": "Open this page from the app you're connecting. It starts here by itself when you add ElegantSupport to the app.",
+  "noRequest": "Open this page from the app you're connecting. It starts here by itself when you add Elegant Support to the app.",
   "backToInbox": "Back to the inbox"
 }

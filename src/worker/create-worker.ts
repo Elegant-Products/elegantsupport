@@ -173,7 +173,7 @@ function createApp(): Hono<AppEnv> {
     if (error instanceof HTTPException) {
       return context.json({ message: messageForStatus(error.status) }, error.status);
     }
-    console.error("ElegantSupport request failed", error);
+    console.error("Elegant Support request failed", error);
     return context.json({ message: "Something went wrong on our side. Try again in a moment." }, 500);
   });
   return app;
@@ -195,7 +195,7 @@ async function runSweep(name: string, sweep: () => Promise<void>): Promise<void>
   try {
     await sweep();
   } catch (error) {
-    console.error(`ElegantSupport ${name} sweep failed`, error);
+    console.error(`Elegant Support ${name} sweep failed`, error);
   }
 }
 

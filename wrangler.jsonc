@@ -1,4 +1,4 @@
-// ElegantSupport on Cloudflare. Every resource has a default name and no ids, so a
+// Elegant Support on Cloudflare. Every resource has a default name and no ids, so a
 // "Deploy to Cloudflare" button (or `npm run deploy`) creates them in the deployer's own
 // account. There is deliberately no account_id: Wrangler asks which account to use.
 {
@@ -107,7 +107,7 @@
     "INBOUND_EMAIL_DOMAIN": "inbound.example.com",
     // Who account email (password resets, invites) comes from. Its domain must be
     // verified at Postmark.
-    "SYSTEM_EMAIL_FROM": "ElegantSupport <no-reply@example.com>",
+    "SYSTEM_EMAIL_FROM": "Elegant Support <no-reply@example.com>",
     // The dashboard's public address, for links in email a job sends with no request to
     // take the address from (the rating email), and the MCP server's address and sign-in
     // (https://<it>/mcp). Set it to your own address when you deploy.

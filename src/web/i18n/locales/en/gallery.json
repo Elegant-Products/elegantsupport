@@ -138,7 +138,7 @@
     "calloutTitle": "Good to know",
     "calloutInfo": "Payments aren't connected in this demo, so nothing is charged.",
     "calloutWarn": "Copy this key now. It won't be shown again.",
-    "calloutSuccess": "Your mailbox is forwarding email to ElegantSupport.",
+    "calloutSuccess": "Your mailbox is forwarding email to Elegant Support.",
     "modeDraft": "Draft replies only",
     "modeDraftHint": "The AI teammate writes a draft. A person sends it.",
     "modeResolve": "Resolve simple questions",

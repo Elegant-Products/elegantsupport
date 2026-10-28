@@ -38,7 +38,7 @@ const resetLinks = new Map<string, MockResetLink>([
   ["rst_expired", { email: "daniel@lumenplugins.com", expired: true }],
 ]);
 
-/** Someone who has an ElegantSupport account already, invited to Lumen Plugins as well. */
+/** Someone who has an Elegant Support account already, invited to Lumen Plugins as well. */
 const priya: Agent = {
   id: "ag_priya",
   name: "Priya Shah",

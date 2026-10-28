@@ -3,7 +3,7 @@
     "what": "Inbound email set-up",
     "title": "How to receive email at {{domain}}",
     "step1": "In the Cloudflare dashboard, open the domain {{domain}} belongs to, go to Email → Email Routing and turn it on for {{domain}}. Cloudflare adds the MX records it needs.",
-    "step2": "Under Routing rules, set the catch-all address of {{domain}} to Send to a Worker, and choose this ElegantSupport Worker.",
+    "step2": "Under Routing rules, set the catch-all address of {{domain}} to Send to a Worker, and choose this Elegant Support Worker.",
     "step3": "Send a test email to a mailbox's forwarding address. It arrives in the inbox, and the mailbox's forwarding shows as verified."
   },
   "senderDomain": {

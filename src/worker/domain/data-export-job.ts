@@ -251,7 +251,7 @@ export const dataExportJob: JobHandler = async (db, env, job) => {
     }
   } catch (error) {
     if (error instanceof ExportStopped || isLastAttempt(job)) {
-      console.error("ElegantSupport data export failed", error);
+      console.error("Elegant Support data export failed", error);
       await failDataExport(env, db, row, failureMessage(error), new Date());
       return;
     }

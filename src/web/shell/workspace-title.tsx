@@ -2,7 +2,7 @@ import { useTranslation } from "react-i18next";
 import { Skeleton } from "../components/states";
 
 /**
- * "ElegantSupport" over the workspace's name, beside the brand mark at the top
+ * "Elegant Support" over the workspace's name, beside the brand mark at the top
  * of the sidebar. A grey bar stands in for the name until it loads.
  */
 export function WorkspaceTitle({ workspaceName }: { workspaceName: string | undefined }) {

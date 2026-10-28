@@ -35,7 +35,7 @@ function inviteEmail(email: InviteEmail, link: string): SystemEmail {
   return {
     workspaceId: email.workspaceId,
     to: email.to,
-    subject: `${email.inviterName} invited you to ${email.workspaceName} on ElegantSupport`,
+    subject: `${email.inviterName} invited you to ${email.workspaceName} on Elegant Support`,
     text: [
       `${email.inviterName} invited you to answer support with them in ${email.workspaceName}.`,
       `Accept the invite: ${link}`,
@@ -48,7 +48,7 @@ function passwordResetEmail(email: PasswordResetEmail, link: string): SystemEmai
   return {
     workspaceId: email.workspaceId,
     to: email.to,
-    subject: "Reset your ElegantSupport password",
+    subject: "Reset your Elegant Support password",
     text: [
       `Someone asked to reset the password for ${email.to}.`,
       `Choose a new password: ${link}`,
@@ -63,7 +63,7 @@ function emailChangeEmail(email: EmailChangeEmail, link: string): SystemEmail {
     to: email.to,
     subject: "Confirm your new email address",
     text: [
-      `Confirm that ${email.to} is your new email address for ElegantSupport: ${link}`,
+      `Confirm that ${email.to} is your new email address for Elegant Support: ${link}`,
       `Until you do, you keep signing in with ${email.currentEmail}. The link works for 24 hours.`,
       "If you didn't ask for this, ignore this email and nothing changes.",
     ].join("\n\n"),
@@ -76,7 +76,7 @@ function mailboxConfirmationEmail(email: MailboxConfirmationEmail, link: string)
     to: email.to,
     subject: `Confirm ${email.to} for ${email.workspaceName}`,
     text: [
-      `Someone at ${email.workspaceName} added ${email.to} as a support address on ElegantSupport. Confirm it so their replies to customers can be sent from it: ${link}`,
+      `Someone at ${email.workspaceName} added ${email.to} as a support address on Elegant Support. Confirm it so their replies to customers can be sent from it: ${link}`,
       "The link works for 24 hours.",
       "If you don't know about this, ignore this email: nothing is sent from this address until it's confirmed.",
     ].join("\n\n"),

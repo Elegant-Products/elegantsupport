@@ -115,7 +115,7 @@ export async function pruneOldRows(db: Db, now: Date): Promise<void> {
     try {
       await prune(db, rule);
     } catch (error) {
-      console.error(`ElegantSupport pruning failed for ${rule.name}`, error);
+      console.error(`Elegant Support pruning failed for ${rule.name}`, error);
     }
   }
 }

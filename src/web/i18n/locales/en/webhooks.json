@@ -1,6 +1,6 @@
 {
   "nav": "Webhooks",
-  "description": "Send events to your own systems as they happen. Each request is signed, so your server can check it came from ElegantSupport.",
+  "description": "Send events to your own systems as they happen. Each request is signed, so your server can check it came from Elegant Support.",
   "what": "Webhook endpoints",
   "add": "Add endpoint",
   "empty": {
@@ -57,7 +57,7 @@
   },
   "addModal": {
     "title": "Add a webhook endpoint",
-    "description": "ElegantSupport sends a POST request with a JSON body to this URL each time one of the chosen events happens.",
+    "description": "Elegant Support sends a POST request with a JSON body to this URL each time one of the chosen events happens.",
     "url": "Endpoint URL",
     "urlPlaceholder": "https://example.com/webhooks/elegantsupport",
     "urlError": "Enter an https address, like https://example.com/webhooks.",

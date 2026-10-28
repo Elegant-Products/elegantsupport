@@ -17,6 +17,6 @@ export async function answerNewConversation(_env: Env, db: Db, workspaceId: Id, 
   try {
     await queueFirstAnswer(db, workspaceId, ticketId, new Date());
   } catch (error) {
-    console.error("ElegantSupport couldn't queue the AI teammate's answer", { workspaceId, ticketId, error });
+    console.error("Elegant Support couldn't queue the AI teammate's answer", { workspaceId, ticketId, error });
   }
 }

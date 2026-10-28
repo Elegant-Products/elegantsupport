@@ -44,7 +44,7 @@ export async function postToProvider(provider: string, url: string, headers: Rec
     });
   } catch (error) {
     const reason = error instanceof Error ? error.name : "unknown";
-    console.error("ElegantSupport couldn't reach the AI provider", { provider, reason });
+    console.error("Elegant Support couldn't reach the AI provider", { provider, reason });
     throw new AiError("unavailable");
   }
   if (!response.ok) {

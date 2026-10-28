@@ -6,5 +6,5 @@ import { ApiError, type ApiClient } from "../client";
  * its area of the backend is built.
  */
 export function notBuilt(method: keyof ApiClient): Promise<never> {
-  return Promise.reject(new ApiError(`This part of ElegantSupport isn't on the server yet (${method}).`, 501));
+  return Promise.reject(new ApiError(`This part of Elegant Support isn't on the server yet (${method}).`, 501));
 }

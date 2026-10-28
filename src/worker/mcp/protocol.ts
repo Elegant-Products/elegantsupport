@@ -37,7 +37,7 @@ export const SUPPORTED_PROTOCOL_VERSIONS = ["2026-07-28", "2025-11-25"];
 const MODERN_PROTOCOL_VERSION = "2026-07-28";
 const LEGACY_PROTOCOL_VERSION = "2025-11-25";
 
-const SERVER_INFO = { name: "ElegantSupport", version: "0.1.0" };
+const SERVER_INFO = { name: "Elegant Support", version: "0.1.0" };
 const SERVER_CAPABILITIES = { tools: { listChanged: false } };
 /** How long a modern client may reuse a list before asking again. */
 const LIST_TTL_MS = 60_000;
@@ -57,7 +57,7 @@ const ERROR_CODES = {
 
 /** What an agent is told before it calls anything. Short on purpose. */
 const SERVER_INSTRUCTIONS = [
-  "ElegantSupport is a helpdesk. You act as the teammate who connected you, with their role's permissions, in their workspace.",
+  "Elegant Support is a helpdesk. You act as the teammate who connected you, with their role's permissions, in their workspace.",
   "1. Start with get_workspace_reference: who you are, and the ids of teammates, tags, mailboxes and knowledge base categories.",
   "2. Find work with list_conversations (by inbox view) or search_conversations, then read the thread with get_conversation before acting.",
   "3. add_message with kind reply goes to the customer; kind note is internal. Use a note when you are unsure. Bodies are Markdown.",
@@ -328,7 +328,7 @@ export async function handleMcpRequest(request: Request, env: Env, member: Signe
     if (error instanceof UnknownToolError) {
       return json(failure(id, ERROR_CODES.invalidParams, error.message));
     }
-    console.error("ElegantSupport MCP call failed", error);
+    console.error("Elegant Support MCP call failed", error);
     return json(failure(id, ERROR_CODES.internal, "Something went wrong on our side. Try again in a moment."));
   }
 }
