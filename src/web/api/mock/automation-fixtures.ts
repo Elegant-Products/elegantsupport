@@ -79,5 +79,5 @@ export const automationRules: AutomationRule[] = [
 
 export const autoClose: AutoCloseSettings = { enabled: true, days: 7 };
 
-/** Which member of each team got the team's last round-robin conversation, by team id: Asad had Billing's, so Mei is next. */
+/** Which member of each team got the team's last round-robin conversation, by team id: Asad had Billing's, so Daniel, Billing's other member, is next. */
 export const lastRoundRobinAgents: Record<string, string> = { tm_billing: "ag_asad" };
