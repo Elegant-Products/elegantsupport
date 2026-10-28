@@ -1,5 +1,6 @@
 import { useContext, useRef, type ReactNode } from "react";
 import { NavLink } from "react-router";
+import { showsOnlyThePage } from "../embed";
 import { cx } from "../lib/cx";
 import { formatNumber } from "../lib/format";
 import { useIsNarrowerThan } from "../lib/use-is-narrower-than";
@@ -35,7 +36,9 @@ interface SectionLayoutProps {
 
 export function SectionLayout({ title, groups, children }: SectionLayoutProps) {
   const frameRef = useRef<HTMLDivElement>(null);
-  const isNarrow = useIsNarrowerThan(frameRef, NARROW_BELOW_REM);
+  const measuredNarrow = useIsNarrowerThan(frameRef, NARROW_BELOW_REM);
+  // A page framed on the marketing site (embed.ts) shows only its section: no menu, and a plain heading.
+  const isNarrow = showsOnlyThePage ? false : measuredNarrow;
   const focusHeadingOnArrival = useRef(false);
   const groupsWithLinks = groups.filter((group) => group.links.length > 0);
 
@@ -45,7 +48,7 @@ export function SectionLayout({ title, groups, children }: SectionLayoutProps) {
     const layout: SectionContextValue = { title, groups: groupsWithLinks, isNarrow, focusHeadingOnArrival };
     content = (
       <SectionContext.Provider value={layout}>
-        {isNarrow ? null : <SectionSideMenu title={title} groups={groupsWithLinks} />}
+        {isNarrow || showsOnlyThePage ? null : <SectionSideMenu title={title} groups={groupsWithLinks} />}
         <div className="@container min-w-0 flex-1">{children}</div>
       </SectionContext.Provider>
     );

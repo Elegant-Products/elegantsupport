@@ -1,5 +1,7 @@
+import { useEffect } from "react";
 import { Outlet } from "react-router";
 import { useRefreshSetupChecklistOnWrites } from "../api/queries";
+import { openEmbeddedPalette, showsOnlyThePage } from "../embed";
 import { CommandPalette } from "../search/command-palette";
 import { GlobalShortcuts } from "../shortcuts/global-shortcuts";
 import { ShortcutsModal } from "../shortcuts/shortcuts-modal";
@@ -13,19 +15,21 @@ import { TopBar } from "./top-bar";
 export function AppShell() {
   useRecordAppHistory();
   useRefreshSetupChecklistOnWrites();
+  useEffect(openEmbeddedPalette, []);
 
   return (
     <div className="flex h-full min-h-0">
-      <Sidebar />
+      {/* A frame on the marketing site (embed.ts) shows the page alone; shortcuts and the palette still work. */}
+      {showsOnlyThePage ? null : <Sidebar />}
       <div className="flex min-w-0 flex-1 flex-col">
-        <TopBar />
+        {showsOnlyThePage ? null : <TopBar />}
         <main className="min-h-0 flex-1 overflow-y-auto">
           <Outlet />
         </main>
       </div>
       <GlobalShortcuts />
       <LiveUpdates />
-      <NavDrawer />
+      {showsOnlyThePage ? null : <NavDrawer />}
       <CommandPalette />
       <ShortcutsModal />
     </div>

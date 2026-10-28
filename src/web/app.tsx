@@ -33,6 +33,8 @@ import { TrashLayout } from "./trash/trash-layout";
 import { TrashKindPage } from "./trash/trash-kind-page";
 import { SectionIndex } from "./components/section-list";
 import { devToolsAvailable } from "./lib/dev-tools";
+import { usesMockApi } from "./api";
+import { WidgetPreviewPage } from "./screens/settings/widget";
 
 /** The pages for developers. The dev outbox also needs the Worker's dev-only endpoint, which exists only under the dev server. */
 function devRoutes(): RouteObject[] {
@@ -42,6 +44,11 @@ function devRoutes(): RouteObject[] {
     { path: "dev/account", element: <AccountScreensPage /> },
     { path: "dev/outbox", element: <OutboxPage /> },
   ];
+}
+
+/** The demo's parts that the marketing site frames on their own (embed.ts). Only the demo has them. */
+function embedRoutes(): RouteObject[] {
+  return [{ path: "/embed/widget", element: <WidgetPreviewPage /> }];
 }
 
 function buildRoutes(): RouteObject[] {
@@ -102,6 +109,7 @@ function buildRoutes(): RouteObject[] {
     // An app connecting to the MCP server: its sign-in sends the browser here.
     { path: "/connect", element: <ConnectAppPage /> },
     ...extraRoutes.filter((route) => !route.insideShell).map((route) => ({ path: route.path, element: route.element })),
+    ...(usesMockApi ? embedRoutes() : []),
     // A page that crashes shows its error inside the shell, so the sidebar and top bar keep working.
     { path: "/", element: <AppShell />, children: [{ errorElement: <SectionRouteError />, children: shellChildren }] },
   ];

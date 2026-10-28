@@ -48,6 +48,23 @@ export function WidgetSettingsPage() {
   );
 }
 
+/**
+ * The preview on its own, at /embed/widget in the demo only (app.tsx): the same preview as on this
+ * page, on the saved settings, for a frame on the marketing site (embed.ts).
+ */
+export function WidgetPreviewPage() {
+  const { t } = useTranslation("settings");
+  const widget = useWidgetSettings();
+
+  return (
+    <div className="mx-auto max-w-md p-4">
+      {widget.isPending ? <LoadingCard rows={6} /> : null}
+      {widget.isError ? <SectionError what={t("nav.widget")} onRetry={() => void widget.refetch()} retrying={widget.isFetching} /> : null}
+      {widget.data ? <LivePreview settings={editableFrom(widget.data)} /> : null}
+    </div>
+  );
+}
+
 function editableFrom(settings: WidgetSettings): EditableSettings {
   return {
     enabled: settings.enabled,

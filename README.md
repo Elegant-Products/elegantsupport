@@ -42,6 +42,8 @@ To see the app as a brand-new workspace (no mailbox, teammates, articles or conv
 
 To start in light or dark colours whatever the system or the saved choice says, add `?scheme=light` or `?scheme=dark`. elegantsupport.ai frames the demo's pages with `?scheme=light`. The tab remembers it; `?scheme=` clears it.
 
+elegantsupport.ai's frames show one part of the demo at a time: `?embed=page` shows a page without the sidebar, top bar and section menus, `?embed=palette` adds the command palette open, and `/embed/widget` is the widget preview on its own. Only the demo (the mock) has them (`src/web/embed.ts`).
+
 A personal demo link, like `http://localhost:5182/inbox/unassigned?demo=AbC123`, starts the demo with someone else signed in: the dashboard looks the token up at `https://elegantsupport.ai/api/demo/<token>`, which answers `{"name": "Lena Fischer", "company": "Acme"}`, and the demo opens as Lena Fischer in an Acme workspace (the customers, conversations and teammates stay the example's). The token leaves the address straight away. When the lookup fails or doesn't know the token, the demo starts as Asad at Lumen Plugins. `VITE_DEMO_LOOKUP_URL` points the lookup somewhere else at build time, for local development. Only the mock does this (`src/web/api/demo-lookup.ts`).
 
 ## How the code is laid out
