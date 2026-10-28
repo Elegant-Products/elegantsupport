@@ -114,10 +114,19 @@ function authorization(credentials: FluentCartCredentials): string {
   return `Basic ${toBase64(new TextEncoder().encode(pair))}`;
 }
 
-function apiUrl(credentials: FluentCartCredentials, path: string, query: Record<string, string>): string {
+/** A query value given as a list is sent once per item, like with[]=product&with[]=productVariant. */
+type Query = Record<string, string | string[]>;
+
+function apiUrl(credentials: FluentCartCredentials, path: string, query: Query): string {
   const url = new URL(`${credentials.storeUrl}${API_PATH}${path}`);
   for (const [name, value] of Object.entries(query)) {
-    url.searchParams.set(name, value);
+    if (Array.isArray(value)) {
+      for (const item of value) {
+        url.searchParams.append(name, item);
+      }
+    } else {
+      url.searchParams.set(name, value);
+    }
   }
   return url.toString();
 }
@@ -131,7 +140,7 @@ async function errorCodeOf(response: Response): Promise<string> {
   }
 }
 
-async function requestStore(credentials: FluentCartCredentials, path: string, query: Record<string, string>): Promise<StoreAnswer> {
+async function requestStore(credentials: FluentCartCredentials, path: string, query: Query): Promise<StoreAnswer> {
   let response: Response;
   try {
     response = await fetch(apiUrl(credentials, path, query), {
@@ -176,7 +185,7 @@ function problemFor(status: number, code: string): StoreProblem {
 }
 
 /** The body of a request that must work; a refusal becomes a StoreError. */
-async function getJson(credentials: FluentCartCredentials, path: string, query: Record<string, string>): Promise<JsonObject> {
+async function getJson(credentials: FluentCartCredentials, path: string, query: Query): Promise<JsonObject> {
   const answer = await requestStore(credentials, path, query);
   if (!answer.ok) {
     throw new StoreError(problemFor(answer.status, answer.code));
@@ -242,8 +251,9 @@ function licenceProduct(row: JsonObject): string {
   return `#${readText(row.product_id)}`;
 }
 
+/** The variation's name, like "Business" (product_variant.variation_title on a real store). */
 function licencePlan(row: JsonObject): string | null {
-  const plan = readText(asObject(row.product_variant).title) || readText(row.subtitle);
+  const plan = readText(asObject(row.product_variant).variation_title);
   return plan || null;
 }
 
@@ -297,9 +307,16 @@ interface LicencesRead {
   unavailable: StoreLicencesUnavailable | null;
 }
 
-async function readLicences(credentials: FluentCartCredentials, customerId: string): Promise<LicencesRead> {
-  const path = `/licensing/licenses/customer/${encodeURIComponent(customerId)}`;
-  const answer = await requestStore(credentials, path, { per_page: String(STORE_LIST_LIMIT) });
+/**
+ * The licence list searched by email, keeping rows with their customer_id, with each
+ * licence's product and plan. FluentCart Pro's per-customer route
+ * (/licensing/licenses/customer/{id}) fails its own permission check in FluentCart Pro
+ * (seen 2026-10-28 on a real store: "Permission Callback Error" for an administrator),
+ * so the list is used instead.
+ */
+async function readLicences(credentials: FluentCartCredentials, email: string, customerId: string): Promise<LicencesRead> {
+  const query: Query = { search: email, per_page: String(CUSTOMER_SEARCH_SIZE), "with[]": ["product", "productVariant"] };
+  const answer = await requestStore(credentials, "/licensing/licenses", query);
   if (!answer.ok) {
     const unavailable = licencesUnavailableFor(answer.status);
     if (unavailable === null) {
@@ -309,7 +326,9 @@ async function readLicences(credentials: FluentCartCredentials, customerId: stri
   }
   const licences: StoreLicence[] = [];
   for (const row of pageRows(answer.body, "licenses")) {
-    licences.push(toLicence(row));
+    if (readText(row.customer_id) === customerId && licences.length < STORE_LIST_LIMIT) {
+      licences.push(toLicence(row));
+    }
   }
   return { licences, unavailable: null };
 }
@@ -324,7 +343,7 @@ async function lookupCustomer(credentials: FluentCartCredentials, email: string)
   const [orders, subscriptions, licencesRead] = await Promise.all([
     readOrders(credentials, customerId),
     readSubscriptions(credentials, email, customerId),
-    readLicences(credentials, customerId),
+    readLicences(credentials, email, customerId),
   ]);
   let currency: string | null = null;
   if (orders.length > 0) {

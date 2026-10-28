@@ -239,7 +239,10 @@ describe("a customer's purchases", () => {
       paths.push(call.url.pathname);
     }
     expect(paths).toContain("/wp-json/fluent-cart/v2/customers/7/orders");
-    expect(paths).toContain("/wp-json/fluent-cart/v2/licensing/licenses/customer/7");
+    expect(paths).toContain("/wp-json/fluent-cart/v2/licensing/licenses");
+    const licenceCall = calls.find((call) => call.url.pathname.endsWith("/licensing/licenses"));
+    expect(licenceCall?.url.searchParams.get("search")).toBe(TOM_EMAIL);
+    expect(licenceCall?.url.searchParams.getAll("with[]")).toEqual(["product", "productVariant"]);
     expect(paths).not.toContain("/wp-json/fluent-cart/v2/customers/12/orders");
     expect(calls[0].url.searchParams.get("search")).toBe(TOM_EMAIL);
   });

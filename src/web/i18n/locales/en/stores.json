@@ -84,7 +84,8 @@
       "pending": "Pending",
       "canceled": "Cancelled",
       "refunded": "Refunded",
-      "failed": "Failed"
+      "failed": "Failed",
+      "inactive": "Not activated"
     }
   }
 }

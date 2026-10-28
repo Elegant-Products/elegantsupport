@@ -149,7 +149,8 @@ function subscriptionSearch() {
   };
 }
 
-function customerLicences() {
+/** The licence list searched by Tom's email; the search also matches another customer's licence, which must be left out. */
+function licenceSearch() {
   return {
     licenses: {
       current_page: 1,
@@ -165,7 +166,7 @@ function customerLicences() {
           order_id: 42,
           customer_id: 7,
           expiration_date: "2026-11-17 14:25:00",
-          product_variant: { id: 15, title: "Business", price: 19900, product_id: 10 },
+          product_variant: { id: 15, variation_title: "Business", price: 19900, product_id: 10 },
           order: { id: 42, invoice_no: "INV-042", status: "completed", total_amount: 19900 },
           product: { ID: 10, post_title: "Lumen Forms Pro" },
           activations_count: 3,
@@ -179,12 +180,24 @@ function customerLicences() {
           product_id: 11,
           customer_id: 7,
           expiration_date: null,
-          product_variant: { id: 21, title: "Agency" },
+          product_variant: { id: 21, variation_title: "Agency" },
           product: { ID: 11, post_title: "Lumen Checkout" },
         },
+        {
+          id: 3,
+          status: "inactive",
+          limit: 1,
+          activation_count: 0,
+          license_key: "OTHER-0000-2222-1Q2W",
+          product_id: 10,
+          customer_id: 18,
+          expiration_date: "2027-01-01 00:00:00",
+          product_variant: { id: 14, variation_title: "Personal" },
+          product: { ID: 10, post_title: "Lumen Forms Pro" },
+        },
       ],
-      per_page: 10,
-      total: 2,
+      per_page: 50,
+      total: 3,
       last_page: 1,
     },
   };
@@ -220,7 +233,7 @@ function answerFor(path: string, behaviour: StoreBehaviour): Response {
     if (behaviour.licences) {
       return refusal(behaviour.licences);
     }
-    return Response.json(customerLicences());
+    return Response.json(licenceSearch());
   }
   if (path.startsWith("/subscriptions")) {
     if (behaviour.subscriptions) {
