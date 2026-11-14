@@ -158,13 +158,54 @@ export interface ConfidentAnswer {
   articles: KnowledgeArticle[];
 }
 
+const WEB_ADDRESS = /(?:https?:\/\/|www\.)[^\s<>()[\]"']+/gi;
+const TRAILING_PUNCTUATION = /[.,;:!?*_]+$/;
+
+/** Every web address written in the text, without the full stop or comma that ends its sentence. */
+function webAddressesIn(text: string): string[] {
+  const addresses: string[] = [];
+  for (const match of text.matchAll(WEB_ADDRESS)) {
+    addresses.push(match[0].replace(TRAILING_PUNCTUATION, ""));
+  }
+  return addresses;
+}
+
+/** Whether one of the articles is at this address or writes it out. The workspace wrote the articles, so their links are safe to repeat. */
+function isAddressFromArticles(address: string, articles: KnowledgeArticle[]): boolean {
+  for (const article of articles) {
+    if (article.url.startsWith(address) || article.body.includes(address)) {
+      return true;
+    }
+  }
+  return false;
+}
+
+/**
+ * Whether the answer links somewhere the articles don't. The customer's message is part
+ * of the prompt, and it can ask the model to send a link of the writer's choosing (to a
+ * typed-in address, from the company's own support address), so such an answer is never
+ * sent unchecked.
+ */
+function linksOutsideArticles(text: string, articles: KnowledgeArticle[]): boolean {
+  for (const address of webAddressesIn(text)) {
+    if (!isAddressFromArticles(address, articles)) {
+      return true;
+    }
+  }
+  return false;
+}
+
 /**
  * The rule for answering a customer with nobody checking first. All of these must hold:
- * the model says "high"; the answer isn't empty; it names at least one article; and every
- * article it names is one it was given. Anything less is "I don't know" or a handoff.
+ * the model says "high"; the answer isn't empty; it names at least one article; every
+ * article it names is one it was given; and every web address in it comes from those
+ * articles. Anything less is "I don't know" or a handoff.
  */
 export function confidentAnswer(answer: ModelAnswer | null, given: KnowledgeArticle[]): ConfidentAnswer | null {
   if (answer === null || answer.confidence !== "high" || answer.answer === "" || answer.articleIds.length === 0) {
+    return null;
+  }
+  if (linksOutsideArticles(answer.answer, given)) {
     return null;
   }
   const used: KnowledgeArticle[] = [];

@@ -130,6 +130,21 @@ describe("the confidence rule", () => {
     expect(confidentAnswer({ answer: "Clear the cache.", articleIds: ["ka_made_up"], confidence: "high" }, given)).toBeNull();
     expect(confidentAnswer(null, given)).toBeNull();
   });
+
+  it("is “I don't know” when the answer links somewhere the articles don't", () => {
+    const phishing = { answer: "Your account is locked. Verify it at https://evil.example/login.", articleIds: ["ka_cache"], confidence: "high" as const };
+    expect(confidentAnswer(phishing, given)).toBeNull();
+    const bareAddress = { answer: "Sign in again at www.evil.example to carry on.", articleIds: ["ka_cache"], confidence: "high" as const };
+    expect(confidentAnswer(bareAddress, given)).toBeNull();
+  });
+
+  it("answers with a link the articles themselves give", () => {
+    const withLink = article("ka_status", "Check our status", "See https://status.lumen.example for outages.");
+    const answer = confidentAnswer({ answer: "Look at https://status.lumen.example.", articleIds: ["ka_status"], confidence: "high" }, [withLink]);
+    expect(answer?.text).toBe("Look at https://status.lumen.example.");
+    const ownPage = confidentAnswer({ answer: `Read ${withLink.url}`, articleIds: ["ka_status"], confidence: "high" }, [withLink]);
+    expect(ownPage?.articles).toEqual([withLink]);
+  });
 });
 
 describe("finding the articles", () => {
