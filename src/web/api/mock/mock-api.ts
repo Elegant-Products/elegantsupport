@@ -1,6 +1,7 @@
 import type { Agent, Attachment, KbArticle, LiveChat, Ticket, TrashKind } from "../../../shared/types";
 import { firstName } from "../../lib/format";
 import { isUploadableImageType } from "../../../shared/images";
+import { articleSlug } from "../../../shared/slugs";
 import { ApiError, type ApiClient } from "../client";
 import * as data from "./fixtures";
 import { respond } from "./simulate";
@@ -66,6 +67,17 @@ function readAsDataUrl(file: File): Promise<string> {
 
 function articlesIn(categoryId: string): KbArticle[] {
   return notTrashed(store.kbArticles).filter((article) => article.categoryId === categoryId);
+}
+
+/** Slugs of every other article, in Trash or not, as the Worker counts them. */
+function otherArticleSlugs(articleId: string | undefined): Set<string> {
+  const slugs = new Set<string>();
+  for (const article of store.kbArticles) {
+    if (article.id !== articleId) {
+      slugs.add(article.slug);
+    }
+  }
+  return slugs;
 }
 
 function visibleTickets(): Ticket[] {
@@ -334,10 +346,10 @@ export function createMockApi(): ApiClient {
     getKbArticle: (articleId) => respond("getKbArticle", () => store.kbArticles.find((article) => article.id === articleId) ?? notFound("article")),
     saveKbArticle: (input) =>
       respond("saveKbArticle", () => {
-        const slug = input.title
-          .toLowerCase()
-          .replace(/[^a-z0-9]+/g, "-")
-          .replace(/^-|-$/g, "");
+        if (!store.kbCategories.some((category) => category.id === input.categoryId)) {
+          notFound("category");
+        }
+        const slug = articleSlug(input.title, otherArticleSlugs(input.id));
         const updatedAt = new Date().toISOString();
         if (input.id) {
           const existing = store.kbArticles.find((article) => article.id === input.id) ?? notFound("article");

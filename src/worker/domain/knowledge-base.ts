@@ -5,6 +5,7 @@ import { agents, kbArticles, kbCategories, users } from "../db/schema";
 import type { SignedInMember } from "../env";
 import { notFound } from "../lib/errors";
 import { newId } from "../lib/ids";
+import { articleSlug } from "../../shared/slugs";
 import { isoTime } from "../lib/time";
 
 /**
@@ -130,39 +131,20 @@ export async function getKbArticle(db: Db, workspaceId: Id, articleId: Id): Prom
   return article;
 }
 
-/** "Send through SMTP!" → "send-through-smtp". A title with no letters or digits becomes "article". */
-function slugFrom(title: string): string {
-  const slug = title
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-|-$/g, "");
-  if (slug === "") {
-    return "article";
-  }
-  return slug;
-}
-
 /**
  * The article's address on the help centre: its title as a slug. A second
  * article with the same title gets -2, then -3, so every address stays unique.
  */
 async function uniqueSlug(db: Db, workspaceId: Id, title: string, articleId: Id): Promise<string> {
-  const base = slugFrom(title);
-  const taken = await db
+  const others = await db
     .select({ slug: kbArticles.slug })
     .from(kbArticles)
     .where(and(eq(kbArticles.workspaceId, workspaceId), ne(kbArticles.id, articleId)));
-  const takenSlugs = new Set<string>();
-  for (const row of taken) {
-    takenSlugs.add(row.slug);
+  const otherSlugs = new Set<string>();
+  for (const row of others) {
+    otherSlugs.add(row.slug);
   }
-  let slug = base;
-  let number = 2;
-  while (takenSlugs.has(slug)) {
-    slug = `${base}-${number}`;
-    number += 1;
-  }
-  return slug;
+  return articleSlug(title, otherSlugs);
 }
 
 /** An article of this workspace, in Trash or not, or a 404. */
@@ -176,7 +158,7 @@ async function findArticleRow(db: Db, workspaceId: Id, articleId: Id): Promise<A
 
 /**
  * Creates an article, or updates it when `input.id` is given. The slug
- * follows the title, as the mock's does. A new article's author is the
+ * follows the title (`shared/slugs.ts`, which the mock uses too). A new article's author is the
  * agent saving it; an update keeps the author, the views and the votes.
  */
 export async function saveKbArticle(db: Db, member: SignedInMember, input: KbArticleInput, now: Date): Promise<KbArticle> {

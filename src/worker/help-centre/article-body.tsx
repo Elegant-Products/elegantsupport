@@ -3,6 +3,7 @@ import type { TFunction } from "i18next";
 import { MarkdownManager } from "@tiptap/markdown";
 import type { JSONContent } from "@tiptap/react";
 import { articleExtensions } from "../../web/components/rich-text-extensions";
+import { firstFreeSlug, slugFrom } from "../../shared/slugs";
 
 /**
  * An article's Markdown on the help centre. It is read with the editor's own
@@ -46,19 +47,7 @@ function textOf(node: JSONContent): string {
 
 /** "Send through SMTP" → "send-through-smtp"; a repeated heading gets -2, -3… */
 function uniqueId(text: string, used: Set<string>): string {
-  let base = text
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-|-$/g, "");
-  if (base === "") {
-    base = "section";
-  }
-  let id = base;
-  let count = 2;
-  while (used.has(id)) {
-    id = `${base}-${count}`;
-    count += 1;
-  }
+  const id = firstFreeSlug(slugFrom(text, "section"), used);
   used.add(id);
   return id;
 }
