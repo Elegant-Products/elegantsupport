@@ -2,6 +2,7 @@ import type { LiveChat, Ticket, TicketPatch } from "../../../shared/types";
 import { ApiError } from "../client";
 import { appendMessage, currentAgent } from "./store";
 import { applyTicketPatch } from "./tickets";
+import { isTrashed } from "./trash";
 import { askForRating } from "./satisfaction";
 import { runAutomations } from "./automation-engine";
 
@@ -35,8 +36,16 @@ export function checkNotMerged(ticket: Ticket): void {
   }
 }
 
+/** A ticket in Trash has to be restored before it can be worked on. */
+export function checkNotTrashed(ticket: Ticket): void {
+  if (isTrashed(ticket)) {
+    throw new ApiError("It's in Trash. Restore it first.", 409);
+  }
+}
+
 export function updateTicketFields(ticket: Ticket, patch: TicketPatch): void {
   checkNotMerged(ticket);
+  checkNotTrashed(ticket);
   checkSnoozeTime(patch);
   // However the ticket is closed (header, Overview, shortcut, palette, bulk), a chat that is still live ends first.
   const chat = ticket.chat;

@@ -3,7 +3,7 @@ import { ApiError } from "../client";
 import { isFailing } from "./simulate";
 import { findTicket, store } from "./store";
 import { summarise } from "./tickets";
-import { checkNotMerged, updateTicketFields } from "./ticket-update";
+import { checkNotMerged, checkNotTrashed, updateTicketFields } from "./ticket-update";
 import { isTrashed, moveToTrash, restoreFromTrash } from "./trash";
 
 /**
@@ -19,12 +19,6 @@ function checkTagUsable(tagId: Id): void {
   const tag = store.tags.find((candidate) => candidate.id === tagId);
   if (!tag || isTrashed(tag)) {
     throw new ApiError("That tag no longer exists. Pick another one.", 404);
-  }
-}
-
-function checkNotTrashed(ticket: Ticket): void {
-  if (isTrashed(ticket)) {
-    throw new ApiError("It's in Trash. Restore it first.", 409);
   }
 }
 

@@ -259,6 +259,7 @@ export async function changeTicket(env: Env, db: Db, changer: TicketChanger, tic
   const workspaceId = changer.workspaceId;
   const before = await getTicketSummary(db, workspaceId, ticketId);
   checkNotMerged(before);
+  checkNotTrashed(before);
   checkSnoozeTime(patch, now);
   await checkAssignee(db, workspaceId, patch.assignee);
   await checkTags(db, workspaceId, patch.tagIds);

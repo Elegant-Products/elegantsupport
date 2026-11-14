@@ -6,7 +6,7 @@ import type { SignedInMember } from "../env";
 import { RequestError } from "../lib/errors";
 import { agentChanger } from "./ticket-effects";
 import { getTicketSummary } from "./ticket-records";
-import { changeTicket, checkNotTrashed } from "./tickets";
+import { changeTicket } from "./tickets";
 import { checkTrashPermission, moveToTrash, restoreFromTrash } from "./trash";
 import { trashKinds } from "./trash-kinds";
 
@@ -60,7 +60,6 @@ async function applyChange(env: Env, db: Db, member: SignedInMember, ticketId: I
     return getTicketSummary(db, workspaceId, ticketId);
   }
   const ticket = await getTicketSummary(db, workspaceId, ticketId);
-  checkNotTrashed(ticket);
   return changeTicket(env, db, agentChanger(member), ticketId, patchFor(ticket, change), now);
 }
 

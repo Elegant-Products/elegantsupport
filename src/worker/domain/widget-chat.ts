@@ -1,4 +1,4 @@
-import { and, asc, eq } from "drizzle-orm";
+import { and, asc, eq, isNull } from "drizzle-orm";
 import { AI_AUTHOR_ID } from "../ai/author";
 import type { Id, WidgetChat, WidgetChatLine, WidgetChatRating } from "../../shared/types";
 import { runTogether, type Db } from "../db/client";
@@ -31,6 +31,7 @@ interface ChatTicket {
   customerName: string;
 }
 
+/** The chat's ticket. A chat an agent moved to Trash is gone for the visitor too, as a trashed email thread is. */
 async function loadChatTicket(db: Db, session: ChatSession): Promise<ChatTicket> {
   const rows = await db
     .select({
@@ -45,7 +46,7 @@ async function loadChatTicket(db: Db, session: ChatSession): Promise<ChatTicket>
     })
     .from(tickets)
     .innerJoin(customers, eq(customers.id, tickets.customerId))
-    .where(and(eq(tickets.workspaceId, session.workspaceId), eq(tickets.id, session.ticketId)))
+    .where(and(eq(tickets.workspaceId, session.workspaceId), eq(tickets.id, session.ticketId), isNull(tickets.trashedAt)))
     .limit(1);
   const ticket = rows[0];
   if (!ticket) {
