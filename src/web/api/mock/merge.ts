@@ -52,12 +52,29 @@ function refreshListFields(ticket: Ticket): void {
   }
 }
 
+/** A ticket holds one rating: when both tickets were rated, the merged thread keeps the newer one, as the Worker does. */
+function withOneRating(oldestFirstMessages: Message[]): Message[] {
+  let newestRating: Message | null = null;
+  for (const message of oldestFirstMessages) {
+    if (message.event === "rated") {
+      newestRating = message;
+    }
+  }
+  const kept: Message[] = [];
+  for (const message of oldestFirstMessages) {
+    if (message.event !== "rated" || message === newestRating) {
+      kept.push(message);
+    }
+  }
+  return kept;
+}
+
 function moveMessages(source: Ticket, target: Ticket): void {
   const moved: Message[] = [];
   for (const message of source.messages) {
     moved.push({ ...message, ticketId: target.id });
   }
-  target.messages = [...target.messages, ...moved].sort(oldestFirst);
+  target.messages = withOneRating([...target.messages, ...moved].sort(oldestFirst));
   source.messages = [];
   refreshListFields(target);
 }

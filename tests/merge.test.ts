@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
 import type { Ticket } from "../src/shared/types";
+import { runTogether } from "../src/worker/db/client";
+import { addRatingEvent } from "../src/worker/domain/thread";
 import { getTicket, messageOf, post, sameCustomer, signedInAs } from "./support/inbox-world";
-import { addTicket, addWorkspace } from "./support/world";
+import { addTicket, addWorkspace, db } from "./support/world";
 
 const HOUR_MS = 60 * 60_000;
 
@@ -42,6 +44,25 @@ describe("merging tickets", () => {
     const chat = await addTicket(workspaceId, { chat: "active" });
     await sameCustomer(first, chat);
     expect((await post(`/tickets/${chat}/merge`, { targetId: first }, cookie)).status).toBe(409);
+  });
+
+  it("keeps the newer rating when both tickets were rated", async () => {
+    const { workspaceId, cookie } = await signedInAs();
+    const target = await addTicket(workspaceId, { body: "Older question", lastMessageAt: hoursAgo(5) });
+    const source = await addTicket(workspaceId, { body: "Newer question", lastMessageAt: hoursAgo(3) });
+    await sameCustomer(target, source);
+    const customer = { customerId: "cu_rater", customerName: "Rater" };
+    const olderRating = addRatingEvent(db, workspaceId, { ticketId: target, ...customer, score: "bad", comment: "" }, new Date(Date.now() - 2 * HOUR_MS));
+    const newerRating = addRatingEvent(db, workspaceId, { ticketId: source, ...customer, score: "good", comment: "" }, new Date(Date.now() - HOUR_MS));
+    await runTogether(db, [...olderRating.statements, ...newerRating.statements]);
+
+    const response = await post(`/tickets/${source}/merge`, { targetId: target }, cookie);
+    expect(response.status).toBe(200);
+    const merged = (await response.json()) as Ticket;
+    const ratings = merged.messages.filter((message) => message.event === "rated");
+    expect(ratings).toHaveLength(1);
+    expect(ratings[0].rating?.score).toBe("good");
+    expect(merged.messageCount).toBe(merged.messages.length);
   });
 
   it("never merges with another workspace's ticket", async () => {

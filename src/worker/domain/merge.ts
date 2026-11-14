@@ -50,6 +50,32 @@ function newestVisibleMessage(threads: Message[]): Message | null {
   return newest;
 }
 
+function ratingEventOf(thread: Message[]): Message | null {
+  for (const message of thread) {
+    if (message.event === "rated") {
+      return message;
+    }
+  }
+  return null;
+}
+
+/**
+ * A ticket holds one rating (the messages_one_rating index). When both tickets were
+ * rated, the merged thread keeps the newer one, the one shared/satisfaction.ts reads,
+ * and this is the older one to drop before the messages move.
+ */
+function ratingToDrop(sourceThread: Message[], targetThread: Message[]): Message | null {
+  const sourceRating = ratingEventOf(sourceThread);
+  const targetRating = ratingEventOf(targetThread);
+  if (sourceRating === null || targetRating === null) {
+    return null;
+  }
+  if (sourceRating.createdAt > targetRating.createdAt) {
+    return targetRating;
+  }
+  return sourceRating;
+}
+
 /** Recounts the thread once its messages have moved. */
 function recount(db: Db, workspaceId: Id, ticketId: Id): Statement {
   return db
@@ -73,7 +99,12 @@ export async function mergeTicket(env: Env, db: Db, member: SignedInMember, sour
     targetColumns.lastMessageAt = newest.createdAt;
   }
   const author = { authorId: member.agent.id, authorName: member.agent.name };
-  const statements: Statement[] = [
+  const statements: Statement[] = [];
+  const olderRating = ratingToDrop(sourceThread, targetThread);
+  if (olderRating !== null) {
+    statements.push(db.delete(messages).where(and(eq(messages.workspaceId, workspaceId), eq(messages.id, olderRating.id))));
+  }
+  statements.push(
     db
       .update(messages)
       .set({ ticketId: targetId })
@@ -90,7 +121,7 @@ export async function mergeTicket(env: Env, db: Db, member: SignedInMember, sour
       .where(and(eq(tickets.workspaceId, workspaceId), eq(tickets.id, sourceId))),
     recount(db, workspaceId, targetId),
     recount(db, workspaceId, sourceId),
-  ];
+  );
   await runTogether(db, statements);
 
   await publishLiveEvent(env, workspaceId, { type: "ticket_changed", ticketId: sourceId });
