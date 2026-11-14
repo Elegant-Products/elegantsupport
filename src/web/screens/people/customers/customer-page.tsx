@@ -15,6 +15,7 @@ import { useTrashActions } from "../../../trash/use-trash-actions";
 import { ticketPath } from "../../inbox/links";
 import { CustomerRatingsPanel } from "./customer-ratings-panel";
 import { PurchasePanels } from "./purchases";
+import { useCanTrash } from "../../../lib/permissions";
 
 /** One customer: who they are, their purchases from each connected store, every ticket they have opened and the ratings they gave. Each panel loads on its own. */
 export function CustomerPage() {
@@ -102,11 +103,15 @@ function MoveCustomerToTrash({ customer }: { customer: Customer }) {
   const { t } = useTranslation("trash");
   const navigate = useNavigate();
   const trash = useTrashActions();
+  const canTrash = useCanTrash("customer");
 
   function moveToTrash() {
     void trash.moveToTrash({ kind: "customer", id: customer.id, name: customer.name }, () => navigate("/people/customers"));
   }
 
+  if (!canTrash) {
+    return null;
+  }
   return (
     <>
       {trash.error ? <InlineMessage tone="error">{trash.error}</InlineMessage> : null}

@@ -15,6 +15,7 @@ import { ArticleStatusBadge } from "./article-status-badge";
 import { ShortcutHint } from "../../shortcuts/shortcut-hint";
 import { HelpCentreLink } from "../../help-centre/help-centre-link";
 import { helpCentrePaths } from "../../../shared/help-centre";
+import { useCan } from "../../lib/permissions";
 
 type StatusFilter = "all" | ArticleStatus;
 
@@ -54,6 +55,7 @@ function filterByStatus(articles: KbArticle[], status: StatusFilter): KbArticle[
 /** The help centre's articles. Category and status filters live in the URL (?category=, ?status=). */
 export function KnowledgeBasePage() {
   const { t } = useTranslation("kb");
+  const canEdit = useCan("editKnowledgeBase");
   const [searchParams] = useSearchParams();
   const categoryId = searchParams.get("category");
   const status = readStatusFilter(searchParams.get("status"));
@@ -66,10 +68,12 @@ export function KnowledgeBasePage() {
         actions={
           <>
             <HelpCentreLink path={helpCentrePaths.home} label={t("page.viewHelpCentre")} />
-            <ButtonLink variant="primary" to="/kb/articles/new" icon={<Plus className="size-4" aria-hidden="true" />}>
-              {t("page.newArticle")}
-              <ShortcutHint actionId="create.article" />
-            </ButtonLink>
+            {canEdit ? (
+              <ButtonLink variant="primary" to="/kb/articles/new" icon={<Plus className="size-4" aria-hidden="true" />}>
+                {t("page.newArticle")}
+                <ShortcutHint actionId="create.article" />
+              </ButtonLink>
+            ) : null}
           </>
         }
       />
@@ -184,6 +188,7 @@ interface ArticleListBodyProps {
 
 function ArticleListBody({ articles, categoryId, status, isPending, isError, retry, retrying }: ArticleListBodyProps) {
   const { t } = useTranslation("kb");
+  const canEdit = useCan("editKnowledgeBase");
 
   if (isPending) {
     return <LoadingCard rows={6} />;
@@ -213,7 +218,7 @@ function ArticleListBody({ articles, categoryId, status, isPending, isError, ret
       icon={<BookOpen className="size-5" />}
       title={t("list.empty.title")}
       body={t("list.empty.body")}
-      action={<ButtonLink to="/kb/articles/new">{t("list.empty.action")}</ButtonLink>}
+      action={canEdit ? <ButtonLink to="/kb/articles/new">{t("list.empty.action")}</ButtonLink> : undefined}
     />
   );
 }

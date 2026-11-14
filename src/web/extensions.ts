@@ -22,6 +22,8 @@ export interface NavItem {
   subnav?: ComponentType;
   /** The keyboard shortcut that opens this page, so the Shift overlay can show it on the item. */
   shortcutId?: string;
+  /** Shown only to agents whose role has this permission. Leave it out for a page everyone can use. */
+  permission?: Permission;
 }
 
 /** A heading in the Settings list. The open app has "workspace" and "personal"; extensions add their own. */
@@ -41,6 +43,11 @@ export interface SettingsSection {
   group: string;
   element: ReactNode;
   order: number;
+  /**
+   * Listed and opened only by agents whose role has this permission, the one the
+   * Worker asks for to save it. Leave it out for a section everyone can use.
+   */
+  permission?: Permission;
 }
 
 export interface ExtraRoute {
@@ -148,6 +155,8 @@ export interface TrashKindDisplay<Kind extends TrashKind = TrashKind> {
   labelKey: string;
   /** The tab's address: /trash/<path>. */
   path: string;
+  /** The permission the Worker asks for to list, move, restore or delete this kind; the tab and its Trash buttons show only with it. */
+  permission: Permission;
   icon: ComponentType<{ className?: string }>;
   /** The tab's empty state, e.g. "No conversations in Trash". */
   emptyTitleKey: string;

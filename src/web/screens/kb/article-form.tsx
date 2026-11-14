@@ -21,6 +21,7 @@ import { useTrashActions } from "../../trash/use-trash-actions";
 import { ArticleStatusBadge } from "./article-status-badge";
 import { ViewArticleOnHelpCentre } from "../../help-centre/view-article-link";
 import { fieldIds, noErrors, validateAll, validateField, type ArticleFields, type FieldErrors, type FieldName, type SaveIntent } from "./article-validation";
+import { useCan } from "../../lib/permissions";
 
 function fieldsFromArticle(article: KbArticle | null): ArticleFields {
   if (!article) {
@@ -47,6 +48,7 @@ export function ArticleForm({ article, categories }: ArticleFormProps) {
   const { showToast } = useToast();
   const saveArticle = useSaveKbArticle();
   const trash = useTrashActions();
+  const canEdit = useCan("editKnowledgeBase");
 
   // The last version stored on the server. Unsaved changes are measured against it.
   const [savedArticle, setSavedArticle] = useState(article);
@@ -201,7 +203,10 @@ export function ArticleForm({ article, categories }: ArticleFormProps) {
           onBlur={() => checkField("body")}
         />
 
-        <div className="flex flex-wrap items-center gap-3 border-t border-line pt-5">
+        {canEdit ? null : (
+          <p className="border-t border-line pt-5 text-sm text-muted">{t("editor.readOnly")}</p>
+        )}
+        <div className={canEdit ? "flex flex-wrap items-center gap-3 border-t border-line pt-5" : "hidden"}>
           {savedArticle ? (
             <Button icon={<Trash2 className="size-4" aria-hidden="true" />} onClick={moveToTrash} loading={trash.isMoving} disabled={isSaving}>
               {t("trash:actions.move")}

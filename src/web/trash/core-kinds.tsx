@@ -37,6 +37,7 @@ export const conversationTrash: TrashKindDisplay<"conversation"> = {
   kind: "conversation",
   labelKey: "trash:kinds.conversation.label",
   path: "conversations",
+  permission: "deleteTickets",
   icon: Inbox,
   emptyTitleKey: "trash:kinds.conversation.empty",
   columns: [
@@ -53,6 +54,7 @@ export const articleTrash: TrashKindDisplay<"article"> = {
   kind: "article",
   labelKey: "trash:kinds.article.label",
   path: "articles",
+  permission: "editKnowledgeBase",
   icon: BookOpen,
   emptyTitleKey: "trash:kinds.article.empty",
   columns: [
@@ -68,6 +70,7 @@ export const savedReplyTrash: TrashKindDisplay<"savedReply"> = {
   kind: "savedReply",
   labelKey: "trash:kinds.savedReply.label",
   path: "saved-replies",
+  permission: "workTickets",
   icon: MessageSquareText,
   emptyTitleKey: "trash:kinds.savedReply.empty",
   columns: [{ labelKey: "trash:columns.savedReply", render: (reply) => <NameCell name={reply.name} detail={firstLine(reply.body)} /> }],
@@ -80,6 +83,7 @@ export const customerTrash: TrashKindDisplay<"customer"> = {
   kind: "customer",
   labelKey: "trash:kinds.customer.label",
   path: "customers",
+  permission: "deleteTickets",
   icon: User,
   emptyTitleKey: "trash:kinds.customer.empty",
   columns: [
@@ -102,6 +106,7 @@ export const tagTrash: TrashKindDisplay<"tag"> = {
   kind: "tag",
   labelKey: "trash:kinds.tag.label",
   path: "tags",
+  permission: "manageSettings",
   icon: TagIcon,
   emptyTitleKey: "trash:kinds.tag.empty",
   columns: [{ labelKey: "trash:columns.tag", render: (tag) => <TagChip name={tag.name} color={tag.color} /> }],
@@ -114,6 +119,7 @@ export const teamTrash: TrashKindDisplay<"team"> = {
   kind: "team",
   labelKey: "trash:kinds.team.label",
   path: "teams",
+  permission: "manageTeam",
   icon: UsersRound,
   emptyTitleKey: "trash:kinds.team.empty",
   columns: [
@@ -129,6 +135,7 @@ export const agentTrash: TrashKindDisplay<"agent"> = {
   kind: "agent",
   labelKey: "trash:kinds.agent.label",
   path: "agents",
+  permission: "manageTeam",
   icon: Headset,
   emptyTitleKey: "trash:kinds.agent.empty",
   columns: [{ labelKey: "trash:columns.agent", render: (agent) => <NameCell name={agent.name} detail={agent.email} /> }],

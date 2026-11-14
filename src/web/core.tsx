@@ -79,6 +79,7 @@ registerSettingsGroup({ id: "personal", labelKey: "appearance:group", order: 20 
 
 registerSettingsSection({
   id: "workspace",
+  permission: "manageSettings",
   labelKey: "settings:nav.workspace",
   path: "workspace",
   group: "workspace",
@@ -87,6 +88,7 @@ registerSettingsSection({
 });
 registerSettingsSection({
   id: "mailboxes",
+  permission: "manageSettings",
   labelKey: "settings:nav.mailboxes",
   path: "mailboxes",
   group: "workspace",
@@ -96,6 +98,7 @@ registerSettingsSection({
 // The public help centre's settings. The help centre itself is at /help (app.tsx).
 registerSettingsSection({
   id: "help-centre",
+  permission: "manageSettings",
   labelKey: "helpCentre:settings.nav",
   path: "help-centre",
   group: "workspace",
@@ -104,15 +107,17 @@ registerSettingsSection({
 });
 registerSettingsSection({
   id: "widget",
+  permission: "manageSettings",
   labelKey: "settings:nav.widget",
   path: "widget",
   group: "workspace",
   element: <WidgetSettingsPage />,
   order: 25,
 });
-registerSettingsSection({ id: "tags", labelKey: "settings:nav.tags", path: "tags", group: "workspace", element: <TagSettings />, order: 40 });
+registerSettingsSection({ id: "tags", permission: "workTickets", labelKey: "settings:nav.tags", path: "tags", group: "workspace", element: <TagSettings />, order: 40 });
 registerSettingsSection({
   id: "saved-replies",
+  permission: "workTickets",
   labelKey: "settings:nav.savedReplies",
   path: "saved-replies",
   group: "workspace",
@@ -122,6 +127,7 @@ registerSettingsSection({
 // Satisfaction ratings: asking customers to rate a conversation, and the score on its thread.
 registerSettingsSection({
   id: "satisfaction",
+  permission: "manageSettings",
   labelKey: "satisfaction:nav",
   path: "satisfaction",
   group: "workspace",
@@ -131,17 +137,19 @@ registerSettingsSection({
 // Automations: rules, auto-close and business hours.
 registerSettingsSection({
   id: "automations",
+  permission: "manageSettings",
   labelKey: "automations:nav",
   path: "automations",
   group: "workspace",
   element: <AutomationSettings />,
   order: 52,
 });
-registerSettingsSection({ id: "ai", labelKey: "settings:nav.aiTeammate", path: "ai", group: "workspace", element: <AiTeammateSettings />, order: 60 });
-registerSettingsSection({ id: "api", labelKey: "settings:nav.apiAndMcp", path: "api", group: "workspace", element: <ApiAndMcpSettings />, order: 70 });
+registerSettingsSection({ id: "ai", permission: "manageSettings", labelKey: "settings:nav.aiTeammate", path: "ai", group: "workspace", element: <AiTeammateSettings />, order: 60 });
+registerSettingsSection({ id: "api", permission: "manageSettings", labelKey: "settings:nav.apiAndMcp", path: "api", group: "workspace", element: <ApiAndMcpSettings />, order: 70 });
 // Stores whose purchases show beside each customer's tickets. FluentCart is the first.
 registerSettingsSection({
   id: "fluentcart",
+  permission: "manageSettings",
   labelKey: "stores:fluentCart.nav",
   path: "fluentcart",
   group: "integrations",
@@ -159,10 +167,11 @@ registerSettingsSection({
   order: 15,
 });
 // Webhooks: their own section beside API and MCP, since each endpoint carries a delivery log.
-registerSettingsSection({ id: "webhooks", labelKey: "webhooks:nav", path: "webhooks", group: "workspace", element: <WebhookSettings />, order: 75 });
+registerSettingsSection({ id: "webhooks", permission: "manageSettings", labelKey: "webhooks:nav", path: "webhooks", group: "workspace", element: <WebhookSettings />, order: 75 });
 // Export data: everything the workspace holds, as a ZIP to download.
 registerSettingsSection({
   id: "export",
+  permission: "exportData",
   labelKey: "data-export:nav",
   path: "export",
   group: "workspace",
@@ -170,7 +179,7 @@ registerSettingsSection({
   order: 80,
 });
 registerSettingsSection({ id: "appearance", labelKey: "appearance:nav", path: "appearance", group: "personal", element: <AppearanceSettings />, order: 10 });
-registerSettingsSection({ id: "branding", labelKey: "settings:nav.branding", path: "branding", group: "workspace", element: <BrandingSettings />, order: 15 });
+registerSettingsSection({ id: "branding", permission: "manageSettings", labelKey: "settings:nav.branding", path: "branding", group: "workspace", element: <BrandingSettings />, order: 15 });
 registerSettingsSection({
   id: "shortcuts",
   labelKey: "shortcuts:nav",

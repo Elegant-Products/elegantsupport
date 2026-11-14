@@ -10,6 +10,7 @@ import { AssignMenu, PriorityMenu, StatusMenu, TagMenu } from "./bulk-menus";
 import { MergeModal } from "./merge-modal";
 import type { BulkReport, useBulkActions } from "./use-bulk-actions";
 import type { TicketSelection } from "./use-ticket-selection";
+import { useCanTrash } from "../../lib/permissions";
 
 type BulkActions = ReturnType<typeof useBulkActions>;
 
@@ -35,6 +36,7 @@ export function BulkBar({ selection, bulk, tags }: BulkBarProps) {
   const { t } = useTranslation("bulk");
   const [merging, setMerging] = useState(false);
   const selected = selection.selected;
+  const canTrash = useCanTrash("conversation");
 
   function moveToTrash() {
     void bulk.run({ kind: "trash" }, (count) => t("done.trashed", { count }));
@@ -62,9 +64,11 @@ export function BulkBar({ selection, bulk, tags }: BulkBarProps) {
             <Merge className="size-4" aria-hidden="true" />
           </IconButton>
         ) : null}
-        <IconButton size="small" danger label={t("actions.trash")} onClick={moveToTrash}>
-          <Trash2 className="size-4" aria-hidden="true" />
-        </IconButton>
+        {canTrash ? (
+          <IconButton size="small" danger label={t("actions.trash")} onClick={moveToTrash}>
+            <Trash2 className="size-4" aria-hidden="true" />
+          </IconButton>
+        ) : null}
       </div>
       {merging ? <MergeModal tickets={selected} open onClose={() => setMerging(false)} onMerged={selection.clear} /> : null}
     </div>

@@ -22,6 +22,7 @@ import { TicketPresenceBadge } from "./ticket-presence";
 import { useInboxFilter } from "./use-inbox-filter";
 import { useTicketChanges } from "./use-ticket-changes";
 import { hiddenWhenWide } from "./inbox-layout";
+import { useCanTrash } from "../../lib/permissions";
 
 /**
  * One line: the subject and number, the channel and the customer's presence,
@@ -38,6 +39,7 @@ export function TicketHeader({ ticket }: { ticket: Ticket }) {
   const filter = useInboxFilter();
   const listedTickets = useTickets(filter);
   const trash = useTrashActions();
+  const canTrash = useCanTrash("conversation");
   const [detailsOpen, setDetailsOpen] = useState(false);
   const [openModal, setOpenModal] = useState<"snooze" | "merge" | null>(null);
 
@@ -86,9 +88,11 @@ export function TicketHeader({ ticket }: { ticket: Ticket }) {
         </div>
         <div className="flex shrink-0 items-center gap-2">
           <CloseOrReopenButton closed={ticket.status === "closed"} onClick={closeOrReopen} />
-          <IconButton size="small" label={t("trash:actions.move")} onClick={moveToTrash} disabled={trash.isMoving}>
-            <Trash2 className="size-4" aria-hidden="true" />
-          </IconButton>
+          {canTrash ? (
+            <IconButton size="small" label={t("trash:actions.move")} onClick={moveToTrash} disabled={trash.isMoving}>
+              <Trash2 className="size-4" aria-hidden="true" />
+            </IconButton>
+          ) : null}
           <TicketActionsMenu onSnooze={() => setOpenModal("snooze")} onMerge={() => setOpenModal("merge")} />
           <DetailsToggle open={detailsOpen} onToggle={() => setDetailsOpen((value) => !value)} />
         </div>

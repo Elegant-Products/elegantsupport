@@ -5,6 +5,7 @@ import { Avatar } from "../../../components/badges";
 import { agentAvatar } from "../../../lib/agent-avatar";
 import { IconButton } from "../../../components/button";
 import { Panel } from "../../../components/layout";
+import { useCan } from "../../../lib/permissions";
 
 /** Avatars shown before the rest are summed up by the member count. */
 const AVATARS_SHOWN = 6;
@@ -26,12 +27,13 @@ interface TeamCardProps {
   onTrash: () => void;
 }
 
-/** A team's name, description and members, with Edit and Move to trash. */
+/** A team's name, description and members, with Edit and Move to trash for a role with Manage team. */
 export function TeamCard({ team, agents, onEdit, onTrash }: TeamCardProps) {
   const { t } = useTranslation("people");
   const members = membersOf(team, agents);
+  const canManageTeam = useCan("manageTeam");
 
-  const actions = (
+  const actions = canManageTeam ? (
     <>
       <IconButton label={t("teams.edit", { name: team.name })} onClick={onEdit}>
         <Pencil className="size-4" aria-hidden="true" />
@@ -40,7 +42,7 @@ export function TeamCard({ team, agents, onEdit, onTrash }: TeamCardProps) {
         <Trash2 className="size-4" aria-hidden="true" />
       </IconButton>
     </>
-  );
+  ) : null;
 
   return (
     <Panel title={team.name} description={team.description} actions={actions}>

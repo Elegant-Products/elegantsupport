@@ -13,6 +13,7 @@ import { SectionError } from "../components/states";
 import { Table, TableBody, TableHeader, Th } from "../components/table";
 import { useToast } from "../components/toast";
 import { getTrashKinds, type TrashKindDisplay } from "../extensions";
+import { PermissionGate } from "../lib/permissions";
 import { errorMessage } from "../lib/validation";
 import { TrashRow } from "./trash-row";
 import { useTrashSummary } from "./use-trash-summary";
@@ -24,7 +25,11 @@ export function TrashKindPage() {
   if (!display) {
     return <Navigate to="/trash" replace />;
   }
-  return <TrashKindSection key={display.kind} display={display} />;
+  return (
+    <PermissionGate permission={display.permission} otherwise="/trash">
+      <TrashKindSection key={display.kind} display={display} />
+    </PermissionGate>
+  );
 }
 
 function TrashKindSection({ display }: { display: TrashKindDisplay }) {

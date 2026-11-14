@@ -73,7 +73,8 @@
       "action": "Back to the knowledge base"
     },
     "what": "Article",
-    "categoriesWhat": "Categories"
+    "categoriesWhat": "Categories",
+    "readOnly": "Your role can read articles but not change them. Ask an admin for Edit knowledge base."
   },
   "votes": {
     "count_one": "{{count}} vote",

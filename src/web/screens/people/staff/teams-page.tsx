@@ -11,6 +11,7 @@ import { useOpenOnNewParam } from "../../../lib/use-open-on-new-param";
 import { useTrashActions } from "../../../trash/use-trash-actions";
 import { TeamCard } from "./team-card";
 import { TeamModal } from "./team-modal";
+import { useCan } from "../../../lib/permissions";
 
 /** People → Staff → Teams: groups of agents that tickets and chats are routed to. */
 export function TeamsPage() {
@@ -20,6 +21,7 @@ export function TeamsPage() {
   const [modalOpen, setModalOpen] = useState(false);
   const [teamToEdit, setTeamToEdit] = useState<Team | null>(null);
   const trash = useTrashActions();
+  const canManageTeam = useCan("manageTeam");
 
   function openNewTeam() {
     setTeamToEdit(null);
@@ -56,9 +58,11 @@ export function TeamsPage() {
           title={t("teams.empty.title")}
           body={t("teams.empty.body")}
           action={
-            <Button variant="primary" onClick={openNewTeam}>
-              {t("teams.empty.action")}
-            </Button>
+            canManageTeam ? (
+              <Button variant="primary" onClick={openNewTeam}>
+                {t("teams.empty.action")}
+              </Button>
+            ) : undefined
           }
         />
       );
@@ -66,11 +70,11 @@ export function TeamsPage() {
     return <TeamGrid teams={teams.data} agents={agents.data} onEdit={openEditTeam} onTrash={moveToTrash} />;
   }
 
-  const newTeamButton = (
+  const newTeamButton = canManageTeam ? (
     <Button variant="primary" icon={<Plus className="size-4" aria-hidden="true" />} onClick={openNewTeam}>
       {t("teams.new")}
     </Button>
-  );
+  ) : null;
 
   return (
     <SectionPage title={t("teams.title")} description={t("teams.description")} actions={newTeamButton}>

@@ -3,6 +3,7 @@ import { NavLink, useLocation } from "react-router";
 import { useTranslation } from "react-i18next";
 import { LayoutGrid, PanelLeftClose, PanelLeftOpen } from "lucide-react";
 import { getNavItems, getSidebarHeader, type NavItem } from "../extensions";
+import { allowedItems, useMyPermissions } from "../lib/permissions";
 import { useInboxCounts, useWorkspace } from "../api/queries";
 import { cx } from "../lib/cx";
 import { ShortcutHint } from "../shortcuts/shortcut-hint";
@@ -39,7 +40,7 @@ export function Sidebar() {
  */
 export function SidebarContent({ headerAction }: { headerAction?: ReactNode }) {
   const { t } = useTranslation();
-  const navItems = getNavItems();
+  const navItems = allowedItems(getNavItems(), useMyPermissions());
 
   return (
     <>

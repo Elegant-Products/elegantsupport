@@ -13,7 +13,7 @@ import { RolesPage } from "./screens/people/staff/roles-page";
 import { TeamsPage } from "./screens/people/staff/teams-page";
 import { KnowledgeBasePage } from "./screens/kb/kb-page";
 import { ArticleEditorPage } from "./screens/kb/article-editor";
-import { SettingsLayout } from "./screens/settings/settings-layout";
+import { SettingsIndex, SettingsLayout } from "./screens/settings/settings-layout";
 import { SignInPage } from "./screens/auth/sign-in";
 import { ForgotPasswordPage } from "./screens/auth/forgot-password";
 import { ResetPasswordPage } from "./screens/auth/reset-password";
@@ -28,8 +28,9 @@ import { WidgetDemoPage } from "./screens/gallery/widget-demo";
 import { OutboxPage } from "./screens/gallery/outbox-page";
 import { NotFoundPage } from "./screens/not-found";
 import { RootRouteError, SectionRouteError } from "./screens/route-error";
-import { getExtraRoutes, getSettingsSections, getTrashKinds } from "./extensions";
-import { TrashLayout } from "./trash/trash-layout";
+import { getExtraRoutes, getSettingsSections } from "./extensions";
+import { PermissionGate } from "./lib/permissions";
+import { TrashIndex, TrashLayout } from "./trash/trash-layout";
 import { TrashKindPage } from "./trash/trash-kind-page";
 import { SectionIndex } from "./components/section-list";
 import { devToolsAvailable } from "./lib/dev-tools";
@@ -53,8 +54,6 @@ function embedRoutes(): RouteObject[] {
 
 function buildRoutes(): RouteObject[] {
   const extraRoutes = getExtraRoutes();
-  const firstSettingsSection = getSettingsSections()[0]?.path ?? "workspace";
-  const firstTrashTab = getTrashKinds()[0]?.path ?? "conversations";
 
   const shellChildren: RouteObject[] = [
     { index: true, element: <Navigate to="/inbox/unassigned" replace /> },
@@ -75,13 +74,20 @@ function buildRoutes(): RouteObject[] {
       ],
     },
     { path: "kb", element: <KnowledgeBasePage /> },
-    { path: "kb/articles/new", element: <ArticleEditorPage /> },
+    {
+      path: "kb/articles/new",
+      element: (
+        <PermissionGate permission="editKnowledgeBase" otherwise="/kb">
+          <ArticleEditorPage />
+        </PermissionGate>
+      ),
+    },
     { path: "kb/articles/:articleId", element: <ArticleEditorPage /> },
     {
       path: "trash",
       element: <TrashLayout />,
       children: [
-        { index: true, element: <SectionIndex firstSection={`/trash/${firstTrashTab}`} /> },
+        { index: true, element: <TrashIndex /> },
         { path: ":kindPath", element: <TrashKindPage /> },
       ],
     },
@@ -89,8 +95,15 @@ function buildRoutes(): RouteObject[] {
       path: "settings",
       element: <SettingsLayout />,
       children: [
-        { index: true, element: <SectionIndex firstSection={`/settings/${firstSettingsSection}`} /> },
-        ...getSettingsSections().map((section) => ({ path: section.path, element: section.element })),
+        { index: true, element: <SettingsIndex /> },
+        ...getSettingsSections().map((section) => ({
+          path: section.path,
+          element: (
+            <PermissionGate permission={section.permission} otherwise="/settings">
+              {section.element}
+            </PermissionGate>
+          ),
+        })),
       ],
     },
     ...(devToolsAvailable ? devRoutes() : []),

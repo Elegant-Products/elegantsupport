@@ -24,6 +24,7 @@ export const automationRuleTrash: TrashKindDisplay<"automationRule"> = {
   kind: "automationRule",
   labelKey: "automations:trash.label",
   path: "automation-rules",
+  permission: "manageSettings",
   icon: Workflow,
   emptyTitleKey: "automations:trash.empty",
   columns: [

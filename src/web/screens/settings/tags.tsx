@@ -11,6 +11,7 @@ import { InlineMessage, SectionError } from "../../components/states";
 import { SectionPage } from "../../components/section-layout";
 import { useTrashActions } from "../../trash/use-trash-actions";
 import { NewTagModal } from "./tag-new-modal";
+import { useCanTrash } from "../../lib/permissions";
 
 export function TagSettings() {
   const { t } = useTranslation("settings");
@@ -54,14 +55,18 @@ export function TagSettings() {
 
 function TagList({ tags, onTrash }: { tags: Tag[]; onTrash: (tag: Tag) => void }) {
   const { t } = useTranslation("settings");
+  // Agents can add tags; moving one to Trash takes Manage settings.
+  const canTrash = useCanTrash("tag");
   return (
     <RowList>
       {tags.map((tag) => (
         <li key={tag.id} className="flex items-center justify-between gap-3 px-5 py-3">
           <TagChip name={tag.name} color={tag.color} />
-          <IconButton label={t("trash:actions.moveNamed", { name: tag.name })} onClick={() => onTrash(tag)}>
-            <Trash2 className="size-4" aria-hidden="true" />
-          </IconButton>
+          {canTrash ? (
+            <IconButton label={t("trash:actions.moveNamed", { name: tag.name })} onClick={() => onTrash(tag)}>
+              <Trash2 className="size-4" aria-hidden="true" />
+            </IconButton>
+          ) : null}
         </li>
       ))}
     </RowList>

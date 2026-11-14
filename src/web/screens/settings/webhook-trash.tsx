@@ -17,6 +17,7 @@ export const webhookEndpointTrash: TrashKindDisplay<"webhookEndpoint"> = {
   kind: "webhookEndpoint",
   labelKey: "webhooks:trash.label",
   path: "webhooks",
+  permission: "manageSettings",
   icon: Webhook,
   emptyTitleKey: "webhooks:trash.empty",
   columns: [

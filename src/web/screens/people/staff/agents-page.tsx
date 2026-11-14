@@ -14,6 +14,7 @@ import { useOpenOnNewParam } from "../../../lib/use-open-on-new-param";
 import { useTrashActions } from "../../../trash/use-trash-actions";
 import { AgentRow } from "./agent-row";
 import { InviteAgentModal } from "./agent-invite-modal";
+import { useCan } from "../../../lib/permissions";
 
 /** People → Staff → Agents: everyone who works in this workspace, their role, teams and how they're doing. */
 export function AgentsPage() {
@@ -25,6 +26,7 @@ export function AgentsPage() {
   const [searchText, setSearchText] = useState("");
   const [inviteOpen, setInviteOpen] = useState(false);
   const trash = useTrashActions();
+  const canManageTeam = useCan("manageTeam");
   useOpenOnNewParam(() => setInviteOpen(true));
 
   const isPending = agents.isPending || teams.isPending || roles.isPending || currentAgent.isPending;
@@ -60,18 +62,18 @@ export function AgentsPage() {
         roles={roles.data}
         currentAgentId={currentAgent.data.id}
         search={searchText.trim()}
-        onInvite={openInvite}
+        onInvite={canManageTeam ? openInvite : null}
         onClearSearch={() => setSearchText("")}
         onTrash={moveToTrash}
       />
     );
   }
 
-  const addButton = (
+  const addButton = canManageTeam ? (
     <Button variant="primary" icon={<UserPlus className="size-4" aria-hidden="true" />} onClick={openInvite}>
       {t("agents.add")}
     </Button>
-  );
+  ) : null;
 
   return (
     <SectionPage title={t("agents.title")} description={t("agents.description")} actions={addButton}>
@@ -113,7 +115,8 @@ interface AgentListProps {
   roles: Role[];
   currentAgentId: Id;
   search: string;
-  onInvite: () => void;
+  /** Null when the agent's role can't invite. */
+  onInvite: (() => void) | null;
   onClearSearch: () => void;
   onTrash: (agent: Agent) => void;
 }
@@ -128,9 +131,11 @@ function AgentList({ agents, teams, roles, currentAgentId, search, onInvite, onC
         title={t("agents.empty.title")}
         body={t("agents.empty.body")}
         action={
-          <Button variant="primary" onClick={onInvite}>
-            {t("agents.empty.action")}
-          </Button>
+          onInvite ? (
+            <Button variant="primary" onClick={onInvite}>
+              {t("agents.empty.action")}
+            </Button>
+          ) : undefined
         }
       />
     );

@@ -9,6 +9,7 @@ import { agentAvatar } from "../../../lib/agent-avatar";
 import { formatDuration, formatNumber } from "../../../lib/format";
 import { RoleSelect } from "./role-select";
 import { OWNER_ROLE_ID } from "../../../../shared/roles";
+import { useCan } from "../../../lib/permissions";
 
 interface AgentRowProps {
   agent: Agent;
@@ -18,10 +19,11 @@ interface AgentRowProps {
   onTrash: (agent: Agent) => void;
 }
 
-/** One agent in the Agents table. Nobody can change the owner or themselves, or move them to Trash. */
+/** One agent in the Agents table. Nobody can change the owner or themselves, or move them to Trash, and only a role with Manage team can change anyone. */
 export function AgentRow({ agent, isYou, roles, teamNames, onTrash }: AgentRowProps) {
   const { t } = useTranslation("people");
-  const canChange = agent.roleId !== OWNER_ROLE_ID && !isYou;
+  const canManageTeam = useCan("manageTeam");
+  const canChange = canManageTeam && agent.roleId !== OWNER_ROLE_ID && !isYou;
 
   return (
     <TableRow>
