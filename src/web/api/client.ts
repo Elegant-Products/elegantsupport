@@ -74,6 +74,7 @@ import type {
   StoreConnectionTest,
   StorePurchases,
 } from "../../shared/types";
+import type { ListPage } from "../../shared/pages";
 
 /**
  * Everything the dashboard can ask the backend. Screens never call fetch
@@ -143,7 +144,8 @@ export interface ApiClient {
 
   // Tickets
   getInboxCounts(): Promise<InboxCounts>;
-  listTickets(filter: TicketFilter): Promise<TicketSummary[]>;
+  /** One page of a view, LIST_PAGE_SIZE tickets starting at `offset`, and the view's total. */
+  listTickets(filter: TicketFilter, offset: number): Promise<ListPage<TicketSummary>>;
   getTicket(ticketId: Id): Promise<Ticket>;
   updateTicket(ticketId: Id, patch: TicketPatch): Promise<Ticket>;
   /** Moves every message of the source ticket into the target (same customer) and closes the source. Can't be undone. Returns the target. */
@@ -181,7 +183,8 @@ export interface ApiClient {
   saveSavedReply(input: { id?: Id; name: string; body: string }): Promise<SavedReply>;
 
   // Customers
-  listCustomers(search: string): Promise<Customer[]>;
+  /** One page of the matching customers, LIST_PAGE_SIZE starting at `offset`, by name, and how many match. */
+  listCustomers(search: string, offset: number): Promise<ListPage<Customer>>;
   getCustomer(customerId: Id): Promise<Customer>;
   listCustomerTickets(customerId: Id): Promise<TicketSummary[]>;
 

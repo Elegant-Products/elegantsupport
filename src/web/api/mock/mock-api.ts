@@ -49,6 +49,7 @@ import { closeStalePendingTickets, saveAutoClose } from "./auto-close";
 import { allowMcpConsent, denyMcpConsent, getMcpConsent } from "./mcp-consent";
 import * as dataExports from "./data-export";
 import * as stores from "./stores";
+import { dashboardPage, pageOf } from "../../../shared/pages";
 
 /**
  * In-memory ApiClient for the dummy frontend. Each call waits a little like
@@ -217,7 +218,7 @@ export function createMockApi(): ApiClient {
         // Whether the workspace has ever had a conversation, for the first-run empty inbox.
         hasConversations: store.tickets.length > 0,
       })),
-    listTickets: (filter) => respond("listTickets", () => ticketsMatching(visibleTickets(), filter).map(summarise)),
+    listTickets: (filter, offset) => respond("listTickets", () => pageOf(ticketsMatching(visibleTickets(), filter).map(summarise), dashboardPage(offset))),
     getTicket: (ticketId) =>
       respond("getTicket", () => {
         // A ticket in Trash still opens, so the screen can say so and offer to restore it.
@@ -320,12 +321,13 @@ export function createMockApi(): ApiClient {
       }),
 
     // ---------- Customers ----------
-    listCustomers: (search) =>
+    listCustomers: (search, offset) =>
       respond("listCustomers", () => {
         const needle = search.trim().toLowerCase();
-        return notTrashed(store.customers).filter((customer) =>
-          [customer.name, customer.email, customer.company ?? ""].join(" ").toLowerCase().includes(needle),
-        );
+        const matching = notTrashed(store.customers)
+          .filter((customer) => [customer.name, customer.email, customer.company ?? ""].join(" ").toLowerCase().includes(needle))
+          .sort((a, b) => a.name.localeCompare(b.name));
+        return pageOf(matching, dashboardPage(offset));
       }),
     getCustomer: (customerId) => respond("getCustomer", () => store.customers.find((customer) => customer.id === customerId) ?? notFound("customer")),
     listCustomerTickets: (customerId) =>

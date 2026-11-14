@@ -13,6 +13,7 @@ import { SectionError } from "../../../components/states";
 import { RowLink, Table, TableBody, TableHeader, TableRow, Td, Th } from "../../../components/table";
 import { relativeTime } from "../../../lib/format";
 import { useDebouncedValue } from "../../../lib/use-debounced-value";
+import { LoadMore } from "../../../components/load-more";
 
 const SEARCH_DELAY_MS = 250;
 
@@ -47,13 +48,21 @@ export function CustomersPage() {
       </form>
       <CustomerList
         search={search}
-        customers={customers.data}
+        customers={customers.data?.items}
         isPending={customers.isPending}
         isError={customers.isError}
         isRefreshing={customers.isPlaceholderData}
         retry={() => void customers.refetch()}
         retrying={customers.isFetching}
         clearSearch={() => setSearchText("")}
+      />
+      <LoadMore
+        shown={customers.data?.items.length ?? 0}
+        total={customers.data?.total ?? 0}
+        hasMore={customers.hasNextPage}
+        loading={customers.isFetchingNextPage}
+        failed={customers.isFetchNextPageError}
+        onLoadMore={() => void customers.fetchNextPage()}
       />
     </SectionPage>
   );

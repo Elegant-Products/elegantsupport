@@ -8,6 +8,7 @@ import { jobHandlers } from "../src/worker/jobs/handlers";
 import { runDueJobs } from "../src/worker/jobs/run-jobs";
 import { addInvite } from "./support/account-links";
 import { addAgent, addTicket, addWorkspace, callApi, db, jsonRequest, signInAs, withCookie } from "./support/world";
+import type { ListPage } from "../src/shared/pages";
 
 async function signedIn(roleId = "admin") {
   const workspaceId = await addWorkspace();
@@ -277,10 +278,13 @@ describe("customers", () => {
     const [ticket] = await db.select().from(tickets).where(eq(tickets.id, ticketId));
     await db.update(customers).set({ company: "Rossi Studio" }).where(eq(customers.id, ticket.customerId));
     await addTicket(workspaceId);
-    const found = await getJson<Customer[]>(cookie, "/customers?search=STUDIO");
+    const found = (await getJson<ListPage<Customer>>(cookie, "/customers?search=STUDIO")).items;
     expect(found.map((customer) => customer.id)).toEqual([ticket.customerId]);
     expect(found[0].ticketCount).toBe(1);
-    expect(await getJson<Customer[]>(cookie, "/customers")).toHaveLength(2);
+    expect(await getJson<ListPage<Customer>>(cookie, "/customers")).toMatchObject({ total: 2 });
+    const secondPage = await getJson<ListPage<Customer>>(cookie, "/customers?offset=1");
+    expect(secondPage.items).toHaveLength(1);
+    expect(secondPage.total).toBe(2);
   });
 
   it("open one customer and their tickets", async () => {
@@ -308,7 +312,7 @@ describe("workspace isolation", () => {
     const { me, cookie } = await signedIn();
 
     expect((await getJson<Agent[]>(cookie, "/agents")).map((agent) => agent.id)).toEqual([me.agentId]);
-    expect(await getJson<Customer[]>(cookie, "/customers")).toEqual([]);
+    expect(await getJson<ListPage<Customer>>(cookie, "/customers")).toEqual({ items: [], total: 0 });
     expect((await callApi(`/customers/${ticket.customerId}`, withCookie(cookie))).status).toBe(404);
     expect((await callApi(`/customers/${ticket.customerId}/tickets`, withCookie(cookie))).status).toBe(404);
     const roleChange = await callApi(`/agents/${theirAgent.agentId}/role`, jsonRequest("PUT", { roleId: "agent" }, cookie));

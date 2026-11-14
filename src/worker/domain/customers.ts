@@ -1,9 +1,10 @@
-import { and, asc, eq, gt, isNotNull, isNull, type SQL, sql } from "drizzle-orm";
+import { and, asc, count, eq, gt, isNotNull, isNull, type SQL, sql } from "drizzle-orm";
 import { newestFirst } from "../../shared/inbox-views";
 import type { Customer, Id, TicketSummary, TrashedCustomer } from "../../shared/types";
 import type { Db } from "../db/client";
 import { customers, tickets } from "../db/schema";
 import type { SignedInMember } from "../env";
+import type { ListPage, PageRequest } from "../../shared/pages";
 import { notFound } from "../lib/errors";
 import { selectTicketSummaries } from "./ticket-records";
 
@@ -38,12 +39,14 @@ function matchesSearch(search: string): SQL | undefined {
   return sql`instr(lower(${customers.name} || ' ' || ${customers.email} || ' ' || coalesce(${customers.company}, '')), ${needle}) > 0`;
 }
 
-async function selectCustomers(db: Db, workspaceId: Id, condition: SQL | undefined): Promise<Customer[]> {
+async function selectCustomers(db: Db, workspaceId: Id, condition: SQL | undefined, page: PageRequest): Promise<Customer[]> {
   const rows = await db
     .select({ customer: customers, ticketCount: ticketCountColumn })
     .from(customers)
     .where(and(eq(customers.workspaceId, workspaceId), condition))
-    .orderBy(asc(customers.name));
+    .orderBy(asc(customers.name), asc(customers.id))
+    .limit(page.limit)
+    .offset(page.offset);
   const list: Customer[] = [];
   for (const row of rows) {
     list.push(toCustomer(row.customer, row.ticketCount));
@@ -71,8 +74,16 @@ export async function customerPage(db: Db, workspaceId: Id, afterPosition: numbe
 }
 
 /** Customers not in Trash, by name. */
-export async function listCustomers(db: Db, member: SignedInMember, search: string): Promise<Customer[]> {
-  return selectCustomers(db, member.workspace.id, and(isNull(customers.trashedAt), matchesSearch(search)));
+/** One page of the customers not in Trash whose name, email or company matches, by name, and how many match in all. */
+export async function listCustomers(db: Db, member: SignedInMember, search: string, page: PageRequest): Promise<ListPage<Customer>> {
+  const workspaceId = member.workspace.id;
+  const condition = and(isNull(customers.trashedAt), matchesSearch(search));
+  const items = await selectCustomers(db, workspaceId, condition, page);
+  const [counted] = await db
+    .select({ total: count() })
+    .from(customers)
+    .where(and(eq(customers.workspaceId, workspaceId), condition));
+  return { items, total: counted.total };
 }
 
 /** Every conversation the customer has, Trash included: deleting them for good deletes all of these. */
@@ -95,7 +106,7 @@ export async function trashedCustomers(db: Db, workspaceId: Id): Promise<Trashed
 
 /** A customer in Trash still opens, so the screen can say so. */
 export async function getCustomer(db: Db, member: SignedInMember, customerId: Id): Promise<Customer> {
-  const [customer] = await selectCustomers(db, member.workspace.id, eq(customers.id, customerId));
+  const [customer] = await selectCustomers(db, member.workspace.id, eq(customers.id, customerId), { offset: 0, limit: 1 });
   if (!customer) {
     throw notFound("customer");
   }

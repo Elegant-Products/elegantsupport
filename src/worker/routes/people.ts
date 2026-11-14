@@ -10,6 +10,7 @@ import { listRoles } from "../domain/workspace";
 import type { AppEnv } from "../env";
 import { emailSchema } from "../lib/schemas";
 import { jsonBody, queryParams } from "../lib/validation";
+import { dashboardPage } from "../../shared/pages";
 
 /**
  * People: the team (agents, roles, teams) and customers. Everyone signed in can see
@@ -34,7 +35,7 @@ const teamSchema = z.object({
   memberIds: z.array(z.string().min(1)).max(500),
 }) satisfies z.ZodType<TeamInput>;
 
-const customerSearchSchema = z.object({ search: z.string().max(200).optional() });
+const customerSearchSchema = z.object({ search: z.string().max(200).optional(), offset: z.coerce.number().int().min(0).default(0) });
 
 // ---------- The team ----------
 
@@ -72,8 +73,8 @@ peopleRoutes.put("/teams/:teamId", canManageTeam, jsonBody(teamSchema), async (c
 // ---------- Customers ----------
 
 peopleRoutes.get("/customers", canWorkTickets, queryParams(customerSearchSchema), async (context) => {
-  const { search } = context.req.valid("query");
-  return context.json(await listCustomers(context.var.db, context.var.member, search ?? ""));
+  const { search, offset } = context.req.valid("query");
+  return context.json(await listCustomers(context.var.db, context.var.member, search ?? "", dashboardPage(offset)));
 });
 
 peopleRoutes.get("/customers/:customerId", canWorkTickets, async (context) => {

@@ -101,7 +101,7 @@ function RecipientSearch({ id, label, onPick, error }: { id: string; label: stri
   const listId = useId();
   const search = useDebouncedValue(query.trim(), SEARCH_DELAY_MS);
   const customers = useCustomers(search);
-  const suggestions = buildSuggestions(customers.data ?? [], query.trim(), t("newConversation.newCustomerOption", { email: query.trim() }));
+  const suggestions = buildSuggestions(customers.data?.items ?? [], query.trim(), t("newConversation.newCustomerOption", { email: query.trim() }));
   const activeSuggestion = suggestions[activeIndex];
 
   function pick(suggestion: Suggestion | undefined) {

@@ -2,7 +2,7 @@ import { z } from "zod";
 import type { TicketFilter, TicketPatch } from "../../../shared/types";
 import { addAgentMessage } from "../../domain/replies";
 import { getFullTicket } from "../../domain/ticket-records";
-import { listTicketsPage, updateTicket } from "../../domain/tickets";
+import { listTickets, updateTicket } from "../../domain/tickets";
 import { RequestError } from "../../lib/errors";
 import { inboxViewSchema, newMessageSchema, ticketPatchSchema } from "../../lib/schemas";
 import { defineTool, MAX_LISTED, type McpTool, type ToolContext } from "./tool";
@@ -17,7 +17,7 @@ const conversationId = z.string().min(1).describe("The conversation's id, like t
 
 /** The view's first MAX_LISTED conversations, limited in SQL, and how many it has in all. */
 async function listed(context: ToolContext, filter: TicketFilter): Promise<object> {
-  const { total, tickets } = await listTicketsPage(context.db, context.member, filter, MAX_LISTED);
+  const { total, items: tickets } = await listTickets(context.db, context.member, filter, { offset: 0, limit: MAX_LISTED });
   return { view: filter.view, total, shown: tickets.length, conversations: tickets };
 }
 

@@ -1,6 +1,7 @@
 import type { Agent, Customer, Role, Team, TicketSummary } from "../../../shared/types";
 import type { ApiClient } from "../client";
 import { queryString, requestJson } from "./request";
+import type { ListPage } from "../../../shared/pages";
 
 /** People: agents, roles, teams and customers. */
 export const peopleApi: Pick<
@@ -19,7 +20,7 @@ export const peopleApi: Pick<
     }
     return requestJson<Team>("POST", "/teams", fields);
   },
-  listCustomers: (search) => requestJson<Customer[]>("GET", `/customers${queryString({ search })}`),
+  listCustomers: (search, offset) => requestJson<ListPage<Customer>>("GET", `/customers${queryString({ search, offset: String(offset) })}`),
   getCustomer: (customerId) => requestJson<Customer>("GET", `/customers/${encodeURIComponent(customerId)}`),
   listCustomerTickets: (customerId) => requestJson<TicketSummary[]>("GET", `/customers/${encodeURIComponent(customerId)}/tickets`),
 };

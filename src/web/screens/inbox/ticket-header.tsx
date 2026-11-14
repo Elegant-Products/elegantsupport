@@ -66,7 +66,7 @@ export function TicketHeader({ ticket }: { ticket: Ticket }) {
 
   function moveToTrash() {
     // Worked out now, while the ticket is still in the list.
-    const nextPath = pathAfterLeaving(filter, listedTickets.data ?? [], ticket.id);
+    const nextPath = pathAfterLeaving(filter, listedTickets.data?.items ?? [], ticket.id);
     void trash.moveToTrash({ kind: "conversation", id: ticket.id, name: ticket.subject }, () => navigate(nextPath));
   }
 
@@ -110,7 +110,7 @@ export function TicketHeader({ ticket }: { ticket: Ticket }) {
           ticket={ticket}
           open
           onClose={() => setOpenModal(null)}
-          onSnoozed={() => afterSnoozing(pathAfterLeaving(filter, listedTickets.data ?? [], ticket.id))}
+          onSnoozed={() => afterSnoozing(pathAfterLeaving(filter, listedTickets.data?.items ?? [], ticket.id))}
         />
       ) : null}
       {openModal === "merge" ? <MergeModal tickets={[ticket]} open onClose={() => setOpenModal(null)} /> : null}

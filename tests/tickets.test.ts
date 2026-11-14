@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import type { InboxCounts, Ticket, TicketSummary } from "../src/shared/types";
 import { tags, tickets } from "../src/worker/db/schema";
 import { addAgent, addTag, addTicket, addWorkspace, callApi, db, jsonRequest, signInAs, withCookie } from "./support/world";
+import type { ListPage } from "../src/shared/pages";
 
 const HOUR_MS = 60 * 60_000;
 
@@ -20,7 +21,7 @@ async function signedInWorkspace() {
 async function list(cookie: string, query: string): Promise<TicketSummary[]> {
   const response = await callApi(`/tickets?${query}`, withCookie(cookie));
   expect(response.status).toBe(200);
-  return (await response.json()) as TicketSummary[];
+  return ((await response.json()) as ListPage<TicketSummary>).items;
 }
 
 function ids(tickets: TicketSummary[]): string[] {

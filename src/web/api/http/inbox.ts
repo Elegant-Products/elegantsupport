@@ -15,6 +15,7 @@ import type {
 } from "../../../shared/types";
 import type { ApiClient } from "../client";
 import { queryString, requestJson } from "./request";
+import type { ListPage } from "../../../shared/pages";
 
 /** A big selection goes in several requests, MAX_BULK_TICKETS_PER_REQUEST tickets each, and their results are put together. */
 async function bulkUpdateTickets(ticketIds: Id[], change: BulkTicketChange): Promise<BulkTicketResult> {
@@ -51,10 +52,10 @@ export const inboxApi: Pick<
   | "search"
 > = {
   getInboxCounts: () => requestJson<InboxCounts>("GET", "/inbox/counts"),
-  listTickets: (filter) =>
-    requestJson<TicketSummary[]>(
+  listTickets: (filter, offset) =>
+    requestJson<ListPage<TicketSummary>>(
       "GET",
-      `/tickets${queryString({ view: filter.view, mailboxId: filter.mailboxId, tagId: filter.tagId, search: filter.search })}`,
+      `/tickets${queryString({ view: filter.view, mailboxId: filter.mailboxId, tagId: filter.tagId, search: filter.search, offset: String(offset) })}`,
     ),
   getTicket: (ticketId) => requestJson<Ticket>("GET", `/tickets/${encodeURIComponent(ticketId)}`),
   updateTicket: (ticketId, patch) => requestJson<Ticket>("PATCH", `/tickets/${encodeURIComponent(ticketId)}`, patch),

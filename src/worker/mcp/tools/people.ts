@@ -9,7 +9,7 @@ import { purchasesForEmail } from "../../domain/stores";
 import { hasPermission } from "../../domain/workspace";
 import { RequestError } from "../../lib/errors";
 import { emailSchema } from "../../lib/schemas";
-import { defineTool, firstPage, MAX_LISTED, type McpTool, type ToolContext } from "./tool";
+import { defineTool, MAX_LISTED, type McpTool, type ToolContext } from "./tool";
 
 /** Customers, and the ids the other tools take: teammates, tags, mailboxes and knowledge base categories. */
 
@@ -26,8 +26,8 @@ const findCustomer = defineTool({
   readOnly: true,
   permission: "workTickets",
   run: async ({ db, member }, input) => {
-    const { total, shown } = firstPage(await listCustomers(db, member, input.query));
-    return { total, shown: shown.length, customers: shown };
+    const { total, items } = await listCustomers(db, member, input.query, { offset: 0, limit: MAX_LISTED });
+    return { total, shown: items.length, customers: items };
   },
 });
 

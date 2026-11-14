@@ -26,17 +26,19 @@ import { useTicketSelection, type TicketSelection } from "./use-ticket-selection
 import { useBulkActions } from "./use-bulk-actions";
 import { useSelectionShortcuts } from "./use-selection-shortcuts";
 import { BulkBar, BulkReportNotice } from "./bulk-bar";
+import { LoadMore } from "../../components/load-more";
 
 export function TicketList({ filter, selectedTicketId }: { filter: TicketFilter; selectedTicketId: string | undefined }) {
   const { t } = useTranslation("inbox");
   const tickets = useTickets(filter);
+  const loadedTickets = tickets.data?.items;
   const tags = useTags();
   const activeTag = tags.data?.find((tag) => tag.id === filter.tagId);
-  useTicketStepping(filter, tickets.data, selectedTicketId);
+  useTicketStepping(filter, loadedTickets, selectedTicketId);
   // Bulk actions: which tickets are ticked, what to do with them, and the keys that tick them.
-  const selection = useTicketSelection(filter, tickets.data ?? []);
+  const selection = useTicketSelection(filter, loadedTickets ?? []);
   const bulk = useBulkActions(selection);
-  useSelectionShortcuts(filter, tickets.data ?? [], selectedTicketId, selection);
+  useSelectionShortcuts(filter, loadedTickets ?? [], selectedTicketId, selection);
   const selecting = selection.selected.length > 0;
 
   return (
@@ -48,19 +50,27 @@ export function TicketList({ filter, selectedTicketId }: { filter: TicketFilter;
       {selecting ? (
         <BulkBar selection={selection} bulk={bulk} tags={tags.data ?? []} />
       ) : (
-        <ListHeader filter={filter} count={tickets.data?.length} activeTag={activeTag} selection={selection} />
+        <ListHeader filter={filter} count={tickets.data?.total} activeTag={activeTag} selection={selection} />
       )}
       {bulk.report ? <BulkReportNotice report={bulk.report} onDismiss={bulk.dismissReport} /> : null}
       <div className="min-h-0 flex-1 overflow-y-auto">
         <ListBody
           filter={filter}
           selectedTicketId={selectedTicketId}
-          tickets={tickets.data}
+          tickets={loadedTickets}
           tags={tags.data ?? []}
           selection={selection}
           isPending={tickets.isPending}
           retry={() => void tickets.refetch()}
           retrying={tickets.isFetching}
+        />
+        <LoadMore
+          shown={loadedTickets?.length ?? 0}
+          total={tickets.data?.total ?? 0}
+          hasMore={tickets.hasNextPage}
+          loading={tickets.isFetchingNextPage}
+          failed={tickets.isFetchNextPageError}
+          onLoadMore={() => void tickets.fetchNextPage()}
         />
       </div>
     </section>

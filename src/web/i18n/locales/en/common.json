@@ -191,5 +191,10 @@
     "openUntitledImage": "Open image",
     "imageFailed": "This image couldn't be loaded.",
     "imageFailedHint": "Check your connection, then close the viewer and open the image again."
+  },
+  "list": {
+    "shownOf": "Showing {{shown}} of {{total}}",
+    "loadMore": "Load more",
+    "loadMoreFailed": "Couldn't load more. Try again."
   }
 }

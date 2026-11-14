@@ -52,8 +52,3 @@ export function defineTool<Input extends z.ZodObject>(definition: ToolDefinition
 
 /** Lists are cut to this many, newest or most relevant first, so an answer stays readable. */
 export const MAX_LISTED = 50;
-
-/** The first MAX_LISTED items, and how many there were in all. */
-export function firstPage<Item>(items: Item[]): { total: number; shown: Item[] } {
-  return { total: items.length, shown: items.slice(0, MAX_LISTED) };
-}

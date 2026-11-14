@@ -5,6 +5,7 @@ import { hashToken } from "../src/worker/auth/tokens";
 import { agents, apiKeys } from "../src/worker/db/schema";
 import { workspaceWithAdmin } from "./support/automation-world";
 import { addTicket, callApi, db, jsonRequest, withCookie } from "./support/world";
+import type { ListPage } from "../src/shared/pages";
 
 async function createKey(cookie: string, name = "Zapier"): Promise<{ apiKey: ApiKey; secret: string }> {
   const response = await callApi("/api-keys", jsonRequest("POST", { name }, cookie));
@@ -47,7 +48,7 @@ describe("API keys", () => {
 
     const list = await callApi("/tickets?view=all", withKey(secret));
     expect(list.status).toBe(200);
-    expect(((await list.json()) as TicketSummary[]).map((ticket) => ticket.id)).toEqual([ticketId]);
+    expect(((await list.json()) as ListPage<TicketSummary>).items.map((ticket) => ticket.id)).toEqual([ticketId]);
     const changed = await callApi(`/tickets/${ticketId}`, withKey(secret, jsonRequest("PATCH", { priority: "urgent" })));
     expect(changed.status).toBe(200);
     const rule = await callApi(
@@ -107,7 +108,7 @@ describe("API keys", () => {
     const { secret } = await createKey(mine.adminCookie);
 
     expect((await callApi(`/tickets/${theirTicket}`, withKey(secret))).status).toBe(404);
-    expect(await (await callApi("/tickets?view=all", withKey(secret))).json()).toEqual([]);
+    expect(await (await callApi("/tickets?view=all", withKey(secret))).json()).toEqual({ items: [], total: 0 });
     expect(await (await callApi("/api-keys", withCookie(mine.adminCookie))).json()).toHaveLength(1);
     const revokeTheirs = await callApi(`/api-keys/${theirKey.apiKey.id}`, {
       method: "DELETE",

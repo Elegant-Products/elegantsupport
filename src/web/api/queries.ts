@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { useMutation, useQueries, useQuery, useQueryClient, type QueryClient, type QueryKey } from "@tanstack/react-query";
+import { keepPreviousData, useInfiniteQuery, useMutation, useQueries, useQuery, useQueryClient, type InfiniteData, type QueryClient, type QueryKey } from "@tanstack/react-query";
 import type {
   Agent,
   AgentPreferences,
@@ -20,6 +20,7 @@ import type {
 } from "../../shared/types";
 import { api, type AcceptInviteInput } from "./index";
 import { putBackLists, showChangeInLists, snapshotLists } from "./bulk-cache";
+import type { ListPage } from "../../shared/pages";
 
 /**
  * Every screen reads and writes data through these hooks. Each section of a
@@ -99,16 +100,60 @@ export const useMcpServerUrl = () => useQuery({ queryKey: keys.mcpServerUrl, que
 export const useMcpConnections = () => useQuery({ queryKey: keys.mcpConnections, queryFn: api.listMcpConnections });
 export const useNotifications = () => useQuery({ queryKey: keys.notifications, queryFn: api.listNotifications });
 
+/** A paged list as the screens read it: every page loaded so far, in order, and the whole list's size. */
+export interface LoadedList<Item> {
+  items: Item[];
+  total: number;
+}
+
+/** Joins the loaded pages into one list. */
+function joinPages<Item>(data: InfiniteData<ListPage<Item>>): LoadedList<Item> {
+  const items: Item[] = [];
+  for (const page of data.pages) {
+    items.push(...page.items);
+  }
+  const lastPage = data.pages[data.pages.length - 1];
+  return { items, total: lastPage?.total ?? 0 };
+}
+
+/** Where the next page starts, or undefined once every item is loaded. */
+function nextOffset<Item>(lastPage: ListPage<Item>, pages: Array<ListPage<Item>>): number | undefined {
+  let loaded = 0;
+  for (const page of pages) {
+    loaded += page.items.length;
+  }
+  if (loaded >= lastPage.total || lastPage.items.length === 0) {
+    return undefined;
+  }
+  return loaded;
+}
+
+/** A view's tickets a page at a time. `fetchNextPage` loads the next page; `hasNextPage` says whether there is one. */
 export function useTickets(filter: TicketFilter) {
-  return useQuery({ queryKey: keys.ticketList(filter), queryFn: () => api.listTickets(filter), placeholderData: (previous) => previous });
+  return useInfiniteQuery({
+    queryKey: keys.ticketList(filter),
+    queryFn: ({ pageParam }) => api.listTickets(filter, pageParam),
+    initialPageParam: 0,
+    getNextPageParam: nextOffset,
+    select: joinPages,
+    placeholderData: keepPreviousData,
+  });
 }
 
 export function useTicket(ticketId: Id | undefined) {
   return useQuery({ queryKey: keys.ticket(ticketId ?? ""), queryFn: () => api.getTicket(ticketId ?? ""), enabled: Boolean(ticketId) });
 }
 
+/** The matching customers a page at a time, like useTickets. */
 export function useCustomers(search: string) {
-  return useQuery({ queryKey: keys.customerList(search), queryFn: () => api.listCustomers(search), placeholderData: (previous) => previous });
+  return useInfiniteQuery({
+    queryKey: keys.customerList(search),
+    queryFn: ({ pageParam }) => api.listCustomers(search, pageParam),
+    initialPageParam: 0,
+    getNextPageParam: nextOffset,
+    select: joinPages,
+    placeholderData: keepPreviousData,
+  });
 }
 
 export function useCustomer(customerId: Id | undefined) {

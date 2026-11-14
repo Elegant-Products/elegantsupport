@@ -3,6 +3,7 @@ import type { Assignee, Id, InboxCounts, InboxView, Ticket, TicketFilter, Ticket
 import { runTogether, selectByIds, type Db, type Statement } from "../db/client";
 import { agents, customers, tags, tickets, ticketTags } from "../db/schema";
 import type { SignedInMember } from "../env";
+import type { ListPage, PageRequest } from "../../shared/pages";
 import { notFound, RequestError } from "../lib/errors";
 import { getFullTicket, getTicketSummary, ticketSummaryQuery, toTicketSummaries } from "./ticket-records";
 import { endChat } from "./live-chat";
@@ -95,28 +96,19 @@ function filterCondition(member: SignedInMember, filter: TicketFilter): SQL | un
 }
 
 /** The tickets a view and its filters show, in the order the list shows them. Trash is left out. */
-export async function listTickets(db: Db, member: SignedInMember, filter: TicketFilter): Promise<TicketSummary[]> {
-  const rows = await ticketSummaryQuery(db, member.workspace.id, filterCondition(member, filter)).orderBy(...orderOfView(filter.view));
-  return toTicketSummaries(rows);
-}
-
-/** The first `limit` tickets of listTickets, and how many it has in all: what the MCP server's lists show. */
-export async function listTicketsPage(
-  db: Db,
-  member: SignedInMember,
-  filter: TicketFilter,
-  limit: number,
-): Promise<{ total: number; tickets: TicketSummary[] }> {
+/** One page of a view, in the view's order, and how many tickets the view has in all. The dashboard's inbox and the MCP server's lists both read this. */
+export async function listTickets(db: Db, member: SignedInMember, filter: TicketFilter, page: PageRequest): Promise<ListPage<TicketSummary>> {
   const condition = filterCondition(member, filter);
   const rows = await ticketSummaryQuery(db, member.workspace.id, condition)
     .orderBy(...orderOfView(filter.view))
-    .limit(limit);
+    .limit(page.limit)
+    .offset(page.offset);
   const [counted] = await db
     .select({ total: count() })
     .from(tickets)
     .innerJoin(customers, eq(customers.id, tickets.customerId))
     .where(and(eq(tickets.workspaceId, member.workspace.id), condition));
-  return { total: counted.total, tickets: toTicketSummaries(rows) };
+  return { items: toTicketSummaries(rows), total: counted.total };
 }
 
 /** How many tickets are in the view, as one SUM in the counting query. */

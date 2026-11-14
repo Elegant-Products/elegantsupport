@@ -11,6 +11,7 @@ import { getInboxCounts, listTickets, openTicket, updateTicket } from "../domain
 import type { AppEnv } from "../env";
 import { assigneeSchema, attachmentIdsSchema, inboxViewSchema, newMessageSchema, tagIdsSchema, ticketPatchSchema, ticketStatusSchema } from "../lib/schemas";
 import { jsonBody, queryParams } from "../lib/validation";
+import { dashboardPage } from "../../shared/pages";
 
 /** The inbox: lists by view, the views' counts, one ticket, changing tickets, their messages, merging, and new conversations. */
 export const ticketRoutes = new Hono<AppEnv>();
@@ -24,8 +25,12 @@ const ticketFilterSchema = z.object({
   search: z.string().optional(),
 }) satisfies z.ZodType<TicketFilter>;
 
-ticketRoutes.get("/tickets", canWorkTickets, queryParams(ticketFilterSchema), async (context) => {
-  return context.json(await listTickets(context.var.db, context.var.member, context.req.valid("query")));
+/** One page of a view: `offset` says where it starts, and every page holds LIST_PAGE_SIZE tickets. */
+const ticketListSchema = ticketFilterSchema.extend({ offset: z.coerce.number().int().min(0).default(0) });
+
+ticketRoutes.get("/tickets", canWorkTickets, queryParams(ticketListSchema), async (context) => {
+  const { offset, ...filter } = context.req.valid("query");
+  return context.json(await listTickets(context.var.db, context.var.member, filter, dashboardPage(offset)));
 });
 
 ticketRoutes.get("/inbox/counts", canWorkTickets, async (context) => {

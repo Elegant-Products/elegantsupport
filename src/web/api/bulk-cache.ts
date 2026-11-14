@@ -1,6 +1,7 @@
-import type { QueryClient, QueryKey } from "@tanstack/react-query";
+import type { InfiniteData, QueryClient, QueryKey } from "@tanstack/react-query";
 import type { BulkTicketChange, Id, TicketFilter, TicketSummary } from "../../shared/types";
 import { isInView } from "../../shared/inbox-views";
+import type { ListPage } from "../../shared/pages";
 
 /**
  * How a bulk change shows in the loaded ticket lists before the server
@@ -11,8 +12,11 @@ import { isInView } from "../../shared/inbox-views";
 
 const LIST_PREFIX: QueryKey = ["tickets", "list"];
 
+/** A loaded ticket list as the cache holds it: the pages fetched so far. */
+type CachedList = InfiniteData<ListPage<TicketSummary>>;
+
 /** Every loaded ticket list as it was, to put back. */
-export type ListSnapshot = Array<[QueryKey, TicketSummary[] | undefined]>;
+export type ListSnapshot = Array<[QueryKey, CachedList | undefined]>;
 
 function withTag(tagIds: Id[], tagId: Id): Id[] {
   if (tagIds.includes(tagId)) {
@@ -51,7 +55,8 @@ function belongsInList(ticket: TicketSummary, filter: TicketFilter, currentAgent
   return ticket.trashedAt === null && isInView(ticket, filter.view, currentAgentId);
 }
 
-function changedList(tickets: TicketSummary[], filter: TicketFilter, ticketIds: Set<Id>, change: BulkTicketChange, currentAgentId: Id): TicketSummary[] {
+/** One page's tickets with the change shown: changed tickets update, and those that left the view go. */
+function changedTickets(tickets: TicketSummary[], filter: TicketFilter, ticketIds: Set<Id>, change: BulkTicketChange, currentAgentId: Id): TicketSummary[] {
   const shown: TicketSummary[] = [];
   for (const ticket of tickets) {
     if (!ticketIds.has(ticket.id)) {
@@ -66,23 +71,39 @@ function changedList(tickets: TicketSummary[], filter: TicketFilter, ticketIds: 
   return shown;
 }
 
+/** Every loaded page with the change shown. The view's total drops by the tickets that left it. */
+function changedList(list: CachedList, filter: TicketFilter, ticketIds: Set<Id>, change: BulkTicketChange, currentAgentId: Id): CachedList {
+  const changedItems: TicketSummary[][] = [];
+  let removed = 0;
+  for (const page of list.pages) {
+    const items = changedTickets(page.items, filter, ticketIds, change, currentAgentId);
+    removed += page.items.length - items.length;
+    changedItems.push(items);
+  }
+  const pages: Array<ListPage<TicketSummary>> = [];
+  for (let index = 0; index < list.pages.length; index += 1) {
+    pages.push({ items: changedItems[index], total: list.pages[index].total - removed });
+  }
+  return { pages, pageParams: list.pageParams };
+}
+
 export function snapshotLists(queryClient: QueryClient): ListSnapshot {
-  return queryClient.getQueriesData<TicketSummary[]>({ queryKey: LIST_PREFIX });
+  return queryClient.getQueriesData<CachedList>({ queryKey: LIST_PREFIX });
 }
 
 /** Shows the change to these tickets in every loaded list. */
 export function showChangeInLists(queryClient: QueryClient, ticketIds: Set<Id>, change: BulkTicketChange, currentAgentId: Id): void {
-  for (const [queryKey, tickets] of snapshotLists(queryClient)) {
-    if (!tickets) {
+  for (const [queryKey, list] of snapshotLists(queryClient)) {
+    if (!list) {
       continue;
     }
     const filter = queryKey[2] as TicketFilter;
-    queryClient.setQueryData(queryKey, changedList(tickets, filter, ticketIds, change, currentAgentId));
+    queryClient.setQueryData(queryKey, changedList(list, filter, ticketIds, change, currentAgentId));
   }
 }
 
 export function putBackLists(queryClient: QueryClient, snapshot: ListSnapshot): void {
-  for (const [queryKey, tickets] of snapshot) {
-    queryClient.setQueryData(queryKey, tickets);
+  for (const [queryKey, list] of snapshot) {
+    queryClient.setQueryData(queryKey, list);
   }
 }

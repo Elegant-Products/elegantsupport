@@ -4,7 +4,7 @@ import { countInboxViews, isInView, orderForView } from "../src/shared/inbox-vie
 import type { Id, InboxView, LiveChat, TicketStatus, TicketSummary } from "../src/shared/types";
 import { tickets } from "../src/worker/db/schema";
 import { selectTicketSummaries } from "../src/worker/domain/ticket-records";
-import { getInboxCounts, listTickets, listTicketsPage } from "../src/worker/domain/tickets";
+import { getInboxCounts, listTickets } from "../src/worker/domain/tickets";
 import { memberFor } from "./support/email-world";
 import { addAgent, addTag, addTicket, addWorkspace, db } from "./support/world";
 
@@ -83,13 +83,16 @@ function sharedRules(everything: TicketSummary[], view: InboxView, agentId: Id, 
   return shown.sort(orderForView(view)).map((ticket) => ticket.id);
 }
 
+/** Every ticket a test inbox has, on one page. */
+const WHOLE_VIEW = { offset: 0, limit: 10_000 };
+
 describe("the inbox in SQL", () => {
   it("lists every view, with and without a tag, exactly as shared/inbox-views.ts does", async () => {
     const { member, tagId, everything } = await inboxOfEveryKind();
     for (const view of VIEWS) {
-      const listed = await listTickets(db, member, { view });
+      const listed = (await listTickets(db, member, { view }, WHOLE_VIEW)).items;
       expect([view, listed.map((ticket) => ticket.id)]).toEqual([view, sharedRules(everything, view, member.agent.id)]);
-      const tagged = await listTickets(db, member, { view, tagId });
+      const tagged = (await listTickets(db, member, { view, tagId }, WHOLE_VIEW)).items;
       expect([view, tagged.map((ticket) => ticket.id)]).toEqual([view, sharedRules(everything, view, member.agent.id, tagId)]);
     }
   });
@@ -100,11 +103,13 @@ describe("the inbox in SQL", () => {
     expect(counts).toEqual({ ...countInboxViews(everything, member.agent.id), hasConversations: true });
   });
 
-  it("gives the MCP server a first page limited in SQL, with the view's total", async () => {
+  it("pages a view in SQL, each page after the last, with the view's total", async () => {
     const { member, everything } = await inboxOfEveryKind();
     const expected = sharedRules(everything, "all", member.agent.id);
-    const page = await listTicketsPage(db, member, { view: "all" }, 5);
-    expect(page.total).toBe(expected.length);
-    expect(page.tickets.map((ticket) => ticket.id)).toEqual(expected.slice(0, 5));
+    const first = await listTickets(db, member, { view: "all" }, { offset: 0, limit: 5 });
+    const second = await listTickets(db, member, { view: "all" }, { offset: 5, limit: 5 });
+    expect(first.total).toBe(expected.length);
+    expect(first.items.map((ticket) => ticket.id)).toEqual(expected.slice(0, 5));
+    expect(second.items.map((ticket) => ticket.id)).toEqual(expected.slice(5, 10));
   });
 });
