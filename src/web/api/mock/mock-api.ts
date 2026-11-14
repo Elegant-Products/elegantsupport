@@ -10,7 +10,7 @@ import { simulateCustomerReply, subscribe } from "./live-chat";
 import { markAllRead, markRead, notificationsNewestFirst } from "./notifications";
 import { presentTeam, saveTeam } from "./teams";
 import { presentTicket, summarise } from "./tickets";
-import { endLiveChat, updateTicketFields } from "./ticket-update";
+import { checkNotMerged, checkNotTrashed, endLiveChat, updateTicketFields } from "./ticket-update";
 import { bulkUpdateTickets } from "./bulk";
 import { deleteForever, listTrash, moveToTrash, notTrashed, restoreAllFromTrash, restoreFromTrash } from "./trash";
 import { registerCoreTrashKinds } from "./trash-kinds";
@@ -225,6 +225,12 @@ export function createMockApi(): ApiClient {
     addMessage: (ticketId, { kind, body, attachmentIds }) =>
       respond("addMessage", () => {
         const ticket = findTicket(ticketId);
+        // The same refusals as the Worker (domain/replies.ts → addAgentMessage).
+        checkNotMerged(ticket);
+        checkNotTrashed(ticket);
+        if (body.trim() === "" && attachmentIds.length === 0) {
+          throw new ApiError("Write a message before sending.", 422);
+        }
         const me = currentAgent();
         const attachments = uploadedAttachments(attachmentIds);
         const message = appendMessage(ticket, { kind, authorId: me.id, authorName: me.name, body, event: null });
