@@ -5,6 +5,7 @@ import { requirePermission } from "../auth/middleware";
 import { getAiSettings, saveAiSettings } from "../domain/ai-settings";
 import type { AppEnv } from "../env";
 import { jsonBody } from "../lib/validation";
+import { AI_DAILY_CALL_LIMIT_MAX } from "../../shared/ai";
 
 /** Settings → AI teammate: every member reads it (without the key); saving needs manageSettings. */
 export const aiSettingsRoutes = new Hono<AppEnv>();
@@ -18,6 +19,7 @@ const aiSettingsSchema = z.object({
   mode: z.enum(["draft_only", "resolve_simple"]),
   useKnowledgeBase: z.boolean(),
   handoffMessage: z.string().trim().max(500),
+  dailyCallLimit: z.number().int().min(1).max(AI_DAILY_CALL_LIMIT_MAX),
   apiKey: z.string().trim().min(1).max(API_KEY_MAX_LENGTH).optional(),
 }) satisfies z.ZodType<AiSettingsInput>;
 

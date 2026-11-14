@@ -32,6 +32,7 @@ import { readStartingIdentity } from "./starting-identity";
 import { firstLine } from "../../../shared/message-preview";
 import { ratingsByMessage } from "./rating-fixtures";
 import { automationRules } from "./automation-fixtures";
+import { DEFAULT_AI_DAILY_CALL_LIMIT } from "../../../shared/ai";
 
 /**
  * Example data for the dummy frontend: a small WordPress plugin company,
@@ -1300,6 +1301,7 @@ export const aiSettings: AiSettings = {
   model: "claude-sonnet-5-5",
   mode: "resolve_simple",
   useKnowledgeBase: true,
+  dailyCallLimit: DEFAULT_AI_DAILY_CALL_LIMIT,
   handoffMessage: "I've passed this to a teammate, who will reply here soon.",
 };
 

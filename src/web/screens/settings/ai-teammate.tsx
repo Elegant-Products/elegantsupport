@@ -15,8 +15,9 @@ import { useToast } from "../../components/toast";
 import { errorMessage, focusFirstError, hasErrors } from "../../lib/validation";
 import { FormFooter } from "./settings-parts";
 import { SectionPage } from "../../components/section-layout";
+import { AI_DAILY_CALL_LIMIT_MAX } from "../../../shared/ai";
 
-type AiField = "provider" | "apiKey" | "model" | "handoffMessage";
+type AiField = "provider" | "apiKey" | "model" | "dailyCallLimit" | "handoffMessage";
 type AiErrors = Partial<Record<AiField, string>>;
 
 /** In the order the fields appear on screen, so the first error gets the focus. */
@@ -24,12 +25,22 @@ const FIELD_IDS: Record<AiField, string> = {
   provider: "ai-provider",
   apiKey: "ai-api-key",
   model: "ai-model",
+  dailyCallLimit: "ai-daily-call-limit",
   handoffMessage: "ai-handoff-message",
 };
 const FIELDS = Object.keys(FIELD_IDS) as AiField[];
 const PROVIDERS: AiProvider[] = ["openai", "anthropic"];
 const MODES: AiSettings["mode"][] = ["draft_only", "resolve_simple"];
 const HANDOFF_MAX_LENGTH = 300;
+
+/** The limit as a whole number from 1 to the maximum, or null when the field holds anything else. */
+function parseDailyCallLimit(text: string): number | null {
+  const limit = Number(text);
+  if (text.trim() === "" || !Number.isInteger(limit) || limit < 1 || limit > AI_DAILY_CALL_LIMIT_MAX) {
+    return null;
+  }
+  return limit;
+}
 
 export function AiTeammateSettings() {
   const { t } = useTranslation("settings");
@@ -54,6 +65,8 @@ function AiSettingsForm({ settings }: { settings: AiSettings }) {
   const [mode, setMode] = useState(settings.mode);
   const [useKnowledgeBase, setUseKnowledgeBase] = useState(settings.useKnowledgeBase);
   const [handoffMessage, setHandoffMessage] = useState(settings.handoffMessage);
+  // Kept as typed, so a half-written number can be corrected without jumping.
+  const [dailyCallLimitText, setDailyCallLimitText] = useState(String(settings.dailyCallLimit));
   const [apiKey, setApiKey] = useState("");
   const [replacingKey, setReplacingKey] = useState(false);
   const [errors, setErrors] = useState<AiErrors>({});
@@ -65,7 +78,8 @@ function AiSettingsForm({ settings }: { settings: AiSettings }) {
 
   /** What Save sends, apart from a new key. */
   function valuesToSave(): AiSettingsInput {
-    return { enabled, provider, model: model.trim(), mode, useKnowledgeBase, handoffMessage: handoffMessage.trim() };
+    const dailyCallLimit = parseDailyCallLimit(dailyCallLimitText) ?? settings.dailyCallLimit;
+    return { enabled, provider, model: model.trim(), mode, useKnowledgeBase, handoffMessage: handoffMessage.trim(), dailyCallLimit };
   }
 
   const savedValues: AiSettingsInput = {
@@ -75,8 +89,9 @@ function AiSettingsForm({ settings }: { settings: AiSettings }) {
     mode: settings.mode,
     useKnowledgeBase: settings.useKnowledgeBase,
     handoffMessage: settings.handoffMessage,
+    dailyCallLimit: settings.dailyCallLimit,
   };
-  const isDirty = valuesDiffer(valuesToSave(), savedValues) || apiKey.trim() !== "";
+  const isDirty = valuesDiffer(valuesToSave(), savedValues) || apiKey.trim() !== "" || dailyCallLimitText !== String(settings.dailyCallLimit);
   const { leaveDialog } = useLeaveGuard(isDirty);
 
   function findError(field: AiField): string | undefined {
@@ -85,6 +100,9 @@ function AiSettingsForm({ settings }: { settings: AiSettings }) {
     }
     if (field === "model" && model.trim() === "") {
       return t("ai.connection.modelRequired");
+    }
+    if (field === "dailyCallLimit" && parseDailyCallLimit(dailyCallLimitText) === null) {
+      return t("ai.behaviour.dailyCallLimitInvalid", { max: AI_DAILY_CALL_LIMIT_MAX.toLocaleString() });
     }
     if (field === "handoffMessage" && showHandoff && handoffMessage.trim() === "") {
       return t("ai.behaviour.handoffRequired");
@@ -195,6 +213,24 @@ function AiSettingsForm({ settings }: { settings: AiSettings }) {
       <Panel title={t("ai.behaviour.title")}>
         <ChoiceGroup label={t("ai.behaviour.mode")} value={mode} options={modeOptions} onChange={setMode} />
         <Checkbox checked={useKnowledgeBase} onChange={setUseKnowledgeBase} label={t("ai.behaviour.useKnowledgeBase")} />
+        <TextInput
+          id={FIELD_IDS.dailyCallLimit}
+          type="number"
+          inputMode="numeric"
+          min={1}
+          max={AI_DAILY_CALL_LIMIT_MAX}
+          label={t("ai.behaviour.dailyCallLimit")}
+          hint={t("ai.behaviour.dailyCallLimitHint")}
+          required
+          value={dailyCallLimitText}
+          error={errors.dailyCallLimit}
+          onChange={(event) => {
+            setDailyCallLimitText(event.target.value);
+            clearError("dailyCallLimit");
+          }}
+          onBlur={() => checkField("dailyCallLimit")}
+          fieldClassName="max-w-xs"
+        />
         {showHandoff ? (
           <Textarea
             id={FIELD_IDS.handoffMessage}

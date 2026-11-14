@@ -16,7 +16,11 @@ import { findWorkspaceName, runAiTask } from "./teammate";
  * (prompts.ts → confidentAnswer) is "I don't know".
  */
 
-const MAX_OUTPUT_TOKENS = 8_000;
+/**
+ * An answer is a few sentences in a small JSON object. Reasoning models count their
+ * thinking against this too, so it leaves them room without paying for an essay.
+ */
+const MAX_OUTPUT_TOKENS = 2_000;
 /** A customer is waiting in the widget. */
 const TIMEOUT_MS = 30_000;
 export const MAX_QUESTION_LENGTH = 2_000;

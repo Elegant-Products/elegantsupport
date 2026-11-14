@@ -1,5 +1,6 @@
 import { env } from "cloudflare:workers";
 import { vi } from "vitest";
+import { DEFAULT_AI_DAILY_CALL_LIMIT } from "../../src/shared/ai";
 import type { AiSettingsInput, Id } from "../../src/shared/types";
 import { saveAiSettings, type StoredAiSettings } from "../../src/worker/domain/ai-settings";
 import { writeSettingsDocument } from "../../src/worker/domain/workspace-settings";
@@ -23,6 +24,7 @@ export async function turnOnAi(workspaceId: Id, changes: Partial<AiSettingsInput
     mode: "draft_only",
     useKnowledgeBase: true,
     handoffMessage: "Thanks! A teammate will reply soon.",
+    dailyCallLimit: DEFAULT_AI_DAILY_CALL_LIMIT,
     apiKey: API_KEY,
     ...changes,
   };
@@ -39,6 +41,7 @@ export async function turnOnAiWithoutKey(workspaceId: Id, mode: StoredAiSettings
     mode,
     useKnowledgeBase: true,
     handoffMessage: "Thanks! A teammate will reply soon.",
+    dailyCallLimit: DEFAULT_AI_DAILY_CALL_LIMIT,
     encryptedApiKey: null,
   };
   await writeSettingsDocument(db, workspaceId, "ai", settings, new Date());

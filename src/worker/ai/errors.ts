@@ -7,7 +7,7 @@ import { RequestError } from "../lib/errors";
  * which can echo part of the key.
  */
 
-export type AiFailure = "noKey" | "keyRefused" | "requestRefused" | "busy" | "unavailable" | "unusableAnswer";
+export type AiFailure = "noKey" | "keyRefused" | "requestRefused" | "busy" | "unavailable" | "unusableAnswer" | "dailyLimitReached";
 
 const MESSAGES: Record<AiFailure, string> = {
   noKey: "The AI teammate has no API key. Add your API key in Settings → AI teammate.",
@@ -16,6 +16,7 @@ const MESSAGES: Record<AiFailure, string> = {
   busy: "Your AI provider is limiting requests, or the account is out of credit. Try again in a moment, or check your plan with the provider.",
   unavailable: "Your AI provider didn't answer in time. Try again in a moment.",
   unusableAnswer: "The AI teammate couldn't write an answer this time. Try again.",
+  dailyLimitReached: "The AI teammate has reached its daily limit of calls. Raise the limit in Settings → AI teammate, or try again later.",
 };
 
 export class AiError extends Error {
@@ -30,7 +31,7 @@ export function toRequestError(error: AiError): RequestError {
   if (error.failure === "noKey" || error.failure === "keyRefused" || error.failure === "requestRefused") {
     return new RequestError(422, error.message);
   }
-  if (error.failure === "busy") {
+  if (error.failure === "busy" || error.failure === "dailyLimitReached") {
     return new RequestError(429, error.message);
   }
   return new RequestError(502, error.message);

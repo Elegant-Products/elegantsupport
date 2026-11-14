@@ -114,13 +114,13 @@ describe("widget settings", () => {
   });
 });
 
-const aiInput = { enabled: true, provider: "anthropic", model: "claude-sonnet-5-5", mode: "draft_only", useKnowledgeBase: true, handoffMessage: "" };
+const aiInput = { enabled: true, provider: "anthropic", model: "claude-sonnet-5-5", mode: "draft_only", useKnowledgeBase: true, handoffMessage: "", dailyCallLimit: 200 };
 
 describe("AI settings", () => {
   it("start off with no key", async () => {
     const { cookie } = await signedInWorkspace();
     const settings = await getJson<AiSettings>(cookie, "/settings/ai");
-    expect(settings).toMatchObject({ enabled: false, keyHint: null });
+    expect(settings).toMatchObject({ enabled: false, keyHint: null, dailyCallLimit: 200 });
   });
 
   it("store the key encrypted, bound to the workspace, and only ever return its last four characters", async () => {

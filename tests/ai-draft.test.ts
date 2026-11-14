@@ -94,6 +94,18 @@ describe("drafting a reply with AI", () => {
     expect(calls).toHaveLength(0);
   });
 
+  it("stops calling the provider once the workspace reaches its daily limit", async () => {
+    const { workspaceId, ticketId, cookie } = await agentWithTicket();
+    await turnOnAi(workspaceId, { dailyCallLimit: 1 });
+    const calls = stubProvider({ text: "Hi Marco,\n\nClear your site cache, then try again." });
+
+    expect((await askForDraft(ticketId, cookie)).status).toBe(200);
+    const response = await askForDraft(ticketId, cookie);
+    expect(response.status).toBe(429);
+    expect(((await response.json()) as { message: string }).message).toContain("daily limit");
+    expect(calls).toHaveLength(1);
+  });
+
   it("says the provider refused the key, and never logs the key", async () => {
     const { workspaceId, ticketId, cookie } = await agentWithTicket();
     await turnOnAi(workspaceId);

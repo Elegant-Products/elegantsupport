@@ -918,6 +918,8 @@ export interface AiSettings {
   mode: "draft_only" | "resolve_simple";
   useKnowledgeBase: boolean;
   handoffMessage: string;
+  /** Calls to the model allowed in any 24 hours. Past it, drafts fail with a message, the widget offers the contact form, and new conversations go to the team. */
+  dailyCallLimit: number;
 }
 
 export interface AiSettingsInput extends Omit<AiSettings, "keyHint"> {

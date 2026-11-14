@@ -43,7 +43,11 @@ interface FirstAnswerJob {
   ticketId: Id;
 }
 
-const MAX_OUTPUT_TOKENS = 8_000;
+/**
+ * An answer is a few sentences in a small JSON object. Reasoning models count their
+ * thinking against this too, so it leaves them room without paying for an essay.
+ */
+const MAX_OUTPUT_TOKENS = 2_000;
 /** Nobody is waiting on the job, but the cron's lease is ten minutes. */
 const TIMEOUT_MS = 60_000;
 

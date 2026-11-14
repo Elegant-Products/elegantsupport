@@ -1,4 +1,4 @@
-import { DEFAULT_AI_MODELS } from "../../shared/ai";
+import { DEFAULT_AI_MODELS, DEFAULT_AI_DAILY_CALL_LIMIT } from "../../shared/ai";
 import type { AiSettings, AiSettingsInput, Id } from "../../shared/types";
 import type { Db } from "../db/client";
 import { RequestError } from "../lib/errors";
@@ -28,6 +28,7 @@ function defaultSettings(): StoredAiSettings {
     mode: "draft_only",
     useKnowledgeBase: true,
     handoffMessage: "",
+    dailyCallLimit: DEFAULT_AI_DAILY_CALL_LIMIT,
     encryptedApiKey: null,
   };
 }
@@ -39,7 +40,8 @@ export function apiKeyContext(workspaceId: Id): string {
 
 export async function readAiSettings(db: Db, workspaceId: Id): Promise<StoredAiSettings> {
   const saved = await readSettingsDocument<StoredAiSettings>(db, workspaceId, "ai");
-  return saved ?? defaultSettings();
+  // Settings saved before a field existed read that field's default.
+  return { ...defaultSettings(), ...saved };
 }
 
 /** The settings as agents see them: everything but the key itself. */
@@ -52,6 +54,7 @@ function withoutKey(stored: StoredAiSettings): AiSettings {
     mode: stored.mode,
     useKnowledgeBase: stored.useKnowledgeBase,
     handoffMessage: stored.handoffMessage,
+    dailyCallLimit: stored.dailyCallLimit,
   };
 }
 
@@ -98,6 +101,7 @@ export async function saveAiSettings(db: Db, encryptionKey: string, workspaceId:
     mode: input.mode,
     useKnowledgeBase: input.useKnowledgeBase,
     handoffMessage: input.handoffMessage,
+    dailyCallLimit: input.dailyCallLimit,
     encryptedApiKey: key.encryptedApiKey,
   };
   await writeSettingsDocument(db, workspaceId, "ai", stored, now);
