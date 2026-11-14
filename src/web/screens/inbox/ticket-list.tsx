@@ -59,7 +59,6 @@ export function TicketList({ filter, selectedTicketId }: { filter: TicketFilter;
           tags={tags.data ?? []}
           selection={selection}
           isPending={tickets.isPending}
-          error={tickets.isError}
           retry={() => void tickets.refetch()}
           retrying={tickets.isFetching}
         />
@@ -175,12 +174,11 @@ interface ListBodyProps {
   tags: Tag[];
   selection: TicketSelection;
   isPending: boolean;
-  error: boolean;
   retry: () => void;
   retrying: boolean;
 }
 
-function ListBody({ filter, selectedTicketId, tickets, tags, selection, isPending, error, retry, retrying }: ListBodyProps) {
+function ListBody({ filter, selectedTicketId, tickets, tags, selection, isPending, retry, retrying }: ListBodyProps) {
   const { t } = useTranslation("inbox");
   // While the counts load or if they fail, an empty view keeps its usual text.
   const counts = useInboxCounts();
@@ -189,7 +187,8 @@ function ListBody({ filter, selectedTicketId, tickets, tags, selection, isPendin
   if (isPending) {
     return <SkeletonRows rows={7} />;
   }
-  if (error || !tickets) {
+  // A list that has loaded stays on screen when a later refresh fails; the next refresh brings it up to date.
+  if (!tickets) {
     return <SectionError what={t("list.label")} onRetry={retry} retrying={retrying} className="m-4" />;
   }
   if (tickets.length === 0 && filter.search) {

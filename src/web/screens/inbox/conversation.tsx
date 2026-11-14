@@ -51,7 +51,8 @@ export function Conversation({ ticketId }: { ticketId: string | undefined }) {
     );
   }
 
-  if (ticket.isError || !ticket.data) {
+  // A thread that has loaded stays on screen when a later refresh fails; the next refresh brings it up to date.
+  if (!ticket.data) {
     return (
       <div className="flex min-w-0 flex-1 items-start justify-center bg-paper p-6">
         <SectionError what={t("thread.label")} onRetry={() => void ticket.refetch()} retrying={ticket.isFetching} className="w-full max-w-lg" />
