@@ -127,6 +127,27 @@ function withKey(secret: string): RequestInit {
   return { headers: { Authorization: `Bearer ${secret}` } };
 }
 
+describe("an API key cannot change the sign-in email", () => {
+  it("refuses to start, resend or cancel an email change", async () => {
+    const { me, cookie } = await signedIn();
+    const secret = await newApiKey(cookie);
+    const jsonWithKey = { Authorization: `Bearer ${secret}`, "Content-Type": "application/json" };
+
+    const started = await callApi("/me/email-change", {
+      method: "POST",
+      headers: jsonWithKey,
+      body: JSON.stringify({ newEmail: "taken-over@example.com" }),
+    });
+    expect(started.status).toBe(403);
+    expect(await db.select().from(emailChanges).where(eq(emailChanges.userId, me.userId))).toHaveLength(0);
+
+    await callApi("/me/email-change", jsonRequest("POST", { newEmail: "mine@example.com" }, cookie));
+    expect((await callApi("/me/email-change/resend", { method: "POST", headers: jsonWithKey })).status).toBe(403);
+    expect((await callApi("/me/email-change", { method: "DELETE", headers: jsonWithKey })).status).toBe(403);
+    expect(await db.select().from(emailChanges).where(eq(emailChanges.userId, me.userId))).toHaveLength(1);
+  });
+});
+
 describe("a new password turns off the person's API keys and connected apps", () => {
   async function adminWithAccess() {
     const workspaceId = await addWorkspace();

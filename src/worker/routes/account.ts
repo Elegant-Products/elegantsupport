@@ -1,6 +1,7 @@
 import { Hono } from "hono";
 import { z } from "zod";
 import type { ProfilePatch } from "../../shared/types";
+import { requireSession } from "../auth/middleware";
 import { readSessionToken } from "../auth/session-cookie";
 import { cancelEmailChange, changePassword, getProfile, requestEmailChange, resendEmailChange, updateProfile, type PasswordChange } from "../domain/profile";
 import type { AppEnv } from "../env";
@@ -34,16 +35,18 @@ accountRoutes.patch("/me/profile", jsonBody(profilePatchSchema), async (context)
   return context.json(await updateProfile(context.var.db, context.var.member, context.req.valid("json")));
 });
 
-accountRoutes.post("/me/email-change", jsonBody(emailChangeSchema), async (context) => {
+// Changing the sign-in email leads to the whole account (a password reset goes to
+// the new address), so an API key can never start, resend or cancel it.
+accountRoutes.post("/me/email-change", requireSession, jsonBody(emailChangeSchema), async (context) => {
   const { newEmail } = context.req.valid("json");
   return context.json(await requestEmailChange(context.env, context.var.db, context.var.member, newEmail, new Date()));
 });
 
-accountRoutes.post("/me/email-change/resend", async (context) => {
+accountRoutes.post("/me/email-change/resend", requireSession, async (context) => {
   return context.json(await resendEmailChange(context.env, context.var.db, context.var.member, new Date()));
 });
 
-accountRoutes.delete("/me/email-change", async (context) => {
+accountRoutes.delete("/me/email-change", requireSession, async (context) => {
   return context.json(await cancelEmailChange(context.var.db, context.var.member));
 });
 
