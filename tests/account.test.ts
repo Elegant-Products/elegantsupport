@@ -129,7 +129,10 @@ function withKey(secret: string): RequestInit {
 
 describe("an API key cannot change the sign-in email", () => {
   it("refuses to start, resend or cancel an email change", async () => {
-    const { me, cookie } = await signedIn();
+    // Only a role with Manage settings can create an API key.
+    const workspaceId = await addWorkspace();
+    const me = await addAgent(workspaceId, { roleId: "admin" });
+    const cookie = await signInAs(me);
     const secret = await newApiKey(cookie);
     const jsonWithKey = { Authorization: `Bearer ${secret}`, "Content-Type": "application/json" };
 
