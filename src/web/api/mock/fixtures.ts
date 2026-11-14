@@ -36,7 +36,7 @@ import { DEFAULT_AI_DAILY_CALL_LIMIT } from "../../../shared/ai";
 
 /**
  * Example data for the dummy frontend: a small WordPress plugin company,
- * "Lumen Plugins", answering support for its products. Timestamps are
+ * "Elegant Products", answering support for its products. Timestamps are
  * relative to page load so the inbox always looks current.
  */
 
@@ -64,7 +64,7 @@ function agoOrNull(ms: number | null): string | null {
 }
 
 export const workspace: Workspace = {
-  id: "ws_lumen",
+  id: "ws_elegant",
   name: me.workspaceName,
   defaultLanguage: "en",
   timezone: "Europe/London",
@@ -91,7 +91,7 @@ export const agents: Agent[] = [
   {
     id: "ag_daniel",
     name: "Daniel Ortiz",
-    email: "daniel@lumenplugins.com",
+    email: "daniel@elegantproducts.ai",
     roleId: "admin",
     status: "active",
     availability: "online",
@@ -104,7 +104,7 @@ export const agents: Agent[] = [
   {
     id: "ag_mei",
     name: "Mei Tanaka",
-    email: "mei@lumenplugins.com",
+    email: "mei@elegantproducts.ai",
     roleId: "agent",
     status: "active",
     availability: "away",
@@ -117,7 +117,7 @@ export const agents: Agent[] = [
   {
     id: "ag_jonas",
     name: "Jonas Berg",
-    email: "jonas@lumenplugins.com",
+    email: "jonas@elegantproducts.ai",
     roleId: "agent",
     status: "invited",
     availability: "away",
@@ -130,7 +130,7 @@ export const agents: Agent[] = [
   {
     id: "ag_leo",
     name: "Leo Hart",
-    email: "leo@lumenplugins.com",
+    email: "leo@elegantproducts.ai",
     roleId: "agent",
     status: "active",
     availability: "away",
@@ -149,7 +149,7 @@ export const teams: Team[] = [
   {
     id: "tm_plugins",
     name: "Plugin support",
-    description: "Setup, bugs and conflicts in Lumen Forms and Lumen Checkout.",
+    description: "Setup, bugs and conflicts in ElegantForms and ElegantCheckout.",
     memberIds: ["ag_daniel", "ag_mei"],
     trashedAt: null,
   },
@@ -184,7 +184,7 @@ export interface ProfileRecord {
 }
 
 export const profile: ProfileRecord = {
-  signature: "**{agent.name}**  \n{agent.jobTitle}, {workspace.name}\n\nAnswers to most questions are in our [help centre](https://help.lumenplugins.com).",
+  signature: "**{agent.name}**  \n{agent.jobTitle}, {workspace.name}\n\nAnswers to most questions are in our [help centre](https://help.elegantproducts.ai).",
   pendingEmail: null,
   password: null,
 };
@@ -193,14 +193,14 @@ export const profile: ProfileRecord = {
  * The demo install's inbound domain, its own, as on any self-hosted install: Email
  * Routing on it sends the mailboxes' forwarded mail to the Worker.
  */
-export const inboundEmailDomain = "inbound.lumenplugins.com";
+export const inboundEmailDomain = "inbound.elegantproducts.ai";
 
 export const mailboxes: Mailbox[] = [
   {
     id: "mb_support",
     name: "Support",
-    supportAddress: "support@lumenplugins.com",
-    forwardingAddress: "support@inbound.lumenplugins.com",
+    supportAddress: "support@elegantproducts.ai",
+    forwardingAddress: "support@inbound.elegantproducts.ai",
     forwardingVerified: true,
     supportAddressConfirmed: true,
     outboundStatus: "verified",
@@ -208,8 +208,8 @@ export const mailboxes: Mailbox[] = [
   {
     id: "mb_billing",
     name: "Billing",
-    supportAddress: "billing@lumenplugins.com",
-    forwardingAddress: "billing@inbound.lumenplugins.com",
+    supportAddress: "billing@elegantproducts.ai",
+    forwardingAddress: "billing@inbound.elegantproducts.ai",
     forwardingVerified: true,
     supportAddressConfirmed: true,
     outboundStatus: "verified",
@@ -253,7 +253,7 @@ export const customers: Customer[] = [
     email: "priya@shopnest.co",
     company: "ShopNest",
     createdAt: ago(30 * DAY),
-    ticketCount: 3,
+    ticketCount: 4,
     lastSeenAt: ago(40 * MINUTE),
     trashedAt: null,
   },
@@ -372,6 +372,30 @@ interface ChatSeed {
 
 const ticketSeeds: TicketSeed[] = [
   {
+    id: "tk_1045",
+    number: 1045,
+    subject: "Do new teammates cost extra on Assistant for Basecamp?",
+    status: "open",
+    priority: "normal",
+    assignee: { kind: "none" },
+    mailboxId: "mb_billing",
+    channel: "email",
+    chat: null,
+    tagIds: [],
+    customerId: "cu_priya",
+    unread: true,
+    trashedMsAgo: null,
+    createdMsAgo: 4 * MINUTE,
+    thread: [
+      [
+        "customer",
+        "cu_priya",
+        "Hi,\n\nWe pay yearly for Assistant for Basecamp. Two freelancers join our Basecamp next week. Do we need to add seats for them, or does our plan already cover them?\n\nThanks,\nPriya",
+        4 * MINUTE,
+      ],
+    ],
+  },
+  {
     id: "tk_1044",
     number: 1044,
     subject: "Apple Pay button missing in Safari",
@@ -392,7 +416,7 @@ const ticketSeeds: TicketSeed[] = [
       [
         "reply",
         "ag_asad",
-        "Hi Kwame. Apple Pay only shows once your domain is verified with Stripe. Could you open Lumen Checkout → Payments → Apple Pay and check whether your domain is listed?",
+        "Hi Kwame. Apple Pay only shows once your domain is verified with Stripe. Could you open ElegantCheckout → Payments → Apple Pay and check whether your domain is listed?",
         5 * MINUTE,
       ],
       ["customer", "cu_kwame", "It isn't. Our developer will need to add it, so I'll get back to you.", 3 * MINUTE],
@@ -420,7 +444,7 @@ const ticketSeeds: TicketSeed[] = [
       [
         "customer",
         "cu_marco",
-        "Hi, my Lumen Forms Pro licence expired last week. Can I still renew at the renewal price, or do I need to buy a new licence?",
+        "Hi, my ElegantForms Pro licence expired last week. Can I still renew at the renewal price, or do I need to buy a new licence?",
         9 * MINUTE,
       ],
       ["reply", "ai", "Renewal pricing depends on when the licence expired, so I'll bring in someone from the team to check your account.", 8 * MINUTE],
@@ -453,7 +477,7 @@ const ticketSeeds: TicketSeed[] = [
       [
         "customer",
         "cu_priya",
-        "Hi team,\n\nSince updating Lumen Checkout to 3.2 this morning, the Place order button stays greyed out on our store. Nobody can check out. We're on WooCommerce 9.4 and PHP 8.3.\n\nThe console shows: `Uncaught TypeError: Cannot read properties of undefined (reading 'gateway')`.\n\nCan you help urgently? We're losing orders.",
+        "Hi team,\n\nSince updating ElegantCheckout to 3.2 this morning, the Place order button stays greyed out on our store. Nobody can check out. We're on WooCommerce 9.4 and PHP 8.3.\n\nThe console shows: `Uncaught TypeError: Cannot read properties of undefined (reading 'gateway')`.\n\nCan you help urgently? We're losing orders.",
         14 * MINUTE,
       ],
       [
@@ -516,7 +540,7 @@ const ticketSeeds: TicketSeed[] = [
       [
         "customer",
         "cu_hannah",
-        "Hi, I bought Lumen Forms Pro Personal but I actually need it for my two bakery sites. Can I get a refund and buy Business instead? Order #88213.",
+        "Hi, I bought ElegantForms Pro Personal but I actually need it for my two bakery sites. Can I get a refund and buy Business instead? Order #88213.",
         3 * HOUR,
       ],
       ["event", "ar_refunds", "assignedByRule", 3 * HOUR],
@@ -575,7 +599,7 @@ const ticketSeeds: TicketSeed[] = [
     trashedMsAgo: null,
     createdMsAgo: 7 * HOUR,
     thread: [
-      ["customer", "cu_lucia", "Hola! Before I buy: can Lumen Forms send each entry to HubSpot as a new contact? I couldn't find it in the docs.", 7 * HOUR],
+      ["customer", "cu_lucia", "Hola! Before I buy: can ElegantForms send each entry to HubSpot as a new contact? I couldn't find it in the docs.", 7 * HOUR],
     ],
   },
   {
@@ -598,7 +622,7 @@ const ticketSeeds: TicketSeed[] = [
       [
         "reply",
         "ag_daniel",
-        "Hi Kwame, one activation on the network covers every subsite. Network-activate the plugin, then enter the key under Network Admin → Lumen → Licence. Let me know once it's done and I'll confirm on our side.",
+        "Hi Kwame, one activation on the network covers every subsite. Network-activate the plugin, then enter the key under Network Admin → ElegantCheckout → Licence. Let me know once it's done and I'll confirm on our side.",
         22 * HOUR,
       ],
     ],
@@ -645,7 +669,7 @@ const ticketSeeds: TicketSeed[] = [
     trashedMsAgo: null,
     createdMsAgo: 3 * DAY,
     thread: [
-      ["customer", "cu_marco", "Can you reissue invoice LP-2026-0412 with our VAT number IT01234567890?", 3 * DAY],
+      ["customer", "cu_marco", "Can you reissue invoice EP-2026-0412 with our VAT number IT01234567890?", 3 * DAY],
       ["event", "ar_billing", "assignedByRule", 3 * DAY],
       ["reply", "ag_mei", "Done, Marco. The new invoice is attached. Anything else?", 3 * DAY - 3 * HOUR],
     ],
@@ -670,7 +694,7 @@ const ticketSeeds: TicketSeed[] = [
       [
         "reply",
         "ai",
-        "Hi Tom,\n\nLumen Forms ships with German translations. Set the site language to Deutsch under Settings → General and the messages switch automatically. To change a single message, go to Form → Settings → Messages.\n\nHere's the full guide: Translating Lumen Forms.",
+        "Hi Tom,\n\nElegantForms ships with German translations. Set the site language to Deutsch under Settings → General and the messages switch automatically. To change a single message, go to Form → Settings → Messages.\n\nHere's the full guide: Translating ElegantForms.",
         4 * DAY - 10 * MINUTE,
       ],
       ["customer", "cu_tom", "Perfect, thanks.", 4 * DAY - 2 * HOUR],
@@ -779,15 +803,15 @@ function conversationEventFrom(kind: Message["kind"], text: string): Conversatio
  * small demo file in public/demo-files, which the mock serves.
  */
 const attachmentsByMessage: Record<string, Attachment[]> = {
-  tk_1042_m1: [{ id: "at_1", fileName: "checkout-console.png", sizeBytes: 73_877, contentType: "image/png", width: 1200, height: 300 }],
+  tk_1042_m1: [{ id: "at_1", fileName: "checkout-console.png", sizeBytes: 80_867, contentType: "image/png", width: 1200, height: 300 }],
   tk_1042_m3: [
-    { id: "at_2", fileName: "checkout-greyed-out.jpg", sizeBytes: 76_891, contentType: "image/jpeg", width: 1200, height: 650 },
-    { id: "at_3", fileName: "cache-settings.png", sizeBytes: 67_860, contentType: "image/png", width: 1200, height: 600 },
+    { id: "at_2", fileName: "checkout-greyed-out.jpg", sizeBytes: 55_397, contentType: "image/jpeg", width: 1200, height: 650 },
+    { id: "at_3", fileName: "cache-settings.png", sizeBytes: 69_171, contentType: "image/png", width: 1200, height: 600 },
   ],
-  tk_1035_m3: [{ id: "at_4", fileName: "invoice-LP-2026-0412.pdf", sizeBytes: 44_678, contentType: "application/pdf", width: null, height: null }],
+  tk_1035_m3: [{ id: "at_4", fileName: "invoice-EP-2026-0412.pdf", sizeBytes: 49_615, contentType: "application/pdf", width: null, height: null }],
   tk_1039_m1: [
-    { id: "at_5", fileName: "debug.log", sizeBytes: 2_857, contentType: "text/plain", width: null, height: null },
-    { id: "at_6", fileName: "site-health-info.zip", sizeBytes: 509, contentType: "application/zip", width: null, height: null },
+    { id: "at_5", fileName: "debug.log", sizeBytes: 2_880, contentType: "text/plain", width: null, height: null },
+    { id: "at_6", fileName: "site-health-info.zip", sizeBytes: 513, contentType: "application/zip", width: null, height: null },
   ],
 };
 
@@ -1085,13 +1109,21 @@ export const kbCategories: KbCategory[] = [
     icon: "key",
     articleCount: 0,
   },
-  { id: "kc_forms", name: "Lumen Forms", slug: "lumen-forms", description: "Building forms, notifications and entries.", icon: "form", articleCount: 0 },
+  { id: "kc_forms", name: "ElegantForms", slug: "elegantforms", description: "Building forms, notifications and entries.", icon: "form", articleCount: 0 },
   {
     id: "kc_checkout",
-    name: "Lumen Checkout",
-    slug: "lumen-checkout",
+    name: "ElegantCheckout",
+    slug: "elegantcheckout",
     description: "Payment gateways, WooCommerce and checkout pages.",
     icon: "cart",
+    articleCount: 0,
+  },
+  {
+    id: "kc_afb",
+    name: "Assistant for Basecamp",
+    slug: "assistant-for-basecamp",
+    description: "Custom fields, Kanban boards and automations inside Basecamp.",
+    icon: "plug",
     articleCount: 0,
   },
   { id: "kc_beta", name: "Beta features", slug: "beta-features", description: "Early features for testers. Not public yet.", icon: "flask", articleCount: 0 },
@@ -1099,11 +1131,24 @@ export const kbCategories: KbCategory[] = [
 
 export const kbArticles: KbArticle[] = [
   {
+    id: "ka_afb_plans",
+    categoryId: "kc_afb",
+    title: "Assistant for Basecamp plans and the free trial",
+    slug: "assistant-for-basecamp-plans",
+    body: "## One plan for your whole Basecamp\n\nAssistant for Basecamp costs $29 a month or $290 a year for a Basecamp account, with no limit on users. A new teammate costs nothing extra.\n\n## The free trial\n\nEvery account starts with a 7-day free trial, and no card is needed.\n\n## When a trial ends\n\nThe account moves to the free tier. The everyday enhancements keep working; custom fields, Kanban boards, automations and voice notes lock until you subscribe.",
+    status: "published",
+    updatedAt: ago(6 * DAY),
+    views: 940,
+    helpfulVotes: { helpful: 71, notHelpful: 5 },
+    authorName: me.agentName,
+    trashedAt: null,
+  },
+  {
     id: "ka_install",
     categoryId: "kc_start",
-    title: "Install and activate Lumen Forms",
-    slug: "install-and-activate-lumen-forms",
-    body: "## Install the plugin\n\n1. Download the zip from your account.\n2. In WordPress, go to **Plugins → Add New → Upload Plugin**.\n3. Activate it.\n\n## Activate your licence\n\nGo to **Lumen → Licence**, paste your key and click **Activate**.",
+    title: "Install and activate ElegantForms",
+    slug: "install-and-activate-elegantforms",
+    body: "## Install the plugin\n\n1. Download the zip from your account.\n2. In WordPress, go to **Plugins → Add New → Upload Plugin**.\n3. Activate it.\n\n## Activate your licence\n\nGo to **ElegantForms → Licence**, paste your key and click **Activate**.",
     status: "published",
     updatedAt: ago(20 * DAY),
     views: 4210,
@@ -1129,7 +1174,7 @@ export const kbArticles: KbArticle[] = [
     categoryId: "kc_licence",
     title: "Refund policy",
     slug: "refund-policy",
-    body: "We refund any purchase within 14 days, no questions asked. Email billing@lumenplugins.com with your order number.",
+    body: "We refund any purchase within 14 days, no questions asked. Email billing@elegantproducts.ai with your order number.",
     status: "published",
     updatedAt: ago(45 * DAY),
     views: 960,
@@ -1140,9 +1185,9 @@ export const kbArticles: KbArticle[] = [
   {
     id: "ka_multisite",
     categoryId: "kc_licence",
-    title: "Using Lumen on WordPress multisite",
+    title: "Using our plugins on WordPress multisite",
     slug: "multisite",
-    body: "One network activation covers every subsite. Network-activate the plugin, then enter your key under **Network Admin → Lumen → Licence**.",
+    body: "One network activation covers every subsite. Network-activate the plugin, then enter your key under **Network Admin → ElegantForms → Licence** (or **ElegantCheckout → Licence**).",
     status: "published",
     updatedAt: ago(3 * DAY),
     views: 412,
@@ -1153,9 +1198,9 @@ export const kbArticles: KbArticle[] = [
   {
     id: "ka_translate",
     categoryId: "kc_forms",
-    title: "Translating Lumen Forms",
-    slug: "translating-lumen-forms",
-    body: "Lumen Forms ships with translations for 18 languages. To change a single message, open the form and go to **Settings → Messages**.",
+    title: "Translating ElegantForms",
+    slug: "translating-elegantforms",
+    body: "ElegantForms ships with translations for 18 languages. To change a single message, open the form and go to **Settings → Messages**.",
     status: "published",
     updatedAt: ago(30 * DAY),
     views: 735,
@@ -1194,7 +1239,7 @@ export const kbArticles: KbArticle[] = [
     categoryId: "kc_checkout",
     title: "Set up Stripe payments",
     slug: "set-up-stripe",
-    body: "Connect your Stripe account under **Lumen Checkout → Payments**. We recommend the Payment Element, which handles 3D Secure automatically.",
+    body: "Connect your Stripe account under **ElegantCheckout → Payments**. We recommend the Payment Element, which handles 3D Secure automatically.",
     status: "published",
     updatedAt: ago(14 * DAY),
     views: 1320,
@@ -1205,8 +1250,8 @@ export const kbArticles: KbArticle[] = [
   {
     id: "ka_forms3",
     categoryId: "kc_start",
-    title: "Upgrading from Lumen Forms 3.x",
-    slug: "upgrading-from-lumen-forms-3",
+    title: "Upgrading from ElegantForms 3.x",
+    slug: "upgrading-from-elegantforms-3",
     body: "Version 4 moved every form to the new builder. Back up your site, update the plugin, then open each form once so it converts.",
     status: "published",
     updatedAt: ago(200 * DAY),
@@ -1221,7 +1266,7 @@ export const kbArticles: KbArticle[] = [
     title: "Form notification emails aren't arriving",
     slug: "notification-emails-not-arriving",
     body: [
-      "Most missing notifications come down to how your site sends email, not to Lumen Forms. Work through these checks in order.",
+      "Most missing notifications come down to how your site sends email, not to ElegantForms. Work through these checks in order.",
       "## Check the notification is turned on",
       "Open the form and go to **Settings → Notifications**. Make sure the notification is switched on and that **Send to** holds the right address. If you use a field value like `{field:email}`, test with a real submission.",
       "## Look in your spam folder",
@@ -1229,7 +1274,7 @@ export const kbArticles: KbArticle[] = [
       "## Send through an SMTP plugin",
       "WordPress sends email through your web host by default, and many hosts block or limit it. Install an SMTP plugin and connect it to a sending service such as Postmark, Mailgun or Amazon SES.\n\n1. Install and activate the SMTP plugin.\n2. Enter your sending service's details.\n3. Send a test email from the plugin's settings.",
       "## Check the email log",
-      "Lumen Forms keeps a log of every notification it tries to send under **Lumen → Tools → Email log**. A **Failed** entry shows the error your server returned, which tells you what to fix.",
+      "ElegantForms keeps a log of every notification it tries to send under **ElegantForms → Tools → Email log**. A **Failed** entry shows the error your server returned, which tells you what to fix.",
       "## Still not arriving?",
       "Send us the newest entry from the email log and the name of your SMTP plugin, and we'll look into it.",
     ].join("\n\n"),
@@ -1245,7 +1290,7 @@ export const kbArticles: KbArticle[] = [
     categoryId: "kc_checkout",
     title: "Accept PayPal payments",
     slug: "accept-paypal-payments",
-    body: "Go to **Lumen Checkout → Payments → PayPal** and click **Connect PayPal**. Sign in to your PayPal business account and approve the connection. Test it in sandbox mode before you go live.",
+    body: "Go to **ElegantCheckout → Payments → PayPal** and click **Connect PayPal**. Sign in to your PayPal business account and approve the connection. Test it in sandbox mode before you go live.",
     status: "published",
     updatedAt: ago(11 * DAY),
     views: 870,
@@ -1259,13 +1304,13 @@ export const kbArticles: KbArticle[] = [
     title: "The Place order button stays greyed out",
     slug: "place-order-button-greyed-out",
     body: [
-      "When Lumen Checkout can't read your payment gateway's settings, it turns off **Place order** so nobody pays into a broken checkout. These two checks find the cause.",
+      "When ElegantCheckout can't read your payment gateway's settings, it turns off **Place order** so nobody pays into a broken checkout. These two checks find the cause.",
       "## Look for errors in the browser console",
       "Open the checkout page, right-click anywhere and choose **Inspect**, then open the **Console** tab. A line saying the payment gateway config is missing means a cached copy of an old checkout script is still loading.",
-      "![The browser console on the checkout page, showing an Uncaught TypeError from lumen-checkout.min.js and the warning that the payment gateway config is missing](/demo-files/checkout-console.png)",
+      "![The browser console on the checkout page, showing an Uncaught TypeError from elegantcheckout.min.js and the warning that the payment gateway config is missing](/demo-files/checkout-console.png)",
       "## Clear the checkout cache",
-      "Go to **Lumen Checkout → Settings → Performance** and click **Clear checkout cache**. If your site sits behind Cloudflare, keep **Purge Cloudflare on save** on, then click **Save changes**.",
-      "![The Performance tab of Lumen Checkout settings, with the Clear checkout cache button and the Purge Cloudflare on save option](/demo-files/cache-settings.png)",
+      "Go to **ElegantCheckout → Settings → Performance** and click **Clear checkout cache**. If your site sits behind Cloudflare, keep **Purge Cloudflare on save** on, then click **Save changes**.",
+      "![The Performance tab of ElegantCheckout settings, with the Clear checkout cache button and the Purge Cloudflare on save option](/demo-files/cache-settings.png)",
       "Reload the checkout page. If **Place order** is still greyed out, send us a screenshot of the console and we'll take a look.",
     ].join("\n\n"),
     status: "published",
@@ -1280,7 +1325,7 @@ export const kbArticles: KbArticle[] = [
     categoryId: "kc_beta",
     title: "Try the AI form builder",
     slug: "try-the-ai-form-builder",
-    body: "Describe the form you need and the AI form builder drafts its fields. Turn it on under **Lumen → Settings → Beta**.",
+    body: "Describe the form you need and the AI form builder drafts its fields. Turn it on under **ElegantForms → Settings → Beta**.",
     status: "published",
     updatedAt: ago(6 * DAY),
     views: 54,
@@ -1308,7 +1353,7 @@ export const aiSettings: AiSettings = {
 /** The example's own shop, connected so the ticket sidebar shows each customer's purchases (store-fixtures.ts). */
 export const fluentCartSettings: FluentCartSettings = {
   connected: true,
-  storeUrl: "https://lumenplugins.com",
+  storeUrl: "https://elegantproducts.ai",
   username: "helpdesk",
 };
 
@@ -1324,8 +1369,8 @@ export const mcpConnections: McpConnection[] = [
 
 export const widgetSettings: StoredWidgetSettings = {
   enabled: true,
-  embedKey: "wk_lumen_7f3a9c",
-  allowedDomains: ["lumenplugins.com", "docs.lumenplugins.com"],
+  embedKey: "wk_elegant_7f3a9c",
+  allowedDomains: ["elegantproducts.ai", "docs.elegantproducts.ai"],
   position: "right",
   launcherLabel: "Help",
   welcomeMessage: "Hi! Ask a question or send us a message.",
@@ -1344,8 +1389,8 @@ export const widgetSettings: StoredWidgetSettings = {
 export const helpCentreSettings: HelpCentreSettingsInput = {
   enabled: true,
   title: `${me.workspaceName} Help Centre`,
-  intro: "Guides and answers for Lumen Forms and Lumen Checkout, from the team that builds them.",
-  publicCategoryIds: ["kc_start", "kc_licence", "kc_forms", "kc_checkout"],
+  intro: "Guides and answers for ElegantForms, ElegantCheckout and Assistant for Basecamp, from the team that builds them.",
+  publicCategoryIds: ["kc_start", "kc_licence", "kc_forms", "kc_checkout", "kc_afb"],
   contactUs: true,
 };
 

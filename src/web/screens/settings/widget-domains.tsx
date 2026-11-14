@@ -7,7 +7,7 @@ import { isWebsiteHostname } from "../../../shared/widget";
 
 const DOMAIN_FIELD_ID = "widget-domain";
 
-/** Accepts "https://www.lumenplugins.com/pricing" and keeps "www.lumenplugins.com". */
+/** Accepts "https://www.elegantproducts.ai/pricing" and keeps "www.elegantproducts.ai". */
 function hostnameFrom(value: string): string {
   return value
     .trim()

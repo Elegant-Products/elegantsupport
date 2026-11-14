@@ -1,5 +1,5 @@
 /**
- * Loads the mock's "Lumen Plugins" demo into a D1 database: the local one
+ * Loads the mock's "Elegant Products" demo into a D1 database: the local one
  * (`npm run db:seed:local`), or with `--remote --config <wrangler config>` a deployed one,
  * as the cloud repo's `npm run deploy:demo` does for the public demo's help centre.
  * It applies the migrations, removes any earlier demo, then inserts the rows from

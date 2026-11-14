@@ -11,7 +11,7 @@ import { handOverEmail } from "./email-handoff";
 import { InviteForm } from "./invite-form";
 
 /**
- * Opened from an invite email: "Sara invited you to Lumen Plugins". A new
+ * Opened from an invite email: "Sara invited you to Elegant Products". A new
  * person sets their name and password; someone whose email already has an
  * account signs in. This page sits outside the app frame.
  */

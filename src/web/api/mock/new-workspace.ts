@@ -5,7 +5,7 @@ import { readUrlSwitch } from "./url-switch";
 
 /**
  * ?seed=new starts the mock as a brand-new workspace instead of the busy
- * "Lumen Plugins" example, so the setup checklist and every screen's empty
+ * "Elegant Products" example, so the setup checklist and every screen's empty
  * state can be seen. ?seed= goes back to the example. The tab remembers the
  * choice like ?fail=; the page reloads when the address changes, so the
  * mock starts again with the chosen data.

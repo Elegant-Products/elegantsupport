@@ -9,7 +9,7 @@ import * as schema from "../../src/worker/db/schema";
 import { attachmentStorageKey } from "../../src/worker/lib/storage-keys";
 
 /**
- * The mock's "Lumen Plugins" example data as database rows, so the real backend shows
+ * The mock's "Elegant Products" example data as database rows, so the real backend shows
  * the same demo as the mock. Times stay relative to now, like the mock's.
  *
  * The account links use the mock's readable demo tokens, so /dev/account opens the
@@ -51,7 +51,7 @@ export interface DemoRows {
 }
 
 /** Every active teammate signs in with this password on a seeded local database. */
-export const DEMO_PASSWORD = "lumen-demo-2026";
+export const DEMO_PASSWORD = "elegant-demo-2026";
 
 const workspaceId = data.workspace.id;
 const seededAt = new Date().toISOString();

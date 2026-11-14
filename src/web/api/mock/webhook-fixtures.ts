@@ -2,7 +2,7 @@ import type { Id, WebhookEndpoint } from "../../../shared/types";
 import { WEBHOOK_EVENTS, WEBHOOK_TIMEOUT_SECONDS } from "../../../shared/webhooks";
 
 /**
- * Lumen Plugins' webhook endpoints, the pretend servers behind them, and how much
+ * Elegant Products' webhook endpoints, the pretend servers behind them, and how much
  * delivery history each has. The mock (webhooks.ts) and the local seed both read these.
  */
 
@@ -22,7 +22,7 @@ export const acceptedAnswer: MockAnswer = { responseCode: 200, responseBody: '{"
 export const webhookAnswers = new Map<Id, MockAnswer>([
   ["wh_zapier", { responseCode: 200, responseBody: '{"status":"success","attempt":"018f2c7e-5b1a"}', durationMs: 240 }],
   [
-    "wh_lumen",
+    "wh_elegant",
     {
       responseCode: 503,
       responseBody: "<html><head><title>503 Service Unavailable</title></head><body>The server is temporarily unable to handle your request.</body></html>",
@@ -48,8 +48,8 @@ export const webhookEndpoints: WebhookEndpoint[] = [
     trashedAt: null,
   },
   {
-    id: "wh_lumen",
-    url: "https://api.lumenplugins.com/support/webhooks",
+    id: "wh_elegant",
+    url: "https://api.elegantproducts.ai/support/webhooks",
     events: ["conversation.assigned", "conversation.tag_added", "conversation.rated"],
     enabled: true,
     secretHint: "Lk7d",
@@ -59,7 +59,7 @@ export const webhookEndpoints: WebhookEndpoint[] = [
   },
   {
     id: "wh_staging",
-    url: "https://staging.lumenplugins.com/hooks/elegantsupport",
+    url: "https://staging.elegantproducts.ai/hooks/elegantsupport",
     events: [...WEBHOOK_EVENTS],
     enabled: false,
     secretHint: "x03B",
@@ -70,4 +70,4 @@ export const webhookEndpoints: WebhookEndpoint[] = [
 ];
 
 /** How many past deliveries each endpoint's log starts with. */
-export const deliveryHistory: Record<string, number> = { wh_zapier: 14, wh_lumen: 8, wh_staging: 3 };
+export const deliveryHistory: Record<string, number> = { wh_zapier: 14, wh_elegant: 8, wh_staging: 3 };

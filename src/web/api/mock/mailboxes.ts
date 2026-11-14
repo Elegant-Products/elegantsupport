@@ -11,7 +11,7 @@ import { newId, notFound, store } from "./store";
  */
 
 /** Sending is set up per domain, as at Postmark: the demo's own domain is already verified. */
-const verifiedDomains = new Set(["lumenplugins.com"]);
+const verifiedDomains = new Set(["elegantproducts.ai"]);
 
 function domainOf(address: string): string {
   return address.split("@")[1].toLowerCase();

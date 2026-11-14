@@ -27,9 +27,9 @@ SETTINGS_ENCRYPTION_KEY=
 # TURNSTILE_SITE_KEY=1x00000000000000000000AA
 # TURNSTILE_SECRET_KEY=1x0000000000000000000000000000000AA
 
-# Vars from wrangler.jsonc can be overridden here too. The seeded Lumen Plugins demo
+# Vars from wrangler.jsonc can be overridden here too. The seeded Elegant Products demo
 # receives on its own inbound domain, so new demo mailboxes match the seeded ones:
-# INBOUND_EMAIL_DOMAIN=inbound.lumenplugins.com
+# INBOUND_EMAIL_DOMAIN=inbound.elegantproducts.ai
 
 # The MCP server's sign-in issues tokens for APP_URL (wrangler.jsonc), so it must be the
 # address you open the dev server at. Only loopback addresses may use http:

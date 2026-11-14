@@ -69,7 +69,7 @@ function GalleryWorkspaceLogo({ logoUrl }: { logoUrl: string | null }) {
   const brandColor = tokenColor("ocean") ?? "";
   return (
     <span className="flex rounded-control p-3" style={{ backgroundColor: brandColor }}>
-      <WorkspaceLogo name="Lumen Plugins" logoUrl={logoUrl} brandColor={brandColor} />
+      <WorkspaceLogo name="Elegant Products" logoUrl={logoUrl} brandColor={brandColor} />
     </span>
   );
 }
@@ -177,7 +177,7 @@ function ButtonsSection() {
 
 function FieldsSection() {
   const { t } = useTranslation("gallery");
-  const [name, setName] = useState("Lumen Plugins");
+  const [name, setName] = useState("Elegant Products");
   const [message, setMessage] = useState("");
   const [role, setRole] = useState<"agent" | "admin">("agent");
   return (
@@ -186,7 +186,7 @@ function FieldsSection() {
         <TextInput label={t("sample.workspaceName")} required value={name} onChange={(event) => setName(event.target.value)} maxLength={40} />
         <TextInput label={t("sample.email")} value="not-an-email" onChange={() => undefined} error={t("sample.emailError")} />
         <TextInput label={t("sample.withHint")} hint={t("sample.hint")} placeholder={t("sample.placeholder")} />
-        <TextInput label={t("sample.disabled")} value="support@lumenplugins.com" disabled onChange={() => undefined} />
+        <TextInput label={t("sample.disabled")} value="support@elegantproducts.ai" disabled onChange={() => undefined} />
         <Textarea label={t("sample.message")} value={message} onChange={(event) => setMessage(event.target.value)} maxLength={300} rows={3} />
         <TextInput
           label={t("sample.withLabelAside")}
@@ -525,7 +525,7 @@ function OverlaysSection() {
           </>
         }
       >
-        <TextInput label={t("sample.workspaceName")} required defaultValue="Lumen Plugins" />
+        <TextInput label={t("sample.workspaceName")} required defaultValue="Elegant Products" />
       </Modal>
       <ConfirmDialog
         open={confirmOpen}
@@ -544,7 +544,7 @@ function OverlaysSection() {
 const sampleAttachments: Attachment[] = [
   { id: "gal_1", fileName: "checkout-greyed-out.jpg", sizeBytes: 76_891, contentType: "image/jpeg", width: 1200, height: 650 },
   { id: "gal_2", fileName: "checkout-console.png", sizeBytes: 73_877, contentType: "image/png", width: 1200, height: 300 },
-  { id: "gal_3", fileName: "invoice-LP-2026-0412.pdf", sizeBytes: 44_678, contentType: "application/pdf", width: null, height: null },
+  { id: "gal_3", fileName: "invoice-EP-2026-0412.pdf", sizeBytes: 49_615, contentType: "application/pdf", width: null, height: null },
   { id: "gal_4", fileName: "debug.log", sizeBytes: 2_857, contentType: "text/plain", width: null, height: null },
   { id: "gal_5", fileName: "site-health-info.zip", sizeBytes: 509, contentType: "application/zip", width: null, height: null },
 ];
@@ -674,7 +674,7 @@ function LayoutSection() {
           <SectionList title={t("sample.sectionTitle")} groups={sampleSectionGroups} />
         </div>
       </Row>
-      <CopyField label={t("sample.forwarding")} value="support@inbound.lumenplugins.com" />
+      <CopyField label={t("sample.forwarding")} value="support@inbound.elegantproducts.ai" />
       <Row label={t("labels.copyButton")}>
         <span id="gallery-copy-email" className="text-[13px] text-muted">
           ava@brightpixel.studio
@@ -713,10 +713,10 @@ function LayoutSection() {
 function EditorSection() {
   const { t } = useTranslation("gallery");
   const [markdown, setMarkdown] = useState(
-    "## Activate your licence\n\nGo to **Lumen → Licence** and paste your key.\n\n- Staging sites don't count\n- Multisite needs one activation",
+    "## Activate your licence\n\nGo to **ElegantForms → Licence** and paste your key.\n\n- Staging sites don't count\n- Multisite needs one activation",
   );
   const [swatch, setSwatch] = useState<"claret" | "ocean" | "green">("ocean");
-  const [signature, setSignature] = useState("**{agent.name}**  \nSupport, [Lumen Plugins](https://lumenplugins.com)");
+  const [signature, setSignature] = useState("**{agent.name}**  \nSupport, [Elegant Products](https://elegantproducts.ai)");
   return (
     <Specimen title={t("sections.editor")}>
       <RichTextEditor label={t("sample.articleBody")} value={markdown} onChange={setMarkdown} hint={t("sample.editorHint")} />

@@ -60,7 +60,7 @@ function hostnameOf(origin: string): string | null {
   }
 }
 
-/** The site itself or its www. address: "lumenplugins.com" allows https://www.lumenplugins.com too. Other subdomains are listed on their own. */
+/** The site itself or its www. address: "elegantproducts.ai" allows https://www.elegantproducts.ai too. Other subdomains are listed on their own. */
 function isAllowedHost(hostname: string, allowedDomains: string[]): boolean {
   for (const domain of allowedDomains) {
     const allowed = domain.toLowerCase();

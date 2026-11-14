@@ -31,7 +31,7 @@ const frameSchema = z.object({
   origin: z.string().min(1).max(300),
 });
 
-/** The page's origin exactly as a browser writes it ("https://lumenplugins.com"), since it goes into a header. */
+/** The page's origin exactly as a browser writes it ("https://elegantproducts.ai"), since it goes into a header. */
 function pageOrigin(value: string): string {
   let parsed: URL;
   try {

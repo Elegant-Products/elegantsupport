@@ -11,7 +11,7 @@ export const DATA_EXPORT_KEEP_DAYS = 7;
 /** Conversations, customers and articles come in numbered files of at most this many each. */
 export const DATA_EXPORT_RECORDS_PER_FILE = 1000;
 
-/** "Lumen Plugins export 2026-10-28.zip", from the day the export started. */
+/** "Elegant Products export 2026-10-28.zip", from the day the export started. */
 export function dataExportFileName(workspaceName: string, startedAt: string): string {
   return `${workspaceName} export ${startedAt.slice(0, 10)}.zip`;
 }

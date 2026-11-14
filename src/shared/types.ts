@@ -686,7 +686,7 @@ export interface StoreCustomerSnapshot {
 /** One connected store's answer for a customer: GET /api/customers/:customerId/purchases returns one per store. */
 export interface StorePurchases {
   connector: StoreConnectorId;
-  /** The store's host name, like "lumenplugins.com". */
+  /** The store's host name, like "elegantproducts.ai". */
   storeName: string;
   storeUrl: string;
   /** Null when the store couldn't be read and nothing was read before. */
@@ -774,7 +774,7 @@ export interface KbArticleInput {
 export interface HelpCentreSettings {
   /** When off, customers see a "not available" page instead of the help centre. */
   enabled: boolean;
-  /** The name at the top of every help-centre page and in the widget's header, e.g. "Lumen Help Centre". */
+  /** The name at the top of every help-centre page and in the widget's header, e.g. "Elegant Products Help Centre". */
   title: string;
   /** The line under the search box on the help centre's home page. */
   intro: string;
@@ -1038,7 +1038,7 @@ export interface WidgetSettings {
   enabled: boolean;
   /** The key in the install snippet that ties the widget to this workspace. */
   embedKey: string;
-  /** Sites allowed to show the widget, e.g. "lumenplugins.com". Empty means none yet. */
+  /** Sites allowed to show the widget, e.g. "elegantproducts.ai". Empty means none yet. */
   allowedDomains: string[];
   position: "left" | "right";
   launcherLabel: string;

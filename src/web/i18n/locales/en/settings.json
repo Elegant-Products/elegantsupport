@@ -299,8 +299,8 @@
       "label": "Allowed websites",
       "hint": "The widget only loads on these sites, so nobody can put your widget on theirs.",
       "add": "Add",
-      "placeholder": "lumenplugins.com",
-      "invalid": "Enter a website address like lumenplugins.com.",
+      "placeholder": "elegantproducts.ai",
+      "invalid": "Enter a website address like elegantproducts.ai.",
       "duplicate": "{{domain}} is already on the list.",
       "empty": "No websites yet. Add the site where you pasted the snippet.",
       "remove": "Remove {{domain}}"

@@ -15,11 +15,11 @@ export interface StartingIdentity {
   workspaceName: string;
 }
 
-/** The demo's own identity: Asad, signed in to the example workspace, Lumen Plugins. */
+/** The demo's own identity: Asad, signed in to the example workspace, Elegant Products. */
 export const exampleIdentity: StartingIdentity = {
   agentName: "Asad",
   agentEmail: "hello@elegantsupport.ai",
-  workspaceName: "Lumen Plugins",
+  workspaceName: "Elegant Products",
 };
 
 /** Who a personal demo link is for, as elegantsupport.ai's lookup answers: GET /api/demo/<token>. */

@@ -2,7 +2,7 @@
   "title": "Set up Elegant Support",
   "description": "Create your workspace and the owner's account. You can invite your team once you're in.",
   "workspaceName": "Workspace name",
-  "workspaceNameHint": "Usually your company or product, like Lumen Plugins.",
+  "workspaceNameHint": "Usually your company or product, like Elegant Products.",
   "workspaceNameError": "Enter a name for your workspace.",
   "name": "Your name",
   "nameError": "Enter your name.",

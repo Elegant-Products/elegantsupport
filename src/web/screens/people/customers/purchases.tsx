@@ -104,7 +104,7 @@ function RefreshButton({ customerId, storeName }: { customerId: string; storeNam
   );
 }
 
-/** "From lumenplugins.com, updated 3 min ago". */
+/** "From elegantproducts.ai, updated 3 min ago". */
 function StoreFootnoteText({ store }: { store: StorePurchases }) {
   const { t } = useTranslation("stores");
   if (store.fetchedAt === null) {

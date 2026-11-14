@@ -9,7 +9,7 @@ import { registerMockTrashKind } from "./trash";
 
 /**
  * Webhooks in the mock. Each endpoint has a pretend server behind it that
- * answers the same way every time: Zapier takes everything, the Lumen API is
+ * answers the same way every time: Zapier takes everything, the Elegant Products API is
  * down (503), and the staging server never answers. A new endpoint answers
  * 200. Deliveries are made up for the last few days so the log has history.
  */

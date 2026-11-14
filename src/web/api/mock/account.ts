@@ -35,10 +35,10 @@ const DEMO_RESET_TOKEN = "rst_demo";
 
 const resetLinks = new Map<string, MockResetLink>([
   [DEMO_RESET_TOKEN, { email: readStartingIdentity().agentEmail, expired: false }],
-  ["rst_expired", { email: "daniel@lumenplugins.com", expired: true }],
+  ["rst_expired", { email: "daniel@elegantproducts.ai", expired: true }],
 ]);
 
-/** Someone who has an Elegant Support account already, invited to Lumen Plugins as well. */
+/** Someone who has an Elegant Support account already, invited to Elegant Products as well. */
 const priya: Agent = {
   id: "ag_priya",
   name: "Priya Shah",
@@ -57,10 +57,10 @@ const priya: Agent = {
 const emailsWithAccounts = new Set([priya.email]);
 
 const invites = new Map<string, MockInvite>([
-  ["inv_jonas", { agentId: "ag_jonas", email: "jonas@lumenplugins.com", inviterId: data.currentAgentId, status: "pending" }],
+  ["inv_jonas", { agentId: "ag_jonas", email: "jonas@elegantproducts.ai", inviterId: data.currentAgentId, status: "pending" }],
   ["inv_priya", { agentId: priya.id, email: priya.email, inviterId: data.currentAgentId, status: "pending" }],
-  ["inv_expired", { agentId: null, email: "ana@lumenplugins.com", inviterId: data.currentAgentId, status: "expired" }],
-  ["inv_used", { agentId: "ag_leo", email: "leo@lumenplugins.com", inviterId: data.currentAgentId, status: "accepted" }],
+  ["inv_expired", { agentId: null, email: "ana@elegantproducts.ai", inviterId: data.currentAgentId, status: "expired" }],
+  ["inv_used", { agentId: "ag_leo", email: "leo@elegantproducts.ai", inviterId: data.currentAgentId, status: "accepted" }],
 ]);
 
 /** Adds Priya to the team as invited. Runs when the mock starts. */

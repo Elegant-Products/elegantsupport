@@ -1,7 +1,7 @@
 /**
  * A mailbox's inbound address: where its support address's email is forwarded
  * to. On a self-hosted install it is the support address's name on the
- * install's own inbound domain, like support@inbound.lumenplugins.com. The
+ * install's own inbound domain, like support@inbound.elegantproducts.ai. The
  * mock and the Worker both make it here.
  */
 
