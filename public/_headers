@@ -1,7 +1,15 @@
 # Headers for the dashboard's static pages (Cloudflare Workers static assets).
+# The help centre, the widget's frame and the API are the Worker's own responses and set their own.
 
-# The connect page, where an agent allows an app into their workspace: never inside
-# another site's frame, so nobody can trick a click on Allow.
-/connect
+# Every dashboard page: never inside another site's frame (so nobody can trick a click on
+# "Delete forever" or an API key), no guessing a file's type, and only the origin as the
+# referrer to other sites.
+/*
   X-Frame-Options: DENY
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+
+# The connect page, where an agent allows an app into their workspace, also says so in its
+# Content-Security-Policy, which browsers check before X-Frame-Options.
+/connect
   Content-Security-Policy: frame-ancestors 'none'
