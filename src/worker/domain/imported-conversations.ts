@@ -162,6 +162,14 @@ function chatColumns(channel: TicketChannel) {
   return { chatStatus: null, chatCustomerOnline: false, chatWaitingSince: null, chatCustomerTyping: false };
 }
 
+/**
+ * A row the importer keeps with each copied conversation, like the cloud's note of which
+ * source conversation became which ticket. It is written in the same batch as the ticket,
+ * after it (it may reference the ticket), so a key on it refuses a second copy, which undoes
+ * the whole batch, and a crash can't leave one without the other.
+ */
+export type ImportRecord = (ticketId: Id) => Statement;
+
 /** Copies one conversation in. The workspace needs a mailbox for it to land in. */
 export async function importConversation(
   env: Env,
@@ -169,6 +177,7 @@ export async function importConversation(
   workspaceId: Id,
   conversation: ImportedConversation,
   now: Date,
+  record?: ImportRecord,
 ): Promise<ImportedConversationResult> {
   if (conversation.messages.length === 0) {
     throw new RequestError(400, "A conversation needs at least one message to be imported.");
@@ -237,6 +246,9 @@ export async function importConversation(
   }
   for (const tagId of tagIds) {
     statements.push(db.insert(ticketTags).values({ workspaceId, ticketId, tagId }));
+  }
+  if (record) {
+    statements.push(record(ticketId));
   }
   await runTogether(db, statements);
   return { ticketId, newCustomer: customer.isNew, skippedFiles };
