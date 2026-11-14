@@ -49,9 +49,15 @@ export async function saveAutoClose(db: Db, workspaceId: Id, settings: AutoClose
   return saved;
 }
 
-/** Pending, out of Trash, not merged, and nobody has written since the cutoff. */
+/** Pending, out of Trash, not merged, not snoozed (a snooze is a promise to bring it back), and nobody has written since the cutoff. */
 function isStalePending(cutoff: string) {
-  return and(eq(tickets.status, "pending"), isNull(tickets.trashedAt), isNull(tickets.mergedIntoTicketId), lte(tickets.lastMessageAt, cutoff));
+  return and(
+    eq(tickets.status, "pending"),
+    isNull(tickets.trashedAt),
+    isNull(tickets.mergedIntoTicketId),
+    isNull(tickets.snoozedUntil),
+    lte(tickets.lastMessageAt, cutoff),
+  );
 }
 
 function cutoffFor(days: number, now: Date): string {

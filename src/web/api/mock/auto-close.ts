@@ -21,7 +21,9 @@ export function closeStalePendingTickets(): void {
   const cutoff = Date.now() - days * DAY_MS;
   for (const ticket of store.tickets) {
     const isStale = new Date(ticket.lastMessageAt).getTime() <= cutoff;
-    if (ticket.trashedAt === null && ticket.status === "pending" && isStale) {
+    // A snoozed ticket is left alone: its snooze is a promise to bring it back.
+    const isSnoozed = ticket.snoozedUntil !== null;
+    if (ticket.trashedAt === null && ticket.status === "pending" && !isSnoozed && isStale) {
       ticket.status = "closed";
       const event = appendMessage(ticket, { kind: "event", authorId: "automation", authorName: "", body: "", event: "autoClosed" });
       event.eventDetail = String(days);
