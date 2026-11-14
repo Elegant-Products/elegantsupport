@@ -12,6 +12,7 @@ import { Menu, MenuDivider, MenuItem, MenuLabel } from "../components/menu";
 import { Skeleton } from "../components/states";
 import { useToast } from "../components/toast";
 import { NotificationBell } from "../notifications/notification-bell";
+import { clearAllDrafts } from "../screens/inbox/drafts";
 import { SearchTrigger } from "../search/search-trigger";
 import { SetupChecklistMenuItem } from "../setup/setup-menu-item";
 import { shortcutsReference } from "../shortcuts/shortcuts-modal";
@@ -80,7 +81,10 @@ function AccountMenu() {
 
   function signOutAndLeave() {
     signOut.mutate(undefined, {
-      onSuccess: () => navigate("/sign-in"),
+      onSuccess: () => {
+        clearAllDrafts();
+        navigate("/sign-in");
+      },
       onError: () => showToast(t("topbar.signOutFailed"), "info"),
     });
   }

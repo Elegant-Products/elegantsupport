@@ -68,3 +68,9 @@ export function saveNewConversationDraft(draft: NewConversationDraft): void {
 export function clearNewConversationDraft(): void {
   newConversationDraft = emptyNewConversation();
 }
+
+/** Signing out forgets every unsent reply and the conversation being started, so the next person to sign in on this browser never sees them. */
+export function clearAllDrafts(): void {
+  drafts.clear();
+  clearNewConversationDraft();
+}
