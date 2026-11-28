@@ -108,10 +108,11 @@
     // Who account email (password resets, invites) comes from. Its domain must be
     // verified at Postmark.
     "SYSTEM_EMAIL_FROM": "Elegant Support <no-reply@example.com>",
-    // The dashboard's public address, for links in email a job sends with no request to
-    // take the address from (the rating email), and the MCP server's address and sign-in
-    // (https://<it>/mcp). Set it to your own address when you deploy.
-    "APP_URL": "http://localhost:5182",
+    // The dashboard's public address: every link that leaves the install starts here (account
+    // and rating emails, the help centre, the MCP server at https://<it>/mcp). Left empty, the
+    // install uses the address its first-run setup was opened on (src/worker/lib/app-url.ts).
+    // Set it when the install moves, like to your own domain. Local dev sets it in .dev.vars.
+    "APP_URL": "",
     // Cloudflare Turnstile on the public forms (src/worker/README.md, "Cloudflare Turnstile").
     // Your Turnstile widget's site key, with the secret key set as the secret
     // TURNSTILE_SECRET_KEY. Empty, or without the secret, Turnstile is off.

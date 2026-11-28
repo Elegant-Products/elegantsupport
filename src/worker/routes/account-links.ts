@@ -114,6 +114,7 @@ accountLinkRoutes.get("/install", async (context) => {
 
 accountLinkRoutes.post("/install", jsonBody(installSchema), async (context) => {
   const now = new Date();
-  const signedIn = await setUpInstall(context.var.db, context.req.valid("json"), now);
+  const setUpOn = new URL(context.req.url).origin;
+  const signedIn = await setUpInstall(context.var.db, context.req.valid("json"), setUpOn, now);
   return signInAfter(context, signedIn, now);
 });

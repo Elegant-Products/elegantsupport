@@ -175,6 +175,16 @@ export const signInFailures = sqliteTable(
 
 /** Password reset links. They work once, for an hour. */
 /**
+ * The address a self-hosted install was set up on (migration 0022), for links while
+ * APP_URL is empty (lib/app-url.ts). One row, id 1, written once by first-run setup.
+ */
+export const installAddress = sqliteTable("install_address", {
+  id: integer("id").primaryKey(),
+  origin: text("origin").notNull(),
+  savedAt: text("saved_at").notNull(),
+});
+
+/**
  * The three account links below keep their token's SHA-256 only once their email has
  * gone: the sending job makes the token (domain/account-emails.ts). Null until then.
  */

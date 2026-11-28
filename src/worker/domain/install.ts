@@ -9,6 +9,7 @@ import { RequestError } from "../lib/errors";
 import { isoTime } from "../lib/time";
 import type { SignedIn } from "./auth";
 import { isFirstRunSetupOpen } from "../extensions";
+import { saveAppOriginStatement } from "../lib/app-url";
 import { newWorkspaceStatements } from "./new-workspace";
 
 /**
@@ -55,8 +56,12 @@ function failsOnceAWorkspaceExists(db: Db): Statement {
   return db.run(sql`INSERT INTO workspaces SELECT * FROM workspaces LIMIT 1`);
 }
 
-/** Creates the workspace, its owner's account and their place in it, all at once. The route then signs the owner in. */
-export async function setUpInstall(db: Db, input: InstallSetupInput, now: Date): Promise<SignedIn> {
+/**
+ * Creates the workspace, its owner's account and their place in it, all at once, and saves
+ * the address setup was opened on (`origin`) as the install's address while APP_URL is
+ * empty (lib/app-url.ts). The route then signs the owner in.
+ */
+export async function setUpInstall(db: Db, input: InstallSetupInput, origin: string, now: Date): Promise<SignedIn> {
   if (!isFirstRunSetupOpen()) {
     throw new RequestError(409, NO_FIRST_RUN_SETUP);
   }
@@ -77,7 +82,7 @@ export async function setUpInstall(db: Db, input: InstallSetupInput, now: Date):
   });
   const workspace = newWorkspaceStatements(db, { name: input.workspaceName.trim(), timezone: input.timezone, ownerUserId: userId }, now);
   try {
-    await runTogether(db, [failsOnceAWorkspaceExists(db), owner, ...workspace.statements]);
+    await runTogether(db, [failsOnceAWorkspaceExists(db), owner, ...workspace.statements, saveAppOriginStatement(db, origin, now)]);
   } catch (error) {
     if (await hasWorkspace(db)) {
       throw new RequestError(409, ALREADY_SET_UP);

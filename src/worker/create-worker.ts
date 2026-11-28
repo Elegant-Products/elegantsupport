@@ -6,6 +6,7 @@ import { HELP_CENTRE_ROUTE } from "../shared/help-centre";
 import { readApiKey } from "./auth/api-key-auth";
 import { requireMember } from "./auth/middleware";
 import { openDb } from "./db/client";
+import { loadSavedAppOrigin } from "./lib/app-url";
 import { receiveEmail } from "./email/receive-email";
 import type { AppEnv } from "./env";
 import { getExtensionRoutes, getHostJobHandlers } from "./extensions";
@@ -212,7 +213,9 @@ function isHelpCentrePath(pathname: string): boolean {
 export function createWorker() {
   const app = createApp();
   return {
-    fetch(request, env, executionContext) {
+    // Each handler first loads the address first-run setup saved, for links while APP_URL is empty (lib/app-url.ts).
+    async fetch(request, env, executionContext) {
+      await loadSavedAppOrigin(env, openDb(env.DB));
       if (isHelpCentrePath(new URL(request.url).pathname)) {
         return helpCentreApp.fetch(request, env, executionContext);
       }
@@ -224,6 +227,7 @@ export function createWorker() {
     },
     async scheduled(controller, env) {
       const db = openDb(env.DB);
+      await loadSavedAppOrigin(env, db);
       const now = new Date();
       if (controller.cron === DAILY_CRON) {
         await runSweep("unsent uploads", () => deleteUnsentUploads(env, db, now));
@@ -241,6 +245,7 @@ export function createWorker() {
       await runDueJobs(db, env, { ...jobHandlers, ...getHostJobHandlers() }, now);
     },
     async email(message, env) {
+      await loadSavedAppOrigin(env, openDb(env.DB));
       await receiveEmail(message, env);
     },
   } satisfies ExportedHandler<Env>;

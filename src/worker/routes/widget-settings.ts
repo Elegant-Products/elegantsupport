@@ -5,6 +5,7 @@ import { isWebsiteHostname, WIDGET_LAUNCHER_LABEL_MAX_LENGTH, WIDGET_WELCOME_MAX
 import { requirePermission } from "../auth/middleware";
 import { readWidgetSettings, saveWidgetSettings, withScriptUrl } from "../domain/widget-settings";
 import type { AppEnv } from "../env";
+import { appOrigin } from "../lib/app-url";
 import { jsonBody } from "../lib/validation";
 
 /** Settings → Website widget: every member reads it (the inbox shows what the widget offers); saving needs manageSettings. */
@@ -31,11 +32,11 @@ const widgetSettingsSchema = z.object({
 
 widgetSettingsRoutes.get("/settings/widget", async (context) => {
   const settings = await readWidgetSettings(context.var.db, context.var.member.workspace.id, new Date());
-  return context.json(withScriptUrl(settings, context.env.APP_URL));
+  return context.json(withScriptUrl(settings, appOrigin(context.env)));
 });
 
 widgetSettingsRoutes.put("/settings/widget", requirePermission("manageSettings"), jsonBody(widgetSettingsSchema), async (context) => {
   const input = context.req.valid("json");
   const settings = await saveWidgetSettings(context.var.db, context.var.member.workspace.id, input, new Date());
-  return context.json(withScriptUrl(settings, context.env.APP_URL));
+  return context.json(withScriptUrl(settings, appOrigin(context.env)));
 });

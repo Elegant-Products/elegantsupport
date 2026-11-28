@@ -31,6 +31,8 @@ SETTINGS_ENCRYPTION_KEY=
 # receives on its own inbound domain, so new demo mailboxes match the seeded ones:
 # INBOUND_EMAIL_DOMAIN=inbound.elegantproducts.ai
 
-# The MCP server's sign-in issues tokens for APP_URL (wrangler.jsonc), so it must be the
-# address you open the dev server at. Only loopback addresses may use http:
+# Local dev: uncomment this. wrangler.jsonc leaves APP_URL empty, so a deployed install uses
+# the address its first-run setup was opened on; the seeded dev database has no first-run
+# setup, so local dev sets the address it's opened at here. Only loopback addresses may use http.
+# (Commented out here because the Deploy to Cloudflare button asks for what this file sets.)
 # APP_URL=http://localhost:5182
