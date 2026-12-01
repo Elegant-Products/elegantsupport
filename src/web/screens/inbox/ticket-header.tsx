@@ -5,6 +5,7 @@ import { AlarmClock, Check, ChevronDown, Ellipsis, Merge, Trash2 } from "lucide-
 import type { Ticket } from "../../../shared/types";
 import { useCurrentAgent, useTickets } from "../../api/queries";
 import { Button, IconButton } from "../../components/button";
+import { errorMessage } from "../../lib/validation";
 import { InlineMessage } from "../../components/states";
 import { Menu, MenuItem } from "../../components/menu";
 import { formatDateTime } from "../../lib/format";
@@ -103,7 +104,7 @@ export function TicketHeader({ ticket }: { ticket: Ticket }) {
           <TicketProperties ticket={ticket} />
         </div>
       ) : null}
-      {changes.failed ? <InlineMessage tone="error">{t("ticket.updateFailed")}</InlineMessage> : null}
+      {changes.error ? <InlineMessage tone="error">{errorMessage(changes.error, t("ticket.updateFailed"))}</InlineMessage> : null}
       {trash.error ? <InlineMessage tone="error">{trash.error}</InlineMessage> : null}
       {openModal === "snooze" ? (
         <SnoozeModal

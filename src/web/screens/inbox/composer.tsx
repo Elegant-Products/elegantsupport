@@ -263,7 +263,7 @@ function ReplyComposer({ ticket }: { ticket: Ticket }) {
   // Gone by itself once the files finish uploading or the failed ones are removed.
   const filesError = filesHeldSend ? blockingFilesError() : null;
   // The reply went out; only the close that follows it failed.
-  const closeError = changes.failed ? t("composer.closeFailed") : null;
+  const closeError = errorMessage(changes.error, t("composer.closeFailed"));
   const rows = inLiveChat ? 2 : 4;
 
   const hint = modeHint();

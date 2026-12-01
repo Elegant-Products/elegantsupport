@@ -4,6 +4,7 @@ import { Check, ChevronRight, X } from "lucide-react";
 import { Button, IconButton } from "../components/button";
 import { Card } from "../components/layout";
 import { ProgressRing } from "../components/progress-ring";
+import { errorMessage } from "../lib/validation";
 import { InlineMessage, SectionError, Skeleton } from "../components/states";
 import { cx } from "../lib/cx";
 import { useHideSetupChecklist } from "./use-checklist-visibility";
@@ -29,7 +30,7 @@ export function SetupChecklistCard({ onHidden }: { onHidden?: () => void }) {
 
 function Checklist({ progress, onHidden }: { progress: SetupProgress; onHidden?: () => void }) {
   const { t } = useTranslation("setup");
-  const { hide, hiding, hideFailed } = useHideSetupChecklist(onHidden);
+  const { hide, hiding, hideError } = useHideSetupChecklist(onHidden);
 
   return (
     <Card>
@@ -45,9 +46,9 @@ function Checklist({ progress, onHidden }: { progress: SetupProgress; onHidden?:
           <X className="size-4" aria-hidden="true" />
         </IconButton>
       </div>
-      {hideFailed ? (
+      {hideError ? (
         <div className="px-5 pt-3">
-          <InlineMessage tone="error">{t("card.hideFailed")}</InlineMessage>
+          <InlineMessage tone="error">{errorMessage(hideError, t("card.hideFailed"))}</InlineMessage>
         </div>
       ) : null}
       {/* Without the footer, the last row's hover stays inside the card's rounded corners. */}

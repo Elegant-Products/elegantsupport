@@ -8,7 +8,7 @@ import { Modal } from "../../components/modal";
 import { InlineMessage } from "../../components/states";
 import { formatDateTime } from "../../lib/format";
 import { snoozePresets, toDateTimeLocal, type SnoozePreset } from "../../lib/snooze-times";
-import { focusField } from "../../lib/validation";
+import { errorMessage, focusField } from "../../lib/validation";
 import { useTicketChanges } from "./use-ticket-changes";
 
 type SnoozeChoice = SnoozePreset | "custom";
@@ -77,9 +77,9 @@ export function SnoozeModal({ ticket, open, onClose, onSnoozed }: SnoozeModalPro
       description={t("snooze.description")}
       footer={
         <>
-          {changes.failed ? (
+          {changes.error ? (
             <span className="mr-auto self-center">
-              <InlineMessage tone="error">{t("ticket.updateFailed")}</InlineMessage>
+              <InlineMessage tone="error">{errorMessage(changes.error, t("ticket.updateFailed"))}</InlineMessage>
             </span>
           ) : null}
           <Button onClick={onClose}>{t("common:actions.cancel")}</Button>

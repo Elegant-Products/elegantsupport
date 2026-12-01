@@ -75,6 +75,6 @@ export function useTicketChanges(ticketId: Id) {
     unsnooze,
     closeAfterSending,
     saving: updateTicket.isPending,
-    failed: updateTicket.isError,
+    error: updateTicket.error,
   };
 }

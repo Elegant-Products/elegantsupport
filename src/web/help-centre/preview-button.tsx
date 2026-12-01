@@ -3,6 +3,7 @@ import { ExternalLink } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { api } from "../api";
 import { Button } from "../components/button";
+import { errorMessage } from "../lib/validation";
 import { InlineMessage } from "../components/states";
 
 /**
@@ -37,7 +38,7 @@ export function HelpCentrePreviewButton() {
       <Button size="small" icon={<ExternalLink className="size-4" aria-hidden="true" />} loading={createPreview.isPending} onClick={openPreview}>
         {t("settings.site.preview")}
       </Button>
-      {createPreview.isError ? <InlineMessage tone="error">{t("settings.site.previewFailed")}</InlineMessage> : null}
+      {createPreview.isError ? <InlineMessage tone="error">{errorMessage(createPreview.error, t("settings.site.previewFailed"))}</InlineMessage> : null}
     </>
   );
 }

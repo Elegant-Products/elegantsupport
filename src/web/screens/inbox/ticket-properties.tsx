@@ -5,6 +5,7 @@ import { useAgents, useCurrentAgent } from "../../api/queries";
 import { PropertyList } from "../../components/property-list";
 import { SidebarCard } from "../../components/sidebar-card";
 import { Select } from "../../components/select";
+import { errorMessage } from "../../lib/validation";
 import { InlineMessage } from "../../components/states";
 import { agentOptions, assigneeFromValue, assigneeValue, priorityOptions, statusOptions } from "./ticket-options";
 import { ShortcutHint } from "../../shortcuts/shortcut-hint";
@@ -30,9 +31,9 @@ export function TicketProperties({ ticket }: { ticket: Ticket }) {
         <TicketTagsRow ticket={ticket} onChange={changes.setTags} />
         <TicketRatingRow ticket={ticket} />
       </PropertyList>
-      {changes.failed ? (
+      {changes.error ? (
         <div className="px-2.5 pb-2">
-          <InlineMessage tone="error">{t("ticket.updateFailed")}</InlineMessage>
+          <InlineMessage tone="error">{errorMessage(changes.error, t("ticket.updateFailed"))}</InlineMessage>
         </div>
       ) : null}
     </SidebarCard>

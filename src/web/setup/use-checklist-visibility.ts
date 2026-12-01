@@ -25,7 +25,7 @@ export function useHideSetupChecklist(onHidden?: () => void) {
     try {
       await setDismissed.mutateAsync(true);
     } catch {
-      // The card stays and says so (hideFailed).
+      // The card stays and says so (hideError).
       return;
     }
     showToast(t("hidden.toast"), "info", { label: t("hidden.undo"), onSelect: () => void undoHide() });
@@ -34,7 +34,7 @@ export function useHideSetupChecklist(onHidden?: () => void) {
     }
   }
 
-  return { hide: () => void hide(), hiding: setDismissed.isPending, hideFailed: setDismissed.isError };
+  return { hide: () => void hide(), hiding: setDismissed.isPending, hideError: setDismissed.error };
 }
 
 /** Shows the checklist again, from the account menu. */
