@@ -256,10 +256,10 @@ function ReplyComposer({ ticket }: { ticket: Ticket }) {
     );
   }
 
-  const sendError = addMessage.isError ? t("composer.sendFailed") : null;
+  const sendError = errorMessage(addMessage.error, t("composer.sendFailed"));
   // The server says what to fix, like a missing API key.
   const aiError = errorMessage(draftAiReply.error, t("composer.aiDraftFailed"));
-  const endError = endChat.isError ? t("chat.endFailed") : null;
+  const endError = errorMessage(endChat.error, t("chat.endFailed"));
   // Gone by itself once the files finish uploading or the failed ones are removed.
   const filesError = filesHeldSend ? blockingFilesError() : null;
   // The reply went out; only the close that follows it failed.
