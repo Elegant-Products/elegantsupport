@@ -95,6 +95,9 @@ describe("asking for a rating", () => {
     const ticket = await getFullTicket(db, workspaceId, ticketId);
     const customer = await db.query.customers.findFirst({ where: eq(customers.id, ticket.customerId) });
     expect(email.to).toBe(customer?.email);
+    // From the ticket's mailbox (its support address isn't confirmed, so its inbound address), and an answer comes back to the ticket.
+    expect(sent.fromAddress).toMatch(/<mb_[0-9a-f]+@inbound\.example\.com>$/);
+    expect(sent.replyTo).toMatch(new RegExp(`<mb_[0-9a-f]+\\+${ticketId}@inbound\\.example\\.com>$`));
     expect(email.subject).toBe(`How did we do? [#${ticket.number}]`);
     expect(email.text).toContain("Export stops at 1,000 rows");
     const token = /\/api\/rate\/([0-9a-f]{64})\?score=good/.exec(email.text)?.[1] ?? "";

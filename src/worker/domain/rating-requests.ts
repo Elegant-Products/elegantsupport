@@ -2,7 +2,10 @@ import { and, eq, gt } from "drizzle-orm";
 import type { Id } from "../../shared/types";
 import { hashToken, randomToken } from "../auth/tokens";
 import type { Db } from "../db/client";
-import { customers, ratingRequests, tickets, workspaces } from "../db/schema";
+import { customers, mailboxes, ratingRequests, tickets, workspaces } from "../db/schema";
+import { formatAddress, withPlusTag } from "../email/addresses";
+import { sendFromMailbox } from "../email/mailbox-sender";
+import { PermanentSendError } from "../email/postmark";
 import { deliverSystemEmail } from "../hooks/email";
 import { enqueueJob, type JobHandler } from "../jobs/run-jobs";
 import { appOrigin } from "../lib/app-url";
@@ -15,7 +18,10 @@ import { getSatisfactionSettings, ratingRefusal } from "./satisfaction";
  * workspace's delay; when it runs, and the ticket is still closed, unrated and not in
  * Trash, the customer gets an email whose three links each record a rating with one
  * click. The links need no sign-in: each email holds a random token whose SHA-256 is
- * in rating_requests, and it works for 30 days.
+ * in rating_requests, and it works for 30 days. A conversation that came by email
+ * gets it from its mailbox (email/mailbox-sender.ts) with the ticket's Reply-To, so a
+ * customer who answers the email instead of clicking reaches the ticket; one from the
+ * widget gets it from the install's own address.
  */
 
 export const RATING_JOB_KIND = "satisfaction.ask";
@@ -82,8 +88,46 @@ export const sendRatingEmail: JobHandler = async (db, env, job) => {
     askForComment: settings.askForComment,
   });
   // Sent from here rather than queued again, so the link's token never waits in a job.
-  await deliverSystemEmail(env, db, { workspaceId, to: row.customer.email, ...email });
+  const mailbox = await findTicketMailbox(db, workspaceId, row.ticket.mailboxId);
+  if (mailbox === null) {
+    await deliverSystemEmail(env, db, { workspaceId, to: row.customer.email, ...email });
+    return;
+  }
+  try {
+    await sendFromMailbox(
+      env,
+      db,
+      mailbox,
+      row.workspace.name,
+      {
+        workspaceId,
+        to: row.customer.email,
+        replyTo: formatAddress(row.workspace.name, withPlusTag(mailbox.forwardingAddress, ticketId)),
+        subject: email.subject,
+        text: email.text,
+        html: email.html,
+        headers: {},
+        attachments: [],
+      },
+      now,
+    );
+  } catch (error) {
+    // Postmark refused the email itself (a bad address): sending it again won't help.
+    if (error instanceof PermanentSendError) {
+      console.error(`Elegant Support couldn't send the rating email for ticket ${ticketId}`, error);
+      return;
+    }
+    throw error;
+  }
 };
+
+async function findTicketMailbox(db: Db, workspaceId: Id, mailboxId: Id | null): Promise<typeof mailboxes.$inferSelect | null> {
+  if (mailboxId === null) {
+    return null;
+  }
+  const mailbox = await db.query.mailboxes.findFirst({ where: and(eq(mailboxes.workspaceId, workspaceId), eq(mailboxes.id, mailboxId)) });
+  return mailbox ?? null;
+}
 
 export interface RatingRequest {
   workspaceId: Id;
