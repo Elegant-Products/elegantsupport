@@ -206,4 +206,9 @@ describe("cutting quoted history", () => {
     expect(withoutQuotedHistory("Yes\n\n-----Original Message-----\nFrom: Sara")).toBe("Yes");
     expect(withoutQuotedHistory("> only a quote")).toBe("> only a quote");
   });
+
+  it("drops Zoho Mail's quote, which has dashes around its header and no colon", () => {
+    const zohoReply = "test reply\n\n---- On Tue, 01 Dec 2026 20:51:01 +0500 Asad <hello@getassistant.io> wrote ----\n\ntest";
+    expect(withoutQuotedHistory(zohoReply)).toBe("test reply");
+  });
 });

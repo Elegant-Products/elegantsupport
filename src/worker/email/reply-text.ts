@@ -9,6 +9,8 @@
 const QUOTE_HEADERS = [
   // Gmail, Apple Mail, Thunderbird: "On Tue, 3 Mar 2026 at 10:02, Sara <sara@acme.com> wrote:"
   /^On\b.*\bwrote:\s*$/,
+  // Zoho Mail: "---- On Tue, 01 Dec 2026 20:51:01 +0500 Asad <hello@acme.com> wrote ----"
+  /^-{2,}\s*On\b.*\bwrote\s*-{2,}$/,
   // Outlook
   /^-{2,}\s*Original Message\s*-{2,}\s*$/i,
   /^_{10,}\s*$/,
