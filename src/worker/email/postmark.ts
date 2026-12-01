@@ -8,10 +8,26 @@ const API = "https://api.postmarkapp.com";
 
 /** Postmark refused the email itself (a bad address, a sender it hasn't verified): sending it again won't help. */
 export class PermanentSendError extends Error {
-  constructor(message: string) {
+  /** Postmark's ErrorCode, or null when its answer had none. */
+  readonly errorCode: number | null;
+
+  constructor(message: string, errorCode: number | null) {
     super(message);
     this.name = "PermanentSendError";
+    this.errorCode = errorCode;
   }
+}
+
+/**
+ * Postmark's codes for a From address it won't send from: 400 "Sender signature not
+ * defined" (no verified domain or signature covers it), 401 "Sender signature not confirmed".
+ * https://postmarkapp.com/developer/api/overview#error-codes
+ */
+const UNVERIFIED_SENDER_CODES = [400, 401];
+
+/** Postmark refused the email because it can't send from its From address yet. */
+export function isUnverifiedSender(error: unknown): boolean {
+  return error instanceof PermanentSendError && error.errorCode !== null && UNVERIFIED_SENDER_CODES.includes(error.errorCode);
 }
 
 interface PostmarkError {
@@ -19,13 +35,24 @@ interface PostmarkError {
   Message?: string;
 }
 
-async function errorText(response: Response): Promise<string> {
+interface PostmarkProblem {
+  text: string;
+  errorCode: number | null;
+}
+
+async function readProblem(response: Response): Promise<PostmarkProblem> {
   try {
     const body = (await response.json()) as PostmarkError;
-    return `Postmark answered ${response.status}: ${body.Message ?? "no message"} (code ${body.ErrorCode ?? "none"})`;
+    const errorCode = body.ErrorCode ?? null;
+    return { text: `Postmark answered ${response.status}: ${body.Message ?? "no message"} (code ${errorCode ?? "none"})`, errorCode };
   } catch {
-    return `Postmark answered ${response.status}`;
+    return { text: `Postmark answered ${response.status}`, errorCode: null };
   }
+}
+
+async function errorText(response: Response): Promise<string> {
+  const problem = await readProblem(response);
+  return problem.text;
 }
 
 // ---------- Sending ----------
@@ -60,7 +87,8 @@ export async function postmarkSend(serverToken: string, email: PostmarkEmail): P
     body: JSON.stringify(email),
   });
   if (response.status === 422) {
-    throw new PermanentSendError(await errorText(response));
+    const problem = await readProblem(response);
+    throw new PermanentSendError(problem.text, problem.errorCode);
   }
   if (!response.ok) {
     throw new Error(await errorText(response));

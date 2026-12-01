@@ -11,7 +11,8 @@ import { newId } from "../lib/ids";
 import { isoTime } from "../lib/time";
 import { addressPart, domainOf, formatAddress, withPlusTag } from "./addresses";
 import { emailHtml, emailText } from "./email-body";
-import { sendEmail, type EmailFile } from "./send";
+import { isUnverifiedSender } from "./postmark";
+import { sendEmail, type EmailFile, type OutgoingEmail, type SentEmail } from "./send";
 
 /**
  * An agent's reply on an email ticket, as the email the customer gets:
@@ -19,7 +20,9 @@ import { sendEmail, type EmailFile } from "./send";
  *   or the AI teammate wrote comes from the workspace's name and says it was automatic.
  *   Until the support address is confirmed (domain/mailboxes.ts), the same name at the
  *   install's own address (SYSTEM_EMAIL_FROM) instead, so no workspace can send as an
- *   address it hasn't shown it reads.
+ *   address it hasn't shown it reads. A confirmed address whose domain Postmark can't
+ *   send from yet (its DKIM isn't set up) also falls back to the install's address, so
+ *   the reply still reaches the customer; the Mailboxes page shows the missing records.
  * - The reply, then the signature filled in when the reply was added (message.signature).
  * - Message-ID, In-Reply-To and References, so the customer's mail program keeps
  *   the conversation together and their answer finds its way back to the ticket.
@@ -101,6 +104,24 @@ function senderAddress(env: Env, mailbox: MailboxRow): string {
     return mailbox.supportAddress;
   }
   return addressPart(env.SYSTEM_EMAIL_FROM);
+}
+
+/**
+ * Sends the reply from its sender address. When Postmark won't send from a support
+ * address because its domain isn't verified yet, sends it again from the install's own.
+ */
+async function sendReply(env: Env, db: Db, email: OutgoingEmail, senderName: string, now: Date): Promise<SentEmail> {
+  const fallbackFrom = formatAddress(senderName, addressPart(env.SYSTEM_EMAIL_FROM));
+  try {
+    return await sendEmail(env, db, email, now);
+  } catch (error) {
+    const canFallBack = isUnverifiedSender(error) && email.from !== fallbackFrom;
+    if (!canFallBack) {
+      throw error;
+    }
+    console.warn(`Postmark can't send from ${email.from} yet; the reply goes from ${fallbackFrom}`, error);
+    return sendEmail(env, db, { ...email, from: fallbackFrom }, now);
+  }
 }
 
 /** The first email of a conversation an agent started keeps its subject; every later one is "Re:". */
@@ -192,12 +213,13 @@ export async function deliverReplyEmail(env: Env, db: Db, workspaceId: Id, ticke
   const ownId = `${messageId}.${ticketId}@${inboundDomain}`;
   const earlier = await earlierMessageIds(db, workspaceId, ticketId);
   const parts = bodyParts(reply.message);
-  const sent = await sendEmail(
+  const name = senderName(reply);
+  const sent = await sendReply(
     env,
     db,
     {
       workspaceId,
-      from: formatAddress(senderName(reply), senderAddress(env, reply.mailbox)),
+      from: formatAddress(name, senderAddress(env, reply.mailbox)),
       to: reply.customerEmail,
       replyTo: formatAddress(reply.workspaceName, withPlusTag(reply.mailbox.forwardingAddress, ticketId)),
       subject: await subjectFor(db, reply),
@@ -206,6 +228,7 @@ export async function deliverReplyEmail(env: Env, db: Db, workspaceId: Id, ticke
       headers: threadingHeaders(ownId, earlier, reply.writtenByAutomation),
       attachments: await readFiles(env, db, workspaceId, messageId),
     },
+    name,
     now,
   );
   const headerIds = [ownId];

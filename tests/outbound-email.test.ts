@@ -240,6 +240,26 @@ describe("sendReplyEmail through Postmark", () => {
     const refused = await db.select().from(jobs).where(eq(jobs.workspaceId, conversation.workspaceId));
     expect(refused.find((job) => job.payload !== null && (job.payload as { messageId: string }).messageId === second)?.status).toBe("done");
   });
+
+  it("sends from the install's own address when Postmark can't send from the confirmed support address yet", async () => {
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    const conversation = await emailConversation();
+    const messageId = await addReply(conversation);
+    const fetchSpy = vi
+      .spyOn(globalThis, "fetch")
+      .mockResolvedValueOnce(Response.json({ ErrorCode: 400, Message: "The 'From' address you supplied is not a Sender Signature on your account." }, { status: 422 }))
+      .mockResolvedValueOnce(Response.json({ ErrorCode: 0, MessageID: "pm-fallback" }));
+    await sendReplyEmail(POSTMARK_ENV, db, conversation.workspaceId, conversation.ticketId, messageId);
+    await runJobs(POSTMARK_ENV);
+
+    expect(fetchSpy).toHaveBeenCalledTimes(2);
+    const firstFrom = JSON.parse(String(fetchSpy.mock.calls[0][1]?.body)).From;
+    const secondFrom = JSON.parse(String(fetchSpy.mock.calls[1][1]?.body)).From;
+    expect(firstFrom).not.toContain(addressPart(env.SYSTEM_EMAIL_FROM));
+    expect(secondFrom).toBe(`"Sara Malik" <${addressPart(env.SYSTEM_EMAIL_FROM)}>`);
+    const [reply] = await db.select().from(messages).where(eq(messages.id, messageId));
+    expect(reply).toMatchObject({ deliveryStatus: "sent", providerMessageId: "pm-fallback" });
+  });
 });
 
 describe("a reply's delivery", () => {
