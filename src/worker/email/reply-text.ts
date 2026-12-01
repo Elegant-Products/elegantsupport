@@ -11,6 +11,12 @@ const QUOTE_HEADERS = [
   /^On\b.*\bwrote:\s*$/,
   // Zoho Mail: "---- On Tue, 01 Dec 2026 20:51:01 +0500 Asad <hello@acme.com> wrote ----"
   /^-{2,}\s*On\b.*\bwrote\s*-{2,}$/,
+  // German: "Am 01.12.2026 um 20:51 schrieb Sara <sara@acme.com>:"
+  /^Am\b.*\bschrieb\b.*:\s*$/,
+  // French: "Le mar. 1 déc. 2026 à 20:51, Sara <sara@acme.com> a écrit :"
+  /^Le\b.*\ba écrit\s*:\s*$/,
+  // Spanish: "El mar, 1 dic 2026 a las 20:51, Sara (<sara@acme.com>) escribió:"
+  /^El\b.*\bescribió:\s*$/,
   // Outlook
   /^-{2,}\s*Original Message\s*-{2,}\s*$/i,
   /^_{10,}\s*$/,
@@ -20,16 +26,23 @@ const QUOTE_HEADERS = [
 /** RFC 3676's signature line, "-- ", and the "Sent from my iPhone" family. */
 const SIGNATURE_STARTS = [/^-- ?$/, /^Sent from my \w+/i, /^Get Outlook for /i];
 
-function startsQuote(lines: string[], index: number): boolean {
-  const line = lines[index].trim();
+function isQuoteHeader(text: string): boolean {
   for (const pattern of QUOTE_HEADERS) {
-    if (pattern.test(line)) {
+    if (pattern.test(text)) {
       return true;
     }
   }
-  // Gmail wraps a long "On … wrote:" over two lines.
+  return false;
+}
+
+function startsQuote(lines: string[], index: number): boolean {
+  const line = lines[index].trim();
+  if (isQuoteHeader(line)) {
+    return true;
+  }
+  // Gmail wraps a long header ("On … wrote:", "Am … schrieb …:") over two lines.
   const next = lines[index + 1]?.trim() ?? "";
-  return /^On\b/.test(line) && /wrote:\s*$/.test(next);
+  return next !== "" && isQuoteHeader(`${line} ${next}`);
 }
 
 function startsSignature(line: string): boolean {

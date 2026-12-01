@@ -211,4 +211,17 @@ describe("cutting quoted history", () => {
     const zohoReply = "test reply\n\n---- On Tue, 01 Dec 2026 20:51:01 +0500 Asad <hello@getassistant.io> wrote ----\n\ntest";
     expect(withoutQuotedHistory(zohoReply)).toBe("test reply");
   });
+
+  it("drops German, French and Spanish quotes, including Gmail's two-line wrap", () => {
+    const german = "Danke!\n\nAm 01.12.2026 um 20:51 schrieb Asad <hello@acme.com>:\n> Hallo";
+    const french = "Merci !\n\nLe mar. 1 déc. 2026 à 20:51, Asad <hello@acme.com> a écrit :\n> Bonjour";
+    const spanish = "¡Gracias!\n\nEl mar, 1 dic 2026 a las 20:51, Asad (<hello@acme.com>)\nescribió:\n> Hola";
+    expect(withoutQuotedHistory(german)).toBe("Danke!");
+    expect(withoutQuotedHistory(french)).toBe("Merci !");
+    expect(withoutQuotedHistory(spanish)).toBe("¡Gracias!");
+  });
+
+  it("keeps a line that only starts like a quote header", () => {
+    expect(withoutQuotedHistory("Le plan est bon.\nEl martes funciona.")).toBe("Le plan est bon.\nEl martes funciona.");
+  });
 });
