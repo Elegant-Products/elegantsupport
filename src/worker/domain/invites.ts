@@ -10,7 +10,7 @@ import { hashToken } from "../auth/tokens";
 import { runTogether, type Db, type Statement } from "../db/client";
 import { agents, invites, users, workspaces } from "../db/schema";
 import type { SignedInMember } from "../env";
-import { getOutboundEmailAllowance } from "../extensions";
+import { getOutboundEmailPolicy } from "../extensions";
 import { sendAccountEmail } from "../hooks/email";
 import { newId } from "../lib/ids";
 import { notFound, RequestError } from "../lib/errors";
@@ -99,8 +99,8 @@ export async function inviteAgent(env: Env, db: Db, member: SignedInMember, inpu
       }),
     );
   }
-  const allowance = getOutboundEmailAllowance();
-  const refusal = await allowance.refusal(db, workspaceId, now);
+  const policy = getOutboundEmailPolicy();
+  const refusal = await policy.refusal(env, db, workspaceId, now);
   if (refusal !== null) {
     throw new RequestError(429, refusal);
   }
@@ -143,7 +143,7 @@ export async function inviteAgent(env: Env, db: Db, member: SignedInMember, inpu
     inviterName: member.agent.name,
     workspaceName: member.workspace.name,
   });
-  await allowance.recordSent(db, workspaceId, now);
+  await policy.recordSent(db, workspaceId, now);
   return getAgent(db, workspaceId, agentId, now);
 }
 

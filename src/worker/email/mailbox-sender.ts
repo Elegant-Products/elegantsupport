@@ -1,7 +1,7 @@
 import type { Db } from "../db/client";
 import type { mailboxes } from "../db/schema";
 import { addressPart, formatAddress } from "./addresses";
-import { getOutboundEmailAllowance } from "../extensions";
+import { getOutboundEmailPolicy } from "../extensions";
 import { isUnverifiedSender, PermanentSendError } from "./postmark";
 import { sendEmail, type OutgoingEmail, type SentEmail } from "./send";
 
@@ -18,7 +18,7 @@ import { sendEmail, type OutgoingEmail, type SentEmail } from "./send";
  * record, an inbound domain the install never added to Postmark), the email goes again
  * from the next one, so it still reaches the customer.
  *
- * Each email counts against the workspace's outbound allowance (extensions.ts). Over it,
+ * Each email goes through the host's outbound email policy (extensions.ts). When it says no,
  * the email is refused like one Postmark refuses: a reply is marked "Not delivered" with
  * the reason, and nothing tries it again.
  */
@@ -70,7 +70,7 @@ async function sendFromBestAddress(
   return sendEmail(env, db, { ...email, from: formatAddress(senderName, lastAddress) }, now);
 }
 
-/** Sends `email` as `senderName` at the best address Postmark will send from for this mailbox, within the workspace's allowance. */
+/** Sends `email` as `senderName` at the best address Postmark will send from for this mailbox, if the outbound email policy allows it. */
 export async function sendFromMailbox(
   env: Env,
   db: Db,
@@ -79,12 +79,12 @@ export async function sendFromMailbox(
   email: Omit<OutgoingEmail, "from">,
   now: Date,
 ): Promise<SentEmail> {
-  const allowance = getOutboundEmailAllowance();
-  const refusal = await allowance.refusal(db, mailbox.workspaceId, now);
+  const policy = getOutboundEmailPolicy();
+  const refusal = await policy.refusal(env, db, mailbox.workspaceId, now);
   if (refusal !== null) {
     throw new PermanentSendError(refusal, null);
   }
   const sent = await sendFromBestAddress(env, db, mailbox, senderName, email, now);
-  await allowance.recordSent(db, mailbox.workspaceId, now);
+  await policy.recordSent(db, mailbox.workspaceId, now);
   return sent;
 }

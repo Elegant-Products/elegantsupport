@@ -99,36 +99,50 @@ export function getAiModelSource(): AiModelSource {
   return aiModelSource;
 }
 
-// ---------- Outbound email allowance ----------
+// ---------- Outbound email policy ----------
+
+/** A reply Postmark's webhook reported as undelivered: a hard bounce of some kind, or the customer marking it as spam. */
+export type UndeliveredReason = "bounce" | "spamComplaint";
 
 /**
- * How much email a workspace may send to people outside its team: replies, automatic
- * replies and rating emails to customers (email/mailbox-sender.ts), and invites
- * (domain/invites.ts). Every workspace sends through the install's one Postmark server,
- * so a host can cap what a workspace sends before it has paid, to keep that server's
- * sending reputation. The open app has no cap.
+ * Every workspace sends through the install's one Postmark server, so one workspace's spam
+ * can hurt everyone's delivery. A host with workspaces it doesn't know, like the cloud's
+ * free trials, can use this to:
+ * - refuse email to people outside the team: replies, automatic replies and rating emails
+ *   to customers (email/mailbox-sender.ts), and invites (domain/invites.ts);
+ * - count what each workspace sends, and the replies that bounced or were reported as spam
+ *   (domain/email-delivery.ts), so it can pause a workspace that sends badly;
+ * - send a workspace's email on a Postmark message stream of its own (email/send.ts), so it
+ *   can be paused at Postmark without touching anyone else's.
+ * The open app's policy refuses nothing, counts nothing, and sends everything on "outbound".
  */
-export interface OutboundEmailAllowance {
+export interface OutboundEmailPolicy {
   /** Null when the workspace may send one more email now, or the sentence that says why it can't. */
-  refusal(db: Db, workspaceId: Id, now: Date): Promise<string | null>;
+  refusal(env: Env, db: Db, workspaceId: Id, now: Date): Promise<string | null>;
   /** Counts one email sent, or one invite queued. */
   recordSent(db: Db, workspaceId: Id, now: Date): Promise<void>;
+  /** Counts one reply Postmark reported as undelivered. */
+  recordUndelivered(env: Env, db: Db, workspaceId: Id, reason: UndeliveredReason, now: Date): Promise<void>;
+  /** The Postmark message stream for the workspace's email, or null for the install's own (email/send.ts). */
+  messageStream(env: Env, db: Db, workspaceId: Id): Promise<string | null>;
 }
 
-const noCap: OutboundEmailAllowance = {
+const sendEverything: OutboundEmailPolicy = {
   refusal: async () => null,
   recordSent: async () => {},
+  recordUndelivered: async () => {},
+  messageStream: async () => null,
 };
 
-let outboundEmailAllowance: OutboundEmailAllowance = noCap;
+let outboundEmailPolicy: OutboundEmailPolicy = sendEverything;
 
-/** For a host that caps what a workspace sends, like the cloud's daily cap for workspaces with no card. */
-export function setOutboundEmailAllowance(allowance: OutboundEmailAllowance): void {
-  outboundEmailAllowance = allowance;
+/** For a host that limits what workspaces send, like the cloud's rules for workspaces with no card. */
+export function setOutboundEmailPolicy(policy: OutboundEmailPolicy): void {
+  outboundEmailPolicy = policy;
 }
 
-export function getOutboundEmailAllowance(): OutboundEmailAllowance {
-  return outboundEmailAllowance;
+export function getOutboundEmailPolicy(): OutboundEmailPolicy {
+  return outboundEmailPolicy;
 }
 
 // ---------- Routes ----------

@@ -4,6 +4,7 @@ import type { Db } from "../db/client";
 import { outbox } from "../db/schema";
 import { newId } from "../lib/ids";
 import { isoTime } from "../lib/time";
+import { getOutboundEmailPolicy } from "../extensions";
 import { postmarkSend, type PostmarkAttachment } from "./postmark";
 
 /**
@@ -12,7 +13,12 @@ import { postmarkSend, type PostmarkAttachment } from "./postmark";
  * it is kept in the outbox table instead, so local development and tests never send
  * real mail; the dashboard's /dev/outbox page shows it. The daily pruning sweep deletes
  * what has been there 7 days (domain/pruning.ts).
+ *
+ * Postmark sends it on the "outbound" message stream, unless the host's outbound email
+ * policy names another one for the workspace (extensions.ts).
  */
+
+const DEFAULT_MESSAGE_STREAM = "outbound";
 
 export interface EmailFile {
   fileName: string;
@@ -64,7 +70,7 @@ function postmarkAttachments(files: EmailFile[]): PostmarkAttachment[] {
   return list;
 }
 
-async function sendWithPostmark(serverToken: string, email: OutgoingEmail): Promise<SentEmail> {
+async function sendWithPostmark(serverToken: string, messageStream: string, email: OutgoingEmail): Promise<SentEmail> {
   const providerMessageId = await postmarkSend(serverToken, {
     From: email.from,
     To: email.to,
@@ -74,7 +80,7 @@ async function sendWithPostmark(serverToken: string, email: OutgoingEmail): Prom
     HtmlBody: email.html ?? undefined,
     Headers: postmarkHeaders(email.headers),
     Attachments: postmarkAttachments(email.attachments),
-    MessageStream: "outbound",
+    MessageStream: messageStream,
   });
   return { providerMessageId };
 }
@@ -110,7 +116,15 @@ export async function sendEmail(env: Env, db: Db, email: OutgoingEmail, now: Dat
   if (!serverToken) {
     return keepInOutbox(db, email, now);
   }
-  return sendWithPostmark(serverToken, email);
+  return sendWithPostmark(serverToken, await messageStreamFor(env, db, email), email);
+}
+
+async function messageStreamFor(env: Env, db: Db, email: OutgoingEmail): Promise<string> {
+  if (email.workspaceId === null) {
+    return DEFAULT_MESSAGE_STREAM;
+  }
+  const hostStream = await getOutboundEmailPolicy().messageStream(env, db, email.workspaceId);
+  return hostStream ?? DEFAULT_MESSAGE_STREAM;
 }
 
 const OUTBOX_PAGE = 100;

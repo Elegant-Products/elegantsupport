@@ -72,7 +72,8 @@ export interface PostmarkEmail {
   HtmlBody?: string;
   Headers: { Name: string; Value: string }[];
   Attachments: PostmarkAttachment[];
-  MessageStream: "outbound";
+  /** "outbound", or the stream a host names for the workspace (email/send.ts). */
+  MessageStream: string;
 }
 
 /**

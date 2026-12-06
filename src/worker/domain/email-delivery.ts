@@ -2,6 +2,7 @@ import { and, eq } from "drizzle-orm";
 import type { Id } from "../../shared/types";
 import type { Db } from "../db/client";
 import { messages } from "../db/schema";
+import { getOutboundEmailPolicy } from "../extensions";
 import { publishLiveEvent } from "../hooks/realtime";
 
 /**
@@ -45,7 +46,8 @@ export interface PostmarkDeliveryEvent {
 
 /**
  * A bounce or spam complaint from Postmark's webhook. One that means the reply didn't
- * arrive marks it failed; anything else (a soft bounce, an auto-responder, an email
+ * arrive marks it failed, and is counted against its workspace by the host's outbound
+ * email policy (extensions.ts); anything else (a soft bounce, an auto-responder, an email
  * that isn't a reply, like a password reset) is ignored.
  */
 export async function recordPostmarkEvent(env: Env, db: Db, event: PostmarkDeliveryEvent): Promise<void> {
@@ -61,4 +63,7 @@ export async function recordPostmarkEvent(env: Env, db: Db, event: PostmarkDeliv
     return;
   }
   await recordReplyNotDelivered(env, db, reply.workspaceId, reply.id, event.Description);
+  const isSpamComplaint = event.RecordType === "SpamComplaint" || event.Type === "SpamComplaint";
+  const reason = isSpamComplaint ? "spamComplaint" : "bounce";
+  await getOutboundEmailPolicy().recordUndelivered(env, db, reply.workspaceId, reason, new Date());
 }
