@@ -99,6 +99,38 @@ export function getAiModelSource(): AiModelSource {
   return aiModelSource;
 }
 
+// ---------- Outbound email allowance ----------
+
+/**
+ * How much email a workspace may send to people outside its team: replies, automatic
+ * replies and rating emails to customers (email/mailbox-sender.ts), and invites
+ * (domain/invites.ts). Every workspace sends through the install's one Postmark server,
+ * so a host can cap what a workspace sends before it has paid, to keep that server's
+ * sending reputation. The open app has no cap.
+ */
+export interface OutboundEmailAllowance {
+  /** Null when the workspace may send one more email now, or the sentence that says why it can't. */
+  refusal(db: Db, workspaceId: Id, now: Date): Promise<string | null>;
+  /** Counts one email sent, or one invite queued. */
+  recordSent(db: Db, workspaceId: Id, now: Date): Promise<void>;
+}
+
+const noCap: OutboundEmailAllowance = {
+  refusal: async () => null,
+  recordSent: async () => {},
+};
+
+let outboundEmailAllowance: OutboundEmailAllowance = noCap;
+
+/** For a host that caps what a workspace sends, like the cloud's daily cap for workspaces with no card. */
+export function setOutboundEmailAllowance(allowance: OutboundEmailAllowance): void {
+  outboundEmailAllowance = allowance;
+}
+
+export function getOutboundEmailAllowance(): OutboundEmailAllowance {
+  return outboundEmailAllowance;
+}
+
 // ---------- Routes ----------
 
 /** Who may call an extension's routes. */

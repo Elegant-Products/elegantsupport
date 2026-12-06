@@ -1,7 +1,8 @@
 import type { Db } from "../db/client";
 import type { mailboxes } from "../db/schema";
 import { addressPart, formatAddress } from "./addresses";
-import { isUnverifiedSender } from "./postmark";
+import { getOutboundEmailAllowance } from "../extensions";
+import { isUnverifiedSender, PermanentSendError } from "./postmark";
 import { sendEmail, type OutgoingEmail, type SentEmail } from "./send";
 
 /**
@@ -16,6 +17,10 @@ import { sendEmail, type OutgoingEmail, type SentEmail } from "./send";
  * When Postmark refuses a From it hasn't verified (a support domain without its DKIM
  * record, an inbound domain the install never added to Postmark), the email goes again
  * from the next one, so it still reaches the customer.
+ *
+ * Each email counts against the workspace's outbound allowance (extensions.ts). Over it,
+ * the email is refused like one Postmark refuses: a reply is marked "Not delivered" with
+ * the reason, and nothing tries it again.
  */
 
 type MailboxRow = typeof mailboxes.$inferSelect;
@@ -39,8 +44,7 @@ function senderAddresses(env: Env, mailbox: MailboxRow): string[] {
   return addresses;
 }
 
-/** Sends `email` as `senderName` at the best address Postmark will send from for this mailbox. */
-export async function sendFromMailbox(
+async function sendFromBestAddress(
   env: Env,
   db: Db,
   mailbox: MailboxRow,
@@ -64,4 +68,23 @@ export async function sendFromMailbox(
     }
   }
   return sendEmail(env, db, { ...email, from: formatAddress(senderName, lastAddress) }, now);
+}
+
+/** Sends `email` as `senderName` at the best address Postmark will send from for this mailbox, within the workspace's allowance. */
+export async function sendFromMailbox(
+  env: Env,
+  db: Db,
+  mailbox: MailboxRow,
+  senderName: string,
+  email: Omit<OutgoingEmail, "from">,
+  now: Date,
+): Promise<SentEmail> {
+  const allowance = getOutboundEmailAllowance();
+  const refusal = await allowance.refusal(db, mailbox.workspaceId, now);
+  if (refusal !== null) {
+    throw new PermanentSendError(refusal, null);
+  }
+  const sent = await sendFromBestAddress(env, db, mailbox, senderName, email, now);
+  await allowance.recordSent(db, mailbox.workspaceId, now);
+  return sent;
 }
