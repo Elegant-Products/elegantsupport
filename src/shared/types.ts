@@ -925,6 +925,8 @@ export interface AiSettings {
 export interface AiSettingsInput extends Omit<AiSettings, "keyHint"> {
   /** Only sent when the agent pastes a new key. */
   apiKey?: string;
+  /** True deletes the saved key, as when a workspace switches to a host's own model (Settings → AI teammate). */
+  removeApiKey: boolean;
 }
 
 /** A reply the AI teammate drafted for the composer. The agent edits and sends it. */

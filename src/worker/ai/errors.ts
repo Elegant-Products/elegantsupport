@@ -7,15 +7,7 @@ import { RequestError } from "../lib/errors";
  * which can echo part of the key.
  */
 
-export type AiFailure =
-  | "noKey"
-  | "keyRefused"
-  | "requestRefused"
-  | "busy"
-  | "unavailable"
-  | "unusableAnswer"
-  | "dailyLimitReached"
-  | "hostLimitReached";
+export type AiFailure = "noKey" | "keyRefused" | "requestRefused" | "busy" | "unavailable" | "unusableAnswer" | "dailyLimitReached" | "hostLimitReached";
 
 const MESSAGES: Record<AiFailure, string> = {
   noKey: "The AI teammate has no API key. Add your API key in Settings → AI teammate.",
@@ -25,7 +17,8 @@ const MESSAGES: Record<AiFailure, string> = {
   unavailable: "Your AI provider didn't answer in time. Try again in a moment.",
   unusableAnswer: "The AI teammate couldn't write an answer this time. Try again.",
   dailyLimitReached: "The AI teammate has reached its daily limit of calls. Raise the limit in Settings → AI teammate, or try again later.",
-  hostLimitReached: "The AI teammate has used all the AI this workspace's plan allows for now. Add your own API key in Settings → AI teammate, or try again later.",
+  hostLimitReached:
+    "The AI teammate has used all the AI this workspace's plan allows for now. Add your own API key in Settings → AI teammate, or try again later.",
 };
 
 /**

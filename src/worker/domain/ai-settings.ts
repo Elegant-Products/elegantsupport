@@ -68,14 +68,22 @@ interface SavedKey {
   keyHint: string | null;
 }
 
-/** A new key replaces the old one. A key only works for its own provider, so switching providers without a new key drops it. */
+const NO_KEY: SavedKey = { encryptedApiKey: null, keyHint: null };
+
+/**
+ * Removing the key drops it. A new key replaces the old one. A key only works for its own
+ * provider, so switching providers without a new key drops it.
+ */
 async function keyToStore(encryptionKey: string, workspaceId: Id, current: StoredAiSettings, input: AiSettingsInput): Promise<SavedKey> {
+  if (input.removeApiKey) {
+    return NO_KEY;
+  }
   if (input.apiKey) {
     const encryptedApiKey = await encryptSecret(encryptionKey, input.apiKey, apiKeyContext(workspaceId));
     return { encryptedApiKey, keyHint: input.apiKey.slice(-KEY_HINT_LENGTH) };
   }
   if (input.provider !== current.provider) {
-    return { encryptedApiKey: null, keyHint: null };
+    return NO_KEY;
   }
   return { encryptedApiKey: current.encryptedApiKey, keyHint: current.keyHint };
 }

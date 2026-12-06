@@ -15,9 +15,12 @@ import { useToast } from "../../components/toast";
 import { errorMessage, focusFirstError, hasErrors } from "../../lib/validation";
 import { FormFooter } from "./settings-parts";
 import { SectionPage } from "../../components/section-layout";
+import { getHostAiModel, type HostAiModelDisplay } from "../../extensions";
 import { AI_DAILY_CALL_LIMIT_MAX } from "../../../shared/ai";
 
 type AiField = "provider" | "apiKey" | "model" | "dailyCallLimit" | "handoffMessage";
+/** Where the AI teammate's model comes from: the host's own (only offered when the host has one), or the workspace's key. */
+type ModelSource = "host" | "ownKey";
 type AiErrors = Partial<Record<AiField, string>>;
 
 /** In the order the fields appear on screen, so the first error gets the focus. */
@@ -32,6 +35,14 @@ const FIELDS = Object.keys(FIELD_IDS) as AiField[];
 const PROVIDERS: AiProvider[] = ["openai", "anthropic"];
 const MODES: AiSettings["mode"][] = ["draft_only", "resolve_simple"];
 const HANDOFF_MAX_LENGTH = 300;
+
+/** A saved key always wins, so the host's model is the choice only while there is none. */
+function savedModelSource(hostModel: HostAiModelDisplay | null, settings: AiSettings): ModelSource {
+  if (hostModel !== null && settings.keyHint === null) {
+    return "host";
+  }
+  return "ownKey";
+}
 
 /** The limit as a whole number from 1 to the maximum, or null when the field holds anything else. */
 function parseDailyCallLimit(text: string): number | null {
@@ -70,16 +81,25 @@ function AiSettingsForm({ settings }: { settings: AiSettings }) {
   const [apiKey, setApiKey] = useState("");
   const [replacingKey, setReplacingKey] = useState(false);
   const [errors, setErrors] = useState<AiErrors>({});
+  const hostModel = getHostAiModel();
+  const initialModelSource = savedModelSource(hostModel, settings);
+  const [modelSource, setModelSource] = useState<ModelSource>(initialModelSource);
 
+  const usesOwnKey = modelSource === "ownKey";
   // A saved key only works for the provider it was saved with.
   const hasSavedKey = settings.keyHint !== null && provider === settings.provider;
   const showKeyField = !hasSavedKey || replacingKey;
   const showHandoff = mode === "resolve_simple";
 
-  /** What Save sends, apart from a new key. */
+  /** What Save sends, apart from a new key. On the host's model, the key's provider and model stay as saved. */
   function valuesToSave(): AiSettingsInput {
     const dailyCallLimit = parseDailyCallLimit(dailyCallLimitText) ?? settings.dailyCallLimit;
-    return { enabled, provider, model: model.trim(), mode, useKnowledgeBase, handoffMessage: handoffMessage.trim(), dailyCallLimit };
+    const common = { enabled, mode, useKnowledgeBase, handoffMessage: handoffMessage.trim(), dailyCallLimit };
+    if (!usesOwnKey) {
+      const removeApiKey = settings.keyHint !== null;
+      return { ...common, provider: settings.provider, model: settings.model, removeApiKey };
+    }
+    return { ...common, provider, model: model.trim(), removeApiKey: false };
   }
 
   const savedValues: AiSettingsInput = {
@@ -90,15 +110,20 @@ function AiSettingsForm({ settings }: { settings: AiSettings }) {
     useKnowledgeBase: settings.useKnowledgeBase,
     handoffMessage: settings.handoffMessage,
     dailyCallLimit: settings.dailyCallLimit,
+    removeApiKey: false,
   };
-  const isDirty = valuesDiffer(valuesToSave(), savedValues) || apiKey.trim() !== "" || dailyCallLimitText !== String(settings.dailyCallLimit);
+  const isDirty =
+    valuesDiffer(valuesToSave(), savedValues) ||
+    modelSource !== initialModelSource ||
+    apiKey.trim() !== "" ||
+    dailyCallLimitText !== String(settings.dailyCallLimit);
   const { leaveDialog } = useLeaveGuard(isDirty);
 
   function findError(field: AiField): string | undefined {
-    if (field === "apiKey" && enabled && !hasSavedKey && apiKey.trim() === "") {
+    if (field === "apiKey" && usesOwnKey && enabled && !hasSavedKey && apiKey.trim() === "") {
       return t("ai.connection.apiKeyRequired");
     }
-    if (field === "model" && model.trim() === "") {
+    if (field === "model" && usesOwnKey && model.trim() === "") {
       return t("ai.connection.modelRequired");
     }
     if (field === "dailyCallLimit" && parseDailyCallLimit(dailyCallLimitText) === null) {
@@ -135,7 +160,7 @@ function AiSettingsForm({ settings }: { settings: AiSettings }) {
       return;
     }
     const input = valuesToSave();
-    if (showKeyField && apiKey.trim() !== "") {
+    if (usesOwnKey && showKeyField && apiKey.trim() !== "") {
       input.apiKey = apiKey.trim();
     }
     saveSettings.mutate(input, {
@@ -155,18 +180,10 @@ function AiSettingsForm({ settings }: { settings: AiSettings }) {
     return t("ai.connection.apiKeyHint");
   }
 
-  const providerOptions = PROVIDERS.map((value) => ({ value, label: t(`ai.connection.providers.${value}`) }));
-  const modeOptions = MODES.map((value) => ({ value, label: t(`ai.behaviour.modes.${value}`) }));
-  const saveError = errorMessage(saveSettings.error, t("common:states.saveFailed"));
-
-  return (
-    <form noValidate onSubmit={submit} className="flex flex-col gap-6">
-      <Panel>
-        <Switch label={t("ai.enable")} description={t("ai.enableDescription")} checked={enabled} onChange={setEnabled} />
-        <p className="text-[13px] text-muted">{t("ai.billingNote")}</p>
-      </Panel>
-
-      <Panel title={t("ai.connection.title")}>
+  /** The workspace's own provider, key and model. */
+  function ownKeyFields() {
+    return (
+      <>
         <Select
           id={FIELD_IDS.provider}
           label={t("ai.connection.provider")}
@@ -208,6 +225,33 @@ function AiSettingsForm({ settings }: { settings: AiSettings }) {
           }}
           onBlur={() => checkField("model")}
         />
+      </>
+    );
+  }
+
+  const providerOptions = PROVIDERS.map((value) => ({ value, label: t(`ai.connection.providers.${value}`) }));
+  const modeOptions = MODES.map((value) => ({ value, label: t(`ai.behaviour.modes.${value}`) }));
+  const saveError = errorMessage(saveSettings.error, t("common:states.saveFailed"));
+
+  return (
+    <form noValidate onSubmit={submit} className="flex flex-col gap-6">
+      <Panel>
+        <Switch label={t("ai.enable")} description={t("ai.enableDescription")} checked={enabled} onChange={setEnabled} />
+        {usesOwnKey ? <p className="text-[13px] text-muted">{t("ai.billingNote")}</p> : null}
+      </Panel>
+
+      <Panel title={t("ai.connection.title")}>
+        {hostModel ? (
+          <ModelSourceChoice
+            hostModel={hostModel}
+            value={modelSource}
+            onChange={(value) => {
+              setModelSource(value);
+              clearError("apiKey");
+            }}
+          />
+        ) : null}
+        {usesOwnKey ? ownKeyFields() : null}
       </Panel>
 
       <Panel title={t("ai.behaviour.title")}>
@@ -311,4 +355,20 @@ function SavedKey({ hint, onReplace }: { hint: string; onReplace: () => void }) 
       </div>
     </div>
   );
+}
+
+interface ModelSourceChoiceProps {
+  hostModel: HostAiModelDisplay;
+  value: ModelSource;
+  onChange: (value: ModelSource) => void;
+}
+
+/** The host's own model or the workspace's key. Only shown when the host has a model of its own. */
+function ModelSourceChoice({ hostModel, value, onChange }: ModelSourceChoiceProps) {
+  const { t } = useTranslation("settings");
+  const options = [
+    { value: "host" as const, label: t(hostModel.labelKey, hostModel.values), description: t(hostModel.descriptionKey, hostModel.values) },
+    { value: "ownKey" as const, label: t("ai.connection.ownKey"), description: t("ai.connection.ownKeyDescription") },
+  ];
+  return <ChoiceGroup id="ai-model-source" label={t("ai.connection.source")} value={value} options={options} onChange={onChange} />;
 }

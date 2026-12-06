@@ -159,6 +159,9 @@
     "billingNote": "The AI teammate uses your own provider key, so your provider bills you for what it uses.",
     "connection": {
       "title": "Connection",
+      "source": "Which AI",
+      "ownKey": "Your own key",
+      "ownKeyDescription": "Your OpenAI or Anthropic API key. Your provider bills you for what it uses.",
       "provider": "Provider",
       "providers": {
         "openai": "OpenAI",

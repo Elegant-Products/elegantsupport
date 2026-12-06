@@ -114,7 +114,16 @@ describe("widget settings", () => {
   });
 });
 
-const aiInput = { enabled: true, provider: "anthropic", model: "claude-sonnet-5-5", mode: "draft_only", useKnowledgeBase: true, handoffMessage: "", dailyCallLimit: 200 };
+const aiInput = {
+  enabled: true,
+  provider: "anthropic",
+  model: "claude-sonnet-5-5",
+  mode: "draft_only",
+  useKnowledgeBase: true,
+  handoffMessage: "",
+  dailyCallLimit: 200,
+  removeApiKey: false,
+};
 
 describe("AI settings", () => {
   it("start off with no key", async () => {
@@ -146,6 +155,14 @@ describe("AI settings", () => {
     expect(kept.keyHint).toBe("1234");
     const switched = await put(cookie, "/settings/ai", { ...aiInput, enabled: false, provider: "openai" });
     expect(((await switched.json()) as AiSettings).keyHint).toBeNull();
+  });
+
+  it("delete the saved key when asked to remove it", async () => {
+    const { workspaceId, cookie } = await signedInWorkspace();
+    await put(cookie, "/settings/ai", { ...aiInput, apiKey: "sk-ant-secret-1234" });
+    const removed = await put(cookie, "/settings/ai", { ...aiInput, enabled: false, removeApiKey: true });
+    expect(((await removed.json()) as AiSettings).keyHint).toBeNull();
+    expect((await readAiSettings(db, workspaceId)).encryptedApiKey).toBeNull();
   });
 
   it("refuse turning it on without a key, and resolving without a handoff message", async () => {

@@ -21,6 +21,7 @@ const aiSettingsSchema = z.object({
   handoffMessage: z.string().trim().max(500),
   dailyCallLimit: z.number().int().min(1).max(AI_DAILY_CALL_LIMIT_MAX),
   apiKey: z.string().trim().min(1).max(API_KEY_MAX_LENGTH).optional(),
+  removeApiKey: z.boolean(),
 }) satisfies z.ZodType<AiSettingsInput>;
 
 aiSettingsRoutes.get("/settings/ai", async (context) => {

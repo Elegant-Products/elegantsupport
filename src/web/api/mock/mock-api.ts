@@ -417,9 +417,14 @@ export function createMockApi(): ApiClient {
 
     // ---------- AI teammate ----------
     getAiSettings: () => respond("getAiSettings", () => store.aiSettings),
-    saveAiSettings: ({ apiKey, ...settings }) =>
+    saveAiSettings: ({ apiKey, removeApiKey, ...settings }) =>
       respond("saveAiSettings", () => {
-        const keyHint = apiKey ? apiKey.slice(-4) : store.aiSettings.keyHint;
+        let keyHint = store.aiSettings.keyHint;
+        if (removeApiKey) {
+          keyHint = null;
+        } else if (apiKey) {
+          keyHint = apiKey.slice(-4);
+        }
         store.aiSettings = { ...settings, keyHint };
         return store.aiSettings;
       }),

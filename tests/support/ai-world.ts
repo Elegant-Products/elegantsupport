@@ -26,6 +26,7 @@ export async function turnOnAi(workspaceId: Id, changes: Partial<AiSettingsInput
     handoffMessage: "Thanks! A teammate will reply soon.",
     dailyCallLimit: DEFAULT_AI_DAILY_CALL_LIMIT,
     apiKey: API_KEY,
+    removeApiKey: false,
     ...changes,
   };
   await saveAiSettings(db, env.SETTINGS_ENCRYPTION_KEY, workspaceId, input, new Date());

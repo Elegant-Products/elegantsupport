@@ -49,7 +49,14 @@ describe("drafting a reply with AI", () => {
 
     const usage = await db.select().from(aiUsage).where(eq(aiUsage.workspaceId, workspaceId));
     expect(usage).toHaveLength(1);
-    expect(usage[0]).toMatchObject({ feature: "draft_reply", provider: "anthropic", model: "claude-opus-5-5", inputTokens: 321, outputTokens: 45, finished: true });
+    expect(usage[0]).toMatchObject({
+      feature: "draft_reply",
+      provider: "anthropic",
+      model: "claude-opus-5-5",
+      inputTokens: 321,
+      outputTokens: 45,
+      finished: true,
+    });
   });
 
   it("drafts through OpenAI's Responses API, without storing the conversation there", async () => {
@@ -210,7 +217,10 @@ describe("a host's own model (extensions.ts → setAiModelSource)", () => {
     expect(response.status).toBe(200);
     const [usage] = await db.select().from(aiUsage).where(eq(aiUsage.workspaceId, workspaceId));
     expect(usage).toMatchObject({ provider: "host-ai", model: "host-model-1", finished: true });
-    const billingJobs = await db.select().from(jobs).where(and(eq(jobs.workspaceId, workspaceId), eq(jobs.kind, "test.bill_usage")));
+    const billingJobs = await db
+      .select()
+      .from(jobs)
+      .where(and(eq(jobs.workspaceId, workspaceId), eq(jobs.kind, "test.bill_usage")));
     expect(billingJobs.map((job) => job.payload)).toEqual([{ usageId: usage.id }]);
   });
 
@@ -242,6 +252,7 @@ describe("a host's own model (extensions.ts → setAiModelSource)", () => {
       useKnowledgeBase: true,
       handoffMessage: "",
       dailyCallLimit: 200,
+      removeApiKey: false,
     };
     const response = await callApi("/settings/ai", jsonRequest("PUT", input, await signInAs(admin)));
     expect(response.status).toBe(200);

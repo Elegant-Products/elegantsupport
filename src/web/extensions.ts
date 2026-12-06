@@ -197,6 +197,30 @@ export function getSidebarHeader(): ComponentType | null {
   return sidebarHeader;
 }
 
+/**
+ * A model the host runs for the AI teammate, offered in Settings → AI teammate as a choice
+ * beside the workspace's own key, like the cloud's managed AI. The Worker's side is
+ * setAiModelSource with hostProvidesModel (src/worker/extensions.ts). Without one, the
+ * workspace's own key is the only way, as in the open app.
+ */
+export interface HostAiModelDisplay {
+  /** i18n keys for the choice's label and its quieter second line. */
+  labelKey: string;
+  descriptionKey: string;
+  /** What fills the keys' {{placeholders}}, like the replies included each month. */
+  values: Record<string, string | number>;
+}
+
+let hostAiModel: HostAiModelDisplay | null = null;
+
+export function setHostAiModel(display: HostAiModelDisplay): void {
+  hostAiModel = display;
+}
+
+export function getHostAiModel(): HostAiModelDisplay | null {
+  return hostAiModel;
+}
+
 const navItems: NavItem[] = [];
 const settingsGroups: SettingsGroup[] = [];
 const settingsSections: SettingsSection[] = [];
