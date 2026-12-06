@@ -45,7 +45,7 @@ describe("drafting a reply with AI", () => {
 
     const usage = await db.select().from(aiUsage).where(eq(aiUsage.workspaceId, workspaceId));
     expect(usage).toHaveLength(1);
-    expect(usage[0]).toMatchObject({ feature: "draft_reply", provider: "anthropic", model: "claude-opus-5-5", inputTokens: 321, outputTokens: 45 });
+    expect(usage[0]).toMatchObject({ feature: "draft_reply", provider: "anthropic", model: "claude-opus-5-5", inputTokens: 321, outputTokens: 45, finished: true });
   });
 
   it("drafts through OpenAI's Responses API, without storing the conversation there", async () => {

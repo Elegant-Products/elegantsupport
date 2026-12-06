@@ -788,6 +788,8 @@ export const aiUsage = sqliteTable(
     model: text("model").notNull(),
     inputTokens: integer("input_tokens").notNull(),
     outputTokens: integer("output_tokens").notNull(),
+    /** The model finished its answer: not cut off and not refused (AiCompletion.finished). */
+    finished: integer("finished", { mode: "boolean" }).notNull(),
     createdAt: text("created_at").notNull(),
   },
   (table) => [index("ai_usage_workspace_created").on(table.workspaceId, table.createdAt)],

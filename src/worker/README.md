@@ -299,7 +299,7 @@ Everything lives in `ai/`. Settings → AI teammate (`domain/ai-settings.ts`) ho
 - **Errors** (`errors.ts`): a missing key, a refused key or model, a busy provider, no answer in time, and an answer cut off or refused each have their own sentence ("Add your API key in Settings → AI teammate."). Logs carry the provider's status and error type only, never the key or the provider's message (which can quote part of the key).
 - **The cloud seam:** every feature gets its model from `getAiModelSource()` in `extensions.ts`. The open app's source (`own-key.ts`) decrypts the workspace's key; a host calls `setAiModelSource({ modelFor })` to supply a managed model instead. Prompts, the confidence rule and the usage log stay the same.
 - **Articles** (`knowledge.ts`): only the help centre's (published, not in Trash, in a public collection), so every answer is something the customer could read and every cited link opens. Keyword matching, like the help centre's search: up to three articles that share enough words with the question. Embeddings (Workers AI + Vectorize) are the step up if that misses too often.
-- **Usage:** every call is a row in `ai_usage` (workspace, feature, provider, model, tokens in and out), whatever came of the answer. The cloud meters AI use from it.
+- **Usage:** every call is a row in `ai_usage` (workspace, feature, provider, model, tokens in and out, and `finished`: whether the model finished its answer, migration 0023), whatever came of the answer. The cloud counts and bills its managed AI replies from it.
 
 The three features:
 

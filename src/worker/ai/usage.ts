@@ -18,6 +18,7 @@ export async function recordAiUsage(db: Db, workspaceId: Id, feature: AiFeature,
     model: model.model,
     inputTokens: completion.inputTokens,
     outputTokens: completion.outputTokens,
+    finished: completion.finished,
     createdAt: isoTime(now),
   });
 }
