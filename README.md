@@ -124,4 +124,4 @@ An extension's entry file imports `elegantsupport/web/start`, then its own regis
 
 ## License
 
-AGPL-3.0. Contributions need a signed Contributor License Agreement (set up before the repository goes public).
+AGPL-3.0: see [LICENSE](LICENSE). Contributions need a signed [Contributor License Agreement](CLA.md); a bot asks for it on your first pull request.
