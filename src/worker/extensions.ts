@@ -4,7 +4,8 @@ import type { Id, InboundEmailSetup, TrashKind, Workspace } from "../shared/type
 import type { Hono } from "hono";
 import type { AiModel } from "./ai/model";
 import { ownKeyModel } from "./ai/own-key";
-import type { Db } from "./db/client";
+import type { AiUsageRow } from "./ai/usage";
+import type { Db, Statement } from "./db/client";
 import type { StoredAiSettings } from "./domain/ai-settings";
 import { findOldestWorkspace } from "./domain/help-centre-site";
 import type { TrashedRecord, TrashKindRules } from "./domain/trash";
@@ -61,15 +62,30 @@ export function getInboundAddressPlan(): InboundAddressPlan {
 
 /**
  * Where the AI teammate's model comes from. `modelFor` runs before every call and
- * throws AiError("noKey") (ai/errors.ts) when the workspace has no way to call one.
+ * throws an AiError (ai/errors.ts) when the workspace has no way to call one: "noKey",
+ * or "hostLimitReached" with the host's own sentence when the host's allowance is used up.
  * The features, prompts, usage log and safety rules stay the same whoever provides it.
  */
 export interface AiModelSource {
+  /**
+   * True when the host runs a model of its own for workspaces without a key, so the AI
+   * teammate can be turned on without one. The open app's is false: a key is required.
+   */
+  hostProvidesModel: boolean;
   modelFor(env: Env, workspaceId: Id, settings: StoredAiSettings): Promise<AiModel>;
+  /**
+   * Writes the host adds to the batch that logs a call's usage row (ai/usage.ts), like
+   * queueing the job that bills it, so both land or neither does. The open app adds none.
+   */
+  usageStatements(db: Db, usage: AiUsageRow): Statement[];
 }
 
 /** The open app: the workspace's own OpenAI or Anthropic key from Settings → AI teammate. */
-const ownKeySource: AiModelSource = { modelFor: ownKeyModel };
+const ownKeySource: AiModelSource = {
+  hostProvidesModel: false,
+  modelFor: ownKeyModel,
+  usageStatements: () => [],
+};
 
 let aiModelSource: AiModelSource = ownKeySource;
 

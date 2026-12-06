@@ -27,7 +27,16 @@ export { htmlToText } from "./email/reply-text";
 
 // ---------- Trash and background jobs ----------
 export type { TrashedRecord, TrashKindRules } from "./domain/trash";
-export { enqueueJob, hasNoLiveJob, isLastAttempt, type JobHandler, type JobOwner, type JobRow } from "./jobs/run-jobs";
+export { enqueueJob, hasNoLiveJob, isLastAttempt, jobStatement, type JobHandler, type JobOwner, type JobRow } from "./jobs/run-jobs";
+
+// ---------- The AI teammate (a host's own model source) ----------
+export { aiUsage } from "./db/schema";
+export { AiError } from "./ai/errors";
+export type { AiCompletion, AiModel, AiRequest } from "./ai/model";
+export { ownKeyModel } from "./ai/own-key";
+export { anthropicModel } from "./ai/provider-anthropic";
+export type { AiUsageRow } from "./ai/usage";
+export type { StoredAiSettings } from "./domain/ai-settings";
 
 // ---------- Secrets ----------
 export { decryptSecret, encryptSecret } from "./lib/secret-box";

@@ -1,7 +1,11 @@
 import { and, eq } from "drizzle-orm";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { AiDraft } from "../src/shared/types";
-import { aiUsage } from "../src/worker/db/schema";
+import { AiError } from "../src/worker/ai/errors";
+import type { AiModel } from "../src/worker/ai/model";
+import { aiUsage, jobs } from "../src/worker/db/schema";
+import { getAiModelSource, setAiModelSource, type AiModelSource } from "../src/worker/extensions";
+import { jobStatement } from "../src/worker/jobs/run-jobs";
 import { addKbArticle, addKbCategory } from "./support/knowledge-base-world";
 import { addCheckoutArticle, API_KEY, promptOf, stubProvider, turnOnAi, turnOnAiWithoutKey } from "./support/ai-world";
 import { addAgent, addTicket, addWorkspace, callApi, db, jsonRequest, signInAs } from "./support/world";
@@ -174,5 +178,72 @@ describe("workspace isolation", () => {
     expect(promptOf(calls[0])).not.toContain(theirArticle.id);
     const theirUsage = await db.select().from(aiUsage).where(eq(aiUsage.workspaceId, other.workspaceId));
     expect(theirUsage).toHaveLength(0);
+  });
+});
+
+describe("a host's own model (extensions.ts → setAiModelSource)", () => {
+  const openSource = getAiModelSource();
+
+  afterEach(() => {
+    setAiModelSource(openSource);
+  });
+
+  const hostModel: AiModel = {
+    provider: "host-ai",
+    model: "host-model-1",
+    complete: async () => ({ text: "Hi Marco,\n\nClear your site cache.", finished: true, inputTokens: 10, outputTokens: 20 }),
+  };
+
+  /** A host that answers every workspace with its model and queues a billing job with each usage row. */
+  const hostSource: AiModelSource = {
+    hostProvidesModel: true,
+    modelFor: async () => hostModel,
+    usageStatements: (database, usage) => [jobStatement(database, usage.workspaceId, "test.bill_usage", { usageId: usage.id }, new Date())],
+  };
+
+  it("drafts for a workspace without a key, logs the host's provider, and lands the host's writes with the usage row", async () => {
+    setAiModelSource(hostSource);
+    const { workspaceId, ticketId, cookie } = await agentWithTicket();
+    await turnOnAiWithoutKey(workspaceId);
+
+    const response = await askForDraft(ticketId, cookie);
+    expect(response.status).toBe(200);
+    const [usage] = await db.select().from(aiUsage).where(eq(aiUsage.workspaceId, workspaceId));
+    expect(usage).toMatchObject({ provider: "host-ai", model: "host-model-1", finished: true });
+    const billingJobs = await db.select().from(jobs).where(and(eq(jobs.workspaceId, workspaceId), eq(jobs.kind, "test.bill_usage")));
+    expect(billingJobs.map((job) => job.payload)).toEqual([{ usageId: usage.id }]);
+  });
+
+  it("answers 429 with the host's own sentence when the host's limit is reached, without logging a call", async () => {
+    setAiModelSource({
+      ...hostSource,
+      modelFor: async () => {
+        throw new AiError("hostLimitReached", "This workspace has used its AI replies. Raise the limit in Billing.");
+      },
+    });
+    const { workspaceId, ticketId, cookie } = await agentWithTicket();
+    await turnOnAiWithoutKey(workspaceId);
+
+    const response = await askForDraft(ticketId, cookie);
+    expect(response.status).toBe(429);
+    expect(((await response.json()) as { message: string }).message).toBe("This workspace has used its AI replies. Raise the limit in Billing.");
+    expect(await db.select().from(aiUsage).where(eq(aiUsage.workspaceId, workspaceId))).toHaveLength(0);
+  });
+
+  it("lets a workspace turn the AI teammate on without a key", async () => {
+    setAiModelSource(hostSource);
+    const { workspaceId } = await agentWithTicket();
+    const admin = await addAgent(workspaceId, { roleId: "admin" });
+    const input = {
+      enabled: true,
+      provider: "anthropic",
+      model: "claude-opus-5-5",
+      mode: "draft_only",
+      useKnowledgeBase: true,
+      handoffMessage: "",
+      dailyCallLimit: 200,
+    };
+    const response = await callApi("/settings/ai", jsonRequest("PUT", input, await signInAs(admin)));
+    expect(response.status).toBe(200);
   });
 });

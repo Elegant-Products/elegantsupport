@@ -1,6 +1,7 @@
 import { DEFAULT_AI_MODELS, DEFAULT_AI_DAILY_CALL_LIMIT } from "../../shared/ai";
 import type { AiSettings, AiSettingsInput, Id } from "../../shared/types";
 import type { Db } from "../db/client";
+import { getAiModelSource } from "../extensions";
 import { RequestError } from "../lib/errors";
 import { encryptSecret } from "../lib/secret-box";
 import { readSettingsDocument, writeSettingsDocument } from "./workspace-settings";
@@ -79,9 +80,13 @@ async function keyToStore(encryptionKey: string, workspaceId: Id, current: Store
   return { encryptedApiKey: current.encryptedApiKey, keyHint: current.keyHint };
 }
 
-/** The settings screen asks for these before it saves; the server holds the same line. */
+/**
+ * The settings screen asks for these before it saves; the server holds the same line. A
+ * host with a model of its own (extensions.ts → hostProvidesModel) needs no key.
+ */
 function checkComplete(input: AiSettingsInput, key: SavedKey): void {
-  if (input.enabled && key.keyHint === null) {
+  const needsKey = !getAiModelSource().hostProvidesModel;
+  if (input.enabled && needsKey && key.keyHint === null) {
     throw new RequestError(422, "Enter an API key to turn on the AI teammate.");
   }
   if (input.mode === "resolve_simple" && input.handoffMessage === "") {
