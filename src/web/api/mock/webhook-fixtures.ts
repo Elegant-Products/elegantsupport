@@ -39,7 +39,7 @@ function ago(ms: number): string {
 export const webhookEndpoints: WebhookEndpoint[] = [
   {
     id: "wh_zapier",
-    url: "https://hooks.zapier.com/hooks/catch/18273645/bq7xk2/",
+    url: "https://hooks.zapier.example/hooks/catch/18273645/bq7xk2/",
     events: ["conversation.created", "conversation.customer_replied", "conversation.status_changed"],
     enabled: true,
     secretHint: "9fQ2",

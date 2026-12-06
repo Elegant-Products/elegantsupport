@@ -8,7 +8,7 @@ import * as schema from "../../src/worker/db/schema";
 /**
  * The demo's webhook endpoints and a few days of delivery history, from the mock's
  * fixtures. Each endpoint points at the reserved .example domain instead of the
- * mock's real-looking host (hooks.zapier.com → hooks.zapier.example), so a local
+ * mock's real-looking host (api.elegantproducts.ai → api.elegantproducts.example), so a local
  * install never sends demo events to a real service. Every endpoint gets a fresh
  * random secret, never shown to anyone.
  */
@@ -23,7 +23,7 @@ function ago(ms: number): string {
   return new Date(Date.now() - ms).toISOString();
 }
 
-/** "https://hooks.zapier.com/x" → "https://hooks.zapier.example/x". */
+/** "https://api.elegantproducts.ai/x" → "https://api.elegantproducts.example/x". */
 function onExampleDomain(url: string): string {
   const parsed = new URL(url);
   const labels = parsed.hostname.split(".");
