@@ -264,7 +264,7 @@ function AiSettingsForm({ settings }: { settings: AiSettings }) {
           min={1}
           max={AI_DAILY_CALL_LIMIT_MAX}
           label={t("ai.behaviour.dailyCallLimit")}
-          hint={t("ai.behaviour.dailyCallLimitHint")}
+          hint={usesOwnKey ? t("ai.behaviour.dailyCallLimitHint") : t("ai.behaviour.dailyCallLimitHostHint")}
           required
           value={dailyCallLimitText}
           error={errors.dailyCallLimit}

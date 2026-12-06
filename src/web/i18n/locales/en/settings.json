@@ -188,6 +188,7 @@
       "useKnowledgeBase": "Answer from the knowledge base",
       "dailyCallLimit": "Daily limit",
       "dailyCallLimitHint": "The most times a day the AI teammate may call your model. Each call is billed to your provider account. Past the limit, drafts wait, the widget offers the contact form and new conversations go to your team.",
+      "dailyCallLimitHostHint": "The most times a day the AI teammate may answer. Past the limit, drafts wait, the widget offers the contact form and new conversations go to your team.",
       "dailyCallLimitInvalid": "Enter a whole number from 1 to {{max}}.",
       "handoff": "Handoff message",
       "handoffHint": "What the customer sees when the AI teammate passes a ticket to your team.",
