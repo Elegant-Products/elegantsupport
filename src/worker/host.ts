@@ -17,13 +17,14 @@ export type { AppEnv, SignedInMember } from "./env";
 
 // ---------- Database ----------
 export { openDb, runTogether, type Db, type Statement } from "./db/client";
-export { agents, aiFirstAnswers, attachments, customers, jobs, mailboxes, messages, roles, sessions, tags, tickets, users, workspaces } from "./db/schema";
+export { agents, aiFirstAnswers, attachments, customers, jobs, mailboxes, messages, outbox, roles, sessions, tags, tickets, users, workspaces } from "./db/schema";
 export { newWorkspaceStatements } from "./domain/new-workspace";
 export { hasPermission, toRole, toWorkspace } from "./domain/workspace";
 export { checkNameIsFree } from "./domain/names";
 export { importConversation, IMPORTED_AUTHOR_ID, type ImportedConversation, type ImportedMessage, type ImportRecord } from "./domain/imported-conversations";
 export type { IncomingFile } from "./domain/files";
 export { htmlToText } from "./email/reply-text";
+export { sendEmail } from "./email/send";
 
 // ---------- Trash and background jobs ----------
 export type { TrashedRecord, TrashKindRules } from "./domain/trash";
