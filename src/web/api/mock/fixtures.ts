@@ -1348,6 +1348,7 @@ export const aiSettings: AiSettings = {
   useKnowledgeBase: true,
   dailyCallLimit: DEFAULT_AI_DAILY_CALL_LIMIT,
   handoffMessage: "I've passed this to a teammate, who will reply here soon.",
+  hostProvidesModel: false,
 };
 
 /** The example's own shop, connected so the ticket sidebar shows each customer's purchases (store-fixtures.ts). */

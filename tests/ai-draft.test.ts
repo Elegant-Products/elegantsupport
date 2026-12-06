@@ -203,7 +203,7 @@ describe("a host's own model (extensions.ts → setAiModelSource)", () => {
 
   /** A host that answers every workspace with its model and queues a billing job with each usage row. */
   const hostSource: AiModelSource = {
-    hostProvidesModel: true,
+    hostProvidesModel: () => true,
     modelFor: async () => hostModel,
     usageStatements: (database, usage) => [jobStatement(database, usage.workspaceId, "test.bill_usage", { usageId: usage.id }, new Date())],
   };

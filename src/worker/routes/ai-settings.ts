@@ -25,11 +25,11 @@ const aiSettingsSchema = z.object({
 }) satisfies z.ZodType<AiSettingsInput>;
 
 aiSettingsRoutes.get("/settings/ai", async (context) => {
-  return context.json(await getAiSettings(context.var.db, context.var.member.workspace.id));
+  return context.json(await getAiSettings(context.env, context.var.db, context.var.member.workspace.id));
 });
 
 aiSettingsRoutes.put("/settings/ai", requirePermission("manageSettings"), jsonBody(aiSettingsSchema), async (context) => {
   const input = context.req.valid("json");
-  const settings = await saveAiSettings(context.var.db, context.env.SETTINGS_ENCRYPTION_KEY, context.var.member.workspace.id, input, new Date());
+  const settings = await saveAiSettings(context.env, context.var.db, context.var.member.workspace.id, input, new Date());
   return context.json(settings);
 });

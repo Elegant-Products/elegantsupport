@@ -29,7 +29,7 @@ export async function turnOnAi(workspaceId: Id, changes: Partial<AiSettingsInput
     removeApiKey: false,
     ...changes,
   };
-  await saveAiSettings(db, env.SETTINGS_ENCRYPTION_KEY, workspaceId, input, new Date());
+  await saveAiSettings(env, db, workspaceId, input, new Date());
 }
 
 /** On, but with no key saved: what a host's settings could hold, which the settings screen never saves. */

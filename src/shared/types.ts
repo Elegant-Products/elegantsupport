@@ -920,9 +920,11 @@ export interface AiSettings {
   handoffMessage: string;
   /** Calls to the model allowed in any 24 hours. Past it, drafts fail with a message, the widget offers the contact form, and new conversations go to the team. */
   dailyCallLimit: number;
+  /** True when this server runs a model of its own, so the AI teammate works without a key (extensions.ts). Not saved: the server decides. */
+  hostProvidesModel: boolean;
 }
 
-export interface AiSettingsInput extends Omit<AiSettings, "keyHint"> {
+export interface AiSettingsInput extends Omit<AiSettings, "keyHint" | "hostProvidesModel"> {
   /** Only sent when the agent pastes a new key. */
   apiKey?: string;
   /** True deletes the saved key, as when a workspace switches to a host's own model (Settings → AI teammate). */

@@ -143,7 +143,7 @@ function isFinished(cursor: DataExportCursor): boolean {
 
 /** Writes files until the run's time or file budget is spent, or every part is written. Returns where it got to. */
 async function writeFiles(env: Env, db: Db, row: DataExportRow): Promise<Progress> {
-  const context: PartContext = { db, workspace: await getWorkspaceById(db, row.workspaceId), startedAt: row.startedAt, now: new Date() };
+  const context: PartContext = { env, db, workspace: await getWorkspaceById(db, row.workspaceId), startedAt: row.startedAt, now: new Date() };
   const progress: Progress = { cursor: row.cursor, files: row.files, conversationsDone: row.conversationsDone };
   const deadline = Date.now() + TIME_BUDGET_MS;
   let filesThisRun = 0;

@@ -13,7 +13,7 @@ import { readSettingsDocument, writeSettingsDocument } from "./workspace-setting
  */
 
 /** What the workspace_settings row holds: the settings and the encrypted key, or null when there is none. */
-export interface StoredAiSettings extends AiSettings {
+export interface StoredAiSettings extends Omit<AiSettings, "hostProvidesModel"> {
   encryptedApiKey: string | null;
 }
 
@@ -45,8 +45,8 @@ export async function readAiSettings(db: Db, workspaceId: Id): Promise<StoredAiS
   return { ...defaultSettings(), ...saved };
 }
 
-/** The settings as agents see them: everything but the key itself. */
-function withoutKey(stored: StoredAiSettings): AiSettings {
+/** The settings as agents see them: everything but the key itself, and whether this server has a model of its own. */
+function withoutKey(env: Env, stored: StoredAiSettings): AiSettings {
   return {
     enabled: stored.enabled,
     provider: stored.provider,
@@ -56,11 +56,12 @@ function withoutKey(stored: StoredAiSettings): AiSettings {
     useKnowledgeBase: stored.useKnowledgeBase,
     handoffMessage: stored.handoffMessage,
     dailyCallLimit: stored.dailyCallLimit,
+    hostProvidesModel: getAiModelSource().hostProvidesModel(env),
   };
 }
 
-export async function getAiSettings(db: Db, workspaceId: Id): Promise<AiSettings> {
-  return withoutKey(await readAiSettings(db, workspaceId));
+export async function getAiSettings(env: Env, db: Db, workspaceId: Id): Promise<AiSettings> {
+  return withoutKey(env, await readAiSettings(db, workspaceId));
 }
 
 interface SavedKey {
@@ -92,8 +93,8 @@ async function keyToStore(encryptionKey: string, workspaceId: Id, current: Store
  * The settings screen asks for these before it saves; the server holds the same line. A
  * host with a model of its own (extensions.ts → hostProvidesModel) needs no key.
  */
-function checkComplete(input: AiSettingsInput, key: SavedKey): void {
-  const needsKey = !getAiModelSource().hostProvidesModel;
+function checkComplete(env: Env, input: AiSettingsInput, key: SavedKey): void {
+  const needsKey = !getAiModelSource().hostProvidesModel(env);
   if (input.enabled && needsKey && key.keyHint === null) {
     throw new RequestError(422, "Enter an API key to turn on the AI teammate.");
   }
@@ -102,10 +103,10 @@ function checkComplete(input: AiSettingsInput, key: SavedKey): void {
   }
 }
 
-export async function saveAiSettings(db: Db, encryptionKey: string, workspaceId: Id, input: AiSettingsInput, now: Date): Promise<AiSettings> {
+export async function saveAiSettings(env: Env, db: Db, workspaceId: Id, input: AiSettingsInput, now: Date): Promise<AiSettings> {
   const current = await readAiSettings(db, workspaceId);
-  const key = await keyToStore(encryptionKey, workspaceId, current, input);
-  checkComplete(input, key);
+  const key = await keyToStore(env.SETTINGS_ENCRYPTION_KEY, workspaceId, current, input);
+  checkComplete(env, input, key);
   const stored: StoredAiSettings = {
     enabled: input.enabled,
     provider: input.provider,
@@ -118,5 +119,5 @@ export async function saveAiSettings(db: Db, encryptionKey: string, workspaceId:
     encryptedApiKey: key.encryptedApiKey,
   };
   await writeSettingsDocument(db, workspaceId, "ai", stored, now);
-  return withoutKey(stored);
+  return withoutKey(env, stored);
 }

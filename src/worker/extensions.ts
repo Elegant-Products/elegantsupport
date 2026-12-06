@@ -69,9 +69,10 @@ export function getInboundAddressPlan(): InboundAddressPlan {
 export interface AiModelSource {
   /**
    * True when the host runs a model of its own for workspaces without a key, so the AI
-   * teammate can be turned on without one. The open app's is false: a key is required.
+   * teammate can be turned on without one. The open app's is false: a key is required. A
+   * host can offer it only on some servers, like the cloud only once its own key is set.
    */
-  hostProvidesModel: boolean;
+  hostProvidesModel(env: Env): boolean;
   modelFor(env: Env, workspaceId: Id, settings: StoredAiSettings): Promise<AiModel>;
   /**
    * Writes the host adds to the batch that logs a call's usage row (ai/usage.ts), like
@@ -82,7 +83,7 @@ export interface AiModelSource {
 
 /** The open app: the workspace's own OpenAI or Anthropic key from Settings → AI teammate. */
 const ownKeySource: AiModelSource = {
-  hostProvidesModel: false,
+  hostProvidesModel: () => false,
   modelFor: ownKeyModel,
   usageStatements: () => [],
 };

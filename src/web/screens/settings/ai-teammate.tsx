@@ -81,7 +81,8 @@ function AiSettingsForm({ settings }: { settings: AiSettings }) {
   const [apiKey, setApiKey] = useState("");
   const [replacingKey, setReplacingKey] = useState(false);
   const [errors, setErrors] = useState<AiErrors>({});
-  const hostModel = getHostAiModel();
+  // The host's model is a choice only when the server says it runs one.
+  const hostModel = settings.hostProvidesModel ? getHostAiModel() : null;
   const initialModelSource = savedModelSource(hostModel, settings);
   const [modelSource, setModelSource] = useState<ModelSource>(initialModelSource);
 

@@ -28,6 +28,7 @@ import { listRoles } from "./workspace";
  */
 
 export interface PartContext {
+  env: Env;
   db: Db;
   workspace: Workspace;
   /** When the export started: README.txt's date, and every file's time in the archive. */
@@ -79,7 +80,7 @@ async function workspaceFile(context: PartContext): Promise<string> {
     mailboxes: await listMailboxes(db, workspace.id),
     helpCentre: await readHelpCentreSettings(db, workspace),
     widget: await readWidgetSettings(db, workspace.id, now),
-    aiTeammate: await getAiSettings(db, workspace.id),
+    aiTeammate: await getAiSettings(context.env, db, workspace.id),
     satisfaction: await getSatisfactionSettings(db, workspace.id),
     businessHours: await getBusinessHours(db, workspace),
     autoClose: await getAutoClose(db, workspace.id),

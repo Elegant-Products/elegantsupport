@@ -425,7 +425,7 @@ export function createMockApi(): ApiClient {
         } else if (apiKey) {
           keyHint = apiKey.slice(-4);
         }
-        store.aiSettings = { ...settings, keyHint };
+        store.aiSettings = { ...settings, keyHint, hostProvidesModel: store.aiSettings.hostProvidesModel };
         return store.aiSettings;
       }),
 
