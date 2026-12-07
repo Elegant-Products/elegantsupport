@@ -19,9 +19,9 @@ export type AutomaticReplyVerdict = "yes" | "unreadAddress" | "dailyLimit" | "un
  * asks.
  *
  * Anyone can type any address into the contact form or the widget, so a ticket from
- * there only gets an automatic email when its address is likely the writer's own: the
- * form or chat passed Turnstile, or the address has written in by email before.
- * Otherwise the helpdesk could be made to email strangers.
+ * there only gets an automatic email when the form or chat passed Turnstile (a person,
+ * not a script, sent it; it doesn't prove the address is theirs) or the address has
+ * written in by email before. Otherwise a script could make the helpdesk email strangers.
  *
  * No automatic reply goes to a no-reply or bounce address, where it would go nowhere or
  * start a loop. And a ticket gets at most MAX_AUTOMATIC_REPLIES_PER_DAY in any 24 hours, so
