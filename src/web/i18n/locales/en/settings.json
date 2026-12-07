@@ -86,8 +86,8 @@
         "admin": "On Google Workspace, an admin can turn forwarding off for everyone. If you can't add a forwarding address, ask your admin to allow Automatic forwarding in the Admin console, under Gmail, End User Access."
       },
       "microsoft": {
-        "turnOn": "In Outlook on the web, open Settings, then Mail, then Forwarding. Turn on Enable forwarding, paste the forwarding address and save.",
-        "admin": "Microsoft 365 often blocks forwarding to outside addresses. If your test email bounces with error 5.7.520, an admin has to allow it: in the Microsoft Defender portal, open the outbound spam filter policy and set Automatic forwarding rules to On."
+        "turnOn": "In Outlook on the web, open Settings, then Mail, then Forwarding. Turn on Enable forwarding, paste the forwarding address and save. A shared mailbox can't sign in, so an admin sets it in the Exchange admin center instead, under the mailbox's Manage email forwarding.",
+        "admin": "Microsoft 365 often blocks forwarding to outside addresses. If your test email bounces with an error that contains 5.7.520, an admin has to allow it for this mailbox only: in the Microsoft Defender portal, under Anti-spam policies, choose Create policy, then Outbound, apply it to the support mailbox and set Automatic forwarding rules to On. Leave the default policy as it is."
       },
       "other": {
         "turnOn": "In your email provider, forward the mail sent to your support address to that forwarding address."
