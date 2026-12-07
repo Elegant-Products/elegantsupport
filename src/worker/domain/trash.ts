@@ -132,14 +132,19 @@ export async function restoreAllFromTrash(env: Env, db: Db, member: SignedInMemb
   return { remaining: await countTrashed(db, rules.table, workspaceId) };
 }
 
-/** Deletes the record and its files. Only Trash calls this, for records already in Trash. */
+/**
+ * Deletes the record's files, then the record. Only Trash calls this, for records
+ * already in Trash. Files first, as deleteUnsentUploads does: if deleting them fails,
+ * the rows that name them are still there to try again, instead of files nothing
+ * points at any more.
+ */
 async function deleteRecord(env: Env, db: Db, rules: TrashKindRules<unknown>, workspaceId: Id, id: Id): Promise<void> {
   let fileKeys: string[] = [];
   if (rules.storedFiles) {
     fileKeys = await rules.storedFiles(db, workspaceId, id);
   }
-  await runTogether(db, rules.deleteForever(db, workspaceId, id));
   await deleteStoredFiles(env, fileKeys);
+  await runTogether(db, rules.deleteForever(db, workspaceId, id));
   await rules.announce?.(env, workspaceId, id);
 }
 
