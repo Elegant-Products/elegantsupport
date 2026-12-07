@@ -15,6 +15,7 @@ import { runTogether, type Db, type Statement } from "../db/client";
 import { automationRules, customers, savedReplies, workspaces } from "../db/schema";
 import { sendReplyEmail } from "../hooks/email";
 import { publishLiveEvent } from "../hooks/realtime";
+import { AUTOMATION_AUTHOR_ID } from "../ai/author";
 import { isoTime } from "../lib/time";
 import { findAvailableAgent, findLiveSavedReply, isLiveTag, toAutomationRule } from "./automation-records";
 import { mayReplyAutomatically } from "./automatic-replies";
@@ -42,9 +43,6 @@ import { toWorkspace } from "./workspace";
  * - An action whose teammate, team, tag or saved reply has gone since the rule was
  *   saved is skipped.
  */
-
-/** Who the thread says sent the out-of-hours reply (and auto-close's events). */
-export const AUTOMATION_AUTHOR_ID = "automation";
 
 /** One run of the rules over one ticket. `ticket` is re-read after every change, so later rules see it. */
 interface Run {

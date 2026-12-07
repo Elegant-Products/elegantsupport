@@ -1,11 +1,10 @@
 import { and, eq, gt, isNull } from "drizzle-orm";
 import { replyGoesByEmail } from "../../shared/signature";
 import type { Id, TicketSummary } from "../../shared/types";
-import { AI_AUTHOR_ID } from "../ai/author";
+import { AI_AUTHOR_ID, AUTOMATION_AUTHOR_ID } from "../ai/author";
 import type { Db } from "../db/client";
 import { automationRules, customers, emailMessages, messages, tickets } from "../db/schema";
 import { isoTime } from "../lib/time";
-import { AUTOMATION_AUTHOR_ID } from "./automation-engine";
 
 /**
  * "yes", or why not: a no-reply or bounce address, the ticket's daily limit, or a contact

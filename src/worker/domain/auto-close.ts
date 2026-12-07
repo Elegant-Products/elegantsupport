@@ -7,7 +7,7 @@ import { publishLiveEvent } from "../hooks/realtime";
 import { RequestError } from "../lib/errors";
 import { isoTime } from "../lib/time";
 import { jobStatement, type JobHandler } from "../jobs/run-jobs";
-import { AUTOMATION_AUTHOR_ID } from "./automation-engine";
+import { AUTOMATION_AUTHOR_ID } from "../ai/author";
 import { addEvent } from "./thread";
 import type { TicketChanger } from "./ticket-effects";
 import { changeTicket } from "./tickets";
