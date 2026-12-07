@@ -72,6 +72,15 @@ async function isOwnMail(db: Db, workspaceId: Id, fromAddress: string): Promise<
   return own.length > 0;
 }
 
+/**
+ * Gmail sends its forwarding confirmation before forwarding is on: the owner has to open
+ * it and click its link first. So it becomes a conversation, but doesn't prove that the
+ * mailbox's mail is being forwarded.
+ */
+function isGmailForwardingConfirmation(fromAddress: string): boolean {
+  return fromAddress === "forwarding-noreply@google.com";
+}
+
 async function alreadyReceived(db: Db, workspaceId: Id, headerMessageId: string | null): Promise<boolean> {
   if (headerMessageId === null) {
     return false;
@@ -176,7 +185,7 @@ export async function acceptInboundEmail(
   }
 
   const threadId = await findThread(db, workspaceId, email, replyTag);
-  if (!mailbox.forwardingVerified) {
+  if (!mailbox.forwardingVerified && !isGmailForwardingConfirmation(email.fromAddress)) {
     await db.update(mailboxes).set({ forwardingVerified: true }).where(eq(mailboxes.id, mailbox.id));
   }
   const attachmentIds = await storeFiles(env, db, workspaceId, email.files, now);

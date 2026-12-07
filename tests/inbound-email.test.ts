@@ -5,7 +5,8 @@ import { attachments, customers, emailMessages, mailboxes, messages, tickets } f
 import { getFullTicket } from "../src/worker/domain/ticket-records";
 import { withoutQuotedHistory } from "../src/worker/email/reply-text";
 import { addMailbox, customerWrites, deliver, rawEmail, ticketRow, ticketsOf, TINY_PNG_BASE64 } from "./support/email-world";
-import { addWorkspace, db } from "./support/world";
+import { addSavedReply, workspaceWithAdmin } from "./support/automation-world";
+import { addWorkspace, callApi, db, jsonRequest } from "./support/world";
 
 async function threadOf(ticketId: string) {
   return db
@@ -175,7 +176,7 @@ describe("loop and duplicate protection", () => {
     expect(await ticketsOf(workspaceId)).toHaveLength(1);
   });
 
-  it("drops mail with an auto-reply header, but keeps no-reply senders and Gmail's forwarding confirmation", async () => {
+  it("drops mail with an auto-reply header, but keeps no-reply senders", async () => {
     const workspaceId = await addWorkspace();
     const mailbox = await addMailbox(workspaceId);
     await customerWrites(mailbox, { from: "a@example.com", headers: ["X-Autoreply: yes"] });
@@ -184,8 +185,21 @@ describe("loop and duplicate protection", () => {
 
     await customerWrites(mailbox, { from: "c@example.com", headers: ["X-Auto-Response-Suppress: All"] });
     await customerWrites(mailbox, { from: "No-Reply@shop.example.com" });
+    expect(await ticketsOf(workspaceId)).toHaveLength(2);
+  });
+
+  it("makes Gmail's forwarding confirmation a ticket, without verifying the mailbox or replying to it", async () => {
+    const { workspaceId, adminCookie } = await workspaceWithAdmin();
+    const mailbox = await addMailbox(workspaceId);
+    const savedReplyId = await addSavedReply(workspaceId, "Thanks, we got your message.");
+    const rule = { name: "Reply to everyone", enabled: true, trigger: "conversation_created", conditions: [], actions: [{ kind: "sendSavedReply", savedReplyId }] };
+    expect((await callApi("/automation-rules", jsonRequest("POST", rule, adminCookie))).status).toBe(200);
+
     await customerWrites(mailbox, { from: "Gmail Team <forwarding-noreply@google.com>", subject: "(#123456789) Gmail Forwarding Confirmation" });
-    expect(await ticketsOf(workspaceId)).toHaveLength(3);
+    const [ticket] = await ticketsOf(workspaceId);
+    expect(ticket.messageCount).toBe(1);
+    const [box] = await db.select().from(mailboxes).where(eq(mailboxes.id, mailbox.mailboxId));
+    expect(box.forwardingVerified).toBe(false);
   });
 });
 

@@ -41,12 +41,19 @@ export async function mayReplyAutomatically(db: Db, workspaceId: Id, ticket: Tic
   return hasWrittenInByEmail(db, workspaceId, ticket.customerId);
 }
 
-/** No-reply and bounce addresses: nobody reads what is sent to them. */
-const UNREAD_SENDER = /^(no-?reply|do-?not-?reply|mailer-daemon|postmaster|bounces?)([+._-]|$)/;
+/** "noreply" and its spellings anywhere in the address's local part, as in forwarding-noreply@google.com. */
+const NO_REPLY_ANYWHERE = /noreply|no-reply|donotreply|do-not-reply/;
 
+/** Bounce and mail-system addresses, which start with these words. */
+const MAIL_SYSTEM_AT_START = /^(mailer-daemon|postmaster|bounces?)([+._-]|$)/;
+
+/** No-reply and bounce addresses: nobody reads what is sent to them. */
 function isUnreadAddress(address: string): boolean {
   const localPart = address.split("@")[0].toLowerCase();
-  return UNREAD_SENDER.test(localPart);
+  if (NO_REPLY_ANYWHERE.test(localPart)) {
+    return true;
+  }
+  return MAIL_SYSTEM_AT_START.test(localPart);
 }
 
 async function customerEmailOf(db: Db, workspaceId: Id, customerId: Id): Promise<string> {
