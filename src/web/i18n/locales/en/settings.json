@@ -365,7 +365,8 @@
       "attachments": "Allow attachments",
       "attachmentsHint": "Customers can attach screenshots and files.",
       "spam": "Spam protection",
-      "spamHint": "Cloudflare Turnstile checks each message without a puzzle for real people."
+      "spamHint": "Cloudflare Turnstile checks each message without a puzzle for real people.",
+      "automaticEmails": "Contact form and chat conversations only get automatic emails when they pass the spam check (Spam protection, in Settings → Website widget) or the customer has emailed you before."
     },
     "fieldRules": {
       "required": "Required",

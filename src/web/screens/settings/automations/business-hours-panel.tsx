@@ -127,6 +127,7 @@ function BusinessHoursForm({ saved }: { saved: BusinessHours }) {
           label={t("hours.awayReply.label")}
           description={t("hours.awayReply.hint")}
         />
+        {hours.awayReply.enabled ? <p className="text-[13px] text-muted">{t("settings:widget.form.automaticEmails")}</p> : null}
         {hours.awayReply.enabled ? (
           <Textarea
             id={AWAY_REPLY_ID}

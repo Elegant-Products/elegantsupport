@@ -260,6 +260,7 @@ function AiSettingsForm({ settings }: { settings: AiSettings }) {
 
       <Panel title={t("ai.behaviour.title")}>
         <ChoiceGroup label={t("ai.behaviour.mode")} value={mode} options={modeOptions} onChange={setMode} />
+        {showHandoff ? <p className="text-[13px] text-muted">{t("widget.form.automaticEmails")}</p> : null}
         <Checkbox checked={useKnowledgeBase} onChange={setUseKnowledgeBase} label={t("ai.behaviour.useKnowledgeBase")} />
         <TextInput
           id={FIELD_IDS.dailyCallLimit}
