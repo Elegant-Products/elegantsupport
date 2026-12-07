@@ -50,6 +50,15 @@ Under the dev server `/widget.js` is built on each request, and `/dev/widget-emb
 
 `npm run deploy` builds the dashboard for the Worker (`VITE_API=http`, so the demo data isn't shipped), applies the D1 migrations, then deploys the Worker with the dashboard as its static assets. Migrations run first so new code never meets an old schema. `wrangler.jsonc` names every resource and sets no account, so it works in any Cloudflare account (and from a Deploy to Cloudflare button). It leaves `APP_URL` empty, so the install takes the address its first-run setup is opened on; set `APP_URL` when you move it onto your own domain.
 
+On a new Cloudflare account, create the database once before the first `npm run deploy`. The migrations run before `wrangler deploy`, which is the step that would create it, so without this they stop with "Couldn't find a D1 DB":
+
+```bash
+npx wrangler d1 create elegantsupport   # the database_name in wrangler.jsonc
+npm run deploy
+```
+
+The Deploy to Cloudflare button sets up the database and the other resources itself.
+
 An install needs three settings before it can send and receive email. The Deploy to Cloudflare button asks for the first two; with `npm run deploy`, set them in `wrangler.jsonc`. Set the token after the first deploy with `npx wrangler secret put POSTMARK_SERVER_TOKEN`, or in the Cloudflare dashboard under the Worker's Settings, Variables and Secrets.
 
 | Setting                 | What it is for                                                                                                                                                                                                                  |
