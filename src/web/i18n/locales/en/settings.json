@@ -203,7 +203,7 @@
       "description": "Add the MCP server URL to an AI app to connect it to your workspace.",
       "what": "The MCP server URL",
       "url": "MCP server URL",
-      "stepFor": "In {{client}}, add a custom connector with this URL. Sign in when asked, then allow access."
+      "steps": "In {{clients}}, add a custom connector with this URL. Sign in when asked, then allow access."
     },
     "connections": {
       "title": "Connected apps",

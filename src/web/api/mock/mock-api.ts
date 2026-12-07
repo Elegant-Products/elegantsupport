@@ -473,8 +473,7 @@ export function createMockApi(): ApiClient {
       respond("revokeApiKey", () => {
         store.apiKeys = store.apiKeys.filter((apiKey) => apiKey.id !== apiKeyId);
       }),
-    // The install's own address: MCP is served by the same Worker as the dashboard.
-    getMcpServerUrl: () => respond("getMcpServerUrl", () => `${window.location.origin}/mcp`),
+    getMcpServerUrl: () => respond("getMcpServerUrl", () => data.mcpServerUrl),
     listMcpConnections: () => respond("listMcpConnections", () => store.mcpConnections),
     revokeMcpConnection: (connectionId) =>
       respond("revokeMcpConnection", () => {

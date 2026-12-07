@@ -15,19 +15,17 @@ import { errorMessage } from "../../lib/validation";
 const MCP_CLIENTS = ["Claude", "ChatGPT", "Codex"];
 
 export function McpConnectPanel() {
-  const { t } = useTranslation("settings");
+  const { t, i18n } = useTranslation("settings");
   const serverUrl = useMcpServerUrl();
+  // "Claude, ChatGPT or Codex": one instruction, since it is the same in every app.
+  const clients = new Intl.ListFormat(i18n.language, { type: "disjunction" }).format(MCP_CLIENTS);
 
   return (
     <Panel title={t("api.mcp.title")} description={t("api.mcp.description")}>
       {serverUrl.isPending ? <SkeletonRows rows={1} /> : null}
       {serverUrl.isError ? <SectionError what={t("api.mcp.what")} onRetry={() => void serverUrl.refetch()} retrying={serverUrl.isFetching} /> : null}
       {serverUrl.data ? <CopyField label={t("api.mcp.url")} value={serverUrl.data} /> : null}
-      <ul className="flex flex-col gap-2 text-text">
-        {MCP_CLIENTS.map((client) => (
-          <li key={client}>{t("api.mcp.stepFor", { client })}</li>
-        ))}
-      </ul>
+      <p className="text-text">{t("api.mcp.steps", { clients })}</p>
     </Panel>
   );
 }

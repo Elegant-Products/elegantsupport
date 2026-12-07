@@ -195,6 +195,13 @@ export const profile: ProfileRecord = {
  */
 export const inboundEmailDomain = "inbound.elegantproducts.ai";
 
+/**
+ * The demo install's own address. The real Worker answers with its own origin; the demo
+ * shows this one instead, so a screenshot or the live demo never shows localhost or the
+ * demo's host, which serves no MCP.
+ */
+export const mcpServerUrl = "https://support.elegantproducts.ai/mcp";
+
 export const mailboxes: Mailbox[] = [
   {
     id: "mb_support",
