@@ -1,5 +1,5 @@
 import { and, eq } from "drizzle-orm";
-import { TOO_LARGE_FOR_ONE_EMAIL_MESSAGE, tooLargeForOneEmail } from "../../shared/attachments";
+import { TOO_LARGE_FOR_ONE_EMAIL_MESSAGE, tooLargeForItsEmail } from "../../shared/attachments";
 import { fillSignature, replyGoesByEmail } from "../../shared/signature";
 import type { Id, LiveChat, Message, NewMessageInput } from "../../shared/types";
 import { runTogether, type Db, type Statement } from "../db/client";
@@ -42,12 +42,8 @@ export async function signatureFor(db: Db, member: SignedInMember, chat: LiveCha
   return fillSignature(row.signature, { agentName: member.agent.name, jobTitle: row.jobTitle, workspaceName: member.workspace.name });
 }
 
-/** A reply that goes by email can carry only so much in files, all together; a note or a live chat reply can carry more. */
 function checkFitsInOneEmail(kind: NewMessageInput["kind"], chat: LiveChat | null, files: UploadedFile[]): void {
-  if (kind !== "reply" || !replyGoesByEmail(chat)) {
-    return;
-  }
-  if (tooLargeForOneEmail(files)) {
+  if (tooLargeForItsEmail(kind, chat, files)) {
     throw new RequestError(422, TOO_LARGE_FOR_ONE_EMAIL_MESSAGE);
   }
 }

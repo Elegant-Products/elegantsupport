@@ -1,3 +1,6 @@
+import { replyGoesByEmail } from "./signature";
+import type { LiveChat, NewMessageInput } from "./types";
+
 /**
  * What an agent may attach to a reply, note or new conversation. The
  * composer checks a file before uploading it, and the Worker checks it again
@@ -74,12 +77,23 @@ interface FileFacts {
 }
 
 /** The files are more than one email can carry together (MAX_EMAIL_ATTACHMENTS_BYTES). */
-export function tooLargeForOneEmail(files: { sizeBytes: number }[]): boolean {
+function tooLargeForOneEmail(files: { sizeBytes: number }[]): boolean {
   let total = 0;
   for (const file of files) {
     total += file.sizeBytes;
   }
   return total > MAX_EMAIL_ATTACHMENTS_BYTES;
+}
+
+/**
+ * A reply that goes by email can carry only so much in files, all together; a note or
+ * a live chat reply can carry more. The Worker (domain/replies.ts) and the mock both ask.
+ */
+export function tooLargeForItsEmail(kind: NewMessageInput["kind"], chat: LiveChat | null, files: { sizeBytes: number }[]): boolean {
+  if (kind !== "reply" || !replyGoesByEmail(chat)) {
+    return false;
+  }
+  return tooLargeForOneEmail(files);
 }
 
 /** What the Worker (and the mock) answer when a reply by email has too much in files. */
