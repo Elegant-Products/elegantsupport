@@ -177,8 +177,7 @@ function isResourcePath(pathname: string): boolean {
 
 /**
  * App registration needs no sign-in, so each IP address may register only so many apps
- * a minute: OAUTH_REGISTRATIONS (wrangler.jsonc), the rate limiter the widget's contact
- * form uses too.
+ * a minute: OAUTH_REGISTRATIONS (wrangler.jsonc), a rate limiter of its own, 10 a minute.
  */
 async function registrationAllowed(env: Env, request: Request): Promise<boolean> {
   const ipAddress = request.headers.get("CF-Connecting-IP") ?? "unknown";
