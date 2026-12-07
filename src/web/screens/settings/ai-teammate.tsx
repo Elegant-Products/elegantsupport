@@ -16,7 +16,7 @@ import { errorMessage, focusFirstError, hasErrors } from "../../lib/validation";
 import { FormFooter } from "./settings-parts";
 import { SectionPage } from "../../components/section-layout";
 import { getHostAiModel, type HostAiModelDisplay } from "../../extensions";
-import { AI_DAILY_CALL_LIMIT_MAX } from "../../../shared/ai";
+import { AI_DAILY_CALL_LIMIT_MAX, DEFAULT_AI_MODELS } from "../../../shared/ai";
 
 type AiField = "provider" | "apiKey" | "model" | "dailyCallLimit" | "handoffMessage";
 /** Where the AI teammate's model comes from: the host's own (only offered when the host has one), or the workspace's key. */
@@ -144,9 +144,12 @@ function AiSettingsForm({ settings }: { settings: AiSettings }) {
     setErrors({ ...errors, [field]: findError(field) });
   }
 
+  /** A model name only works with its own provider, so picking a provider fills in that provider's default model. */
   function changeProvider(value: string) {
-    setProvider(value as AiProvider);
-    clearError("apiKey");
+    const nextProvider = value as AiProvider;
+    setProvider(nextProvider);
+    setModel(DEFAULT_AI_MODELS[nextProvider]);
+    setErrors({ ...errors, apiKey: undefined, model: undefined });
   }
 
   function submit(event: FormEvent) {
