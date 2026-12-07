@@ -12,8 +12,13 @@ import type { SignedInMember } from "../env";
 
 type StepCheck = (db: Db, member: SignedInMember) => Promise<boolean>;
 
-async function hasMailbox(db: Db, member: SignedInMember): Promise<boolean> {
-  const rows = await db.select({ id: mailboxes.id }).from(mailboxes).where(eq(mailboxes.workspaceId, member.workspace.id)).limit(1);
+/** Email is connected once a mailbox has received forwarded mail. Adding a mailbox alone doesn't count. */
+async function hasMailboxReceivingMail(db: Db, member: SignedInMember): Promise<boolean> {
+  const rows = await db
+    .select({ id: mailboxes.id })
+    .from(mailboxes)
+    .where(and(eq(mailboxes.workspaceId, member.workspace.id), eq(mailboxes.forwardingVerified, true)))
+    .limit(1);
   return rows.length > 0;
 }
 
@@ -68,7 +73,7 @@ async function hasSentAReply(db: Db, member: SignedInMember): Promise<boolean> {
 }
 
 const checks: Array<{ stepId: CoreSetupStepId; isDone: StepCheck }> = [
-  { stepId: "connectEmail", isDone: hasMailbox },
+  { stepId: "connectEmail", isDone: hasMailboxReceivingMail },
   { stepId: "installWidget", isDone: hasWidgetOnASite },
   { stepId: "inviteTeam", isDone: hasTeammates },
   { stepId: "publishArticle", isDone: hasPublishedArticle },

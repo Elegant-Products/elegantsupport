@@ -2,7 +2,7 @@ import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { DEFAULT_AGENT_PREFERENCES } from "../src/shared/agent-preferences";
 import type { Agent, AgentPreferences, SetupChecklist, Workspace } from "../src/shared/types";
-import { kbArticles, kbCategories, messages, users, workspaceSettings } from "../src/worker/db/schema";
+import { kbArticles, kbCategories, mailboxes, messages, users, workspaceSettings } from "../src/worker/db/schema";
 import { addAgent, addTicket, addWorkspace, callApi, db, jsonRequest, signInAs, withCookie } from "./support/world";
 
 async function signedIn(roleId = "admin") {
@@ -86,6 +86,21 @@ describe("my settings", () => {
 describe("the setup checklist", () => {
   it("ticks each step from the workspace's own data", async () => {
     const { workspaceId, me, cookie } = await signedIn();
+    expect((await checklist(cookie)).completedSteps).toEqual([]);
+
+    // A mailbox that hasn't received forwarded mail yet doesn't connect email.
+    const mailboxId = `mb_${crypto.randomUUID()}`;
+    await db.insert(mailboxes).values({
+      id: mailboxId,
+      workspaceId,
+      name: "Support",
+      supportAddress: "help@example.com",
+      forwardingAddress: `${mailboxId}@inbound.example.com`,
+      forwardingVerified: false,
+      supportAddressConfirmed: false,
+      outboundStatus: "not_configured",
+      createdAt: new Date().toISOString(),
+    });
     expect((await checklist(cookie)).completedSteps).toEqual([]);
 
     const ticketId = await addTicket(workspaceId);

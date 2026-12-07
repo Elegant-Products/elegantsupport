@@ -1,8 +1,22 @@
 # Elegant Support
 
-An open-source, agent-first helpdesk for software and plugin companies. Email inbox, tickets, a public knowledge base, a REST API and an MCP server, so AI agents and people work the same queue.
+A helpdesk your AI agents can work in too. Elegant Support is an open-source, AI-first helpdesk for SaaS teams: email, live chat and a help centre in one inbox, where your team, the AI teammate and your own AI agents (over MCP and the REST API) work the same queue.
 
-> **Status:** the frontend is complete on mock data. The Cloudflare backend (Hono on Workers, D1, R2, Durable Objects) is being built: sign-in, the workspace, the inbox's tickets, live updates, presence, notifications and live chat (including the widget's public chat API) work against it so far.
+![The Elegant Support inbox: views and tags on the left, the ticket list, an email thread with attachments, and the customer's details and licence on the right.](https://elegantsupport.ai/_astro/inbox-ticket.BPGrqdy8_Z1llhCz.webp)
+
+[![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/Elegant-Products/elegantsupport)
+
+Self-host it free on your own Cloudflare account with the button above, or let us host it: [start a 7-day free trial](https://app.elegantsupport.ai/sign-up) of Elegant Support Cloud, no card needed. More at [elegantsupport.ai](https://elegantsupport.ai).
+
+## What it does
+
+- **Email inbox.** Each mailbox gets a forwarding address. Forward your support address to it and customer email arrives as tickets. Replies go out from your support address once you confirm it and verify its domain.
+- **Live chat widget.** One script tag puts chat, help articles and a contact form on your site.
+- **Help centre.** Write articles in the knowledge base and publish them as a public help centre on your brand.
+- **AI teammate.** It drafts replies for your team to review, or replies on its own to simple questions and hands off the rest, answering from your knowledge base. It runs on your own OpenAI or Anthropic key, with a daily limit you set.
+- **MCP server and REST API.** Claude, ChatGPT and your own agents read and answer tickets in the same queue as your team. Webhooks tell other tools when something changes.
+- **Team tools.** Views, tags, saved replies, automations, snooze, merge, bulk changes, satisfaction ratings and the Owner, Admin and Agent roles.
+- **Your data.** Trash keeps deleted things for 30 days, and you can export everything as a ZIP.
 
 ## Run it
 
@@ -16,7 +30,7 @@ npm run format
 
 ### Against the real backend
 
-`npm run dev` always runs the Worker beside the dashboard (the Cloudflare Vite plugin); `VITE_API` decides which one the dashboard talks to. Mock stays the default until the Worker covers every screen.
+`npm run dev` always runs the Worker beside the dashboard (the Cloudflare Vite plugin); `VITE_API` decides which one the dashboard talks to. Mock is the default.
 
 ```bash
 cp .dev.vars.example .dev.vars   # then fill in each secret it describes
@@ -24,7 +38,7 @@ npm run db:seed:local   # applies the migrations and loads the Elegant Products 
 npm run dev:http        # VITE_API=http: the dashboard uses the Worker's /api
 ```
 
-Sign in as `hello@elegantsupport.ai` (Asad, the demo's signed-in agent: `exampleIdentity` in `src/web/api/demo-identity.ts`) with the seed's demo password (`DEMO_PASSWORD` in `scripts/seed/demo-rows.ts`). Screens whose API isn't built yet show their error state. Run the seed again for a fresh demo. How the Worker is organised: `src/worker/README.md`.
+Sign in as `hello@elegantsupport.ai` (Asad, the demo's signed-in agent: `exampleIdentity` in `src/web/api/demo-identity.ts`) with the seed's demo password (`DEMO_PASSWORD` in `scripts/seed/demo-rows.ts`). Run the seed again for a fresh demo. How the Worker is organised: `src/worker/README.md`.
 
 ### The website widget (widget.js)
 
@@ -35,6 +49,25 @@ Under the dev server `/widget.js` is built on each request, and `/dev/widget-emb
 ### Deploy
 
 `npm run deploy` builds the dashboard for the Worker (`VITE_API=http`, so the demo data isn't shipped), applies the D1 migrations, then deploys the Worker with the dashboard as its static assets. Migrations run first so new code never meets an old schema. `wrangler.jsonc` names every resource and sets no account, so it works in any Cloudflare account (and from a Deploy to Cloudflare button). It leaves `APP_URL` empty, so the install takes the address its first-run setup is opened on; set `APP_URL` when you move it onto your own domain.
+
+On a new Cloudflare account, create the database once before the first `npm run deploy`. The migrations run before `wrangler deploy`, which is the step that would create it, so without this they stop with "Couldn't find a D1 DB":
+
+```bash
+npx wrangler d1 create elegantsupport   # the database_name in wrangler.jsonc
+npm run deploy
+```
+
+The Deploy to Cloudflare button sets up the database and the other resources itself.
+
+An install needs three settings before it can send and receive email. The Deploy to Cloudflare button asks for the first two; with `npm run deploy`, set them in `wrangler.jsonc`. Set the token after the first deploy with `npx wrangler secret put POSTMARK_SERVER_TOKEN`, or in the Cloudflare dashboard under the Worker's Settings, Variables and Secrets.
+
+| Setting                 | What it is for                                                                                                                                                                                                                  |
+| ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `INBOUND_EMAIL_DOMAIN`  | The domain customer email is forwarded to, like `inbound.yourcompany.com`. Every mailbox gets its forwarding address on it. It must be on your Cloudflare account, with Email Routing on and its catch-all sent to this Worker. |
+| `SYSTEM_EMAIL_FROM`     | Who invites, password resets and other account email come from. Its domain must be verified at Postmark.                                                                                                                        |
+| `POSTMARK_SERVER_TOKEN` | A secret: your Postmark server's API token. Every email goes out through Postmark. Without it nothing is sent, and email is kept in the outbox for 7 days, then deleted.                                                        |
+
+The full email set-up, Postmark's sender domains and the optional secrets are in `src/worker/README.md`, "Self-hosting set-up".
 
 To see a screen's error state, add `?fail=` with the API method names to the URL, for example `http://localhost:5182/inbox/all?fail=listTickets,getCustomer`. Those mock calls fail until the tab is closed; `?fail=` on its own clears the list. `?fail=attachmentUrl` breaks every attachment's file, to see the thumbnails' and the file viewer's error states. `?fail=uploadAttachment` stops every upload in the composer halfway. `?fail=bulkPartial` makes a bulk action in the ticket list fail for its first ticket, to see the partial-failure report.
 
@@ -70,7 +103,7 @@ src/
   web/
     api/client.ts        ApiClient: everything the dashboard can ask the backend.
     api/index.ts         Picks the implementation: the mock, or the Worker client when VITE_API=http.
-    api/http/            ApiClient against the Worker, one file per area. Calls not built on the server yet fail with 501.
+    api/http/            ApiClient against the Worker, one file per area.
     api/mock/            In-memory mock with example data for "Elegant Products".
     api/queries.ts       React Query hooks. Screens read and write data only through these.
     components/          The shared component library. Gallery at /dev/components.
