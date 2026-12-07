@@ -34,6 +34,15 @@
     "bindings": {
       "SETTINGS_ENCRYPTION_KEY": {
         "description": "Encrypts the secrets Elegant Support keeps in its database, like the AI teammate's provider key. 32 random bytes, base64: make one with `openssl rand -base64 32`. Keep it: changing it makes every stored key unreadable."
+      },
+      "INBOUND_EMAIL_DOMAIN": {
+        "description": "The domain customer email is forwarded to, like `inbound.yourcompany.com`. Every mailbox gets its forwarding address on it. Use a domain on this Cloudflare account, turn on **Email Routing** for it and set its catch-all to **Send to a Worker**, then this Worker. Left as `inbound.example.com`, no email arrives."
+      },
+      "SYSTEM_EMAIL_FROM": {
+        "description": "Who invites, password resets and other account email come from, like `Elegant Support <no-reply@yourcompany.com>`. Its domain must be verified at [Postmark](https://postmarkapp.com). Left on `example.com`, Postmark won't send this email."
+      },
+      "POSTMARK_SERVER_TOKEN": {
+        "description": "Sends every email: replies to customers, invites and password resets. In [Postmark](https://postmarkapp.com), open your server, then **API Tokens**. Without it nothing is sent: email is kept in the install's outbox for 7 days, then deleted."
       }
     }
   },

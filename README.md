@@ -50,6 +50,16 @@ Under the dev server `/widget.js` is built on each request, and `/dev/widget-emb
 
 `npm run deploy` builds the dashboard for the Worker (`VITE_API=http`, so the demo data isn't shipped), applies the D1 migrations, then deploys the Worker with the dashboard as its static assets. Migrations run first so new code never meets an old schema. `wrangler.jsonc` names every resource and sets no account, so it works in any Cloudflare account (and from a Deploy to Cloudflare button). It leaves `APP_URL` empty, so the install takes the address its first-run setup is opened on; set `APP_URL` when you move it onto your own domain.
 
+An install needs three settings before it can send and receive email. The Deploy to Cloudflare button asks for the first two; with `npm run deploy`, set them in `wrangler.jsonc`. Set the token after the first deploy with `npx wrangler secret put POSTMARK_SERVER_TOKEN`, or in the Cloudflare dashboard under the Worker's Settings, Variables and Secrets.
+
+| Setting                 | What it is for                                                                                                                                                                                                                  |
+| ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `INBOUND_EMAIL_DOMAIN`  | The domain customer email is forwarded to, like `inbound.yourcompany.com`. Every mailbox gets its forwarding address on it. It must be on your Cloudflare account, with Email Routing on and its catch-all sent to this Worker. |
+| `SYSTEM_EMAIL_FROM`     | Who invites, password resets and other account email come from. Its domain must be verified at Postmark.                                                                                                                        |
+| `POSTMARK_SERVER_TOKEN` | A secret: your Postmark server's API token. Every email goes out through Postmark. Without it nothing is sent, and email is kept in the outbox for 7 days, then deleted.                                                        |
+
+The full email set-up, Postmark's sender domains and the optional secrets are in `src/worker/README.md`, "Self-hosting set-up".
+
 To see a screen's error state, add `?fail=` with the API method names to the URL, for example `http://localhost:5182/inbox/all?fail=listTickets,getCustomer`. Those mock calls fail until the tab is closed; `?fail=` on its own clears the list. `?fail=attachmentUrl` breaks every attachment's file, to see the thumbnails' and the file viewer's error states. `?fail=uploadAttachment` stops every upload in the composer halfway. `?fail=bulkPartial` makes a bulk action in the ticket list fail for its first ticket, to see the partial-failure report.
 
 To see the app as a brand-new workspace (no mailbox, teammates, articles or conversations, and the setup checklist showing), add `?seed=new`, for example `http://localhost:5182/inbox?seed=new`. The tab remembers it until it is closed; `?seed=` goes back to the Elegant Products example.
