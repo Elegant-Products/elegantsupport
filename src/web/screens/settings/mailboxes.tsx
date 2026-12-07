@@ -1,4 +1,5 @@
-import { useId, useState } from "react";
+import { type ReactNode, useId, useState } from "react";
+import type { TFunction } from "i18next";
 import { useOpenOnNewParam } from "../../lib/use-open-on-new-param";
 import { useTranslation } from "react-i18next";
 import { ChevronDown, ChevronRight, Mail, Plus, Send } from "lucide-react";
@@ -6,6 +7,7 @@ import type { Mailbox } from "../../../shared/types";
 import { useMailboxes } from "../../api/queries";
 import { Badge, type BadgeTone } from "../../components/badges";
 import { Button } from "../../components/button";
+import { Segmented } from "../../components/toggles";
 import { Card, CopyField, DetailList, EmptyCard, LoadingCard, Panel } from "../../components/layout";
 import { InlineMessage, SectionError, Skeleton } from "../../components/states";
 import { useToast } from "../../components/toast";
@@ -59,8 +61,8 @@ export function MailboxSettings() {
   );
 }
 
-/** Set-up steps in a card, closed until someone wants them. */
-function SetupSteps({ title, steps }: { title: string; steps: string[] }) {
+/** Set-up steps in a card, closed until someone wants them. A picker, if given, sits above the steps. */
+function SetupSteps({ title, steps, picker }: { title: string; steps: string[]; picker?: ReactNode }) {
   const [open, setOpen] = useState(false);
   const stepsId = useId();
   const icon = open ? <ChevronDown className="size-4" aria-hidden="true" /> : <ChevronRight className="size-4" aria-hidden="true" />;
@@ -73,20 +75,47 @@ function SetupSteps({ title, steps }: { title: string; steps: string[] }) {
         </Button>
       </div>
       {open ? (
-        <ol id={stepsId} className="list-decimal space-y-2 border-t border-line py-4 pr-5 pl-10 text-text">
-          {steps.map((step) => (
-            <li key={step}>{step}</li>
-          ))}
-        </ol>
+        <div id={stepsId} className="flex flex-col gap-4 border-t border-line py-4 pr-5 pl-5">
+          {picker}
+          <ol className="list-decimal space-y-2 pl-5 text-text">
+            {steps.map((step) => (
+              <li key={step}>{step}</li>
+            ))}
+          </ol>
+        </div>
       ) : null}
     </Card>
   );
 }
 
+type EmailProvider = "gmail" | "microsoft" | "other";
+
+/** The forwarding steps for one provider: copy the address, the provider's own steps, then the test email. */
+function forwardingSteps(provider: EmailProvider, t: TFunction): string[] {
+  const providerSteps: Record<EmailProvider, string[]> = {
+    gmail: [t("mailboxes.howTo.gmail.addAddress"), t("mailboxes.howTo.gmail.confirm"), t("mailboxes.howTo.gmail.turnOn"), t("mailboxes.howTo.gmail.admin")],
+    microsoft: [t("mailboxes.howTo.microsoft.turnOn"), t("mailboxes.howTo.microsoft.admin")],
+    other: [t("mailboxes.howTo.other.turnOn")],
+  };
+  return [t("mailboxes.howTo.copyAddress"), ...providerSteps[provider], t("mailboxes.howTo.testEmail")];
+}
+
 function ForwardingSteps() {
   const { t } = useTranslation("settings");
-  const steps = [t("mailboxes.howTo.step1"), t("mailboxes.howTo.step2"), t("mailboxes.howTo.step3")];
-  return <SetupSteps title={t("mailboxes.howTo.title")} steps={steps} />;
+  const [provider, setProvider] = useState<EmailProvider>("gmail");
+  const picker = (
+    <Segmented<EmailProvider>
+      label={t("mailboxes.howTo.provider")}
+      value={provider}
+      onChange={setProvider}
+      options={[
+        { value: "gmail", label: t("mailboxes.howTo.providers.gmail") },
+        { value: "microsoft", label: t("mailboxes.howTo.providers.microsoft") },
+        { value: "other", label: t("mailboxes.howTo.providers.other") },
+      ]}
+    />
+  );
+  return <SetupSteps title={t("mailboxes.howTo.title")} steps={forwardingSteps(provider, t)} picker={picker} />;
 }
 
 /**
