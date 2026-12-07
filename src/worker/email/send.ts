@@ -3,16 +3,19 @@ import type { Id, OutboxEmail } from "../../shared/types";
 import type { Db } from "../db/client";
 import { outbox } from "../db/schema";
 import { newId } from "../lib/ids";
+import { isDevelopment } from "../lib/development";
 import { isoTime } from "../lib/time";
 import { getOutboundEmailPolicy } from "../extensions";
-import { postmarkSend, type PostmarkAttachment } from "./postmark";
+import { PermanentSendError, postmarkSend, type PostmarkAttachment } from "./postmark";
 
 /**
  * Every email the Worker sends goes through sendEmail. With a Postmark server token
- * (secret POSTMARK_SERVER_TOKEN) it goes out through Postmark's HTTP API. Without one
- * it is kept in the outbox table instead, so local development and tests never send
- * real mail; the dashboard's /dev/outbox page shows it. The daily pruning sweep deletes
- * what has been there 7 days (domain/pruning.ts).
+ * (secret POSTMARK_SERVER_TOKEN) it goes out through Postmark's HTTP API. Without one,
+ * under the dev server and in tests, it is kept in the outbox table instead, so they
+ * never send real mail; the dashboard's /dev/outbox page shows it. The daily pruning
+ * sweep deletes what has been there 7 days (domain/pruning.ts). A deployed build
+ * without a token refuses to send (PermanentSendError), so a reply shows as Not
+ * delivered rather than vanishing into an outbox nobody can see.
  *
  * Postmark sends it on the "outbound" message stream, unless the host's outbound email
  * policy names another one for the workspace (extensions.ts).
@@ -107,14 +110,17 @@ async function keepInOutbox(db: Db, email: OutgoingEmail, now: Date): Promise<Se
 }
 
 /**
- * Sends the email, or keeps it in the outbox when no Postmark token is set. Throws
- * PermanentSendError when Postmark refuses the email itself, and any other error when
- * it is worth trying again.
+ * Sends the email, or keeps it in the outbox when no Postmark token is set in
+ * development. Throws PermanentSendError when Postmark refuses the email itself or a
+ * deployed build has no token, and any other error when it is worth trying again.
  */
 export async function sendEmail(env: Env, db: Db, email: OutgoingEmail, now: Date): Promise<SentEmail> {
   const serverToken = env.POSTMARK_SERVER_TOKEN;
-  if (!serverToken) {
+  if (!serverToken && isDevelopment()) {
     return keepInOutbox(db, email, now);
+  }
+  if (!serverToken) {
+    throw new PermanentSendError("Email isn't set up", null);
   }
   return sendWithPostmark(serverToken, await messageStreamFor(env, db, email), email);
 }

@@ -12,7 +12,7 @@ import { isDevelopment } from "../lib/development";
 export const devOutboxRoutes = new Hono<AppEnv>();
 
 devOutboxRoutes.get("/dev/outbox", async (context) => {
-  if (!isDevelopment) {
+  if (!isDevelopment()) {
     throw notFound("page");
   }
   return context.json(await listOutbox(context.var.db));
