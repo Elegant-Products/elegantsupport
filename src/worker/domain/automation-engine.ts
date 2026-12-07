@@ -135,7 +135,7 @@ async function addTag(run: Run, rule: AutomationRule, tagId: Id): Promise<void> 
 
 /** A reply the workspace sends by itself, signed with its name, then emailed like an agent's reply. Nothing happens when it may not reply. */
 async function sendWorkspaceReply(run: Run, authorId: Id, body: string, extra: Statement[]): Promise<void> {
-  if (!(await mayReplyAutomatically(run.db, run.workspaceId, run.ticket, run.now))) {
+  if ((await mayReplyAutomatically(run.db, run.workspaceId, run.ticket, run.now)) !== "yes") {
     return;
   }
   const reply = addThreadMessage(

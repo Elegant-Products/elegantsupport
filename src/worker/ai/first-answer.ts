@@ -35,7 +35,8 @@ import { findWorkspaceName, runAiTask } from "./teammate";
  *   rule replied, noted or assigned it), for live chats, for closed, merged or trashed
  *   tickets, and where mayReplyAutomatically (domain/automatic-replies.ts) says no, which
  *   covers addresses nobody reads, like no-reply@. (Mail that says it is automatic never
- *   becomes a ticket at all: email/receive-email.ts → isAutomaticEmail.)
+ *   becomes a ticket at all: email/receive-email.ts → isAutomaticEmail.) When the no is
+ *   because a contact form or chat address isn't verified, it leaves a note saying so.
  * - Never twice: the outcome row and the thread messages land in one batch, keyed by the ticket.
  */
 
@@ -217,6 +218,10 @@ async function sendAnswer(env: Env, db: Db, workspaceId: Id, ticket: Ticket, ans
   }
 }
 
+function handOffNote(db: Db, workspaceId: Id, ticketId: Id, reason: string, now: Date): Statement[] {
+  return aiMessage(db, workspaceId, ticketId, "note", `Handed to the team. ${reason}`, now).statements;
+}
+
 /** The ticket is already in Unassigned: the AI teammate stays out of anything someone has assigned. */
 async function handTicketOff(env: Env, db: Db, workspaceId: Id, ticket: Ticket, settings: StoredAiSettings, reason: string, now: Date): Promise<void> {
   const statements: Statement[] = [outcomeRow(db, workspaceId, ticket.id, "handed_off", reason, now)];
@@ -226,7 +231,7 @@ async function handTicketOff(env: Env, db: Db, workspaceId: Id, ticket: Ticket, 
     statements.push(...reply.statements);
     replyId = reply.messageId;
   }
-  statements.push(...aiMessage(db, workspaceId, ticket.id, "note", `Handed to the team. ${reason}`, now).statements);
+  statements.push(...handOffNote(db, workspaceId, ticket.id, reason, now));
   if (!(await landOnce(db, ticket.id, statements))) {
     return;
   }
@@ -235,6 +240,18 @@ async function handTicketOff(env: Env, db: Db, workspaceId: Id, ticket: Ticket, 
   }
   await publishLiveEvent(env, workspaceId, { type: "ticket_changed", ticketId: ticket.id });
 }
+
+/** It may not email the customer at all, so no handoff message goes: only the note, for the team. */
+async function handOffWithoutEmail(env: Env, db: Db, workspaceId: Id, ticketId: Id, reason: string, now: Date): Promise<void> {
+  const statements = [outcomeRow(db, workspaceId, ticketId, "handed_off", reason, now), ...handOffNote(db, workspaceId, ticketId, reason, now)];
+  if (!(await landOnce(db, ticketId, statements))) {
+    return;
+  }
+  await publishLiveEvent(env, workspaceId, { type: "ticket_changed", ticketId });
+}
+
+const UNVERIFIED_ADDRESS_REASON =
+  "The AI teammate didn't email this address because the form or chat was sent without the spam check and the address hasn't emailed in before, so a person should reply.";
 
 // ---------- The job ----------
 
@@ -260,7 +277,12 @@ export async function answerNewConversation(env: Env, db: Db, workspaceId: Id, t
   if (ticket === null || staysOut(ticket)) {
     return;
   }
-  if (!(await mayReplyAutomatically(db, workspaceId, ticket, now))) {
+  const verdict = await mayReplyAutomatically(db, workspaceId, ticket, now);
+  if (verdict === "unverifiedAddress") {
+    await handOffWithoutEmail(env, db, workspaceId, ticket.id, UNVERIFIED_ADDRESS_REASON, now);
+    return;
+  }
+  if (verdict !== "yes") {
     return;
   }
   const decision = await decide(env, db, workspaceId, settings, ticket, now);

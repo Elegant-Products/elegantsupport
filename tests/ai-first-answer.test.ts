@@ -237,6 +237,25 @@ describe("staying out", () => {
     expect(aiMessages((await getFullTicket(db, workspaceId, fromBounce)).messages)).toHaveLength(0);
   });
 
+  it("leaves a note instead of emailing a contact form's address that didn't pass the spam check", async () => {
+    const { workspaceId, article } = await resolvingWorkspace();
+    const calls = stubProvider(modelAnswer("Clear your caches.", [article.id], "high"));
+    const conversation = await createCustomerConversation(
+      env,
+      db,
+      workspaceId,
+      { channel: "widget", customer: { email: "stranger@example.com", name: "" }, subject: "Checkout", body: QUESTION, attachmentIds: [], turnstilePassed: false },
+      new Date(),
+    );
+    await runJobs();
+    expect(calls).toHaveLength(0);
+    const fromAi = aiMessages((await getFullTicket(db, workspaceId, conversation.ticketId)).messages);
+    expect(fromAi.map((message) => message.kind)).toEqual(["note"]);
+    expect(fromAi[0].body).toContain("didn't email this address");
+    const outcome = await db.query.aiFirstAnswers.findFirst({ where: eq(aiFirstAnswers.ticketId, conversation.ticketId) });
+    expect(outcome?.outcome).toBe("handed_off");
+  });
+
   it("leaves live chats alone", async () => {
     const { workspaceId, article } = await resolvingWorkspace();
     const calls = stubProvider(modelAnswer("Clear your caches.", [article.id], "high"));

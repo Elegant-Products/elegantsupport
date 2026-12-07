@@ -8,6 +8,12 @@ import { isoTime } from "../lib/time";
 import { AUTOMATION_AUTHOR_ID } from "./automation-engine";
 
 /**
+ * "yes", or why not: a no-reply or bounce address, the ticket's daily limit, or a contact
+ * form or chat address that didn't pass Turnstile and hasn't written in by email.
+ */
+export type AutomaticReplyVerdict = "yes" | "unreadAddress" | "dailyLimit" | "unverifiedAddress";
+
+/**
  * The one rule for replies the workspace sends by itself: the out-of-hours reply, a
  * rule's saved reply and the AI teammate's first answer. An agent's own reply never
  * asks.
@@ -21,24 +27,27 @@ import { AUTOMATION_AUTHOR_ID } from "./automation-engine";
  * start a loop. And a ticket gets at most MAX_AUTOMATIC_REPLIES_PER_DAY in any 24 hours, so
  * two auto-responders answering each other send at most that many before a person steps in.
  */
-export async function mayReplyAutomatically(db: Db, workspaceId: Id, ticket: TicketSummary, now: Date): Promise<boolean> {
+export async function mayReplyAutomatically(db: Db, workspaceId: Id, ticket: TicketSummary, now: Date): Promise<AutomaticReplyVerdict> {
   // A reply in a chat that is still going appears in the chat, not in an inbox.
   if (!replyGoesByEmail(ticket.chat)) {
-    return true;
+    return "yes";
   }
   if (isUnreadAddress(await customerEmailOf(db, workspaceId, ticket.customerId))) {
-    return false;
+    return "unreadAddress";
   }
   if (await hasReachedDailyLimit(db, workspaceId, ticket.id, now)) {
-    return false;
+    return "dailyLimit";
   }
   if (ticket.channel === "email") {
-    return true;
+    return "yes";
   }
   if (await passedTurnstile(db, workspaceId, ticket.id)) {
-    return true;
+    return "yes";
   }
-  return hasWrittenInByEmail(db, workspaceId, ticket.customerId);
+  if (await hasWrittenInByEmail(db, workspaceId, ticket.customerId)) {
+    return "yes";
+  }
+  return "unverifiedAddress";
 }
 
 /** "noreply" and its spellings anywhere in the address's local part, as in forwarding-noreply@google.com. */
