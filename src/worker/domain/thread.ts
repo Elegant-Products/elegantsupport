@@ -54,6 +54,7 @@ export function addEvent(db: Db, workspaceId: Id, input: NewEvent, now: Date): S
 export interface UploadedFile {
   id: Id;
   fileName: string;
+  sizeBytes: number;
 }
 
 /**
@@ -66,7 +67,7 @@ export async function findUploadedFiles(db: Db, workspaceId: Id, attachmentIds: 
   }
   const found = await selectByIds(attachmentIds, (chunk) =>
     db
-      .select({ id: attachments.id, fileName: attachments.fileName })
+      .select({ id: attachments.id, fileName: attachments.fileName, sizeBytes: attachments.sizeBytes })
       .from(attachments)
       .where(and(eq(attachments.workspaceId, workspaceId), inArray(attachments.id, chunk), isNull(attachments.messageId))),
   );

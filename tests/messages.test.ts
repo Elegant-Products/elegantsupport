@@ -2,7 +2,7 @@ import { env } from "cloudflare:workers";
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import type { Message, Ticket } from "../src/shared/types";
-import { agents, customers } from "../src/worker/db/schema";
+import { agents, attachments, customers } from "../src/worker/db/schema";
 import { createCustomerConversation } from "../src/worker/domain/customer-conversations";
 import { addMailbox, addUpload, getTicket, messageOf, post, setTicket, signedInAs, ticketRow } from "./support/inbox-world";
 import { addAgent, addTag, addTicket, addWorkspace, db } from "./support/world";
@@ -69,6 +69,22 @@ describe("adding a message", () => {
     await setTicket(workspaceId, ticketId, { mergedIntoTicketId: target });
     const merged = await post(`/tickets/${ticketId}/messages`, reply("Hello"), cookie);
     expect(merged.status).toBe(409);
+  });
+
+  it("refuses a reply by email whose files are over 7 MB together, but lets a note carry them", async () => {
+    const { workspaceId, cookie } = await signedInAs();
+    const ticketId = await addTicket(workspaceId);
+    const fourMegabytes = 4 * 1024 * 1024;
+    const files = [await addUpload(workspaceId, "first.png"), await addUpload(workspaceId, "second.png")];
+    for (const attachmentId of files) {
+      await db.update(attachments).set({ sizeBytes: fourMegabytes }).where(eq(attachments.id, attachmentId));
+    }
+    const tooMuch = await post(`/tickets/${ticketId}/messages`, reply("Both logs", files), cookie);
+    expect(tooMuch.status).toBe(422);
+    expect(await messageOf(tooMuch)).toContain("up to 7 MB of files in all");
+
+    const note = await post(`/tickets/${ticketId}/messages`, { kind: "note", body: "Both logs", attachmentIds: files }, cookie);
+    expect(note.status).toBe(201);
   });
 
   it("needs a role that works tickets", async () => {

@@ -1,5 +1,7 @@
 import type { Agent, Attachment, KbArticle, LiveChat, Ticket, TrashKind } from "../../../shared/types";
 import { firstName } from "../../lib/format";
+import { TOO_LARGE_FOR_ONE_EMAIL_MESSAGE, tooLargeForOneEmail } from "../../../shared/attachments";
+import { replyGoesByEmail } from "../../../shared/signature";
 import { isUploadableImageType } from "../../../shared/images";
 import { articleSlug } from "../../../shared/slugs";
 import { ApiError, type ApiClient } from "../client";
@@ -246,6 +248,10 @@ export function createMockApi(): ApiClient {
         }
         const me = currentAgent();
         const attachments = uploadedAttachments(attachmentIds);
+        const goesByEmail = kind === "reply" && replyGoesByEmail(ticket.chat);
+        if (goesByEmail && tooLargeForOneEmail(attachments)) {
+          throw new ApiError(TOO_LARGE_FOR_ONE_EMAIL_MESSAGE, 422);
+        }
         const message = appendMessage(ticket, { kind, authorId: me.id, authorName: me.name, body, event: null });
         message.attachments = attachments;
         message.signature = signatureForMessage(ticket, kind);

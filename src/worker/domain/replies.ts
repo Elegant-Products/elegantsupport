@@ -1,4 +1,5 @@
 import { and, eq } from "drizzle-orm";
+import { TOO_LARGE_FOR_ONE_EMAIL_MESSAGE, tooLargeForOneEmail } from "../../shared/attachments";
 import { fillSignature, replyGoesByEmail } from "../../shared/signature";
 import type { Id, LiveChat, Message, NewMessageInput } from "../../shared/types";
 import { runTogether, type Db, type Statement } from "../db/client";
@@ -10,7 +11,7 @@ import { agentChanger, emitConversationEvent, afterTicketChange } from "./ticket
 import { getTicketSummary, selectThread } from "./ticket-records";
 import { statusColumns } from "./ticket-status";
 import { checkNotMerged, checkNotTrashed } from "./tickets";
-import { addThreadMessage, findUploadedFiles } from "./thread";
+import { addThreadMessage, findUploadedFiles, type UploadedFile } from "./thread";
 
 /** An agent's replies and internal notes. */
 
@@ -41,6 +42,16 @@ export async function signatureFor(db: Db, member: SignedInMember, chat: LiveCha
   return fillSignature(row.signature, { agentName: member.agent.name, jobTitle: row.jobTitle, workspaceName: member.workspace.name });
 }
 
+/** A reply that goes by email can carry only so much in files, all together; a note or a live chat reply can carry more. */
+function checkFitsInOneEmail(kind: NewMessageInput["kind"], chat: LiveChat | null, files: UploadedFile[]): void {
+  if (kind !== "reply" || !replyGoesByEmail(chat)) {
+    return;
+  }
+  if (tooLargeForOneEmail(files)) {
+    throw new RequestError(422, TOO_LARGE_FOR_ONE_EMAIL_MESSAGE);
+  }
+}
+
 async function findMessage(db: Db, workspaceId: Id, ticketId: Id, messageId: Id): Promise<Message> {
   const thread = await selectThread(db, workspaceId, ticketId);
   const message = thread.find((candidate) => candidate.id === messageId);
@@ -62,6 +73,7 @@ export async function addAgentMessage(env: Env, db: Db, member: SignedInMember, 
   checkNotTrashed(before);
   checkHasContent(input.body, input.attachmentIds);
   const files = await findUploadedFiles(db, workspaceId, input.attachmentIds);
+  checkFitsInOneEmail(input.kind, before.chat, files);
   const signature = await signatureFor(db, member, before.chat, input.kind);
 
   const added = addThreadMessage(

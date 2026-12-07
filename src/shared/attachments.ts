@@ -7,6 +7,13 @@
 /** The largest file that can be attached: 20 MB. */
 export const MAX_ATTACHMENT_BYTES = 20 * 1024 * 1024;
 
+/**
+ * The most a reply that goes by email can carry in files, all together: 7 MB.
+ * Postmark takes a whole email up to 10 MB, and files grow by about a third once
+ * encoded for email.
+ */
+export const MAX_EMAIL_ATTACHMENTS_BYTES = 7 * 1024 * 1024;
+
 /** Programs and scripts that would run if the customer opened them. They can't be attached. */
 const BLOCKED_EXTENSIONS = new Set([
   "exe",
@@ -65,6 +72,18 @@ interface FileFacts {
   size: number;
   type: string;
 }
+
+/** The files are more than one email can carry together (MAX_EMAIL_ATTACHMENTS_BYTES). */
+export function tooLargeForOneEmail(files: { sizeBytes: number }[]): boolean {
+  let total = 0;
+  for (const file of files) {
+    total += file.sizeBytes;
+  }
+  return total > MAX_EMAIL_ATTACHMENTS_BYTES;
+}
+
+/** What the Worker (and the mock) answer when a reply by email has too much in files. */
+export const TOO_LARGE_FOR_ONE_EMAIL_MESSAGE = `A reply by email can carry up to ${MAX_EMAIL_ATTACHMENTS_BYTES / (1024 * 1024)} MB of files in all. Remove some files, or share them as a link.`;
 
 /** Why this file can't be attached, or null when it can. */
 export function attachmentProblem(file: FileFacts): AttachmentProblem | null {
