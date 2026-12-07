@@ -1,6 +1,7 @@
 import { exports } from "cloudflare:workers";
 import { expect } from "vitest";
 import type { McpConsentDecision, McpConsentRequest } from "../../src/shared/types";
+import { newId } from "../../src/worker/lib/ids";
 import { callApi, jsonRequest } from "./world";
 
 /** The MCP server and its OAuth sign-in, driven the way Claude or Codex drives them. */
@@ -32,7 +33,8 @@ async function pkcePair(): Promise<{ verifier: string; challenge: string }> {
 export async function registerApp(name = "Claude"): Promise<string> {
   const response = await callWorker("/oauth/register", {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    // Each registration from its own address, so the tests stay under OAUTH_REGISTRATIONS.
+    headers: { "Content-Type": "application/json", "CF-Connecting-IP": newId("ip") },
     body: JSON.stringify({ client_name: name, redirect_uris: [REDIRECT_URI], token_endpoint_auth_method: "none" }),
   });
   expect(response.status).toBe(201);

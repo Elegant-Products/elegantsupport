@@ -176,6 +176,22 @@ function isResourcePath(pathname: string): boolean {
 }
 
 /**
+ * App registration needs no sign-in, so each IP address may register only so many apps
+ * a minute: OAUTH_REGISTRATIONS (wrangler.jsonc), the rate limiter the widget's contact
+ * form uses too.
+ */
+async function registrationAllowed(env: Env, request: Request): Promise<boolean> {
+  const ipAddress = request.headers.get("CF-Connecting-IP") ?? "unknown";
+  const { success } = await env.OAUTH_REGISTRATIONS.limit({ key: ipAddress });
+  return success;
+}
+
+function tooManyRegistrations(): Response {
+  const body = { error: "temporarily_unavailable", error_description: "Too many app registrations from this address. Wait a minute and try again." };
+  return Response.json(body, { status: 429, headers: { "Retry-After": "60" } });
+}
+
+/**
  * GET /oauth/authorize: checks the app and its redirect, then sends the browser to the
  * connect page with the app's own query. An error the app may receive goes back to it on
  * its redirect; any other is shown by the connect page, which reads the same request.
@@ -198,11 +214,14 @@ async function startAuthorization(request: Request, env: Env): Promise<Response>
   return Response.redirect(`${issuerFor(env)}${CONNECT_PAGE_PATH}${query}`, 302);
 }
 
-export function handleMcpOrOAuth(request: Request, env: Env, context: ExecutionContext): Promise<Response> {
+export async function handleMcpOrOAuth(request: Request, env: Env, context: ExecutionContext): Promise<Response> {
   const servers = serversFor(env);
   const pathname = new URL(request.url).pathname;
   if (pathname === OAUTH_PATHS.authorize) {
     return startAuthorization(request, env);
+  }
+  if (pathname === OAUTH_PATHS.register && !(await registrationAllowed(env, request))) {
+    return tooManyRegistrations();
   }
   if (isResourcePath(pathname)) {
     return servers.resource.fetch(request, withOAuthStore(env), context);

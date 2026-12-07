@@ -80,6 +80,13 @@
       "namespace_id": "4104",
       "simple": { "limit": 5, "period": 60 },
     },
+    // MCP app registration (/oauth/register, mcp/oauth.ts), per IP address: it needs no
+    // sign-in, and each registration is a row in the OAuth store.
+    {
+      "name": "OAUTH_REGISTRATIONS",
+      "namespace_id": "4105",
+      "simple": { "limit": 10, "period": 60 },
+    },
   ],
 
   // Background jobs: the jobs table is worked through once a minute. Once an hour,

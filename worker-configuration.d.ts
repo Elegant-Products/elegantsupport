@@ -7,6 +7,7 @@ interface __BaseEnv_Env {
 	WIDGET_CHAT_CALLS: RateLimit;
 	WIDGET_AI_ANSWERS: RateLimit;
 	WIDGET_CONTACT_SENDS: RateLimit;
+	OAUTH_REGISTRATIONS: RateLimit;
 	INBOUND_EMAIL_DOMAIN: "inbound.example.com";
 	SYSTEM_EMAIL_FROM: "Elegant Support <no-reply@example.com>";
 	APP_URL: "";
