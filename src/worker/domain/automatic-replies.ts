@@ -3,7 +3,7 @@ import { replyGoesByEmail } from "../../shared/signature";
 import type { Id, TicketSummary } from "../../shared/types";
 import { AI_AUTHOR_ID } from "../ai/author";
 import type { Db } from "../db/client";
-import { automationRules, emailMessages, messages, tickets } from "../db/schema";
+import { automationRules, customers, emailMessages, messages, tickets } from "../db/schema";
 import { isoTime } from "../lib/time";
 import { AUTOMATION_AUTHOR_ID } from "./automation-engine";
 
@@ -17,13 +17,17 @@ import { AUTOMATION_AUTHOR_ID } from "./automation-engine";
  * form or chat passed Turnstile, or the address has written in by email before.
  * Otherwise the helpdesk could be made to email strangers.
  *
- * And a ticket gets at most one automatic reply an hour, so two auto-responders can't
- * keep answering each other.
+ * No automatic reply goes to a no-reply or bounce address, where it would go nowhere or
+ * start a loop. And a ticket gets at most one automatic reply an hour, so two
+ * auto-responders can't keep answering each other.
  */
 export async function mayReplyAutomatically(db: Db, workspaceId: Id, ticket: TicketSummary, now: Date): Promise<boolean> {
   // A reply in a chat that is still going appears in the chat, not in an inbox.
   if (!replyGoesByEmail(ticket.chat)) {
     return true;
+  }
+  if (isUnreadAddress(await customerEmailOf(db, workspaceId, ticket.customerId))) {
+    return false;
   }
   if (await repliedAutomaticallyWithinHour(db, workspaceId, ticket.id, now)) {
     return false;
@@ -35,6 +39,22 @@ export async function mayReplyAutomatically(db: Db, workspaceId: Id, ticket: Tic
     return true;
   }
   return hasWrittenInByEmail(db, workspaceId, ticket.customerId);
+}
+
+/** No-reply and bounce addresses: nobody reads what is sent to them. */
+const UNREAD_SENDER = /^(no-?reply|do-?not-?reply|mailer-daemon|postmaster|bounces?)([+._-]|$)/;
+
+function isUnreadAddress(address: string): boolean {
+  const localPart = address.split("@")[0].toLowerCase();
+  return UNREAD_SENDER.test(localPart);
+}
+
+async function customerEmailOf(db: Db, workspaceId: Id, customerId: Id): Promise<string> {
+  const customer = await db.query.customers.findFirst({
+    columns: { email: true },
+    where: and(eq(customers.workspaceId, workspaceId), eq(customers.id, customerId)),
+  });
+  return customer?.email ?? "";
 }
 
 async function passedTurnstile(db: Db, workspaceId: Id, ticketId: Id): Promise<boolean> {

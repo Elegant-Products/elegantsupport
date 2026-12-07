@@ -175,18 +175,17 @@ describe("loop and duplicate protection", () => {
     expect(await ticketsOf(workspaceId)).toHaveLength(1);
   });
 
-  it("drops mail with an auto-reply header or from a no-reply address, but not Gmail's forwarding confirmation", async () => {
+  it("drops mail with an auto-reply header, but keeps no-reply senders and Gmail's forwarding confirmation", async () => {
     const workspaceId = await addWorkspace();
     const mailbox = await addMailbox(workspaceId);
     await customerWrites(mailbox, { from: "a@example.com", headers: ["X-Autoreply: yes"] });
     await customerWrites(mailbox, { from: "b@example.com", headers: ["X-Autorespond: Out of office"] });
-    await customerWrites(mailbox, { from: "c@example.com", headers: ["X-Auto-Response-Suppress: All"] });
-    await customerWrites(mailbox, { from: "No-Reply@shop.example.com" });
-    await customerWrites(mailbox, { from: "MAILER-DAEMON@mail.example.com" });
     expect(await ticketsOf(workspaceId)).toHaveLength(0);
 
+    await customerWrites(mailbox, { from: "c@example.com", headers: ["X-Auto-Response-Suppress: All"] });
+    await customerWrites(mailbox, { from: "No-Reply@shop.example.com" });
     await customerWrites(mailbox, { from: "Gmail Team <forwarding-noreply@google.com>", subject: "(#123456789) Gmail Forwarding Confirmation" });
-    expect(await ticketsOf(workspaceId)).toHaveLength(1);
+    expect(await ticketsOf(workspaceId)).toHaveLength(3);
   });
 });
 

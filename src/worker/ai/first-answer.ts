@@ -33,9 +33,9 @@ import { findWorkspaceName, runAiTask } from "./teammate";
  *   one), the ticket stays in Unassigned, and a note says why.
  * - It stays out altogether when someone is already on the conversation (a teammate or a
  *   rule replied, noted or assigned it), for live chats, for closed, merged or trashed
- *   tickets, and where mayReplyAutomatically (domain/automatic-replies.ts) says no. (Mail
- *   that is automatic, or from an address nobody reads like no-reply@, never becomes a
- *   ticket at all: email/receive-email.ts → isAutomaticEmail.)
+ *   tickets, and where mayReplyAutomatically (domain/automatic-replies.ts) says no, which
+ *   covers addresses nobody reads, like no-reply@. (Mail that says it is automatic never
+ *   becomes a ticket at all: email/receive-email.ts → isAutomaticEmail.)
  * - Never twice: the outcome row and the thread messages land in one batch, keyed by the ticket.
  */
 

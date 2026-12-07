@@ -226,6 +226,17 @@ describe("staying out", () => {
     expect(aiMessages((await getFullTicket(db, workspaceId, assigned)).messages)).toHaveLength(0);
   });
 
+  it("never answers no-reply or bounce addresses", async () => {
+    const { workspaceId, article } = await resolvingWorkspace();
+    const calls = stubProvider(modelAnswer("Clear your caches.", [article.id], "high"));
+    const fromNoReply = await customerWritesIn(workspaceId, "no-reply@shop.example.com");
+    const fromBounce = await customerWritesIn(workspaceId, "MAILER-DAEMON@mail.example.com");
+    await runJobs();
+    expect(calls).toHaveLength(0);
+    expect(aiMessages((await getFullTicket(db, workspaceId, fromNoReply)).messages)).toHaveLength(0);
+    expect(aiMessages((await getFullTicket(db, workspaceId, fromBounce)).messages)).toHaveLength(0);
+  });
+
   it("leaves live chats alone", async () => {
     const { workspaceId, article } = await resolvingWorkspace();
     const calls = stubProvider(modelAnswer("Clear your caches.", [article.id], "high"));
