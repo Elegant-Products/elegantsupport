@@ -3,7 +3,16 @@ import { z } from "zod";
 import type { ProfilePatch } from "../../shared/types";
 import { requireSession } from "../auth/middleware";
 import { readSessionToken } from "../auth/session-cookie";
-import { cancelEmailChange, changePassword, getProfile, requestEmailChange, resendEmailChange, updateProfile, type PasswordChange } from "../domain/profile";
+import {
+  cancelEmailChange,
+  changePassword,
+  getProfile,
+  requestEmailChange,
+  resendEmailChange,
+  updateProfile,
+  type EmailChangeRequest,
+  type PasswordChange,
+} from "../domain/profile";
 import type { AppEnv } from "../env";
 import { ipAddressOf } from "../lib/app-url";
 import { RequestError } from "../lib/errors";
@@ -20,7 +29,10 @@ const profilePatchSchema = z.object({
   signature: z.string().max(5000).optional(),
 }) satisfies z.ZodType<ProfilePatch>;
 
-const emailChangeSchema = z.object({ newEmail: emailSchema });
+const emailChangeSchema = z.object({
+  newEmail: emailSchema,
+  currentPassword: z.string().min(1),
+}) satisfies z.ZodType<EmailChangeRequest>;
 
 const passwordChangeSchema = z.object({
   currentPassword: z.string().min(1),
@@ -36,10 +48,11 @@ accountRoutes.patch("/me/profile", jsonBody(profilePatchSchema), async (context)
 });
 
 // Changing the sign-in email leads to the whole account (a password reset goes to
-// the new address), so an API key can never start, resend or cancel it.
+// the new address), so an API key can never start, resend or cancel it, and starting
+// it needs the current password.
 accountRoutes.post("/me/email-change", requireSession, jsonBody(emailChangeSchema), async (context) => {
-  const { newEmail } = context.req.valid("json");
-  return context.json(await requestEmailChange(context.env, context.var.db, context.var.member, newEmail, new Date()));
+  const input = context.req.valid("json");
+  return context.json(await requestEmailChange(context.env, context.var.db, context.var.member, input, ipAddressOf(context), new Date()));
 });
 
 accountRoutes.post("/me/email-change/resend", requireSession, async (context) => {

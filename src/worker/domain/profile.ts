@@ -8,10 +8,11 @@ import { hashToken } from "../auth/tokens";
 import { runTogether, type Db, type Statement } from "../db/client";
 import { agents, emailChanges, sessions, users } from "../db/schema";
 import type { SignedInMember } from "../env";
-import { sendAccountEmail } from "../hooks/email";
+import { sendAccountEmail, sendSystemEmail } from "../hooks/email";
 import { notFound, RequestError } from "../lib/errors";
 import { newId } from "../lib/ids";
 import { isoTime, minutesFrom } from "../lib/time";
+import { emailChangeRequestedNotice } from "./account-emails";
 
 /**
  * The signed-in agent's own details. The name, email, photo and job title belong to
@@ -109,14 +110,33 @@ async function sendConfirmationLink(env: Env, db: Db, member: SignedInMember, ne
   await sendAccountEmail(env, { kind: "emailChange", workspaceId: member.workspace.id, to: newEmail, changeId, currentEmail: member.agent.email });
 }
 
-/** The route has checked it looks like an email address. */
-export async function requestEmailChange(env: Env, db: Db, member: SignedInMember, newEmail: string, now: Date): Promise<Profile> {
-  const email = newEmail.trim().toLowerCase();
+export interface EmailChangeRequest {
+  newEmail: string;
+  currentPassword: string;
+}
+
+/**
+ * The route has checked the new address looks like an email address. The current
+ * password is checked like a password change's (checkCurrentPassword), since the new
+ * address leads to the whole account. The current address hears that a change was asked
+ * for, so a change nobody there asked for doesn't go unnoticed.
+ */
+export async function requestEmailChange(
+  env: Env,
+  db: Db,
+  member: SignedInMember,
+  input: EmailChangeRequest,
+  ipAddress: string | null,
+  now: Date,
+): Promise<Profile> {
+  await checkCurrentPassword(db, member, input.currentPassword, ipAddress, now);
+  const email = input.newEmail.trim().toLowerCase();
   if (email === member.agent.email) {
     throw new RequestError(409, "That's already your email.");
   }
   await checkAddressIsFree(db, email, member.agent.userId);
   await sendConfirmationLink(env, db, member, email, now);
+  await sendSystemEmail(env, emailChangeRequestedNotice(member.workspace.id, member.agent.email, email));
   return getProfile(db, member);
 }
 
@@ -177,10 +197,24 @@ export interface PasswordChange {
   newPassword: string;
 }
 
+/** The signed-in person's password, before a change to their sign-in. Wrong guesses count toward the sign-in limit. */
+async function checkCurrentPassword(db: Db, member: SignedInMember, password: string, ipAddress: string | null, now: Date): Promise<void> {
+  const tryId = await countSignInTry(db, member.agent.email, ipAddress, now);
+  if (tryId === null) {
+    throw new RequestError(429, `Too many wrong passwords. Wait ${SIGN_IN_WINDOW_MINUTES} minutes and try again.`);
+  }
+  const [user] = await db.select({ passwordHash: users.passwordHash }).from(users).where(eq(users.id, member.agent.userId));
+  const matches = user.passwordHash !== null && (await verifyPassword(password, user.passwordHash));
+  if (!matches) {
+    throw new RequestError(403, "That isn't your current password. Check it and try again.");
+  }
+  await forgetSignInTry(db, tryId);
+}
+
 /**
- * Wrong guesses at the current password count toward the sign-in limit. Other
- * browsers signed in to the account are signed out; this one (`sessionToken`) stays.
- * The person's API keys and connected apps are turned off, as on a reset.
+ * The current password first (checkCurrentPassword). Other browsers signed in to the
+ * account are signed out; this one (`sessionToken`) stays. The person's API keys and
+ * connected apps are turned off, as on a reset.
  */
 export async function changePassword(
   env: Env,
@@ -191,17 +225,7 @@ export async function changePassword(
   ipAddress: string | null,
   now: Date,
 ): Promise<void> {
-  const email = member.agent.email;
-  const tryId = await countSignInTry(db, email, ipAddress, now);
-  if (tryId === null) {
-    throw new RequestError(429, `Too many wrong passwords. Wait ${SIGN_IN_WINDOW_MINUTES} minutes and try again.`);
-  }
-  const [user] = await db.select({ passwordHash: users.passwordHash }).from(users).where(eq(users.id, member.agent.userId));
-  const matches = user.passwordHash !== null && (await verifyPassword(input.currentPassword, user.passwordHash));
-  if (!matches) {
-    throw new RequestError(403, "That isn't your current password. Check it and try again.");
-  }
-  await forgetSignInTry(db, tryId);
+  await checkCurrentPassword(db, member, input.currentPassword, ipAddress, now);
   if (!isStrongPassword(input.newPassword)) {
     throw new RequestError(400, "Your new password doesn't meet the rules listed under it.");
   }

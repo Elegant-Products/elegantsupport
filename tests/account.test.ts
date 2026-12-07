@@ -55,7 +55,7 @@ describe("profile", () => {
 describe("changing the email address", () => {
   it("waits for the new address's link, then switches", async () => {
     const { me, cookie } = await signedIn();
-    const requested = await callApi("/me/email-change", jsonRequest("POST", { newEmail: "New@Example.com" }, cookie));
+    const requested = await callApi("/me/email-change", jsonRequest("POST", { newEmail: "New@Example.com", currentPassword: PASSWORD }, cookie));
     expect(((await requested.json()) as Profile).pendingEmail).toBe("new@example.com");
     const [link] = await db.select().from(emailChanges).where(eq(emailChanges.userId, me.userId));
     expect(link.newEmail).toBe("new@example.com");
@@ -70,19 +70,32 @@ describe("changing the email address", () => {
     expect((await callApi(`/account/email-change/${token}`)).status).toBe(404);
   });
 
+  it("needs the current password, and tells the current address", async () => {
+    const { me, cookie } = await signedIn();
+    const wrong = await callApi("/me/email-change", jsonRequest("POST", { newEmail: "thief@example.com", currentPassword: "nope-nope-1" }, cookie));
+    expect(wrong.status).toBe(403);
+    expect(await db.select().from(emailChanges).where(eq(emailChanges.userId, me.userId))).toHaveLength(0);
+
+    await callApi("/me/email-change", jsonRequest("POST", { newEmail: "new-home@example.com", currentPassword: PASSWORD }, cookie));
+    await runDueJobs(db, env, jobHandlers, new Date());
+    const [notice] = await db.select().from(outbox).where(eq(outbox.toAddress, me.email));
+    expect(notice.subject).toBe("A change to your sign-in email was requested");
+    expect(notice.textBody).toContain("new-home@example.com");
+  });
+
   it("refuses your own address and someone else's", async () => {
     const { workspaceId, me, cookie } = await signedIn();
     const teammate = await addAgent(workspaceId);
-    const own = await callApi("/me/email-change", jsonRequest("POST", { newEmail: me.email }, cookie));
+    const own = await callApi("/me/email-change", jsonRequest("POST", { newEmail: me.email, currentPassword: PASSWORD }, cookie));
     expect(await messageOf(own)).toBe("That's already your email.");
-    const taken = await callApi("/me/email-change", jsonRequest("POST", { newEmail: teammate.email }, cookie));
+    const taken = await callApi("/me/email-change", jsonRequest("POST", { newEmail: teammate.email, currentPassword: PASSWORD }, cookie));
     expect(taken.status).toBe(409);
   });
 
   it("resends with a new link, and cancels", async () => {
     const { me, cookie } = await signedIn();
     expect((await callApi("/me/email-change/resend", jsonRequest("POST", {}, cookie))).status).toBe(409);
-    await callApi("/me/email-change", jsonRequest("POST", { newEmail: "later@example.com" }, cookie));
+    await callApi("/me/email-change", jsonRequest("POST", { newEmail: "later@example.com", currentPassword: PASSWORD }, cookie));
     const [first] = await db.select().from(emailChanges).where(eq(emailChanges.userId, me.userId));
     await callApi("/me/email-change/resend", jsonRequest("POST", {}, cookie));
     const afterResend = await db.select().from(emailChanges).where(eq(emailChanges.userId, me.userId));
@@ -139,12 +152,12 @@ describe("an API key cannot change the sign-in email", () => {
     const started = await callApi("/me/email-change", {
       method: "POST",
       headers: jsonWithKey,
-      body: JSON.stringify({ newEmail: "taken-over@example.com" }),
+      body: JSON.stringify({ newEmail: "taken-over@example.com", currentPassword: PASSWORD }),
     });
     expect(started.status).toBe(403);
     expect(await db.select().from(emailChanges).where(eq(emailChanges.userId, me.userId))).toHaveLength(0);
 
-    await callApi("/me/email-change", jsonRequest("POST", { newEmail: "mine@example.com" }, cookie));
+    await callApi("/me/email-change", jsonRequest("POST", { newEmail: "mine@example.com", currentPassword: PASSWORD }, cookie));
     expect((await callApi("/me/email-change/resend", { method: "POST", headers: jsonWithKey })).status).toBe(403);
     expect((await callApi("/me/email-change", { method: "DELETE", headers: jsonWithKey })).status).toBe(403);
     expect(await db.select().from(emailChanges).where(eq(emailChanges.userId, me.userId))).toHaveLength(1);
@@ -324,7 +337,7 @@ describe("emailed links", () => {
 
   it("aren't sent once the link is gone, like an email change cancelled before its email went", async () => {
     const { workspaceId, cookie } = await signedIn();
-    await callApi("/me/email-change", jsonRequest("POST", { newEmail: "changed-mind@example.com" }, cookie));
+    await callApi("/me/email-change", jsonRequest("POST", { newEmail: "changed-mind@example.com", currentPassword: PASSWORD }, cookie));
     await callApi("/me/email-change", jsonRequest("DELETE", {}, cookie));
     await runDueJobs(db, env, jobHandlers, new Date());
     const sent = await db

@@ -104,8 +104,8 @@ export interface ApiClient {
   getProfile(): Promise<Profile>;
   /** Saves the name, job title, photo or email signature. The email and the password have their own calls. */
   updateProfile(patch: ProfilePatch): Promise<Profile>;
-  /** Emails a confirmation link to the new address. The email changes once the agent opens it; until then it is the profile's pendingEmail. */
-  requestEmailChange(newEmail: string): Promise<Profile>;
+  /** Needs the current password. Emails a confirmation link to the new address, and a notice to the current one. The email changes once the agent opens the link; until then it is the profile's pendingEmail. */
+  requestEmailChange(input: { newEmail: string; currentPassword: string }): Promise<Profile>;
   /** Sends the confirmation link for the waiting change again. */
   resendEmailChange(): Promise<Profile>;
   cancelEmailChange(): Promise<Profile>;

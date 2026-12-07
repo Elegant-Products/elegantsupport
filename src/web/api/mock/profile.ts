@@ -59,7 +59,10 @@ function isUsedByTeammate(email: string): boolean {
   return false;
 }
 
-export function requestEmailChange(newEmail: string): Profile {
+export function requestEmailChange(newEmail: string, currentPassword: string): Profile {
+  if (!isCurrentPassword(currentPassword)) {
+    throw new ApiError("That isn't your current password. Check it and try again.", 403);
+  }
   const email = newEmail.trim().toLowerCase();
   if (!isValidEmail(email)) {
     throw new ApiError("Enter an email address, like name@company.com.", 400);

@@ -70,6 +70,23 @@ function emailChangeEmail(email: EmailChangeEmail, link: string): SystemEmail {
   };
 }
 
+/**
+ * To the current address when someone signed in to the account asks to change it. It
+ * carries no link, so it goes as a system email (sendSystemEmail).
+ */
+export function emailChangeRequestedNotice(workspaceId: Id, currentEmail: string, newEmail: string): SystemEmail {
+  return {
+    workspaceId,
+    to: currentEmail,
+    subject: "A change to your sign-in email was requested",
+    text: [
+      `Someone signed in to your Elegant Support account asked to change its email from ${currentEmail} to ${newEmail}.`,
+      `Nothing changes until the link sent to ${newEmail} is opened.`,
+      "If this was you, there's nothing to do. If it wasn't, sign in, cancel the change from your profile and change your password.",
+    ].join("\n\n"),
+  };
+}
+
 function mailboxConfirmationEmail(email: MailboxConfirmationEmail, link: string): SystemEmail {
   return {
     workspaceId: email.workspaceId,

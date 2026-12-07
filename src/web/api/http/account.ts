@@ -25,7 +25,7 @@ export const accountApi: Pick<
 > = {
   getProfile: () => requestJson<Profile>("GET", "/me/profile"),
   updateProfile: (patch) => requestJson<Profile>("PATCH", "/me/profile", patch),
-  requestEmailChange: (newEmail) => requestJson<Profile>("POST", "/me/email-change", { newEmail }),
+  requestEmailChange: (input) => requestJson<Profile>("POST", "/me/email-change", input),
   resendEmailChange: () => requestJson<Profile>("POST", "/me/email-change/resend"),
   cancelEmailChange: () => requestJson<Profile>("DELETE", "/me/email-change"),
   getEmailChangeLink: (token) => requestJson<EmailChangeLink>("GET", `/account/email-change/${encodeURIComponent(token)}`),

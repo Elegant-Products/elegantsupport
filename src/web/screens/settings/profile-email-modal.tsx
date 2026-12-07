@@ -10,23 +10,33 @@ import { errorMessage, focusField, isValidEmail } from "../../lib/validation";
 
 const FORM_ID = "email-change-form";
 const EMAIL_FIELD_ID = "email-change-new";
+const PASSWORD_FIELD_ID = "email-change-password";
 
 /** The server's answers about the address itself (not an email, already yours, a teammate's) go under the field. */
 function isAboutTheAddress(error: unknown): boolean {
   return error instanceof ApiError && (error.status === 400 || error.status === 409);
 }
 
-/** Asks for the new address and sends the confirmation link to it. */
+/** The server says 403 when the current password is wrong. */
+function isWrongCurrentPassword(error: unknown): boolean {
+  return error instanceof ApiError && error.status === 403;
+}
+
+/** Asks for the new address and the current password, and sends the confirmation link to the new address. */
 export function EmailChangeModal({ open, onClose }: { open: boolean; onClose: () => void }) {
   const { t } = useTranslation("profile");
   const { showToast } = useToast();
   const requestChange = useRequestEmailChange();
   const [email, setEmail] = useState("");
-  const [fieldError, setFieldError] = useState<string | null>(null);
+  const [password, setPassword] = useState("");
+  const [emailError, setEmailError] = useState<string | null>(null);
+  const [passwordError, setPasswordError] = useState<string | null>(null);
 
   function close() {
     setEmail("");
-    setFieldError(null);
+    setPassword("");
+    setEmailError(null);
+    setPasswordError(null);
     requestChange.reset();
     onClose();
   }
@@ -35,27 +45,40 @@ export function EmailChangeModal({ open, onClose }: { open: boolean; onClose: ()
     event.preventDefault();
     const trimmed = email.trim();
     if (!isValidEmail(trimmed)) {
-      setFieldError(t("email.invalid"));
+      setEmailError(t("email.invalid"));
       focusField(EMAIL_FIELD_ID);
       return;
     }
-    requestChange.mutate(trimmed, {
-      onSuccess: () => {
-        showToast(t("email.sent", { email: trimmed }));
-        close();
+    if (password === "") {
+      setPasswordError(t("password.currentRequired"));
+      focusField(PASSWORD_FIELD_ID);
+      return;
+    }
+    requestChange.mutate(
+      { newEmail: trimmed, currentPassword: password },
+      {
+        onSuccess: () => {
+          showToast(t("email.sent", { email: trimmed }));
+          close();
+        },
+        onError: (error) => {
+          if (isAboutTheAddress(error)) {
+            setEmailError(errorMessage(error, t("email.invalid")));
+            focusField(EMAIL_FIELD_ID);
+          }
+          if (isWrongCurrentPassword(error)) {
+            setPasswordError(errorMessage(error, t("password.currentRequired")));
+            focusField(PASSWORD_FIELD_ID);
+          }
+        },
       },
-      onError: (error) => {
-        if (isAboutTheAddress(error)) {
-          setFieldError(errorMessage(error, t("email.invalid")));
-          focusField(EMAIL_FIELD_ID);
-        }
-      },
-    });
+    );
   }
 
-  const hasUnsavedInput = email.trim() !== "";
+  const hasUnsavedInput = email.trim() !== "" || password !== "";
+  const errorHasAField = isAboutTheAddress(requestChange.error) || isWrongCurrentPassword(requestChange.error);
   let formError: string | null = null;
-  if (requestChange.isError && !isAboutTheAddress(requestChange.error)) {
+  if (requestChange.isError && !errorHasAField) {
     formError = errorMessage(requestChange.error, t("common:states.saveFailed"));
   }
 
@@ -77,10 +100,23 @@ export function EmailChangeModal({ open, onClose }: { open: boolean; onClose: ()
           autoComplete="email"
           required
           value={email}
-          error={fieldError}
+          error={emailError}
           onChange={(event) => {
             setEmail(event.target.value);
-            setFieldError(null);
+            setEmailError(null);
+          }}
+        />
+        <TextInput
+          id={PASSWORD_FIELD_ID}
+          type="password"
+          label={t("password.current")}
+          autoComplete="current-password"
+          required
+          value={password}
+          error={passwordError}
+          onChange={(event) => {
+            setPassword(event.target.value);
+            setPasswordError(null);
           }}
         />
         {formError ? <InlineMessage tone="error">{formError}</InlineMessage> : null}

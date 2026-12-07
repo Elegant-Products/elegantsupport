@@ -36,7 +36,7 @@
     "cancel": "Cancel the change",
     "cancelled": "Email change cancelled",
     "modalTitle": "Change your email",
-    "modalDescription": "We'll send a link to the new address. Your email changes once you open it.",
+    "modalDescription": "We'll send a link to the new address and let your current address know. Your email changes once you open the link.",
     "newLabel": "New email address",
     "newPlaceholder": "name@company.com",
     "invalid": "Enter an email address, like name@company.com.",

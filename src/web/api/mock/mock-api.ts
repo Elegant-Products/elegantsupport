@@ -182,7 +182,7 @@ export function createMockApi(): ApiClient {
     // ---------- Profile ----------
     getProfile: () => respond("getProfile", presentProfile),
     updateProfile: (patch) => respond("updateProfile", () => updateProfile(patch)),
-    requestEmailChange: (newEmail) => respond("requestEmailChange", () => requestEmailChange(newEmail)),
+    requestEmailChange: ({ newEmail, currentPassword }) => respond("requestEmailChange", () => requestEmailChange(newEmail, currentPassword)),
     resendEmailChange: () => respond("resendEmailChange", resendEmailChange),
     cancelEmailChange: () => respond("cancelEmailChange", cancelEmailChange),
     getEmailChangeLink: (token) => respond("getEmailChangeLink", () => getEmailChangeLink(token)),
