@@ -7,11 +7,12 @@ import { AUTO_CLOSE_JOB, autoCloseJob, closeStalePendingTicketsEverywhere } from
 import { runAutomationRules } from "../src/worker/domain/automation-engine";
 import { saveBusinessHours } from "../src/worker/domain/business-hours";
 import { createCustomerConversation } from "../src/worker/domain/customer-conversations";
+import { addAgentMessage } from "../src/worker/domain/replies";
 import { getFullTicket } from "../src/worker/domain/ticket-records";
 import { toWorkspace } from "../src/worker/domain/workspace";
 import { runDueJobs } from "../src/worker/jobs/run-jobs";
 import { addSavedReply, addTeam, AFTER_HOURS, DURING_HOURS, nineToFive, workspaceWithAdmin } from "./support/automation-world";
-import { addMailbox, customerWrites } from "./support/email-world";
+import { addMailbox, customerWrites, deliver, memberFor, rawEmail } from "./support/email-world";
 import { addAgent, addTag, addTicket, addWorkspace, callApi, db, jsonRequest, withCookie } from "./support/world";
 
 const DAY_MS = 24 * 60 * 60_000;
@@ -360,6 +361,20 @@ describe("the automation engine", () => {
     await useHours(workspaceId, nineToFive());
     await runAutomationRules(env, db, workspaceId, "conversation_created", ticketId, AFTER_HOURS);
     expect((await ticketOf(workspaceId, ticketId)).messageCount).toBe(2);
+  });
+
+  it("sends a customer_replied saved reply when a contact form's customer first answers by email", async () => {
+    const { workspaceId, admin, adminCookie } = await workspaceWithAdmin();
+    const mailbox = await addMailbox(workspaceId);
+    const savedReplyId = await addSavedReply(workspaceId, "Thanks, we got your reply.");
+    await createRule(adminCookie, { trigger: "customer_replied", actions: [{ kind: "sendSavedReply", savedReplyId }] });
+    const ticketId = await contactFormTicket(workspaceId, "lena@example.com", false);
+    await addAgentMessage(env, db, await memberFor(admin), ticketId, { kind: "reply", body: "Which plan are you on?", attachmentIds: [] }, new Date());
+
+    const replyAddress = mailbox.inboundAddress.replace("@", `+${ticketId}@`);
+    await deliver(rawEmail({ from: "lena@example.com", to: replyAddress, body: "The yearly one." }), { from: "lena@example.com", to: replyAddress });
+    const replies = (await ticketOf(workspaceId, ticketId)).messages.filter((message) => message.kind === "reply");
+    expect(replies.map((reply) => reply.body)).toEqual(["Which plan are you on?", "Thanks, we got your reply."]);
   });
 
   it("skips disabled rules, rules in Trash, and an assignee who was removed", async () => {

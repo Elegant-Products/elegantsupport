@@ -5,7 +5,7 @@ import { selectByIds, type Db } from "../db/client";
 import { attachments, emailMessages, mailboxes, messages, tickets } from "../db/schema";
 import { newId } from "../lib/ids";
 import { isoTime } from "../lib/time";
-import { addCustomerMessage } from "./customer-messages";
+import { announceCustomerMessage, saveCustomerMessage } from "./customer-messages";
 import { createCustomerConversation } from "./customer-conversations";
 import { originalEmailStorageKey } from "../lib/storage-keys";
 import { putAttachmentFile, type IncomingFile } from "./files";
@@ -114,7 +114,7 @@ async function ticketByReplyTag(db: Db, workspaceId: Id, tag: string | null): Pr
 
 /**
  * Threading: In-Reply-To and References first, then the reply address's +tag. A ticket
- * in Trash takes no more mail, so a new one starts. (addCustomerMessage follows a merge.)
+ * in Trash takes no more mail, so a new one starts. (saveCustomerMessage follows a merge.)
  */
 async function findThread(db: Db, workspaceId: Id, email: InboundEmail, replyTag: string | null): Promise<Id | null> {
   const ticketId = (await ticketByHeaders(db, workspaceId, email.referencedIds)) ?? (await ticketByReplyTag(db, workspaceId, replyTag));
@@ -132,7 +132,7 @@ async function findThread(db: Db, workspaceId: Id, email: InboundEmail, replyTag
 
 /**
  * Puts the email's files in R2 as uploads waiting for their message, which
- * addCustomerMessage then takes. Programs and files over the limit are left out, as
+ * saveCustomerMessage then takes. Programs and files over the limit are left out, as
  * the composer would refuse them; the original email still has them.
  */
 async function storeFiles(env: Env, db: Db, workspaceId: Id, files: IncomingFile[], now: Date): Promise<Id[]> {
@@ -151,7 +151,8 @@ async function storeFiles(env: Env, db: Db, workspaceId: Id, files: IncomingFile
 // ---------- Putting it together ----------
 
 /**
- * Takes one email in: a reply goes on in its ticket (addCustomerMessage), anything else
+ * Takes one email in: a reply goes on in its ticket (saveCustomerMessage, then
+ * announceCustomerMessage once the original is kept), anything else
  * starts a conversation (createCustomerConversation). Mail that is automatic, ours, or
  * already here is dropped without a bounce, so no loop starts.
  */
@@ -179,15 +180,17 @@ export async function acceptInboundEmail(
     await db.update(mailboxes).set({ forwardingVerified: true }).where(eq(mailboxes.id, mailbox.id));
   }
   const attachmentIds = await storeFiles(env, db, workspaceId, email.files, now);
-  let messageId: Id;
   if (threadId === null) {
-    messageId = await startConversation(env, db, mailbox, email, attachmentIds, now);
-  } else {
-    const sender = { email: email.fromAddress, name: email.fromName };
-    messageId = await addCustomerMessage(env, db, workspaceId, threadId, { body: email.body, attachmentIds, sender }, now);
+    const messageId = await startConversation(env, db, mailbox, email, attachmentIds, now);
+    const ticketId = await recordOriginal(env, db, workspaceId, email, messageId, now);
+    return { kind: "added", ticketId, newTicket: true };
   }
-  const ticketId = await recordOriginal(env, db, workspaceId, email, messageId, now);
-  return { kind: "added", ticketId, newTicket: threadId === null };
+  const sender = { email: email.fromAddress, name: email.fromName };
+  const saved = await saveCustomerMessage(db, workspaceId, threadId, { body: email.body, attachmentIds, sender }, now);
+  // Kept before the rules run, so a rule's automatic reply can see this customer has now written in by email.
+  const ticketId = await recordOriginal(env, db, workspaceId, email, saved.messageId, now);
+  await announceCustomerMessage(env, db, workspaceId, saved);
+  return { kind: "added", ticketId, newTicket: false };
 }
 
 async function startConversation(env: Env, db: Db, mailbox: MailboxRow, email: InboundEmail, attachmentIds: Id[], now: Date): Promise<Id> {

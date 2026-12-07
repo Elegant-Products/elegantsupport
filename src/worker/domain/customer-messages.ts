@@ -13,7 +13,8 @@ import { addEvent, addThreadMessage, findUploadedFiles } from "./thread";
 
 /**
  * A message from a ticket's customer, by email or from the website widget. Every
- * customer message comes through addCustomerMessage, so a reply to a closed ticket
+ * customer message is saved by saveCustomerMessage and then announced by
+ * announceCustomerMessage (addCustomerMessage does both), so a reply to a closed ticket
  * always reopens it, a reply to a snoozed one always brings it back early, and every
  * reply after the first message runs the "customer replied" rules. A message also
  * ends the customer's "is typing" in a chat.
@@ -86,8 +87,30 @@ async function tellAssignee(env: Env, db: Db, workspaceId: Id, ticket: TicketSum
   await notifyAgent(env, db, workspaceId, { agentId: ticket.assignee.agentId, kind, ticketId: ticket.id, title, body: firstLine(body) });
 }
 
-/** Adds the customer's message to the ticket (or the one it was merged into) and returns the message's id. */
+/** A saved customer message, with what announceCustomerMessage needs to know about the ticket before it. */
+export interface SavedCustomerMessage {
+  messageId: Id;
+  /** The ticket that took the message, as it was before. */
+  ticket: TicketSummary;
+  authorName: string;
+  body: string;
+  reopened: boolean;
+  isReply: boolean;
+}
+
+/** Adds the customer's message to the ticket (or the one it was merged into), then runs what follows. Returns the message's id. */
 export async function addCustomerMessage(env: Env, db: Db, workspaceId: Id, ticketId: Id, input: CustomerMessageInput, now: Date): Promise<Id> {
+  const saved = await saveCustomerMessage(db, workspaceId, ticketId, input, now);
+  await announceCustomerMessage(env, db, workspaceId, saved);
+  return saved.messageId;
+}
+
+/**
+ * Saves the message and its effects on the ticket, without running rules or telling
+ * anyone. An email's caller keeps the original email in between, so the rules can see
+ * the customer wrote in by email (inbound-email.ts).
+ */
+export async function saveCustomerMessage(db: Db, workspaceId: Id, ticketId: Id, input: CustomerMessageInput, now: Date): Promise<SavedCustomerMessage> {
   const addressed = await getTicketSummary(db, workspaceId, ticketId);
   const ticket = await getTicketSummary(db, workspaceId, ticketThatTakesMessages(addressed));
   const files = await findUploadedFiles(db, workspaceId, input.attachmentIds);
@@ -124,17 +147,21 @@ export async function addCustomerMessage(env: Env, db: Db, workspaceId: Id, tick
     statements.push(...endSnooze(db, workspaceId, ticket.id, now));
   }
   await runTogether(db, statements);
+  return { messageId: added.messageId, ticket, authorName: author.name, body: input.body, reopened: reopens, isReply };
+}
 
-  const after = await getTicketSummary(db, workspaceId, ticket.id);
-  if (reopens) {
-    await runAutomations(env, db, workspaceId, "status_changed", ticket.id);
-    await emitConversationEvent(env, db, workspaceId, "conversation.status_changed", after, { change: { from: ticket.status, to: after.status } });
+/** Runs the rules a saved message sets off, emits its webhook events and tells the assignee and open dashboards. */
+export async function announceCustomerMessage(env: Env, db: Db, workspaceId: Id, saved: SavedCustomerMessage): Promise<void> {
+  const before = saved.ticket;
+  const after = await getTicketSummary(db, workspaceId, before.id);
+  if (saved.reopened) {
+    await runAutomations(env, db, workspaceId, "status_changed", before.id);
+    await emitConversationEvent(env, db, workspaceId, "conversation.status_changed", after, { change: { from: before.status, to: after.status } });
   }
-  if (isReply) {
-    await runAutomations(env, db, workspaceId, "customer_replied", ticket.id);
-    await emitConversationEvent(env, db, workspaceId, "conversation.customer_replied", after, { messageId: added.messageId });
+  if (saved.isReply) {
+    await runAutomations(env, db, workspaceId, "customer_replied", before.id);
+    await emitConversationEvent(env, db, workspaceId, "conversation.customer_replied", after, { messageId: saved.messageId });
   }
-  await tellAssignee(env, db, workspaceId, after, author.name, input.body, reopens);
-  await publishLiveEvent(env, workspaceId, { type: "ticket_changed", ticketId: ticket.id });
-  return added.messageId;
+  await tellAssignee(env, db, workspaceId, after, saved.authorName, saved.body, saved.reopened);
+  await publishLiveEvent(env, workspaceId, { type: "ticket_changed", ticketId: before.id });
 }
