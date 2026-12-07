@@ -7,8 +7,14 @@ import { notTrashed } from "./trash";
  * data shows it, so a step ticks itself however the agent got there.
  */
 
-function hasMailbox(): boolean {
-  return store.mailboxes.length > 0;
+/** Email is connected once a mailbox has received forwarded mail. Adding a mailbox alone doesn't count. */
+function hasMailboxReceivingMail(): boolean {
+  for (const mailbox of store.mailboxes) {
+    if (mailbox.forwardingVerified) {
+      return true;
+    }
+  }
+  return false;
 }
 
 /** The widget is on a site once it is switched on and at least one site may show it. */
@@ -51,7 +57,7 @@ function hasSentAReply(): boolean {
 }
 
 const checks: Array<{ stepId: CoreSetupStepId; isDone: () => boolean }> = [
-  { stepId: "connectEmail", isDone: hasMailbox },
+  { stepId: "connectEmail", isDone: hasMailboxReceivingMail },
   { stepId: "installWidget", isDone: hasWidgetOnASite },
   { stepId: "inviteTeam", isDone: hasTeammates },
   { stepId: "publishArticle", isDone: hasPublishedArticle },
