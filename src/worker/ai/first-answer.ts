@@ -1,8 +1,8 @@
-import { and, eq } from "drizzle-orm";
+import { eq } from "drizzle-orm";
 import { replyGoesByEmail } from "../../shared/signature";
 import type { Id, Ticket } from "../../shared/types";
 import { runTogether, type Db, type Statement } from "../db/client";
-import { aiFirstAnswers, customers } from "../db/schema";
+import { aiFirstAnswers } from "../db/schema";
 import { readAiSettings, type StoredAiSettings } from "../domain/ai-settings";
 import { AUTOMATION_AUTHOR_ID } from "../domain/automation-engine";
 import { mayReplyAutomatically } from "../domain/automatic-replies";
@@ -33,9 +33,9 @@ import { findWorkspaceName, runAiTask } from "./teammate";
  *   one), the ticket stays in Unassigned, and a note says why.
  * - It stays out altogether when someone is already on the conversation (a teammate or a
  *   rule replied, noted or assigned it), for live chats, for closed, merged or trashed
- *   tickets, and for mail from addresses nobody reads, like no-reply@. (Mail that says it is
- *   automatic, Auto-Submitted or Precedence: bulk, never becomes a ticket at all.) It also
- *   stays out where mayReplyAutomatically (domain/automatic-replies.ts) says no.
+ *   tickets, and where mayReplyAutomatically (domain/automatic-replies.ts) says no. (Mail
+ *   that is automatic, or from an address nobody reads like no-reply@, never becomes a
+ *   ticket at all: email/receive-email.ts → isAutomaticEmail.)
  * - Never twice: the outcome row and the thread messages land in one batch, keyed by the ticket.
  */
 
@@ -73,14 +73,6 @@ export const firstAnswerJob: JobHandler = async (db, env, job) => {
 
 // ---------- Staying out ----------
 
-/** No-reply and bounce addresses: an answer would go nowhere, or start a loop. */
-const UNREAD_SENDER = /^(no-?reply|do-?not-?reply|mailer-daemon|postmaster|bounces?)([+._-]|$)/;
-
-function isUnreadAddress(email: string): boolean {
-  const localPart = email.split("@")[0].toLowerCase();
-  return UNREAD_SENDER.test(localPart);
-}
-
 /** A teammate or a rule has assigned, answered or noted it. The out-of-hours reply doesn't count. */
 function someoneIsOnIt(ticket: Ticket): boolean {
   if (ticket.assignee.kind !== "none") {
@@ -95,7 +87,7 @@ function someoneIsOnIt(ticket: Ticket): boolean {
   return false;
 }
 
-function staysOut(ticket: Ticket, customerEmail: string): boolean {
+function staysOut(ticket: Ticket): boolean {
   if (ticket.trashedAt !== null || ticket.mergedInto !== null || ticket.status === "closed") {
     return true;
   }
@@ -103,7 +95,7 @@ function staysOut(ticket: Ticket, customerEmail: string): boolean {
   if (ticket.chat !== null) {
     return true;
   }
-  return isUnreadAddress(customerEmail) || someoneIsOnIt(ticket);
+  return someoneIsOnIt(ticket);
 }
 
 // ---------- Deciding ----------
@@ -258,14 +250,6 @@ async function findTicket(db: Db, workspaceId: Id, ticketId: Id): Promise<Ticket
   }
 }
 
-async function customerEmailOf(db: Db, workspaceId: Id, customerId: Id): Promise<string> {
-  const customer = await db.query.customers.findFirst({
-    columns: { email: true },
-    where: and(eq(customers.workspaceId, workspaceId), eq(customers.id, customerId)),
-  });
-  return customer?.email ?? "";
-}
-
 export async function answerNewConversation(env: Env, db: Db, workspaceId: Id, ticketId: Id, now: Date): Promise<void> {
   // The settings may have changed since the job was queued.
   const settings = await readAiSettings(db, workspaceId);
@@ -273,10 +257,10 @@ export async function answerNewConversation(env: Env, db: Db, workspaceId: Id, t
     return;
   }
   const ticket = await findTicket(db, workspaceId, ticketId);
-  if (ticket === null || staysOut(ticket, await customerEmailOf(db, workspaceId, ticket.customerId))) {
+  if (ticket === null || staysOut(ticket)) {
     return;
   }
-  if (!(await mayReplyAutomatically(db, workspaceId, ticket))) {
+  if (!(await mayReplyAutomatically(db, workspaceId, ticket, now))) {
     return;
   }
   const decision = await decide(env, db, workspaceId, settings, ticket, now);

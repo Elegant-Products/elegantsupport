@@ -27,7 +27,7 @@ export interface InboundEmail {
   referencedIds: string[];
   /** The customer's words, without the quoted conversation and signature. */
   body: string;
-  /** An auto-reply, a bounce or bulk mail: Auto-Submitted or Precedence says so. */
+  /** An auto-reply, a bounce, bulk mail or mail from a no-reply address (email/receive-email.ts → isAutomaticEmail). */
   automatic: boolean;
   files: IncomingFile[];
   /** The email as it arrived. */

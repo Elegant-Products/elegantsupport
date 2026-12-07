@@ -301,16 +301,20 @@ describe("the automation engine", () => {
     const { workspaceId, adminCookie } = await workspaceWithAdmin();
     await useHours(workspaceId, nineToFive());
     const savedReplyId = await addSavedReply(workspaceId, "Thanks!\nWe'll look at your invoice today.");
-    await createRule(adminCookie, { conditions: [{ kind: "businessHours", open: false }], actions: [{ kind: "sendSavedReply", savedReplyId }] });
-    const ticketId = await addTicket(workspaceId);
+    await createRule(adminCookie, { conditions: [{ kind: "businessHours", open: true }], actions: [{ kind: "sendSavedReply", savedReplyId }] });
+    const closedTicketId = await addTicket(workspaceId);
+    const openTicketId = await addTicket(workspaceId);
 
-    await runAutomationRules(env, db, workspaceId, "conversation_created", ticketId, AFTER_HOURS);
-    const ticket = await ticketOf(workspaceId, ticketId);
-    const replies = ticket.messages.filter((message) => message.kind === "reply");
-    expect(replies.map((reply) => reply.authorName)).toEqual(["Test workspace", "Test workspace"]);
-    expect(replies[0]).toMatchObject({ authorId: "automation", body: nineToFive().awayReply.body });
+    await runAutomationRules(env, db, workspaceId, "conversation_created", closedTicketId, AFTER_HOURS);
+    await runAutomationRules(env, db, workspaceId, "conversation_created", openTicketId, DURING_HOURS);
+    const awayReplies = (await ticketOf(workspaceId, closedTicketId)).messages.filter((message) => message.kind === "reply");
+    expect(awayReplies).toHaveLength(1);
+    expect(awayReplies[0]).toMatchObject({ authorId: "automation", authorName: "Test workspace", body: nineToFive().awayReply.body });
+    const ticket = await ticketOf(workspaceId, openTicketId);
+    const ruleReplies = ticket.messages.filter((message) => message.kind === "reply");
+    expect(ruleReplies.map((reply) => reply.authorName)).toEqual(["Test workspace"]);
     expect(ticket.preview).toBe("Thanks!");
-    expect(ticket.messageCount).toBe(3);
+    expect(ticket.messageCount).toBe(2);
     const savedReply = await db.query.savedReplies.findFirst({ where: eq(savedReplies.id, savedReplyId) });
     expect(savedReply?.usageCount).toBe(1);
   });
@@ -324,6 +328,19 @@ describe("the automation engine", () => {
     await runAutomationRules(env, db, workspaceId, "conversation_created", chat, AFTER_HOURS);
     expect((await ticketOf(workspaceId, email)).messageCount).toBe(1);
     expect((await ticketOf(workspaceId, chat)).messageCount).toBe(1);
+  });
+
+  it("sends a ticket at most one automatic reply an hour, so two auto-responders can't loop", async () => {
+    const { workspaceId, adminCookie } = await workspaceWithAdmin();
+    const savedReplyId = await addSavedReply(workspaceId, "Thanks, we got your message.");
+    await createRule(adminCookie, { trigger: "customer_replied", actions: [{ kind: "sendSavedReply", savedReplyId }] });
+    const ticketId = await addTicket(workspaceId);
+    const start = new Date("2026-10-21T12:00:00Z");
+    await runAutomationRules(env, db, workspaceId, "customer_replied", ticketId, start);
+    await runAutomationRules(env, db, workspaceId, "customer_replied", ticketId, new Date(start.getTime() + 30 * 60_000));
+    expect((await ticketOf(workspaceId, ticketId)).messageCount).toBe(2);
+    await runAutomationRules(env, db, workspaceId, "customer_replied", ticketId, new Date(start.getTime() + 61 * 60_000));
+    expect((await ticketOf(workspaceId, ticketId)).messageCount).toBe(3);
   });
 
   it("sends no automatic reply to a contact form's address unless the form passed Turnstile", async () => {

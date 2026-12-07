@@ -1,8 +1,11 @@
-import { and, eq, isNull } from "drizzle-orm";
+import { and, eq, gt, isNull } from "drizzle-orm";
 import { replyGoesByEmail } from "../../shared/signature";
 import type { Id, TicketSummary } from "../../shared/types";
+import { AI_AUTHOR_ID } from "../ai/author";
 import type { Db } from "../db/client";
-import { emailMessages, messages, tickets } from "../db/schema";
+import { automationRules, emailMessages, messages, tickets } from "../db/schema";
+import { isoTime } from "../lib/time";
+import { AUTOMATION_AUTHOR_ID } from "./automation-engine";
 
 /**
  * The one rule for replies the workspace sends by itself: the out-of-hours reply, a
@@ -13,11 +16,17 @@ import { emailMessages, messages, tickets } from "../db/schema";
  * there only gets an automatic email when its address is likely the writer's own: the
  * form or chat passed Turnstile, or the address has written in by email before.
  * Otherwise the helpdesk could be made to email strangers.
+ *
+ * And a ticket gets at most one automatic reply an hour, so two auto-responders can't
+ * keep answering each other.
  */
-export async function mayReplyAutomatically(db: Db, workspaceId: Id, ticket: TicketSummary): Promise<boolean> {
+export async function mayReplyAutomatically(db: Db, workspaceId: Id, ticket: TicketSummary, now: Date): Promise<boolean> {
   // A reply in a chat that is still going appears in the chat, not in an inbox.
   if (!replyGoesByEmail(ticket.chat)) {
     return true;
+  }
+  if (await repliedAutomaticallyWithinHour(db, workspaceId, ticket.id, now)) {
+    return false;
   }
   if (ticket.channel === "email") {
     return true;
@@ -52,4 +61,29 @@ async function hasWrittenInByEmail(db: Db, workspaceId: Id, customerId: Id): Pro
     )
     .limit(1);
   return found.length > 0;
+}
+
+/** "automation", the AI teammate, or the id of one of the workspace's automation rules. */
+export async function isAutomationAuthor(db: Db, workspaceId: Id, authorId: string): Promise<boolean> {
+  if (authorId === AUTOMATION_AUTHOR_ID || authorId === AI_AUTHOR_ID) {
+    return true;
+  }
+  const rule = await db.query.automationRules.findFirst({ where: and(eq(automationRules.workspaceId, workspaceId), eq(automationRules.id, authorId)) });
+  return rule !== undefined;
+}
+
+const HOUR_MS = 60 * 60_000;
+
+async function repliedAutomaticallyWithinHour(db: Db, workspaceId: Id, ticketId: Id, now: Date): Promise<boolean> {
+  const hourAgo = isoTime(new Date(now.getTime() - HOUR_MS));
+  const recentReplies = await db
+    .select({ authorId: messages.authorId })
+    .from(messages)
+    .where(and(eq(messages.workspaceId, workspaceId), eq(messages.ticketId, ticketId), eq(messages.kind, "reply"), gt(messages.createdAt, hourAgo)));
+  for (const reply of recentReplies) {
+    if (await isAutomationAuthor(db, workspaceId, reply.authorId)) {
+      return true;
+    }
+  }
+  return false;
 }

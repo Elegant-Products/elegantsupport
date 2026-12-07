@@ -20,14 +20,38 @@ function header(email: Email, name: string): string | null {
   return found?.value.trim() ?? null;
 }
 
-/** An auto-reply, bounce or bulk mail (RFC 3834's Auto-Submitted, or Precedence). Answering one could start a loop. */
-function isAutomatic(email: Email, envelopeFrom: string): boolean {
+/** Headers that only auto-replies carry (Exchange, Outlook and others), whatever their value. */
+const AUTO_REPLY_HEADERS = ["x-autoreply", "x-autorespond", "x-auto-response-suppress"];
+
+/** No-reply and bounce addresses: an answer would go nowhere, or start a loop. */
+const UNREAD_SENDER = /^(no-?reply|do-?not-?reply|mailer-daemon|postmaster|bounces?)([+._-]|$)/;
+
+function isUnreadAddress(address: string): boolean {
+  const localPart = address.split("@")[0].toLowerCase();
+  return UNREAD_SENDER.test(localPart);
+}
+
+/**
+ * An auto-reply, bounce or bulk mail, or mail from an address nobody reads: RFC 3834's
+ * Auto-Submitted, Precedence, the auto-reply headers, an empty envelope sender, or a
+ * no-reply or mailer-daemon sender. Answering one could start a loop, so it never
+ * becomes a ticket.
+ */
+export function isAutomaticEmail(email: Email, envelopeFrom: string, senderAddress: string): boolean {
   if (envelopeFrom === "" || envelopeFrom === "<>") {
+    return true;
+  }
+  if (isUnreadAddress(senderAddress)) {
     return true;
   }
   const autoSubmitted = header(email, "auto-submitted");
   if (autoSubmitted !== null && autoSubmitted.toLowerCase() !== "no") {
     return true;
+  }
+  for (const name of AUTO_REPLY_HEADERS) {
+    if (header(email, name) !== null) {
+      return true;
+    }
   }
   const precedence = header(email, "precedence");
   return precedence !== null && AUTOMATIC_PRECEDENCE.has(precedence.toLowerCase());
@@ -98,7 +122,7 @@ export async function parseInboundEmail(original: Uint8Array, envelopeFrom: stri
     headerMessageId,
     referencedIds: referencedIds(email),
     body: bodyOf(email),
-    automatic: isAutomatic(email, envelopeFrom),
+    automatic: isAutomaticEmail(email, envelopeFrom, from.address),
     files: filesOf(email),
     original,
   };
