@@ -18,8 +18,8 @@ import { AUTOMATION_AUTHOR_ID } from "./automation-engine";
  * Otherwise the helpdesk could be made to email strangers.
  *
  * No automatic reply goes to a no-reply or bounce address, where it would go nowhere or
- * start a loop. And a ticket gets at most MAX_AUTOMATIC_REPLIES_PER_HOUR an hour, so two
- * auto-responders can't keep answering each other.
+ * start a loop. And a ticket gets at most MAX_AUTOMATIC_REPLIES_PER_DAY in any 24 hours, so
+ * two auto-responders answering each other send at most that many before a person steps in.
  */
 export async function mayReplyAutomatically(db: Db, workspaceId: Id, ticket: TicketSummary, now: Date): Promise<boolean> {
   // A reply in a chat that is still going appears in the chat, not in an inbox.
@@ -29,7 +29,7 @@ export async function mayReplyAutomatically(db: Db, workspaceId: Id, ticket: Tic
   if (isUnreadAddress(await customerEmailOf(db, workspaceId, ticket.customerId))) {
     return false;
   }
-  if (await hasReachedHourlyLimit(db, workspaceId, ticket.id, now)) {
+  if (await hasReachedDailyLimit(db, workspaceId, ticket.id, now)) {
     return false;
   }
   if (ticket.channel === "email") {
@@ -99,22 +99,26 @@ export async function isAutomationAuthor(db: Db, workspaceId: Id, authorId: stri
   return rule !== undefined;
 }
 
-const HOUR_MS = 60 * 60_000;
+const DAY_MS = 24 * 60 * 60_000;
 
-/** The away reply and the AI answer on a new ticket are two; a loop with another auto-responder stops at three. */
-const MAX_AUTOMATIC_REPLIES_PER_HOUR = 3;
+/**
+ * The away reply and the AI answer on a new ticket are two. A ticket gets no more than
+ * three automatic replies in any 24 hours, so a loop with another auto-responder sends
+ * at most three a day; an agent's own replies don't count.
+ */
+const MAX_AUTOMATIC_REPLIES_PER_DAY = 3;
 
-async function hasReachedHourlyLimit(db: Db, workspaceId: Id, ticketId: Id, now: Date): Promise<boolean> {
-  const hourAgo = isoTime(new Date(now.getTime() - HOUR_MS));
+async function hasReachedDailyLimit(db: Db, workspaceId: Id, ticketId: Id, now: Date): Promise<boolean> {
+  const dayAgo = isoTime(new Date(now.getTime() - DAY_MS));
   const recentReplies = await db
     .select({ authorId: messages.authorId })
     .from(messages)
-    .where(and(eq(messages.workspaceId, workspaceId), eq(messages.ticketId, ticketId), eq(messages.kind, "reply"), gt(messages.createdAt, hourAgo)));
+    .where(and(eq(messages.workspaceId, workspaceId), eq(messages.ticketId, ticketId), eq(messages.kind, "reply"), gt(messages.createdAt, dayAgo)));
   let automaticReplies = 0;
   for (const reply of recentReplies) {
     if (await isAutomationAuthor(db, workspaceId, reply.authorId)) {
       automaticReplies += 1;
     }
   }
-  return automaticReplies >= MAX_AUTOMATIC_REPLIES_PER_HOUR;
+  return automaticReplies >= MAX_AUTOMATIC_REPLIES_PER_DAY;
 }

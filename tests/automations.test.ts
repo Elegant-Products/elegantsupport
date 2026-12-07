@@ -15,7 +15,8 @@ import { addSavedReply, addTeam, AFTER_HOURS, DURING_HOURS, nineToFive, workspac
 import { addMailbox, customerWrites, deliver, memberFor, rawEmail } from "./support/email-world";
 import { addAgent, addTag, addTicket, addWorkspace, callApi, db, jsonRequest, withCookie } from "./support/world";
 
-const DAY_MS = 24 * 60 * 60_000;
+const HOUR_MS = 60 * 60_000;
+const DAY_MS = 24 * HOUR_MS;
 
 function daysAgo(days: number): string {
   return new Date(Date.now() - days * DAY_MS).toISOString();
@@ -327,17 +328,18 @@ describe("the automation engine", () => {
     expect((await ticketOf(workspaceId, chat)).messageCount).toBe(1);
   });
 
-  it("refuses a ticket's fourth automatic reply in an hour, so two auto-responders can't loop", async () => {
+  it("refuses a ticket's fourth automatic reply in 24 hours, so two auto-responders can't loop", async () => {
     const { workspaceId, adminCookie } = await workspaceWithAdmin();
     const savedReplyId = await addSavedReply(workspaceId, "Thanks, we got your message.");
     await createRule(adminCookie, { trigger: "customer_replied", actions: [{ kind: "sendSavedReply", savedReplyId }] });
     const ticketId = await addTicket(workspaceId);
     const start = new Date("2026-10-21T12:00:00Z");
-    for (const minutes of [0, 10, 20, 30]) {
-      await runAutomationRules(env, db, workspaceId, "customer_replied", ticketId, new Date(start.getTime() + minutes * 60_000));
+    for (const hours of [0, 1, 2, 23]) {
+      await runAutomationRules(env, db, workspaceId, "customer_replied", ticketId, new Date(start.getTime() + hours * HOUR_MS));
     }
     expect((await ticketOf(workspaceId, ticketId)).messageCount).toBe(4);
-    await runAutomationRules(env, db, workspaceId, "customer_replied", ticketId, new Date(start.getTime() + 61 * 60_000));
+    // The first reply is now more than 24 hours old, so one more may go.
+    await runAutomationRules(env, db, workspaceId, "customer_replied", ticketId, new Date(start.getTime() + DAY_MS + 60_000));
     expect((await ticketOf(workspaceId, ticketId)).messageCount).toBe(5);
   });
 
