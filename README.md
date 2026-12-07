@@ -65,7 +65,7 @@ An install needs three settings before it can send and receive email. The Deploy
 | ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `INBOUND_EMAIL_DOMAIN`  | The domain customer email is forwarded to, like `inbound.yourcompany.com`. Every mailbox gets its forwarding address on it. It must be on your Cloudflare account, with Email Routing on and its catch-all sent to this Worker. |
 | `SYSTEM_EMAIL_FROM`     | Who invites, password resets and other account email come from. Its domain must be verified at Postmark.                                                                                                                        |
-| `POSTMARK_SERVER_TOKEN` | A secret: your Postmark server's API token. Every email goes out through Postmark. Without it nothing is sent, and email is kept in the outbox for 7 days, then deleted.                                                        |
+| `POSTMARK_SERVER_TOKEN` | A secret: your Postmark server's API token. Every email goes out through Postmark. Without it no email is sent, and each reply is marked Not delivered with "Email isn't set up".                                               |
 
 The full email set-up, Postmark's sender domains and the optional secrets are in `src/worker/README.md`, "Self-hosting set-up".
 

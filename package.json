@@ -42,7 +42,7 @@
         "description": "Who invites, password resets and other account email come from, like `Elegant Support <no-reply@yourcompany.com>`. Its domain must be verified at [Postmark](https://postmarkapp.com). Left on `example.com`, Postmark won't send this email."
       },
       "POSTMARK_SERVER_TOKEN": {
-        "description": "Sends every email: replies to customers, invites and password resets. In [Postmark](https://postmarkapp.com), open your server, then **API Tokens**. Without it nothing is sent: email is kept in the install's outbox for 7 days, then deleted."
+        "description": "Sends every email: replies to customers, invites and password resets. In [Postmark](https://postmarkapp.com), open your server, then **API Tokens**. Without it no email is sent, and each reply is marked Not delivered with \"Email isn't set up\"."
       }
     }
   },
