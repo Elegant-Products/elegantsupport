@@ -32,6 +32,8 @@ export interface CustomerConversationInput {
   body: string;
   /** Files already stored for the first message (attachments rows with no message yet). */
   attachmentIds: Id[];
+  /** The contact form or chat passed Turnstile. Always false for email. */
+  turnstilePassed: boolean;
 }
 
 export interface CustomerConversation {
@@ -169,6 +171,7 @@ function insertTicket(db: Db, workspaceId: Id, ticketId: Id, mailboxId: Id, cust
     messageCount: 0,
     unread: true,
     ...chatColumns(input.channel, now),
+    turnstilePassed: input.turnstilePassed,
     snoozedUntil: null,
     mergedIntoTicketId: null,
     createdAt: isoTime(now),

@@ -14,6 +14,7 @@ function input(overrides: Partial<CustomerConversationInput> = {}): CustomerConv
     subject: "Checkout button stays greyed out",
     body: "Hello, the button stays grey.",
     attachmentIds: [],
+    turnstilePassed: false,
     ...overrides,
   };
 }

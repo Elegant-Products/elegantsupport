@@ -35,7 +35,7 @@ async function customerWritesIn(workspaceId: Id, email = "marco@example.com", su
     env,
     db,
     workspaceId,
-    { channel: "email", customer: { email, name: "Marco Rossi" }, subject, body, attachmentIds: [] },
+    { channel: "email", customer: { email, name: "Marco Rossi" }, subject, body, attachmentIds: [], turnstilePassed: false },
     new Date(),
   );
   return conversation.ticketId;

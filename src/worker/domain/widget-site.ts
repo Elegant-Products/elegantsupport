@@ -232,6 +232,6 @@ export async function sendWidgetContactMessage(env: Env, db: Db, caller: WidgetC
     const t = helpCentreTranslator(workspace.defaultLanguage);
     throw new RequestError(400, t(`widget:form.errors.${problems[0]}`));
   }
-  await checkHuman(env, db, { workspaceId: workspace.id, settings }, { turnstileToken: message.turnstileToken, ip: caller.ip });
-  await receiveContactForm(env, db, workspace.id, values, now);
+  const turnstilePassed = await checkHuman(env, db, { workspaceId: workspace.id, settings }, { turnstileToken: message.turnstileToken, ip: caller.ip });
+  await receiveContactForm(env, db, workspace.id, values, turnstilePassed, now);
 }

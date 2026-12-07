@@ -104,14 +104,15 @@ async function workspaceLanguage(db: Db, workspaceId: Id): Promise<string> {
 /**
  * While the widget's spam protection is on (and the install has Turnstile's keys), a
  * contact form or a new chat needs a token Siteverify accepts. Otherwise it's refused
- * in the workspace's language, and the widget offers a fresh check.
+ * in the workspace's language, and the widget offers a fresh check. Returns true when
+ * the token passed, false when spam protection is off and nothing was checked.
  */
-export async function checkHuman(env: Env, db: Db, owner: WidgetOwner, proof: HumanProof): Promise<void> {
+export async function checkHuman(env: Env, db: Db, owner: WidgetOwner, proof: HumanProof): Promise<boolean> {
   if (formsTurnstileKey(env, owner.settings) === null) {
-    return;
+    return false;
   }
   if (await verifyTurnstile(env, proof.turnstileToken, proof.ip)) {
-    return;
+    return true;
   }
   const t = helpCentreTranslator(await workspaceLanguage(db, owner.workspaceId));
   throw new RequestError(403, t("widget:check.failed"));

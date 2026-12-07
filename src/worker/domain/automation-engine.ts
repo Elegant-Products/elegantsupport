@@ -17,6 +17,7 @@ import { sendReplyEmail } from "../hooks/email";
 import { publishLiveEvent } from "../hooks/realtime";
 import { isoTime } from "../lib/time";
 import { findAvailableAgent, findLiveSavedReply, isLiveTag, toAutomationRule } from "./automation-records";
+import { mayReplyAutomatically } from "./automatic-replies";
 import { getBusinessHours } from "./business-hours";
 import { takeNextTurn, type TeamMember } from "./round-robin";
 import { addEvent, addThreadMessage } from "./thread";
@@ -30,6 +31,8 @@ import { toWorkspace } from "./workspace";
  *
  * - A new conversation from email or the widget's form while the team is closed gets
  *   the out-of-hours reply first. A live chat has its own away message.
+ * - The out-of-hours reply and saved replies are skipped where mayReplyAutomatically
+ *   (domain/automatic-replies.ts) says no.
  * - Rules run top to bottom. Each rule sees what the rules above it did (a tag one
  *   added, say).
  * - A rule changes a ticket through changeTicket, like an agent, so the change has the
@@ -130,8 +133,11 @@ async function addTag(run: Run, rule: AutomationRule, tagId: Id): Promise<void> 
   await change(run, rule, { tagIds: [...run.ticket.tagIds, tagId] });
 }
 
-/** A reply the workspace sends by itself, signed with its name, then emailed like an agent's reply. */
+/** A reply the workspace sends by itself, signed with its name, then emailed like an agent's reply. Nothing happens when it may not reply. */
 async function sendWorkspaceReply(run: Run, authorId: Id, body: string, extra: Statement[]): Promise<void> {
+  if (!(await mayReplyAutomatically(run.db, run.workspaceId, run.ticket))) {
+    return;
+  }
   const reply = addThreadMessage(
     run.db,
     run.workspaceId,

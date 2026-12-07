@@ -321,6 +321,8 @@ export const tickets = sqliteTable(
     chatCustomerOnline: integer("chat_customer_online", { mode: "boolean" }).notNull(),
     chatWaitingSince: text("chat_waiting_since"),
     chatCustomerTyping: integer("chat_customer_typing", { mode: "boolean" }).notNull(),
+    /** The contact form or chat that started it passed Turnstile (domain/automatic-replies.ts). */
+    turnstilePassed: integer("turnstile_passed", { mode: "boolean" }).notNull().default(false),
     snoozedUntil: text("snoozed_until"),
     mergedIntoTicketId: text("merged_into_ticket_id"),
     createdAt: text("created_at").notNull(),

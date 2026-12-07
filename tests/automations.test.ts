@@ -6,10 +6,12 @@ import { agents, automationRules, jobs, savedReplies, tickets, workspaces, works
 import { AUTO_CLOSE_JOB, autoCloseJob, closeStalePendingTicketsEverywhere } from "../src/worker/domain/auto-close";
 import { runAutomationRules } from "../src/worker/domain/automation-engine";
 import { saveBusinessHours } from "../src/worker/domain/business-hours";
+import { createCustomerConversation } from "../src/worker/domain/customer-conversations";
 import { getFullTicket } from "../src/worker/domain/ticket-records";
 import { toWorkspace } from "../src/worker/domain/workspace";
 import { runDueJobs } from "../src/worker/jobs/run-jobs";
 import { addSavedReply, addTeam, AFTER_HOURS, DURING_HOURS, nineToFive, workspaceWithAdmin } from "./support/automation-world";
+import { addMailbox, customerWrites } from "./support/email-world";
 import { addAgent, addTag, addTicket, addWorkspace, callApi, db, jsonRequest, withCookie } from "./support/world";
 
 const DAY_MS = 24 * 60 * 60_000;
@@ -43,6 +45,13 @@ async function listRules(cookie: string): Promise<AutomationRule[]> {
 
 async function ticketOf(workspaceId: string, ticketId: string): Promise<Ticket> {
   return getFullTicket(db, workspaceId, ticketId);
+}
+
+/** A message from the contact form, which may or may not have passed Turnstile. */
+async function contactFormTicket(workspaceId: string, email: string, turnstilePassed: boolean): Promise<string> {
+  const input = { channel: "widget" as const, customer: { email, name: "" }, subject: "Hello", body: "Hello", attachmentIds: [], turnstilePassed };
+  const conversation = await createCustomerConversation(env, db, workspaceId, input, new Date());
+  return conversation.ticketId;
 }
 
 async function useHours(workspaceId: string, hours: BusinessHours): Promise<void> {
@@ -315,6 +324,28 @@ describe("the automation engine", () => {
     await runAutomationRules(env, db, workspaceId, "conversation_created", chat, AFTER_HOURS);
     expect((await ticketOf(workspaceId, email)).messageCount).toBe(1);
     expect((await ticketOf(workspaceId, chat)).messageCount).toBe(1);
+  });
+
+  it("sends no automatic reply to a contact form's address unless the form passed Turnstile", async () => {
+    const { workspaceId } = await workspaceWithAdmin();
+    await addMailbox(workspaceId);
+    const unchecked = await contactFormTicket(workspaceId, "stranger@example.com", false);
+    const checked = await contactFormTicket(workspaceId, "visitor@example.com", true);
+    await useHours(workspaceId, nineToFive());
+    await runAutomationRules(env, db, workspaceId, "conversation_created", unchecked, AFTER_HOURS);
+    await runAutomationRules(env, db, workspaceId, "conversation_created", checked, AFTER_HOURS);
+    expect((await ticketOf(workspaceId, unchecked)).messageCount).toBe(1);
+    expect((await ticketOf(workspaceId, checked)).messageCount).toBe(2);
+  });
+
+  it("sends the automatic reply to a contact form's address that has written in by email before", async () => {
+    const { workspaceId } = await workspaceWithAdmin();
+    const mailbox = await addMailbox(workspaceId);
+    await customerWrites(mailbox, { from: "Ana Silva <ana@example.com>" });
+    const ticketId = await contactFormTicket(workspaceId, "ana@example.com", false);
+    await useHours(workspaceId, nineToFive());
+    await runAutomationRules(env, db, workspaceId, "conversation_created", ticketId, AFTER_HOURS);
+    expect((await ticketOf(workspaceId, ticketId)).messageCount).toBe(2);
   });
 
   it("skips disabled rules, rules in Trash, and an assignee who was removed", async () => {

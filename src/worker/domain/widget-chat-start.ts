@@ -39,14 +39,14 @@ export async function startWidgetChat(env: Env, db: Db, input: WidgetChatStart, 
   if (!(await someoneIsOnline(db, workspaceId))) {
     throw new RequestError(409, "Nobody is online right now. Leave a message and we'll answer by email.");
   }
-  await checkHuman(env, db, owner, { turnstileToken: input.turnstileToken, ip: starter.ip });
+  const turnstilePassed = await checkHuman(env, db, owner, { turnstileToken: input.turnstileToken, ip: starter.ip });
 
   const customer = { name: customerName(input.name, email), email: emailOrPlaceholder(email) };
   const conversation = await createCustomerConversation(
     env,
     db,
     workspaceId,
-    { channel: "chat", customer, subject: "", body: message, attachmentIds: [] },
+    { channel: "chat", customer, subject: "", body: message, attachmentIds: [], turnstilePassed },
     now,
   );
   const ticketId = conversation.ticketId;

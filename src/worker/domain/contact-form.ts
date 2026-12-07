@@ -18,9 +18,18 @@ export async function contactSendAllowed(env: Env, ipAddress: string | undefined
  * centre's Contact us page: a new conversation on the "widget" channel, in the
  * workspace's first mailbox. The caller checks the form with contactFormProblems
  * (shared/widget.ts); createCustomerConversation does the rest. An empty subject
- * lets the message's first line stand in.
+ * lets the message's first line stand in. `turnstilePassed` says whether the form
+ * passed the spam check, which decides whether automatic replies may email the address
+ * it gives (domain/automatic-replies.ts).
  */
-export async function receiveContactForm(env: Env, db: Db, workspaceId: Id, input: ContactFormValues, now: Date): Promise<CustomerConversation> {
+export async function receiveContactForm(
+  env: Env,
+  db: Db,
+  workspaceId: Id,
+  input: ContactFormValues,
+  turnstilePassed: boolean,
+  now: Date,
+): Promise<CustomerConversation> {
   return createCustomerConversation(
     env,
     db,
@@ -31,6 +40,7 @@ export async function receiveContactForm(env: Env, db: Db, workspaceId: Id, inpu
       subject: input.subject,
       body: input.message,
       attachmentIds: [],
+      turnstilePassed,
     },
     now,
   );

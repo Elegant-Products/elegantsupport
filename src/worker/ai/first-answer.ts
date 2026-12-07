@@ -5,6 +5,7 @@ import { runTogether, type Db, type Statement } from "../db/client";
 import { aiFirstAnswers, customers } from "../db/schema";
 import { readAiSettings, type StoredAiSettings } from "../domain/ai-settings";
 import { AUTOMATION_AUTHOR_ID } from "../domain/automation-engine";
+import { mayReplyAutomatically } from "../domain/automatic-replies";
 import { addThreadMessage } from "../domain/thread";
 import type { TicketChanger } from "../domain/ticket-effects";
 import { getFullTicket } from "../domain/ticket-records";
@@ -33,7 +34,8 @@ import { findWorkspaceName, runAiTask } from "./teammate";
  * - It stays out altogether when someone is already on the conversation (a teammate or a
  *   rule replied, noted or assigned it), for live chats, for closed, merged or trashed
  *   tickets, and for mail from addresses nobody reads, like no-reply@. (Mail that says it is
- *   automatic, Auto-Submitted or Precedence: bulk, never becomes a ticket at all.)
+ *   automatic, Auto-Submitted or Precedence: bulk, never becomes a ticket at all.) It also
+ *   stays out where mayReplyAutomatically (domain/automatic-replies.ts) says no.
  * - Never twice: the outcome row and the thread messages land in one batch, keyed by the ticket.
  */
 
@@ -272,6 +274,9 @@ export async function answerNewConversation(env: Env, db: Db, workspaceId: Id, t
   }
   const ticket = await findTicket(db, workspaceId, ticketId);
   if (ticket === null || staysOut(ticket, await customerEmailOf(db, workspaceId, ticket.customerId))) {
+    return;
+  }
+  if (!(await mayReplyAutomatically(db, workspaceId, ticket))) {
     return;
   }
   const decision = await decide(env, db, workspaceId, settings, ticket, now);
