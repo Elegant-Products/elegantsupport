@@ -42,7 +42,7 @@
     },
     "ai": {
       "title": "The AI teammate has nothing open",
-      "body": "Assign a ticket to the AI teammate and it will reply using your knowledge base."
+      "body": "Tickets the AI teammate is answering show up here. It picks up new tickets when it's set to reply on its own, in Settings → AI teammate."
     },
     "all": {
       "title": "No open tickets",

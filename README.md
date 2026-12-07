@@ -2,7 +2,7 @@
 
 A helpdesk your AI agents can work in too. Elegant Support is an open-source, AI-first helpdesk for SaaS teams: email, live chat and a help centre in one inbox, where your team, the AI teammate and your own AI agents (over MCP and the REST API) work the same queue.
 
-![The Elegant Support inbox: views and tags on the left, the ticket list, an email thread with attachments, and the customer's details and licence on the right.](https://elegantsupport.ai/_astro/inbox-ticket.BPGrqdy8_Z1llhCz.webp)
+![The Elegant Support inbox: views and tags on the left, the ticket list, an email thread with attachments, and the customer's details and licence on the right.](https://elegantsupport.ai/screenshot-inbox.webp)
 
 [![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/Elegant-Products/elegantsupport)
 
