@@ -18,7 +18,7 @@ import { AUTOMATION_AUTHOR_ID } from "./automation-engine";
  * Otherwise the helpdesk could be made to email strangers.
  *
  * No automatic reply goes to a no-reply or bounce address, where it would go nowhere or
- * start a loop. And a ticket gets at most one automatic reply an hour, so two
+ * start a loop. And a ticket gets at most MAX_AUTOMATIC_REPLIES_PER_HOUR an hour, so two
  * auto-responders can't keep answering each other.
  */
 export async function mayReplyAutomatically(db: Db, workspaceId: Id, ticket: TicketSummary, now: Date): Promise<boolean> {
@@ -29,7 +29,7 @@ export async function mayReplyAutomatically(db: Db, workspaceId: Id, ticket: Tic
   if (isUnreadAddress(await customerEmailOf(db, workspaceId, ticket.customerId))) {
     return false;
   }
-  if (await repliedAutomaticallyWithinHour(db, workspaceId, ticket.id, now)) {
+  if (await hasReachedHourlyLimit(db, workspaceId, ticket.id, now)) {
     return false;
   }
   if (ticket.channel === "email") {
@@ -94,16 +94,20 @@ export async function isAutomationAuthor(db: Db, workspaceId: Id, authorId: stri
 
 const HOUR_MS = 60 * 60_000;
 
-async function repliedAutomaticallyWithinHour(db: Db, workspaceId: Id, ticketId: Id, now: Date): Promise<boolean> {
+/** The away reply and the AI answer on a new ticket are two; a loop with another auto-responder stops at three. */
+const MAX_AUTOMATIC_REPLIES_PER_HOUR = 3;
+
+async function hasReachedHourlyLimit(db: Db, workspaceId: Id, ticketId: Id, now: Date): Promise<boolean> {
   const hourAgo = isoTime(new Date(now.getTime() - HOUR_MS));
   const recentReplies = await db
     .select({ authorId: messages.authorId })
     .from(messages)
     .where(and(eq(messages.workspaceId, workspaceId), eq(messages.ticketId, ticketId), eq(messages.kind, "reply"), gt(messages.createdAt, hourAgo)));
+  let automaticReplies = 0;
   for (const reply of recentReplies) {
     if (await isAutomationAuthor(db, workspaceId, reply.authorId)) {
-      return true;
+      automaticReplies += 1;
     }
   }
-  return false;
+  return automaticReplies >= MAX_AUTOMATIC_REPLIES_PER_HOUR;
 }
