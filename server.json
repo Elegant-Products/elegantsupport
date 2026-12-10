@@ -1,0 +1,28 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "ai.elegantsupport/elegantsupport",
+  "title": "Elegant Support",
+  "description": "Open-source helpdesk your AI agents work in: search, read and reply to support conversations.",
+  "websiteUrl": "https://elegantsupport.ai/helpdesk-mcp-server/",
+  "repository": {
+    "url": "https://github.com/Elegant-Products/elegantsupport",
+    "source": "github"
+  },
+  "version": "0.1.0",
+  "remotes": [
+    {
+      "type": "streamable-http",
+      "url": "https://app.elegantsupport.ai/mcp"
+    },
+    {
+      "type": "streamable-http",
+      "url": "https://{app_domain}/mcp",
+      "variables": {
+        "app_domain": {
+          "description": "The domain of your self-hosted Elegant Support install (for example support.example.com)",
+          "isRequired": true
+        }
+      }
+    }
+  ]
+}
