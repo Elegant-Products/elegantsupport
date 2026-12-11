@@ -249,7 +249,7 @@ describe("a customer's purchases", () => {
 
   it("says when the store has no customer with the email", async () => {
     const { workspaceId, cookie } = await connectedWithTom();
-    const someoneElse = await addCustomer(workspaceId, "tom@beckerwerk.d");
+    const someoneElse = await addCustomer(workspaceId, "tom@shipbench.a");
     stubFluentCart();
     const [store] = await readPurchases(cookie, someoneElse);
     expect(store.snapshot).toMatchObject({ found: false, orders: [], licences: [], subscriptions: [] });
@@ -378,7 +378,7 @@ describe("the MCP tool get_customer_purchases", () => {
     expect(answer.stores[0].snapshot?.licences[0]).toMatchObject({ product: "Lumen Forms Pro", keyEnding: "7F3A" });
     expect(byId.text).not.toContain(TOM_LICENCE_KEY);
 
-    const byEmail = await callTool(secret, "get_customer_purchases", { email: "TOM@beckerwerk.de" });
+    const byEmail = await callTool(secret, "get_customer_purchases", { email: "TOM@shipbench.ai" });
     expect((byEmail.value as unknown as { stores: StorePurchases[] }).stores[0].snapshot).toEqual(answer.stores[0].snapshot);
 
     const listed = await mcpCall(secret, "tools/list");

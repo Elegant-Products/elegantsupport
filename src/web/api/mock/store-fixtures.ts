@@ -101,7 +101,7 @@ function snapshotFor(licence: DemoLicence): StoreCustomerSnapshot {
 }
 
 const DEMO_LICENCES: Record<string, DemoLicence> = {
-  "ava@brightpixel.studio": {
+  "ava@divigallery.com": {
     number: 101,
     product: "ElegantForms Pro",
     plan: "Agency",
@@ -112,7 +112,7 @@ const DEMO_LICENCES: Record<string, DemoLicence> = {
     expiresInDays: 140,
     yearsPaid: 1,
   },
-  "marco@rossidesign.it": {
+  "marco@collabwp.com": {
     number: 102,
     product: "ElegantForms Pro",
     plan: "Personal",
@@ -123,7 +123,7 @@ const DEMO_LICENCES: Record<string, DemoLicence> = {
     expiresInDays: -7,
     yearsPaid: 1,
   },
-  "priya@shopnest.co": {
+  "priya@getdivivault.com": {
     number: 103,
     product: "ElegantCheckout",
     plan: "Business",
@@ -134,7 +134,7 @@ const DEMO_LICENCES: Record<string, DemoLicence> = {
     expiresInDays: 300,
     yearsPaid: 1,
   },
-  "tom@beckerwerk.de": {
+  "tom@shipbench.ai": {
     number: 104,
     product: "ElegantForms Pro",
     plan: "Business",
@@ -145,7 +145,7 @@ const DEMO_LICENCES: Record<string, DemoLicence> = {
     expiresInDays: 20,
     yearsPaid: 2,
   },
-  "kwame@greenleafhosting.com": {
+  "kwame@divicake.com": {
     number: 105,
     product: "ElegantCheckout",
     plan: "Agency",
@@ -156,7 +156,7 @@ const DEMO_LICENCES: Record<string, DemoLicence> = {
     expiresInDays: 60,
     yearsPaid: 1,
   },
-  "hannah@clarkebakes.co.uk": {
+  "hannah@getdivivault.com": {
     number: 106,
     product: "ElegantForms Pro",
     plan: "Personal",
@@ -168,7 +168,7 @@ const DEMO_LICENCES: Record<string, DemoLicence> = {
     yearsPaid: 1,
     refunded: true,
   },
-  "noah@devcrate.io": {
+  "noah@shipbench.ai": {
     number: 107,
     product: "ElegantCheckout",
     plan: "Personal",
@@ -179,7 +179,7 @@ const DEMO_LICENCES: Record<string, DemoLicence> = {
     expiresInDays: 200,
     yearsPaid: 1,
   },
-  "elena@northwindcrafts.com": {
+  "elena@collabwp.com": {
     number: 108,
     product: "ElegantForms Pro",
     plan: "Business",
@@ -206,7 +206,7 @@ interface DemoAfbSubscription {
 }
 
 const DEMO_AFB_SUBSCRIPTIONS: Record<string, DemoAfbSubscription> = {
-  "priya@shopnest.co": { number: 201, interval: "yearly", renewsInDays: 334, paymentsMade: 1 },
+  "priya@getdivivault.com": { number: 201, interval: "yearly", renewsInDays: 334, paymentsMade: 1 },
 };
 
 /** Newest first, as the store lists orders. Every demo order has a date. */

@@ -340,7 +340,7 @@ function TablesSection() {
             <Td>
               <RowLink to="/people/customers">Ava Brooks</RowLink>
             </Td>
-            <Td>Bright Pixel Studio</Td>
+            <Td>Divi Gallery</Td>
             <Td align="right" numeric>
               4
             </Td>
@@ -677,14 +677,14 @@ function LayoutSection() {
       <CopyField label={t("sample.forwarding")} value="support@inbound.elegantproducts.ai" />
       <Row label={t("labels.copyButton")}>
         <span id="gallery-copy-email" className="text-[13px] text-muted">
-          ava@brightpixel.studio
+          ava@divigallery.com
         </span>
-        <CopyButton value="ava@brightpixel.studio" valueElementId="gallery-copy-email" label={t("inbox:details.copyEmail")} />
+        <CopyButton value="ava@divigallery.com" valueElementId="gallery-copy-email" label={t("inbox:details.copyEmail")} />
       </Row>
       <DetailList
         items={[
-          { label: t("sample.email"), value: "ava@brightpixel.studio" },
-          { label: t("sample.company"), value: "Bright Pixel Studio" },
+          { label: t("sample.email"), value: "ava@divigallery.com" },
+          { label: t("sample.company"), value: "Divi Gallery" },
         ]}
       />
       <Row label={t("labels.disclosureRow")}>
@@ -820,7 +820,7 @@ function DropdownsSection() {
               <PropertyRow label={t("labels.tags")}>
                 <TagChip name="Bug" color="claret" onRemove={() => undefined} removeLabel={t("inbox:ticket.removeTag", { name: "Bug" })} />
               </PropertyRow>
-              <PropertyTextRow label={t("sample.company")} value="Bright Pixel Studio" />
+              <PropertyTextRow label={t("sample.company")} value="Divi Gallery" />
             </PropertyList>
             <SidebarCardFootnote>{t("sample.cardFootnote")}</SidebarCardFootnote>
           </SidebarCard>

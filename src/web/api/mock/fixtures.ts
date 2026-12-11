@@ -237,8 +237,8 @@ export const customers: Customer[] = [
   {
     id: "cu_ava",
     name: "Ava Thompson",
-    email: "ava@brightpixel.studio",
-    company: "Bright Pixel Studio",
+    email: "ava@divigallery.com",
+    company: "Divi Gallery",
     createdAt: ago(210 * DAY),
     ticketCount: 4,
     lastSeenAt: ago(12 * MINUTE),
@@ -247,8 +247,8 @@ export const customers: Customer[] = [
   {
     id: "cu_marco",
     name: "Marco Rossi",
-    email: "marco@rossidesign.it",
-    company: "Rossi Design",
+    email: "marco@collabwp.com",
+    company: "CollabWP",
     createdAt: ago(90 * DAY),
     ticketCount: 2,
     lastSeenAt: ago(2 * HOUR),
@@ -257,8 +257,8 @@ export const customers: Customer[] = [
   {
     id: "cu_priya",
     name: "Priya Nair",
-    email: "priya@shopnest.co",
-    company: "ShopNest",
+    email: "priya@getdivivault.com",
+    company: "DiviVault",
     createdAt: ago(30 * DAY),
     ticketCount: 4,
     lastSeenAt: ago(40 * MINUTE),
@@ -267,8 +267,8 @@ export const customers: Customer[] = [
   {
     id: "cu_tom",
     name: "Tom Becker",
-    email: "tom@beckerwerk.de",
-    company: "Beckerwerk",
+    email: "tom@shipbench.ai",
+    company: "ShipBench",
     createdAt: ago(400 * DAY),
     ticketCount: 6,
     lastSeenAt: ago(1 * DAY),
@@ -277,8 +277,8 @@ export const customers: Customer[] = [
   {
     id: "cu_lucia",
     name: "Lucía Fernández",
-    email: "lucia@calmaweb.es",
-    company: null,
+    email: "lucia@divicake.com",
+    company: "Divi Cake",
     createdAt: ago(5 * DAY),
     ticketCount: 1,
     lastSeenAt: ago(3 * HOUR),
@@ -287,8 +287,8 @@ export const customers: Customer[] = [
   {
     id: "cu_kwame",
     name: "Kwame Mensah",
-    email: "kwame@greenleafhosting.com",
-    company: "Greenleaf Hosting",
+    email: "kwame@divicake.com",
+    company: "Divi Cake",
     createdAt: ago(150 * DAY),
     ticketCount: 2,
     lastSeenAt: ago(5 * HOUR),
@@ -297,8 +297,8 @@ export const customers: Customer[] = [
   {
     id: "cu_hannah",
     name: "Hannah Clarke",
-    email: "hannah@clarkebakes.co.uk",
-    company: "Clarke Bakes",
+    email: "hannah@getdivivault.com",
+    company: "DiviVault",
     createdAt: ago(12 * DAY),
     ticketCount: 1,
     lastSeenAt: ago(6 * HOUR),
@@ -307,8 +307,8 @@ export const customers: Customer[] = [
   {
     id: "cu_noah",
     name: "Noah Williams",
-    email: "noah@devcrate.io",
-    company: "DevCrate",
+    email: "noah@shipbench.ai",
+    company: "ShipBench",
     createdAt: ago(60 * DAY),
     ticketCount: 2,
     lastSeenAt: ago(25 * MINUTE),
@@ -317,8 +317,8 @@ export const customers: Customer[] = [
   {
     id: "cu_jake",
     name: "Jake Miller",
-    email: "jake@rankboost-agency.net",
-    company: "RankBoost Agency",
+    email: "jake@divigallery.com",
+    company: "Divi Gallery",
     createdAt: ago(7 * DAY),
     ticketCount: 1,
     lastSeenAt: ago(7 * DAY),
@@ -336,8 +336,8 @@ export const closedTicketFollowUp = {
 export const arrivingChatCustomer: Customer = {
   id: "cu_elena",
   name: "Elena Petrova",
-  email: "elena@northwindcrafts.com",
-  company: "Northwind Crafts",
+  email: "elena@collabwp.com",
+  company: "CollabWP",
   createdAt: ago(70 * DAY),
   ticketCount: 1,
   lastSeenAt: ago(0),
@@ -516,7 +516,7 @@ const ticketSeeds: TicketSeed[] = [
       [
         "customer",
         "cu_ava",
-        "Hello, I'm trying to activate our Agency licence on staging.brightpixel.studio and it says the activation limit is reached. We only use 9 of our 25 sites. Is staging counted?",
+        "Hello, I'm trying to activate our Agency licence on staging.divigallery.com and it says the activation limit is reached. We only use 9 of our 25 sites. Is staging counted?",
         38 * MINUTE,
       ],
       [
@@ -547,7 +547,7 @@ const ticketSeeds: TicketSeed[] = [
       [
         "customer",
         "cu_hannah",
-        "Hi, I bought ElegantForms Pro Personal but I actually need it for my two bakery sites. Can I get a refund and buy Business instead? Order #88213.",
+        "Hi, I bought ElegantForms Pro Personal but I actually need it for two client sites. Can I get a refund and buy Business instead? Order #88213.",
         3 * HOUR,
       ],
       ["event", "ar_refunds", "assignedByRule", 3 * HOUR],

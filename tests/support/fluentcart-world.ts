@@ -16,7 +16,7 @@ export const STORE_URL = "https://shop.lumenplugins.com";
 export const STORE_USERNAME = "support-bot";
 export const APPLICATION_PASSWORD = "abcd EFGH ijkl MNOP qrst UVWX";
 /** The email the demo customer bought with; the helpdesk keeps it lower-case. */
-export const TOM_EMAIL = "tom@beckerwerk.de";
+export const TOM_EMAIL = "tom@shipbench.ai";
 export const TOM_LICENCE_KEY = "LUMEN-A1B2-C3D4-7F3A";
 
 /** Connects FluentCart for the workspace, as Settings → FluentCart saves it. */
@@ -50,11 +50,11 @@ function customerSearch() {
       last_page: 1,
       data: [
         // A search for the email also finds a longer address that contains it.
-        { id: 12, email: "tom@beckerwerk.de.au", first_name: "Tom", last_name: "Brown", purchase_count: 9, ltv: 99900 },
+        { id: 12, email: "tom@shipbench.ai.au", first_name: "Tom", last_name: "Brown", purchase_count: 9, ltv: 99900 },
         {
           id: 7,
           user_id: 5,
-          email: "Tom@Beckerwerk.de",
+          email: "Tom@ShipBench.ai",
           first_name: "Tom",
           last_name: "Becker",
           full_name: "Tom Becker",
@@ -135,7 +135,7 @@ function subscriptionSearch() {
         {
           id: 16,
           status: "active",
-          item_name: "tom@beckerwerk.de setup",
+          item_name: "tom@shipbench.ai setup",
           customer_id: 18,
           billing_interval: "monthly",
           recurring_amount: 1900,
