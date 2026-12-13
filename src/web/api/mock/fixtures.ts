@@ -68,7 +68,8 @@ export const workspace: Workspace = {
   name: me.workspaceName,
   defaultLanguage: "en",
   timezone: "Europe/London",
-  brandColor: "#2563a8",
+  // Elegant Support's own claret, so the demo and the website's screenshots are in our colours.
+  brandColor: "#9b2242",
   // No logo yet, so the help centre and widget show the initials until one is uploaded in Settings → Branding.
   logoUrl: null,
 };
