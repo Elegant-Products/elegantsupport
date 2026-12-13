@@ -30,7 +30,7 @@ export interface NewWorkspaceStatements {
 
 const DEFAULT_LANGUAGE = "en";
 /** The help centre's and widget's colour until the owner picks one in Settings → Branding. */
-const DEFAULT_BRAND_COLOR = "#2563a8";
+const DEFAULT_BRAND_COLOR = "#9b2242"; // Elegant Support's claret
 
 export function newWorkspaceStatements(db: Db, input: NewWorkspace, now: Date): NewWorkspaceStatements {
   const workspaceId = newId("ws");
