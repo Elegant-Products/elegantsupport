@@ -6,7 +6,9 @@ import { Card } from "../components/layout";
 import { ProgressRing } from "../components/progress-ring";
 import { errorMessage } from "../lib/validation";
 import { InlineMessage, SectionError, Skeleton } from "../components/states";
+import { WatchVideoButton } from "../components/video-dialog";
 import { cx } from "../lib/cx";
+import { setupTourVideo } from "./core-steps";
 import { useHideSetupChecklist } from "./use-checklist-visibility";
 import { useSetupProgress, type SetupProgress, type SetupStepState } from "./use-setup-progress";
 
@@ -78,10 +80,15 @@ function ChecklistHeading({ progress }: { progress: SetupProgress }) {
     body = t("card.doneBody");
   }
 
+  const tourVideo = { youtubeId: setupTourVideo.youtubeId, title: t(setupTourVideo.titleKey) };
+
   return (
     <div className="flex min-w-0 flex-1 flex-col gap-0.5">
       <h2 className="text-[15px] font-semibold text-ink">{title}</h2>
       <p className="text-[13px] text-muted">{body}</p>
+      <div className="mt-1.5">
+        <WatchVideoButton video={tourVideo} label={t("card.watchTour")} />
+      </div>
     </div>
   );
 }
@@ -91,8 +98,8 @@ function StepRow({ state }: { state: SetupStepState }) {
   const { step, done } = state;
 
   return (
-    <li>
-      <Link to={step.path} className="flex items-center gap-3 px-5 py-3 transition-colors hover:bg-sunken">
+    <li className="flex items-center transition-colors hover:bg-sunken">
+      <Link to={step.path} className="flex min-w-0 flex-1 items-center gap-3 px-5 py-3">
         <StepMarker state={state} />
         <span className="flex min-w-0 flex-1 flex-col gap-0.5">
           <span className={cx("font-medium", done ? "text-muted" : "text-ink")}>
@@ -103,6 +110,11 @@ function StepRow({ state }: { state: SetupStepState }) {
         </span>
         <ChevronRight className="size-4 shrink-0 text-muted" aria-hidden="true" />
       </Link>
+      {step.video ? (
+        <div className="shrink-0 pr-5">
+          <WatchVideoButton video={{ youtubeId: step.video.youtubeId, title: t(step.video.titleKey) }} label={t("videos.watchHow")} />
+        </div>
+      ) : null}
     </li>
   );
 }

@@ -8,6 +8,7 @@
     "ringLabel": "{{done}} of {{total}} steps done",
     "stepDone": "Done",
     "hide": "Hide checklist",
+    "watchTour": "Watch the 4-minute tour",
     "hideFailed": "We couldn't hide the checklist. Check your connection and try again."
   },
   "hidden": {
@@ -22,6 +23,18 @@
   },
   "menu": {
     "reopen": "Setup checklist"
+  },
+  "videos": {
+    "watchHow": "Watch how",
+    "tour": {
+      "title": "Open-source helpdesk walkthrough: email, live chat and a help centre in one inbox"
+    },
+    "installWidget": {
+      "title": "How to add live chat to your website with Elegant Support"
+    },
+    "publishArticle": {
+      "title": "AI support agent that runs on your own AI key, plus a help centre"
+    }
   },
   "steps": {
     "connectEmail": {

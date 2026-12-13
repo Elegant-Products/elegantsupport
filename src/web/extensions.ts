@@ -344,6 +344,14 @@ export interface SetupStep {
    * registered step's hook on each render, in order.
    */
   useDone: () => UseQueryResult<boolean>;
+  /** A how-to video the step row offers in a dialog. */
+  video?: SetupStepVideo;
+}
+
+/** A YouTube video and the setup.json key of its title. */
+export interface SetupStepVideo {
+  youtubeId: string;
+  titleKey: string;
 }
 
 const setupSteps: SetupStep[] = [];
