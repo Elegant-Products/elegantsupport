@@ -69,7 +69,7 @@ function subscriptionsFor(demo: DemoPlan): StoreSubscription[] {
   return [
     {
       id: `sub_${demo.number}`,
-      product: `Assistant for Basecamp - ${PLAN_NAMES[demo.plan]}`,
+      product: `${PLAN_NAMES[demo.plan]} plan`,
       status: "active",
       amount: PRICES[demo.plan],
       interval: demo.plan,

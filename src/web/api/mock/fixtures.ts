@@ -516,7 +516,7 @@ const ticketSeeds: TicketSeed[] = [
       [
         "reply",
         "ai",
-        "Hi Ava,\n\nAssistant's MCP server is at `https://api.getassistant.io/mcp`. Create a token on the **MCP** page of your Assistant dashboard, with read or write access, and add the server to Claude with that token. Claude can then read and change your custom fields, saved views, automations and WIP limits. Your to-dos and cards themselves stay on Basecamp's own API.\n\nIf it still doesn't connect, reply here and a teammate will take a look.",
+        "Hi Ava,\n\nAssistant's MCP server is at `https://api.getassistant.io/mcp`. Create a token on the MCP page of your Assistant dashboard, with read or write access, and add the server to Claude with that token. Claude can then read and change your custom fields, saved views, automations and WIP limits. Your to-dos and cards themselves stay on Basecamp's own API.\n\nIf it still doesn't connect, reply here and a teammate will take a look.",
         31 * MINUTE,
       ],
       ["customer", "cu_ava", "That worked, thank you! Quick one: does a read token let Claude see every project in our Basecamp?", 12 * MINUTE],
