@@ -270,7 +270,7 @@ export function createMockApi(): ApiClient {
     draftAiReply: (ticketId) =>
       respond("draftAiReply", () => {
         const ticket = findTicket(ticketId);
-        return `Hi ${firstName(ticket.customerName)},\n\nThanks for the details. I've checked this against our docs and recent releases. Could you confirm which version of the plugin you're running? If it's older than 4.1.2, updating should fix it.\n\nI'll stay on this until it's sorted.`;
+        return `Hi ${firstName(ticket.customerName)},\n\nThanks for the details. I've checked this against our docs and recent releases. Could you tell me which browser you're using and the Basecamp page where it happens? If Chrome hasn't loaded our latest extension update yet, quitting and reopening it should fix it.\n\nI'll stay on this until it's sorted.`;
       }),
 
     startConversation: (input) => respond("startConversation", () => presentTicket(startConversation(input))),

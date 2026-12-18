@@ -1,0 +1,19 @@
+app.basecamp.com/5917204/buckets/40211873/card_tables/7730518842
+Navigated to https://app.basecamp.com/5917204/buckets/40211873/card_tables/7730518842
+content.js:2 Uncaught TypeError: Cannot read properties of null (reading 'appendChild')
+    at mountCardPills (content.js:2:50418)
+    at content.js:2:50992
+    at Array.forEach (<anonymous>)
+    at MutationObserver.<anonymous> (content.js:2:50977)
+content.js:2 Uncaught TypeError: Cannot read properties of null (reading 'appendChild')
+    at mountCardPills (content.js:2:50418)
+    at content.js:2:50992
+    at Array.forEach (<anonymous>)
+    at MutationObserver.<anonymous> (content.js:2:50977)
+content.js:2 Uncaught TypeError: Cannot read properties of null (reading 'appendChild')
+    at mountCardPills (content.js:2:50418)
+    at content.js:2:50992
+    at Array.forEach (<anonymous>)
+    at MutationObserver.<anonymous> (content.js:2:50977)
+Navigated to https://app.basecamp.com/5917204/buckets/40211873/todolists/7730519016
+(no errors on the to-do list page)

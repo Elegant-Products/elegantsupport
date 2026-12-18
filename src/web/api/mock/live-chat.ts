@@ -100,7 +100,7 @@ const REPLY_ARRIVES_MS = 2500;
 const customerLines = [
   "Okay, give me a second to try that.",
   "Done. That fixed it, thank you!",
-  "One more question: do I need to do the same on our staging site?",
+  "One more question: do I need to do the same in our other Basecamp projects?",
 ];
 let nextLine = 0;
 
@@ -181,7 +181,7 @@ function buildArrivingChat(): Ticket {
   const ticket: Ticket = {
     id: newId("tk"),
     number: nextTicketNumber(),
-    subject: "Contact form stopped sending notification emails",
+    subject: "Campfire updates stopped arriving",
     status: "open",
     priority: "high",
     assignee: { kind: "none" },
@@ -203,7 +203,7 @@ function buildArrivingChat(): Ticket {
   };
   appendCustomerMessage(
     ticket,
-    "Hi! Our contact form stopped sending notification emails yesterday. Entries still save, but nobody gets the email. Can a person take a look?",
+    "Hi! Our Campfire stopped getting Assistant's updates yesterday. Status changes still save, but nothing posts to the chat. Can a person take a look?",
   );
   appendMessage(ticket, { kind: "reply", authorId: "ai", authorName: data.authorNameFor("ai"), body: store.aiSettings.handoffMessage, event: null });
   return ticket;

@@ -14,10 +14,10 @@ export const ratingsByMessage: Record<string, SatisfactionRating> = {
   // Kwame rated his chat in the widget as soon as it ended.
   tk_1044_m7: { score: "good", comment: "" },
   tk_1034_m4: { score: "good", comment: "Quick and clear, thank you." },
-  // Ava's export was only partly fixed; during the demo she replies and the ticket reopens.
+  // Ava's Kanban board was only partly fixed; during the demo she replies and the ticket reopens.
   tk_1033_m3: {
     score: "okay",
-    comment: "The smaller forms export in full now. Our biggest form still looks short, so I'll check again after the next update.",
+    comment: "The smaller projects show everything now. Our biggest board still looks short, so I'll check again after the next update.",
   },
 };
 

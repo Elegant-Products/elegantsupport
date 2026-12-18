@@ -1,0 +1,7 @@
+Browser: Google Chrome 143.0 (arm64)
+Operating system: macOS 16.2
+Basecamp: app.basecamp.com
+Extension: Assistant for Basecamp, installed from the Chrome Web Store
+Fields on the Card Table: Status, Priority (single select), Client (single select)
+Affected: every card in the Card Table "Client work"
+Not affected: to-dos and messages in the same project

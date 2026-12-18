@@ -7,7 +7,7 @@ function ago(ms: number): string {
   return new Date(Date.now() - ms).toISOString();
 }
 
-/** Elegant Products' business hours: weekdays in London, closed on the UK's winter bank holidays. */
+/** The demo workspace's business hours: weekdays in London, closed on the UK's winter bank holidays. */
 
 function officeHours(): TimeRange[] {
   return [{ start: "09:00", end: "17:30" }];
@@ -39,7 +39,7 @@ export const businessHours: BusinessHours = {
 };
 
 /**
- * Two rules Elegant Products runs on new conversations. Their effect shows in the
+ * Two rules the demo workspace runs on new conversations. Their effect shows in the
  * inbox: #1035 reads "Assigned by rule: Billing to Mei" and #1040 "Assigned by
  * rule: Refund requests to Asad".
  */
