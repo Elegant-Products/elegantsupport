@@ -34,6 +34,22 @@ function shiftIntoScreen(menu: HTMLElement): number {
   return 0;
 }
 
+/**
+ * Opens on the current choice when the menu has one (the workspace you're in,
+ * the ticket's status), so the focus highlight sits on the ticked item.
+ * Otherwise on the first item.
+ */
+function itemToFocusOnOpen(wrapper: HTMLElement | null): HTMLElement | null {
+  if (!wrapper) {
+    return null;
+  }
+  const checkedItem = wrapper.querySelector<HTMLElement>("[role='menuitemradio'][aria-checked='true']");
+  if (checkedItem) {
+    return checkedItem;
+  }
+  return wrapper.querySelector<HTMLElement>("[role^='menuitem']");
+}
+
 interface MenuProps {
   /** Renders the trigger. Spread the props onto a Button or IconButton. */
   trigger: (props: { onClick: () => void; "aria-haspopup": "menu"; "aria-expanded": boolean; "aria-controls": string }) => ReactNode;
@@ -77,8 +93,7 @@ export function Menu({ trigger, children, align = "start", width = 220 }: MenuPr
     }
     document.addEventListener("pointerdown", onPointerDown);
     document.addEventListener("keydown", onKeyDown);
-    const firstItem = wrapperRef.current?.querySelector<HTMLElement>("[role^='menuitem']");
-    firstItem?.focus();
+    itemToFocusOnOpen(wrapperRef.current)?.focus();
     return () => {
       document.removeEventListener("pointerdown", onPointerDown);
       document.removeEventListener("keydown", onKeyDown);
