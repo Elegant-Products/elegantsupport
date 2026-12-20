@@ -2,8 +2,10 @@ import { env } from "cloudflare:workers";
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import type { Ticket, WidgetArticle, WidgetArticleSummary, WidgetConfig, WidgetContactMessage } from "../src/shared/types";
-import { agents, customers, kbArticles, tickets } from "../src/worker/db/schema";
+import { agents, customers, kbArticles, tickets, workspaces } from "../src/worker/db/schema";
+import { saveBusinessHours } from "../src/worker/domain/business-hours";
 import { selectWorkspaceByEmbedKey } from "../src/worker/domain/widget-access";
+import { toWorkspace } from "../src/worker/domain/workspace";
 import { turnOnAi } from "./support/ai-world";
 import { addKbArticle, addKbCategory } from "./support/knowledge-base-world";
 import { addSatisfaction, addWidget, callWidget } from "./support/widget-world";
@@ -65,6 +67,33 @@ describe("the widget's config", () => {
     const body = (await (await config(embedKey)).json()) as WidgetConfig;
     expect(body.teamOnline).toBe(false);
     expect(body.rating).toBeNull();
+  });
+
+  it("says the team is away outside business hours only while nobody is online", async () => {
+    const { workspaceId, me, embedKey } = await widgetWorkspace();
+    const allDay = [{ start: "00:00", end: "23:59" }];
+    const today = new Date().toISOString().slice(0, 10);
+    const workspace = await db.query.workspaces.findFirst({ where: eq(workspaces.id, workspaceId) });
+    await saveBusinessHours(
+      db,
+      toWorkspace(workspace!),
+      {
+        timezone: "UTC",
+        days: { monday: allDay, tuesday: allDay, wednesday: allDay, thursday: allDay, friday: allDay, saturday: allDay, sunday: allDay },
+        holidays: [{ date: today, name: "Closed today" }],
+        awayReply: { enabled: false, body: "" },
+      },
+      new Date(),
+    );
+
+    const online = (await (await config(embedKey)).json()) as WidgetConfig;
+    expect(online.teamOnline).toBe(true);
+    expect(online.awayUntil).toBeNull();
+
+    await db.update(agents).set({ availability: "away" }).where(eq(agents.id, me.agentId));
+    const away = (await (await config(embedKey)).json()) as WidgetConfig;
+    expect(away.teamOnline).toBe(false);
+    expect(away.awayUntil).not.toBeNull();
   });
 
   it("offers AI answers only while the AI teammate is on too", async () => {

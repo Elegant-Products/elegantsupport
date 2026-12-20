@@ -90,8 +90,14 @@ async function ratingSettings(db: Db, workspaceId: Id): Promise<WidgetRatingSett
   return { question: satisfaction.question, askForComment: satisfaction.askForComment };
 }
 
-/** When the team opens again while it is outside business hours; null while it is open. */
-async function awayUntil(db: Db, workspace: Workspace, now: Date): Promise<string | null> {
+/**
+ * When the team opens again while it is outside business hours; null while it is open,
+ * and while a teammate who answers chats is online, since the widget then offers a live chat.
+ */
+async function awayUntil(db: Db, workspace: Workspace, teamOnline: boolean, now: Date): Promise<string | null> {
+  if (teamOnline) {
+    return null;
+  }
   const opensAt = nextOpening(await getBusinessHours(db, workspace), now);
   if (!opensAt) {
     return null;
@@ -112,6 +118,7 @@ export async function getWidgetConfig(env: Env, db: Db, caller: WidgetCaller, no
   const helpCentre = await readHelpCentreSettings(db, workspace);
   const { language, strings } = widgetStrings(workspace.defaultLanguage);
   const ai = await readAiSettings(db, workspace.id);
+  const teamOnline = await isTeamOnline(db, workspace.id, settings);
   return {
     settings: customerSettings(env, settings, ai.enabled),
     workspaceName: workspace.name,
@@ -121,8 +128,8 @@ export async function getWidgetConfig(env: Env, db: Db, caller: WidgetCaller, no
     language,
     strings,
     rating: await ratingSettings(db, workspace.id),
-    teamOnline: await isTeamOnline(db, workspace.id, settings),
-    awayUntil: await awayUntil(db, workspace, now),
+    teamOnline,
+    awayUntil: await awayUntil(db, workspace, teamOnline, now),
   };
 }
 
