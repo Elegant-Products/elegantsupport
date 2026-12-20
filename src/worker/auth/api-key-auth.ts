@@ -1,9 +1,8 @@
 import { and, eq, isNull, lt, or } from "drizzle-orm";
-import type { Context } from "hono";
 import type { Db } from "../db/client";
 import { agents, apiKeys, roles, users, workspaces } from "../db/schema";
 import { toRole, toWorkspace } from "../domain/workspace";
-import type { AppEnv, SignedInMember } from "../env";
+import type { SignedInMember } from "../env";
 import { isoTime } from "../lib/time";
 import { hashToken } from "./tokens";
 
@@ -16,15 +15,6 @@ import { hashToken } from "./tokens";
 
 /** How often a key's "Last used" is written: at most once a minute, not on every request. */
 const LAST_USED_EVERY_MS = 60_000;
-
-/** The key from an `Authorization: Bearer …` header, or null when the request has none. */
-export function readApiKey(context: Context<AppEnv>): string | null {
-  const header = context.req.header("Authorization");
-  if (!header || !header.startsWith("Bearer ")) {
-    return null;
-  }
-  return header.slice("Bearer ".length).trim();
-}
 
 /** Who a key acts as, or null when it's unknown (revoked) or its agent is no longer an active member. */
 export async function findApiKeyMember(db: Db, key: string, now: Date): Promise<SignedInMember | null> {

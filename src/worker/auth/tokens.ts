@@ -1,3 +1,5 @@
+import type { Context } from "hono";
+
 /** Random tokens and their hashes, for sessions and every emailed link. WebCrypto only. */
 
 export function bytesToHex(bytes: Uint8Array): string {
@@ -18,6 +20,22 @@ export function randomToken(): string {
  * plain SHA-256 can't be reversed or guessed; no secret pepper is needed, which keeps
  * a self-hosted install free of one more secret to set.
  */
+/**
+ * The token in an `Authorization: Bearer …` header, or null when the request has none.
+ * One reader for every caller: API keys, widget chat sessions and widget visitors.
+ */
+export function readBearerToken(context: Context): string | null {
+  const header = context.req.header("Authorization");
+  if (!header) {
+    return null;
+  }
+  const match = /^Bearer\s+(.+)$/i.exec(header.trim());
+  if (!match) {
+    return null;
+  }
+  return match[1].trim();
+}
+
 export async function hashToken(token: string): Promise<string> {
   const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(token));
   return bytesToHex(new Uint8Array(digest));

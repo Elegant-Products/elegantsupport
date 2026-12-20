@@ -4,7 +4,8 @@ import type { Permission } from "../../shared/types";
 import { hasPermission } from "../domain/workspace";
 import type { AppEnv } from "../env";
 import { forbidden, RequestError } from "../lib/errors";
-import { findApiKeyMember, readApiKey } from "./api-key-auth";
+import { findApiKeyMember } from "./api-key-auth";
+import { readBearerToken } from "./tokens";
 import { isWriteRequest, runMemberGuards } from "./member-guards";
 import { readSessionToken } from "./session-cookie";
 import { findSignedInMember } from "./sessions";
@@ -23,7 +24,7 @@ async function guardRequest(context: Context<AppEnv>): Promise<void> {
  * Then any guard a host registered (extensions.ts) may still refuse the request.
  */
 export const requireMember = createMiddleware<AppEnv>(async (context, next) => {
-  const apiKey = readApiKey(context);
+  const apiKey = readBearerToken(context);
   if (apiKey !== null) {
     const keyMember = await findApiKeyMember(context.var.db, apiKey, new Date());
     if (!keyMember) {

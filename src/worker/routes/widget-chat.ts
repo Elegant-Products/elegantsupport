@@ -7,6 +7,7 @@ import { readWidgetSettings } from "../domain/widget-settings";
 import { endWidgetChat, getWidgetChat, rateWidgetChat, sendWidgetMessage, setCustomerOnline, setWidgetTyping } from "../domain/widget-chat";
 import { startWidgetChat } from "../domain/widget-chat-start";
 import type { AppEnv } from "../env";
+import { readBearerToken } from "../auth/tokens";
 import { RequestError } from "../lib/errors";
 import { turnstileTokenSchema, visitorTokenSchema } from "../lib/schemas";
 import { jsonBody } from "../lib/validation";
@@ -32,18 +33,12 @@ function appOrigin(context: Context): string {
   return new URL(context.req.url).origin;
 }
 
-function bearerToken(context: Context): string {
-  const header = context.req.header("Authorization") ?? "";
-  const token = header.replace(/^Bearer\s+/i, "");
-  if (token === "" || token === header) {
-    throw new RequestError(401, "This chat has expired. Start a new one.");
-  }
-  return token;
-}
-
 /** For every call after the start: within the rate limit, a live session, from an allowed website. */
 const requireChatSession = createMiddleware<WidgetEnv>(async (context, next) => {
-  const token = bearerToken(context);
+  const token = readBearerToken(context);
+  if (token === null) {
+    throw new RequestError(401, "This chat has expired. Start a new one.");
+  }
   const { success } = await context.env.WIDGET_CHAT_CALLS.limit({ key: token });
   if (!success) {
     throw tooMany();

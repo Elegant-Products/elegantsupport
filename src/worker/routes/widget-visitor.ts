@@ -8,6 +8,7 @@ import { getVisitorConversation, listVisitorConversations, replyToVisitorConvers
 import { readWidgetSettings } from "../domain/widget-settings";
 import { findVisitor, forgetVisitor, sendVisitorCode, verifyVisitorCode, type WidgetVisitor } from "../domain/widget-visitors";
 import type { AppEnv } from "../env";
+import { readBearerToken } from "../auth/tokens";
 import { RequestError } from "../lib/errors";
 import { turnstileTokenSchema, visitorTokenSchema } from "../lib/schemas";
 import { jsonBody } from "../lib/validation";
@@ -32,18 +33,12 @@ function appOrigin(context: Context): string {
   return new URL(context.req.url).origin;
 }
 
-function visitorToken(context: Context): string {
-  const header = context.req.header("Authorization") ?? "";
-  const token = header.replace(/^Bearer\s+/i, "");
-  if (token === "" || token === header) {
-    throw new RequestError(401, "Confirm your email again to see your conversations.");
-  }
-  return token;
-}
-
 /** Within the rate limit, a visitor that still exists, from one of the workspace's allowed websites, with the widget turned on. */
 const requireVisitor = createMiddleware<VisitorEnv>(async (context, next) => {
-  const token = visitorToken(context);
+  const token = readBearerToken(context);
+  if (token === null) {
+    throw new RequestError(401, "Confirm your email again to see your conversations.");
+  }
   const { success } = await context.env.WIDGET_CHAT_CALLS.limit({ key: token });
   if (!success) {
     throw tooMany();

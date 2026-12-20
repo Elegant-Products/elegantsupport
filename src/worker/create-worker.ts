@@ -3,7 +3,7 @@ import { cors } from "hono/cors";
 import { csrf } from "hono/csrf";
 import { HTTPException } from "hono/http-exception";
 import { HELP_CENTRE_ROUTE } from "../shared/help-centre";
-import { readApiKey } from "./auth/api-key-auth";
+import { readBearerToken } from "./auth/tokens";
 import { requireMember } from "./auth/middleware";
 import { openDb } from "./db/client";
 import { loadSavedAppOrigin } from "./lib/app-url";
@@ -85,7 +85,7 @@ function createApp(): Hono<AppEnv> {
   // site can't send without that same preflight, and it uses no cookie to ride.
   const refuseOtherSites = csrf();
   app.use(async (context, next) => {
-    if (readApiKey(context) !== null) {
+    if (readBearerToken(context) !== null) {
       await next();
       return;
     }
