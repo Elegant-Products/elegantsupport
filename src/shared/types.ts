@@ -53,6 +53,14 @@ export interface Agent {
   trashedAt: string | null;
 }
 
+/**
+ * What signing in answers. The agent is null for a cloud account with no workspace left:
+ * it's signed in, and the host's Create workspace page comes next.
+ */
+export interface SignInResult {
+  agent: Agent | null;
+}
+
 /** How an agent has been doing over the last 30 days. */
 export interface AgentStats {
   /** Null until the agent has replied to a ticket or chat. */

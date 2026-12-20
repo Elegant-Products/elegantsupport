@@ -9,7 +9,7 @@ import { Button } from "../../components/button";
 import { TextInput } from "../../components/fields";
 import { InlineMessage } from "../../components/states";
 import { phoneTapHeight } from "../../components/tap-area";
-import { hasSignUpPage, SIGN_UP_PATH } from "../../extensions";
+import { hasSignUpPage, NEW_WORKSPACE_PATH, SIGN_UP_PATH } from "../../extensions";
 import { cx } from "../../lib/cx";
 import { errorMessage, focusFirstError, hasErrors, isValidEmail } from "../../lib/validation";
 import { AuthCard } from "./auth-card";
@@ -73,7 +73,19 @@ export function SignInPage() {
       focusFirstError(FIELD_IDS, found);
       return;
     }
-    signIn.mutate({ email: email.trim(), password }, { onSuccess: () => navigate(pageAfterSignIn(location.search)) });
+    signIn.mutate(
+      { email: email.trim(), password },
+      {
+        onSuccess: (result) => {
+          // Signed in with no workspace left (the cloud): create one first.
+          if (result.agent === null) {
+            navigate(NEW_WORKSPACE_PATH);
+            return;
+          }
+          navigate(pageAfterSignIn(location.search));
+        },
+      },
+    );
   }
 
   // A self-hosted install with no workspace yet has nobody to sign in: set it up first.

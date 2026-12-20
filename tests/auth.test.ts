@@ -1,6 +1,6 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import type { Agent } from "../src/shared/types";
+import type { Agent, SignInResult } from "../src/shared/types";
 import { hashPassword, verifyPassword } from "../src/worker/auth/passwords";
 import { agents } from "../src/worker/db/schema";
 import { addAgent, addWorkspace, callApi, db, jsonRequest, PASSWORD, signInAs, withCookie } from "./support/world";
@@ -24,9 +24,9 @@ describe("signing in", () => {
     expect(setCookie).toContain("HttpOnly");
     expect(setCookie).toContain("Secure");
     expect(setCookie).toContain("SameSite=Lax");
-    const signedIn = (await response.json()) as Agent;
-    expect(signedIn.id).toBe(agent.agentId);
-    expect(signedIn.email).toBe(agent.email);
+    const signedIn = ((await response.json()) as SignInResult).agent;
+    expect(signedIn?.id).toBe(agent.agentId);
+    expect(signedIn?.email).toBe(agent.email);
   });
 
   it("refuses a wrong password with the mock's message", async () => {

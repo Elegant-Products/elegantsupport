@@ -1,5 +1,6 @@
 import { Hono } from "hono";
 import { z } from "zod";
+import type { SignInResult } from "../../shared/types";
 import { clearSessionCookie, readSessionToken, setSessionCookie } from "../auth/session-cookie";
 import { createSession, deleteSession } from "../auth/sessions";
 import { getAgent } from "../domain/agents";
@@ -22,9 +23,18 @@ authRoutes.post("/auth/sign-in", jsonBody(signInSchema), async (context) => {
   const { email, password } = context.req.valid("json");
   const ipAddress = ipAddressOf(context);
   const signedIn = await signIn(db, { email, password, ipAddress }, now);
-  const session = await createSession(db, signedIn.userId, signedIn.workspaceId, now);
+  const membership = signedIn.membership;
+  if (membership === null) {
+    // A cloud account with no workspace left: signed in, to create one.
+    const session = await createSession(db, signedIn.userId, null, now);
+    setSessionCookie(context, session.token, session.expiresAt);
+    const result: SignInResult = { agent: null };
+    return context.json(result);
+  }
+  const session = await createSession(db, signedIn.userId, membership.workspaceId, now);
   setSessionCookie(context, session.token, session.expiresAt);
-  return context.json(await getAgent(db, signedIn.workspaceId, signedIn.agentId, now));
+  const result: SignInResult = { agent: await getAgent(db, membership.workspaceId, membership.agentId, now) };
+  return context.json(result);
 });
 
 authRoutes.post("/auth/sign-out", async (context) => {

@@ -153,8 +153,11 @@ export const sessions = sqliteTable(
     userId: text("user_id")
       .notNull()
       .references(() => users.id, { onDelete: "cascade" }),
-    /** The workspace this session works in. The cloud's workspace switcher changes it. */
-    workspaceId: workspaceId(),
+    /**
+     * The workspace this session works in. The cloud's workspace switcher changes it.
+     * Null for a cloud account with no workspace left, which may only create one.
+     */
+    workspaceId: text("workspace_id").references(() => workspaces.id, { onDelete: "set null" }),
     createdAt: text("created_at").notNull(),
     expiresAt: text("expires_at").notNull(),
   },

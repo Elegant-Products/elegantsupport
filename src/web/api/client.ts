@@ -1,5 +1,6 @@
 import type {
   Agent,
+  SignInResult,
   AgentAvailability,
   AgentPreferences,
   AiSettings,
@@ -89,7 +90,7 @@ export interface ApiClient {
   getCurrentAgent(): Promise<Agent>;
   /** Sets the signed-in agent's live chat availability. */
   setAvailability(availability: AgentAvailability): Promise<Agent>;
-  signIn(input: { email: string; password: string }): Promise<Agent>;
+  signIn(input: { email: string; password: string }): Promise<SignInResult>;
   /** Ends this browser's session. */
   signOut(): Promise<void>;
   getPreferences(): Promise<AgentPreferences>;

@@ -49,7 +49,7 @@ export { installTurnstileKey, verifyTurnstile } from "./lib/turnstile";
 export { requireMember, requirePermission, requireSession } from "./auth/middleware";
 export { hashPassword } from "./auth/passwords";
 export { hashToken, randomToken } from "./auth/tokens";
-export { createSession, moveSession } from "./auth/sessions";
+export { createSession, findSessionAccount, moveSession, type SessionAccount } from "./auth/sessions";
 export { readSessionToken, setSessionCookie } from "./auth/session-cookie";
 
 // ---------- Helpers ----------

@@ -287,6 +287,7 @@ A host (the cloud edition) builds its own Worker on this one instead of forking 
 - `registerTrashKind(kind, rules)`: its own kind of record in Trash (add the kind to `TrashRecords` first). The Trash routes and the daily purge then handle it like the open app's kinds (`domain/trash-kinds.ts → findTrashKind`).
 - `registerJobHandler(kind, handler)`: its own background job, run by the jobs runner with the same claiming and retries; queue it with `enqueueJob`. Prefix the kind with the host's name (`cloud.`).
 - `closeFirstRunSetup()`: turns off `/api/install`, for a host whose workspaces start at its own sign-up.
+- `allowAccountsWithoutWorkspace()`: lets someone with no workspace left sign in; their session has no workspace until the host's page creates one.
 - `setOutboundEmailPolicy({ refusal, recordSent, recordUndelivered, messageStream })`: limits what a workspace sends through the install's Postmark server. `refusal` can stop a customer email (replies, automatic replies, rating emails: the email is "Not delivered" with its sentence) or an invite (429); `recordSent` and `recordUndelivered` count what went out and what Postmark's webhook reported as bounced or spam; `messageStream` names another Postmark message stream for the workspace's email. The open app's policy refuses nothing and sends everything on `outbound`.
 - `setHelpCentreHosting({ workspaceFor, addressOf })`: which workspace's help centre answers `/help` on a hostname, and the address Settings → Help centre shows. The open app serves the oldest workspace at `/help` on its own address.
 

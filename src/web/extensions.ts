@@ -65,6 +65,12 @@ export interface ExtraRoute {
 export const SIGN_UP_PATH = "/sign-up";
 
 /**
+ * A host's Create workspace page. Signing in with no workspace left (the cloud allows it)
+ * opens it; a host that registers this path registers the page.
+ */
+export const NEW_WORKSPACE_PATH = "/workspaces/new";
+
+/**
  * An action a keyboard shortcut can run. The combo is a lowercase string,
  * modifiers first in the order mod, alt, shift, then the key: "mod+k",
  * "shift+i", "alt+arrowdown". `mod` is Cmd on a Mac and Ctrl elsewhere.

@@ -133,7 +133,7 @@ export function createMockApi(): ApiClient {
         if (agent.trashedAt !== null) {
           throw new ApiError("This account was removed from the workspace. Ask an admin to restore it from Trash.", 403);
         }
-        return agent;
+        return { agent };
       }),
     signOut: () => respond("signOut", () => undefined),
     getPreferences: () => respond("getPreferences", () => store.preferences),

@@ -18,7 +18,8 @@ export interface NewSession {
   expiresAt: Date;
 }
 
-export async function createSession(db: Db, userId: Id, workspaceId: Id, now: Date): Promise<NewSession> {
+/** A new session for the person, working in the workspace given, or in none (a cloud account with no workspace left). */
+export async function createSession(db: Db, userId: Id, workspaceId: Id | null, now: Date): Promise<NewSession> {
   const token = randomToken();
   const expiresAt = new Date(now.getTime() + SESSION_DAYS * DAY_MS);
   await db.insert(sessions).values({
@@ -67,4 +68,26 @@ export async function findSignedInMember(db: Db, token: string, now: Date): Prom
     workspace: toWorkspace(row.workspace),
     role: toRole(row.role),
   };
+}
+
+/** Whose a session is, whether or not it has a workspace: null when the token is unknown or expired. */
+export interface SessionAccount {
+  userId: Id;
+  workspaceId: Id | null;
+}
+
+/**
+ * The account a session token belongs to, for the few routes a person with no workspace
+ * may use (the cloud's Create workspace). Every other route uses findSignedInMember.
+ */
+export async function findSessionAccount(db: Db, token: string, now: Date): Promise<SessionAccount | null> {
+  const session = await db
+    .select({ userId: sessions.userId, workspaceId: sessions.workspaceId })
+    .from(sessions)
+    .where(and(eq(sessions.tokenHash, await hashToken(token)), gt(sessions.expiresAt, isoTime(now))))
+    .get();
+  if (!session) {
+    return null;
+  }
+  return { userId: session.userId, workspaceId: session.workspaceId };
 }

@@ -260,6 +260,24 @@ export function isFirstRunSetupOpen(): boolean {
   return firstRunSetupOpen;
 }
 
+// ---------- Accounts without a workspace ----------
+
+let accountsWithoutWorkspace = false;
+
+/**
+ * Lets someone with no workspace left sign in, for a host where people create their own
+ * workspaces, like the cloud. Their session has no workspace until they create one.
+ * Without this, signing in with no workspace is refused: a self-hosted install's people
+ * only ever join its one workspace by invite.
+ */
+export function allowAccountsWithoutWorkspace(): void {
+  accountsWithoutWorkspace = true;
+}
+
+export function areAccountsWithoutWorkspaceAllowed(): boolean {
+  return accountsWithoutWorkspace;
+}
+
 // ---------- The help centre's address ----------
 
 /** Which workspace's help centre answers at /help, and the address customers use for it. */
