@@ -22,6 +22,11 @@ export function notFound(what: string): RequestError {
   return new RequestError(404, `This ${what} doesn't exist or was deleted.`);
 }
 
+/** A rate limit said no: "That's a lot of messages at once. Wait a minute and try again." */
+export function tooManyAtOnce(things: string): RequestError {
+  return new RequestError(429, `That's a lot of ${things} at once. Wait a minute and try again.`);
+}
+
 export function forbidden(): RequestError {
   return new RequestError(403, "Your role doesn't allow this. Ask an admin if you need it.");
 }

@@ -6,6 +6,7 @@ import { getTurnstileFrame, type TurnstileFrame } from "../domain/widget-site";
 import type { AppEnv } from "../env";
 import { helpCentreTranslator } from "../help-centre/i18n";
 import { RequestError } from "../lib/errors";
+import { requestOrigin } from "../lib/app-url";
 import { escapeHtml } from "../lib/html";
 import { queryParams } from "../lib/validation";
 
@@ -108,7 +109,7 @@ function contentSecurityPolicy(nonce: string, parentOrigin: string, appOrigin: s
 turnstileFrameRoutes.get(TURNSTILE_FRAME_PATH, queryParams(frameSchema), async (context) => {
   const { key, origin } = context.req.valid("query");
   const parentOrigin = pageOrigin(origin);
-  const appOrigin = new URL(context.req.url).origin;
+  const appOrigin = requestOrigin(context);
   const caller = { embedKey: key, origin: parentOrigin, appOrigin, ip: context.req.header("CF-Connecting-IP") };
   const frame = await getTurnstileFrame(context.env, context.var.db, caller, new Date());
   const nonce = randomToken();

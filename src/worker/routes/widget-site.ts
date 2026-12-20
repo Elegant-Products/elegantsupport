@@ -5,7 +5,8 @@ import { contactSendAllowed } from "../domain/contact-form";
 import type { WidgetCaller } from "../domain/widget-access";
 import { getWidgetArticle, getWidgetConfig, sendWidgetContactMessage, suggestWidgetArticles } from "../domain/widget-site";
 import type { AppEnv } from "../env";
-import { RequestError } from "../lib/errors";
+import { tooManyAtOnce } from "../lib/errors";
+import { requestOrigin } from "../lib/app-url";
 import { turnstileTokenSchema, visitorTokenSchema } from "../lib/schemas";
 import { jsonBody, queryParams } from "../lib/validation";
 
@@ -33,7 +34,7 @@ const contactSchema = z.object({
 }) satisfies z.ZodType<WidgetContactMessage>;
 
 function callerOf(context: Context, embedKey: string): WidgetCaller {
-  return { embedKey, origin: context.req.header("Origin"), appOrigin: new URL(context.req.url).origin, ip: context.req.header("CF-Connecting-IP") };
+  return { embedKey, origin: context.req.header("Origin"), appOrigin: requestOrigin(context), ip: context.req.header("CF-Connecting-IP") };
 }
 
 widgetSiteRoutes.get("/widget/config", queryParams(keySchema), async (context) => {
@@ -53,7 +54,7 @@ widgetSiteRoutes.get("/widget/articles/:id", queryParams(keySchema), async (cont
 
 widgetSiteRoutes.post("/widget/conversations", jsonBody(contactSchema), async (context) => {
   if (!(await contactSendAllowed(context.env, context.req.header("CF-Connecting-IP")))) {
-    throw new RequestError(429, "That's a lot of messages at once. Wait a minute and try again.");
+    throw tooManyAtOnce("messages");
   }
   const message = context.req.valid("json");
   return context.json(await sendWidgetContactMessage(context.env, context.var.db, callerOf(context, message.embedKey), message, new Date()));

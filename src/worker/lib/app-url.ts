@@ -17,8 +17,7 @@ import { isoTime } from "./time";
  * so appOrigin itself stays a plain lookup.
  */
 
-const NO_ADDRESS_YET =
-  "This install has no address yet. Finish its first-run setup at /setup, or set APP_URL in wrangler.jsonc.";
+const NO_ADDRESS_YET = "This install has no address yet. Finish its first-run setup at /setup, or set APP_URL in wrangler.jsonc.";
 
 /** The saved address, once this isolate has read it. It never changes after it's saved. */
 let savedOrigin: string | null = null;
@@ -27,6 +26,15 @@ let savedOrigin: string | null = null;
 function configuredAppUrl(env: Env): string {
   const configured: string = env.APP_URL;
   return configured;
+}
+
+/**
+ * The address this request reached the Worker on, like "https://app.elegantsupport.ai".
+ * Unlike appOrigin, it's whichever host was called: the widget lets its own pages through
+ * by it, and first-run setup saves it.
+ */
+export function requestOrigin(context: Context): string {
+  return new URL(context.req.url).origin;
 }
 
 export function appOrigin(env: Env): string {
@@ -53,7 +61,10 @@ export async function loadSavedAppOrigin(env: Env, db: Db): Promise<void> {
 
 /** First-run setup's statement that saves the address it was opened on. Only the first one is kept. */
 export function saveAppOriginStatement(db: Db, origin: string, now: Date): Statement {
-  return db.insert(installAddress).values({ id: 1, origin, savedAt: isoTime(now) }).onConflictDoNothing();
+  return db
+    .insert(installAddress)
+    .values({ id: 1, origin, savedAt: isoTime(now) })
+    .onConflictDoNothing();
 }
 
 /** The caller's IP address, for the sign-in limit. Cloudflare sets the header; local tests may not. */

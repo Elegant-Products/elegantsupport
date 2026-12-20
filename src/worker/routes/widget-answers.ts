@@ -3,7 +3,8 @@ import { z } from "zod";
 import type { WidgetAiQuestion } from "../../shared/types";
 import { answerWidgetQuestion, MAX_QUESTION_LENGTH } from "../ai/widget-answer";
 import type { AppEnv } from "../env";
-import { RequestError } from "../lib/errors";
+import { tooManyAtOnce } from "../lib/errors";
+import { requestOrigin } from "../lib/app-url";
 import { jsonBody } from "../lib/validation";
 
 /**
@@ -23,10 +24,8 @@ widgetAnswerRoutes.post("/widget/answers", jsonBody(questionSchema), async (cont
   const address = context.req.header("CF-Connecting-IP") ?? "unknown";
   const { success } = await context.env.WIDGET_AI_ANSWERS.limit({ key: address });
   if (!success) {
-    throw new RequestError(429, "That's a lot of questions at once. Wait a minute and try again.");
+    throw tooManyAtOnce("questions");
   }
   const input = context.req.valid("json");
-  return context.json(
-    await answerWidgetQuestion(context.env, context.var.db, input, context.req.header("Origin"), new URL(context.req.url).origin, new Date()),
-  );
+  return context.json(await answerWidgetQuestion(context.env, context.var.db, input, context.req.header("Origin"), requestOrigin(context), new Date()));
 });

@@ -11,7 +11,7 @@ import { confirmMailbox, getMailboxConfirmationLink } from "../domain/mailboxes"
 import { getPasswordResetLink, requestPasswordReset, resetPassword } from "../domain/password-reset";
 import { confirmEmailChange, getEmailChangeLink } from "../domain/profile";
 import type { AppEnv } from "../env";
-import { ipAddressOf } from "../lib/app-url";
+import { ipAddressOf, requestOrigin } from "../lib/app-url";
 import { emailSchema, timezoneSchema } from "../lib/schemas";
 import { jsonBody } from "../lib/validation";
 
@@ -114,7 +114,7 @@ accountLinkRoutes.get("/install", async (context) => {
 
 accountLinkRoutes.post("/install", jsonBody(installSchema), async (context) => {
   const now = new Date();
-  const setUpOn = new URL(context.req.url).origin;
+  const setUpOn = requestOrigin(context);
   const signedIn = await setUpInstall(context.var.db, context.req.valid("json"), setUpOn, now);
   return signInAfter(context, signedIn, now);
 });

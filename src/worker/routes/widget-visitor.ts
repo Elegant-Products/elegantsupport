@@ -1,4 +1,4 @@
-import { Hono, type Context } from "hono";
+import { Hono } from "hono";
 import { createMiddleware } from "hono/factory";
 import { z } from "zod";
 import type { WidgetVisitorCodeCheck, WidgetVisitorCodeRequest } from "../../shared/types";
@@ -16,7 +16,8 @@ import { readWidgetSettings } from "../domain/widget-settings";
 import { findVisitor, forgetVisitor, sendVisitorCode, verifyVisitorCode, type WidgetVisitor } from "../domain/widget-visitors";
 import type { AppEnv } from "../env";
 import { readBearerToken } from "../auth/tokens";
-import { RequestError } from "../lib/errors";
+import { RequestError, tooManyAtOnce } from "../lib/errors";
+import { requestOrigin } from "../lib/app-url";
 import { turnstileTokenSchema, visitorTokenSchema } from "../lib/schemas";
 import { jsonBody } from "../lib/validation";
 
@@ -32,14 +33,6 @@ type VisitorEnv = AppEnv & { Variables: { visitor: WidgetVisitor; visitorToken: 
 
 export const widgetVisitorRoutes = new Hono<VisitorEnv>();
 
-function tooMany(): RequestError {
-  return new RequestError(429, "That's a lot at once. Wait a minute and try again.");
-}
-
-function appOrigin(context: Context): string {
-  return new URL(context.req.url).origin;
-}
-
 /** Within the rate limit, a visitor that still exists, from one of the workspace's allowed websites, with the widget turned on. */
 const requireVisitor = createMiddleware<VisitorEnv>(async (context, next) => {
   const token = readBearerToken(context);
@@ -48,12 +41,12 @@ const requireVisitor = createMiddleware<VisitorEnv>(async (context, next) => {
   }
   const { success } = await context.env.WIDGET_CHAT_CALLS.limit({ key: token });
   if (!success) {
-    throw tooMany();
+    throw tooManyAtOnce("requests");
   }
   const now = new Date();
   const visitor = await findVisitor(context.var.db, token, now);
   const settings = await readWidgetSettings(context.var.db, visitor.workspaceId, now);
-  checkOrigin(context.req.header("Origin"), appOrigin(context), settings);
+  checkOrigin(context.req.header("Origin"), requestOrigin(context), settings);
   if (!settings.enabled) {
     throw new RequestError(409, "This widget is turned off.");
   }
@@ -76,10 +69,10 @@ const codeCheckSchema = z.object({ code: z.string().max(20) }) satisfies z.ZodTy
 widgetVisitorRoutes.post("/widget/visitor/code", jsonBody(codeRequestSchema), async (context) => {
   const address = context.req.header("CF-Connecting-IP");
   if (!(await contactSendAllowed(context.env, address))) {
-    throw tooMany();
+    throw tooManyAtOnce("requests");
   }
   const input = context.req.valid("json");
-  const caller = { embedKey: input.embedKey, origin: context.req.header("Origin"), appOrigin: appOrigin(context), ip: address };
+  const caller = { embedKey: input.embedKey, origin: context.req.header("Origin"), appOrigin: requestOrigin(context), ip: address };
   return context.json(await sendVisitorCode(context.env, context.var.db, input, caller, new Date()));
 });
 

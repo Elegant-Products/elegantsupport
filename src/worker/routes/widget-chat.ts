@@ -1,4 +1,4 @@
-import { Hono, type Context } from "hono";
+import { Hono } from "hono";
 import { createMiddleware } from "hono/factory";
 import { z } from "zod";
 import type { WidgetChatRating, WidgetChatStart } from "../../shared/types";
@@ -17,7 +17,8 @@ import { attachmentResponse } from "./files";
 import { startWidgetChat } from "../domain/widget-chat-start";
 import type { AppEnv } from "../env";
 import { readBearerToken } from "../auth/tokens";
-import { RequestError } from "../lib/errors";
+import { RequestError, tooManyAtOnce } from "../lib/errors";
+import { requestOrigin } from "../lib/app-url";
 import { turnstileTokenSchema, visitorTokenSchema } from "../lib/schemas";
 import { jsonBody } from "../lib/validation";
 import { relayAsEventStream } from "../realtime/event-stream";
@@ -34,14 +35,6 @@ type WidgetEnv = AppEnv & { Variables: { chatSession: ChatSession } };
 
 export const widgetChatRoutes = new Hono<WidgetEnv>();
 
-function tooMany(): RequestError {
-  return new RequestError(429, "That's a lot of messages at once. Wait a minute and try again.");
-}
-
-function appOrigin(context: Context): string {
-  return new URL(context.req.url).origin;
-}
-
 /** For every call after the start: within the rate limit, a live session, from an allowed website. */
 const requireChatSession = createMiddleware<WidgetEnv>(async (context, next) => {
   const token = readBearerToken(context);
@@ -50,11 +43,11 @@ const requireChatSession = createMiddleware<WidgetEnv>(async (context, next) => 
   }
   const { success } = await context.env.WIDGET_CHAT_CALLS.limit({ key: token });
   if (!success) {
-    throw tooMany();
+    throw tooManyAtOnce("messages");
   }
   const session = await findChatSession(context.var.db, token, new Date());
   const settings = await readWidgetSettings(context.var.db, session.workspaceId, new Date());
-  checkOrigin(context.req.header("Origin"), appOrigin(context), settings);
+  checkOrigin(context.req.header("Origin"), requestOrigin(context), settings);
   context.set("chatSession", session);
   await next();
 });
@@ -74,10 +67,10 @@ widgetChatRoutes.post("/widget/chats", jsonBody(startSchema), async (context) =>
   const address = context.req.header("CF-Connecting-IP") ?? "unknown";
   const { success } = await context.env.WIDGET_CHAT_STARTS.limit({ key: address });
   if (!success) {
-    throw tooMany();
+    throw tooManyAtOnce("messages");
   }
   const input = context.req.valid("json");
-  const caller = { origin: context.req.header("Origin"), appOrigin: appOrigin(context), ip: context.req.header("CF-Connecting-IP") };
+  const caller = { origin: context.req.header("Origin"), appOrigin: requestOrigin(context), ip: context.req.header("CF-Connecting-IP") };
   const session = await startWidgetChat(context.env, context.var.db, input, caller, new Date());
   return context.json(session, 201);
 });
