@@ -1,6 +1,6 @@
 import { Hono } from "hono";
 import { requirePermission } from "../auth/middleware";
-import { readAttachmentFile, readImage, uploadAttachment, uploadImage, type IncomingFile } from "../domain/files";
+import { readAttachmentFile, readImage, uploadAttachment, uploadImage, type IncomingFile, type StoredFile } from "../domain/files";
 import type { AppEnv } from "../env";
 import { RequestError } from "../lib/errors";
 import { attachmentDisposition } from "../lib/content-disposition";
@@ -44,8 +44,8 @@ fileRoutes.post("/attachments", requirePermission("workTickets"), async (context
   return context.json(await uploadAttachment(context.env, context.var.db, context.var.member, file, new Date()), 201);
 });
 
-fileRoutes.get("/attachments/:attachmentId", requirePermission("workTickets"), async (context) => {
-  const file = await readAttachmentFile(context.env, context.var.db, context.var.member, context.req.param("attachmentId"));
+/** An attachment as a download, for the dashboard and the widget alike. */
+export function attachmentResponse(file: StoredFile): Response {
   return new Response(file.body, {
     headers: {
       ...SAFE_FILE_HEADERS,
@@ -55,6 +55,11 @@ fileRoutes.get("/attachments/:attachmentId", requirePermission("workTickets"), a
       "Cache-Control": "private, max-age=3600",
     },
   });
+}
+
+fileRoutes.get("/attachments/:attachmentId", requirePermission("workTickets"), async (context) => {
+  const file = await readAttachmentFile(context.env, context.var.db, context.var.member, context.req.param("attachmentId"));
+  return attachmentResponse(file);
 });
 
 imageRoutes.get("/images/:workspaceId/:imageName", async (context) => {

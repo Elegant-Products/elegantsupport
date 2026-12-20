@@ -1,11 +1,12 @@
-import { and, asc, eq, isNull } from "drizzle-orm";
+import { and, asc, eq, inArray, isNull } from "drizzle-orm";
 import { AI_AUTHOR_ID } from "../ai/author";
-import type { Id, WidgetChat, WidgetChatLine, WidgetChatRating } from "../../shared/types";
+import type { Id, WidgetAttachment, WidgetChat, WidgetChatLine, WidgetChatRating } from "../../shared/types";
 import { runTogether, type Db } from "../db/client";
-import { customers, messages, tickets } from "../db/schema";
+import { attachments, customers, messages, tickets } from "../db/schema";
 import { publishLiveEvent } from "../hooks/realtime";
 import { RequestError } from "../lib/errors";
 import { addCustomerMessage } from "./customer-messages";
+import { openAttachment, type StoredFile } from "./files";
 import { addEvent } from "./thread";
 import { recordRating } from "./satisfaction";
 import { findSatisfactionSettings, type ChatSession } from "./widget-access";
@@ -63,28 +64,74 @@ function hasEnded(ticket: ChatTicket): boolean {
 
 type MessageRow = typeof messages.$inferSelect;
 
+/** The message kinds the customer sees, files included. Notes and their files stay in the dashboard. */
+const CUSTOMER_VISIBLE_KINDS = ["customer", "reply"] as const;
+
 /** Customer messages, replies, and the "joined" and "ended" lines. Notes and every other event stay in the dashboard. */
-export function toChatLine(row: MessageRow): WidgetChatLine | null {
+function toChatLine(row: MessageRow, files: WidgetAttachment[]): WidgetChatLine | null {
   if (row.kind === "customer" || row.kind === "reply") {
-    return { id: row.id, kind: row.kind, event: null, authorName: row.authorName, body: row.body, createdAt: row.createdAt, ai: row.authorId === AI_AUTHOR_ID };
+    return {
+      id: row.id,
+      kind: row.kind,
+      event: null,
+      authorName: row.authorName,
+      body: row.body,
+      createdAt: row.createdAt,
+      ai: row.authorId === AI_AUTHOR_ID,
+      attachments: files,
+    };
   }
   if (row.kind === "event" && (row.event === "joined" || row.event === "ended")) {
-    return { id: row.id, kind: "event", event: row.event, authorName: row.authorName, body: "", createdAt: row.createdAt, ai: false };
+    return { id: row.id, kind: "event", event: row.event, authorName: row.authorName, body: "", createdAt: row.createdAt, ai: false, attachments: [] };
   }
   return null;
 }
 
-export async function getWidgetChat(db: Db, session: ChatSession): Promise<WidgetChat> {
-  const ticket = await loadChatTicket(db, session);
+/** Every file on the ticket's messages, grouped by message. */
+async function filesByMessage(db: Db, workspaceId: Id, ticketId: Id): Promise<Map<Id, WidgetAttachment[]>> {
+  const rows = await db
+    .select({
+      messageId: messages.id,
+      id: attachments.id,
+      fileName: attachments.fileName,
+      sizeBytes: attachments.sizeBytes,
+      contentType: attachments.contentType,
+    })
+    .from(attachments)
+    .innerJoin(messages, eq(messages.id, attachments.messageId))
+    .where(and(eq(attachments.workspaceId, workspaceId), eq(messages.ticketId, ticketId)))
+    .orderBy(asc(attachments.createdAt), asc(attachments.id));
+  const byMessage = new Map<Id, WidgetAttachment[]>();
+  for (const row of rows) {
+    const file: WidgetAttachment = { id: row.id, fileName: row.fileName, sizeBytes: row.sizeBytes, contentType: row.contentType };
+    const files = byMessage.get(row.messageId);
+    if (files) {
+      files.push(file);
+    } else {
+      byMessage.set(row.messageId, [file]);
+    }
+  }
+  return byMessage;
+}
+
+export interface WidgetThread {
+  lines: WidgetChatLine[];
+  /** The customer already rated the conversation. */
+  rated: boolean;
+}
+
+/** A ticket's thread as the widget shows it, in the live chat and in the visitor's old conversations alike. */
+export async function readWidgetThread(db: Db, workspaceId: Id, ticketId: Id): Promise<WidgetThread> {
   const rows = await db
     .select()
     .from(messages)
-    .where(and(eq(messages.workspaceId, session.workspaceId), eq(messages.ticketId, ticket.id)))
+    .where(and(eq(messages.workspaceId, workspaceId), eq(messages.ticketId, ticketId)))
     .orderBy(asc(messages.createdAt), asc(messages.id));
+  const files = await filesByMessage(db, workspaceId, ticketId);
   const lines: WidgetChatLine[] = [];
   let rated = false;
   for (const row of rows) {
-    const line = toChatLine(row);
+    const line = toChatLine(row, files.get(row.id) ?? []);
     if (line) {
       lines.push(line);
     }
@@ -92,7 +139,37 @@ export async function getWidgetChat(db: Db, session: ChatSession): Promise<Widge
       rated = true;
     }
   }
-  return { status: ticket.chatStatus ?? "ended", lines, rated };
+  return { lines, rated };
+}
+
+/**
+ * A file on one of the ticket's customer messages or replies, for the widget. A file on a
+ * note, or on another ticket, is a 404, so a token only ever opens what its thread shows.
+ */
+export async function readWidgetAttachment(env: Env, db: Db, workspaceId: Id, ticketId: Id, attachmentId: Id): Promise<StoredFile> {
+  const [row] = await db
+    .select({ attachment: attachments })
+    .from(attachments)
+    .innerJoin(messages, eq(messages.id, attachments.messageId))
+    .where(
+      and(
+        eq(attachments.workspaceId, workspaceId),
+        eq(attachments.id, attachmentId),
+        eq(messages.ticketId, ticketId),
+        inArray(messages.kind, [...CUSTOMER_VISIBLE_KINDS]),
+      ),
+    )
+    .limit(1);
+  if (!row) {
+    throw new RequestError(404, "That file isn't here any more.");
+  }
+  return openAttachment(env, row.attachment);
+}
+
+export async function getWidgetChat(db: Db, session: ChatSession): Promise<WidgetChat> {
+  const ticket = await loadChatTicket(db, session);
+  const thread = await readWidgetThread(db, session.workspaceId, ticket.id);
+  return { status: ticket.chatStatus ?? "ended", lines: thread.lines, rated: thread.rated };
 }
 
 // ---------- Writing ----------

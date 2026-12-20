@@ -90,6 +90,11 @@ export async function readAttachmentFile(env: Env, db: Db, member: SignedInMembe
   if (!row) {
     throw notFound("file");
   }
+  return openAttachment(env, row);
+}
+
+/** The bytes of an attachment someone may already see, from the FILES bucket. */
+export async function openAttachment(env: Env, row: typeof attachments.$inferSelect): Promise<StoredFile> {
   const object = await env.FILES.get(row.storageKey);
   if (!object) {
     throw notFound("file");

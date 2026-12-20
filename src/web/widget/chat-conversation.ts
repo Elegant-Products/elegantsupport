@@ -1,4 +1,4 @@
-import type { SatisfactionScore } from "../../shared/types";
+import type { SatisfactionScore, WidgetAttachment } from "../../shared/types";
 
 /**
  * What the widget's chat screen needs from a conversation, whether its replies are
@@ -7,9 +7,12 @@ import type { SatisfactionScore } from "../../shared/types";
  */
 
 export type ChatEntry =
-  | { kind: "customer"; id: string; text: string }
-  | { kind: "agent"; id: string; text: string; author: string; ai: boolean }
+  | { kind: "customer"; id: string; text: string; attachments: WidgetAttachment[] }
+  | { kind: "agent"; id: string; text: string; author: string; ai: boolean; attachments: WidgetAttachment[] }
   | { kind: "event"; id: string; text: string };
+
+/** Fetches one of the conversation's files with the token that may open it. */
+export type DownloadFile = (attachment: WidgetAttachment) => Promise<Blob>;
 
 export interface ChatConversation {
   entries: ChatEntry[];
@@ -26,4 +29,6 @@ export interface ChatConversation {
   end: () => void;
   /** Resolves once the rating is saved; rejects with what to tell the customer. */
   rate: (score: SatisfactionScore, comment: string) => Promise<void>;
+  /** Null while there's nothing to download from: a simulated chat, or a live one not started yet. */
+  downloadFile: DownloadFile | null;
 }

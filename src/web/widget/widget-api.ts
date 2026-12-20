@@ -53,7 +53,8 @@ export type WidgetApi = ReturnType<typeof createWidgetApi>;
 
 /** The API at `apiBase`, like "https://help.example.com/api" or "/api". */
 export function createWidgetApi(apiBase: string) {
-  async function call<Result>(method: Method, path: string, token: string | null, body?: unknown): Promise<Result> {
+  /** Sends one request; a failure throws WidgetApiError with the server's sentence and status. */
+  async function send(method: Method, path: string, token: string | null, body?: unknown): Promise<Response> {
     const headers: Record<string, string> = { Accept: "application/json" };
     if (token) {
       headers.Authorization = `Bearer ${token}`;
@@ -73,6 +74,11 @@ export function createWidgetApi(apiBase: string) {
       const answer = (await response.json().catch(() => ({}))) as { message?: string };
       throw new WidgetApiError(answer.message ?? null, response.status);
     }
+    return response;
+  }
+
+  async function call<Result>(method: Method, path: string, token: string | null, body?: unknown): Promise<Result> {
+    const response = await send(method, path, token, body);
     if (response.status === 204) {
       return undefined as Result;
     }
@@ -104,6 +110,10 @@ export function createWidgetApi(apiBase: string) {
     setTyping: (token: string, typing: boolean) => call<void>("POST", "/widget/chat/typing", token, { typing }),
     endChat: (token: string) => call<WidgetChat>("POST", "/widget/chat/end", token, {}),
     rateChat: (token: string, rating: WidgetChatRating) => call<WidgetChat>("POST", "/widget/chat/rating", token, rating),
+    downloadChatAttachment: async (token: string, attachmentId: Id) => {
+      const response = await send("GET", `/widget/chat/attachments/${encodeURIComponent(attachmentId)}`, token);
+      return response.blob();
+    },
     listenToChat: (token: string, onEvent: (event: WidgetChatEvent) => void, onReconnect: () => void, signal: AbortSignal) =>
       listenToChat(apiBase, token, onEvent, onReconnect, signal),
 
@@ -115,6 +125,11 @@ export function createWidgetApi(apiBase: string) {
       call<WidgetConversation>("GET", `/widget/visitor/conversations/${encodeURIComponent(conversationId)}`, visitorToken),
     replyToConversation: (visitorToken: string, conversationId: Id, body: string) =>
       call<WidgetConversation>("POST", `/widget/visitor/conversations/${encodeURIComponent(conversationId)}/messages`, visitorToken, { body }),
+    downloadConversationAttachment: async (visitorToken: string, conversationId: Id, attachmentId: Id) => {
+      const path = `/widget/visitor/conversations/${encodeURIComponent(conversationId)}/attachments/${encodeURIComponent(attachmentId)}`;
+      const response = await send("GET", path, visitorToken);
+      return response.blob();
+    },
     resumeChat: (visitorToken: string, conversationId: Id) =>
       call<WidgetChatSession>("POST", `/widget/visitor/conversations/${encodeURIComponent(conversationId)}/chat`, visitorToken, {}),
   };

@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
 import type { SatisfactionScore, WidgetChat, WidgetChatEvent, WidgetChatLine, WidgetChatSession } from "../../shared/types";
-import type { ChatConversation, ChatEntry } from "./chat-conversation";
+import type { ChatConversation, ChatEntry, DownloadFile } from "./chat-conversation";
 import type { TurnstileToken } from "./turnstile-check";
 import { keepVisitorToken, readVisitorToken } from "./visitor-token";
 import { failureText, type WidgetApi } from "./widget-api";
@@ -148,7 +148,12 @@ export function useLiveChat({ api, embedKey, email, turnstile, resume }: LiveCha
 
   const entries = entriesFor(chat, pending, t);
   const endedByTeam = chat !== null && chat.status === "ended" && !endedByMe;
-  return { entries, typingAuthor, error, endedByTeam, send, setTyping, end, rate, started: token !== null };
+  let downloadFile: DownloadFile | null = null;
+  if (token) {
+    const chatToken = token;
+    downloadFile = (attachment) => api.downloadChatAttachment(chatToken, attachment.id);
+  }
+  return { entries, typingAuthor, error, endedByTeam, send, setTyping, end, rate, downloadFile, started: token !== null };
 }
 
 function eventText(line: WidgetChatLine, t: TFunction<"widget">): string {
@@ -163,9 +168,9 @@ export function entriesOf(lines: WidgetChatLine[], t: TFunction<"widget">): Chat
   const entries: ChatEntry[] = [];
   for (const line of lines) {
     if (line.kind === "customer") {
-      entries.push({ kind: "customer", id: line.id, text: line.body });
+      entries.push({ kind: "customer", id: line.id, text: line.body, attachments: line.attachments });
     } else if (line.kind === "reply") {
-      entries.push({ kind: "agent", id: line.id, text: line.body, author: line.authorName, ai: line.ai });
+      entries.push({ kind: "agent", id: line.id, text: line.body, author: line.authorName, ai: line.ai, attachments: line.attachments });
     } else {
       entries.push({ kind: "event", id: line.id, text: eventText(line, t) });
     }
@@ -178,7 +183,7 @@ function entriesFor(chat: WidgetChat | null, pending: string[], t: TFunction<"wi
   const entries: ChatEntry[] = [{ kind: "event", id: "waiting", text: t("chat.waiting") }];
   entries.push(...entriesOf(chat?.lines ?? [], t));
   for (let index = 0; index < pending.length; index += 1) {
-    entries.push({ kind: "customer", id: `pending-${index}`, text: pending[index] });
+    entries.push({ kind: "customer", id: `pending-${index}`, text: pending[index], attachments: [] });
   }
   return entries;
 }

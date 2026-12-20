@@ -4,7 +4,14 @@ import { z } from "zod";
 import type { WidgetVisitorCodeCheck, WidgetVisitorCodeRequest } from "../../shared/types";
 import { contactSendAllowed } from "../domain/contact-form";
 import { checkOrigin } from "../domain/widget-access";
-import { getVisitorConversation, listVisitorConversations, replyToVisitorConversation, resumeVisitorChat } from "../domain/widget-history";
+import {
+  getVisitorConversation,
+  listVisitorConversations,
+  readVisitorAttachment,
+  replyToVisitorConversation,
+  resumeVisitorChat,
+} from "../domain/widget-history";
+import { attachmentResponse } from "./files";
 import { readWidgetSettings } from "../domain/widget-settings";
 import { findVisitor, forgetVisitor, sendVisitorCode, verifyVisitorCode, type WidgetVisitor } from "../domain/widget-visitors";
 import type { AppEnv } from "../env";
@@ -97,6 +104,12 @@ widgetVisitorRoutes.get("/widget/visitor/conversations", requireVisitor, async (
 
 widgetVisitorRoutes.get("/widget/visitor/conversations/:id", requireVisitor, async (context) => {
   return context.json(await getVisitorConversation(context.var.db, context.var.visitor, context.req.param("id")));
+});
+
+widgetVisitorRoutes.get("/widget/visitor/conversations/:id/attachments/:attachmentId", requireVisitor, async (context) => {
+  const { env } = context;
+  const { db, visitor } = context.var;
+  return attachmentResponse(await readVisitorAttachment(env, db, visitor, context.req.param("id"), context.req.param("attachmentId")));
 });
 
 widgetVisitorRoutes.post("/widget/visitor/conversations/:id/messages", requireVisitor, jsonBody(replySchema), async (context) => {

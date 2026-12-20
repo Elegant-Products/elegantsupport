@@ -1,8 +1,10 @@
 import { and, desc, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import type { WidgetChatSession, WidgetContactSent, WidgetConversation, WidgetVisitorCodeSent, WidgetVisitorHistory } from "../src/shared/types";
-import { outbox, tickets } from "../src/worker/db/schema";
+import { attachments, messages, outbox, tickets } from "../src/worker/db/schema";
 import { createCustomerConversation } from "../src/worker/domain/customer-conversations";
+import { putAttachmentFile } from "../src/worker/domain/files";
+import { newId } from "../src/worker/lib/ids";
 import { addWidget, callWidget } from "./support/widget-world";
 import { addAgent, addWorkspace, db } from "./support/world";
 import { env } from "cloudflare:workers";
@@ -80,6 +82,41 @@ async function emailedCode(workspaceId: string, address: string): Promise<string
     throw new Error("No code email");
   }
   return code;
+}
+
+/** Puts a small text file on a message, the way an inbound email or an agent's reply carries one. */
+async function attachFile(workspaceId: string, messageId: string, fileName: string): Promise<string> {
+  const file = { fileName, contentType: "text/plain", bytes: new TextEncoder().encode(`contents of ${fileName}`) };
+  const row = await putAttachmentFile(env, workspaceId, file, messageId, new Date());
+  await db.insert(attachments).values(row);
+  return row.id;
+}
+
+/** An internal note on the ticket, which the customer must never see. */
+async function addNote(workspaceId: string, ticketId: string): Promise<string> {
+  const messageId = newId("msg");
+  await db.insert(messages).values({
+    id: messageId,
+    workspaceId,
+    ticketId,
+    kind: "note",
+    authorId: "someone",
+    authorName: "Sara",
+    body: "Internal only.",
+    event: null,
+    eventTicketId: null,
+    eventDetail: null,
+    ratingScore: null,
+    ratingComment: null,
+    signature: null,
+    createdAt: new Date().toISOString(),
+  });
+  return messageId;
+}
+
+async function firstMessageOf(ticketId: string): Promise<string> {
+  const row = await db.query.messages.findFirst({ where: eq(messages.ticketId, ticketId) });
+  return row!.id;
 }
 
 function verify(visitorToken: string, code: string): Promise<Response> {
@@ -182,6 +219,42 @@ describe("a returning visitor's conversations", () => {
     expect(session.chat.status).toBe("waiting");
     const sendInChat = await callWidget("/widget/chat/messages", "POST", { body: "Still there?" }, { token: session.token });
     expect(sendInChat.status).toBe(200);
+  });
+
+  it("shows the files on a conversation's messages and downloads them, but never a note's", async () => {
+    const { workspaceId, embedKey } = await widgetWorkspace();
+    const sent = await sendContactForm(embedKey, null);
+    const token = sent.visitorToken!;
+    const [ticket] = (await history(token)).conversations;
+    const fileId = await attachFile(workspaceId, await firstMessageOf(ticket.id), "receipt.txt");
+    const noteFileId = await attachFile(workspaceId, await addNote(workspaceId, ticket.id), "internal.txt");
+
+    const conversation = (await (await callWidget(`/widget/visitor/conversations/${ticket.id}`, "GET", undefined, { token })).json()) as WidgetConversation;
+    expect(conversation.lines).toHaveLength(1);
+    expect(conversation.lines[0].attachments).toEqual([{ id: fileId, fileName: "receipt.txt", sizeBytes: 23, contentType: "text/plain" }]);
+
+    const download = await callWidget(`/widget/visitor/conversations/${ticket.id}/attachments/${fileId}`, "GET", undefined, { token });
+    expect(download.status).toBe(200);
+    expect(download.headers.get("Content-Disposition")).toContain("receipt.txt");
+    expect(await download.text()).toBe("contents of receipt.txt");
+
+    const noteFile = await callWidget(`/widget/visitor/conversations/${ticket.id}/attachments/${noteFileId}`, "GET", undefined, { token });
+    expect(noteFile.status).toBe(404);
+    const stranger = await sendContactForm(embedKey, null, "someone@example.com");
+    const elsewhere = await callWidget(`/widget/visitor/conversations/${ticket.id}/attachments/${fileId}`, "GET", undefined, { token: stranger.visitorToken! });
+    expect(elsewhere.status).toBe(404);
+  });
+
+  it("downloads a file in the live chat with the chat's token", async () => {
+    const { workspaceId, embedKey } = await widgetWorkspace();
+    const chat = await startChat(embedKey, null);
+    const [ticket] = (await history(chat.visitorToken)).conversations;
+    const fileId = await attachFile(workspaceId, await firstMessageOf(ticket.id), "screenshot.txt");
+
+    const open = (await (await callWidget("/widget/chat", "GET", undefined, { token: chat.token })).json()) as { lines: WidgetConversation["lines"] };
+    expect(open.lines[0].attachments.map((file) => file.id)).toEqual([fileId]);
+    const download = await callWidget(`/widget/chat/attachments/${fileId}`, "GET", undefined, { token: chat.token });
+    expect(await download.text()).toBe("contents of screenshot.txt");
   });
 
   it("forgets the visitor on sign-out", async () => {

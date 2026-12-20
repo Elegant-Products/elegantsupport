@@ -1,20 +1,20 @@
-import { and, asc, desc, eq, isNull, or, type SQL } from "drizzle-orm";
+import { and, desc, eq, isNull, or, type SQL } from "drizzle-orm";
 import type {
   Id,
   TicketChannel,
   TicketStatus,
-  WidgetChatLine,
   WidgetChatSession,
   WidgetConversation,
   WidgetConversationSummary,
   WidgetVisitorHistory,
 } from "../../shared/types";
 import { runTogether, type Db } from "../db/client";
-import { customers, messages, tickets } from "../db/schema";
+import { customers, tickets } from "../db/schema";
 import { RequestError } from "../lib/errors";
 import { addCustomerMessage } from "./customer-messages";
+import type { StoredFile } from "./files";
 import { createChatSession } from "./widget-access";
-import { checkMessage, getWidgetChat, toChatLine } from "./widget-chat";
+import { checkMessage, getWidgetChat, readWidgetAttachment, readWidgetThread } from "./widget-chat";
 import type { WidgetVisitor } from "./widget-visitors";
 
 /**
@@ -116,19 +116,14 @@ async function findVisitorTicket(db: Db, visitor: WidgetVisitor, ticketId: Id): 
 
 export async function getVisitorConversation(db: Db, visitor: WidgetVisitor, ticketId: Id): Promise<WidgetConversation> {
   const summary = await findVisitorTicket(db, visitor, ticketId);
-  const rows = await db
-    .select()
-    .from(messages)
-    .where(and(eq(messages.workspaceId, visitor.workspaceId), eq(messages.ticketId, summary.id)))
-    .orderBy(asc(messages.createdAt), asc(messages.id));
-  const lines: WidgetChatLine[] = [];
-  for (const row of rows) {
-    const line = toChatLine(row);
-    if (line) {
-      lines.push(line);
-    }
-  }
-  return { summary, lines };
+  const thread = await readWidgetThread(db, visitor.workspaceId, summary.id);
+  return { summary, lines: thread.lines };
+}
+
+/** A file in one of the visitor's conversations. */
+export async function readVisitorAttachment(env: Env, db: Db, visitor: WidgetVisitor, ticketId: Id, attachmentId: Id): Promise<StoredFile> {
+  const summary = await findVisitorTicket(db, visitor, ticketId);
+  return readWidgetAttachment(env, db, visitor.workspaceId, summary.id, attachmentId);
 }
 
 /**

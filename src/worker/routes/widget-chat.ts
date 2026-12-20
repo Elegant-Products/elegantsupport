@@ -4,7 +4,16 @@ import { z } from "zod";
 import type { WidgetChatRating, WidgetChatStart } from "../../shared/types";
 import { checkOrigin, findChatSession, type ChatSession } from "../domain/widget-access";
 import { readWidgetSettings } from "../domain/widget-settings";
-import { endWidgetChat, getWidgetChat, rateWidgetChat, sendWidgetMessage, setCustomerOnline, setWidgetTyping } from "../domain/widget-chat";
+import {
+  endWidgetChat,
+  getWidgetChat,
+  rateWidgetChat,
+  readWidgetAttachment,
+  sendWidgetMessage,
+  setCustomerOnline,
+  setWidgetTyping,
+} from "../domain/widget-chat";
+import { attachmentResponse } from "./files";
 import { startWidgetChat } from "../domain/widget-chat-start";
 import type { AppEnv } from "../env";
 import { readBearerToken } from "../auth/tokens";
@@ -87,6 +96,11 @@ const ratingSchema = z.object({
 
 chat.get("/", async (context) => {
   return context.json(await getWidgetChat(context.var.db, context.var.chatSession));
+});
+
+chat.get("/attachments/:attachmentId", async (context) => {
+  const { workspaceId, ticketId } = context.var.chatSession;
+  return attachmentResponse(await readWidgetAttachment(context.env, context.var.db, workspaceId, ticketId, context.req.param("attachmentId")));
 });
 
 chat.post("/messages", jsonBody(messageSchema), async (context) => {

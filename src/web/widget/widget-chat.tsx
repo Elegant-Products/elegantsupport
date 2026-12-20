@@ -7,7 +7,8 @@ import { initials } from "../lib/format";
 import { AwayState, DetailsStep } from "./chat-steps";
 import { DoneStep } from "./done-step";
 import { RatingRequest } from "./rating-request";
-import type { ChatConversation, ChatEntry } from "./chat-conversation";
+import { AttachmentList } from "./attachment-list";
+import type { ChatConversation, ChatEntry, DownloadFile } from "./chat-conversation";
 import { useLiveChat } from "./use-live-chat";
 import { useSimulatedChat } from "./use-simulated-chat";
 import { TurnstileCheck, useTurnstileToken, type TurnstileToken } from "./turnstile-check";
@@ -132,7 +133,7 @@ function ConversationView({ brandColor, rating, canAttachFiles, ended, onEnd, on
           {t("chat.end")}
         </button>
       </div>
-      <Transcript entries={conversation.entries} brandColor={brandColor} typingAuthor={conversation.typingAuthor} />
+      <Transcript entries={conversation.entries} brandColor={brandColor} typingAuthor={conversation.typingAuthor} downloadFile={conversation.downloadFile} />
       {conversation.error ? (
         <p role="alert" className="px-3 pb-1 text-xs text-[var(--es-red)]">
           {conversation.error}
@@ -144,7 +145,14 @@ function ConversationView({ brandColor, rating, canAttachFiles, ended, onEnd, on
   );
 }
 
-export function Transcript({ entries, brandColor, typingAuthor }: { entries: ChatEntry[]; brandColor: string; typingAuthor: string | null }) {
+interface TranscriptProps {
+  entries: ChatEntry[];
+  brandColor: string;
+  typingAuthor: string | null;
+  downloadFile: DownloadFile | null;
+}
+
+export function Transcript({ entries, brandColor, typingAuthor, downloadFile }: TranscriptProps) {
   const { t } = useTranslation("widget");
   const endRef = useRef<HTMLDivElement>(null);
 
@@ -156,7 +164,7 @@ export function Transcript({ entries, brandColor, typingAuthor }: { entries: Cha
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-2.5 overflow-y-auto px-3 py-3" aria-live="polite">
       {entries.map((entry) => (
-        <ChatLine key={entry.id} entry={entry} brandColor={brandColor} />
+        <ChatLine key={entry.id} entry={entry} brandColor={brandColor} downloadFile={downloadFile} />
       ))}
       {typingAuthor ? <p className="text-xs text-widget-muted">{t("chat.typing", { name: typingAuthor })}</p> : null}
       <div ref={endRef} />
@@ -164,17 +172,24 @@ export function Transcript({ entries, brandColor, typingAuthor }: { entries: Cha
   );
 }
 
-function ChatLine({ entry, brandColor }: { entry: ChatEntry; brandColor: string }) {
+function ChatLine({ entry, brandColor, downloadFile }: { entry: ChatEntry; brandColor: string; downloadFile: DownloadFile | null }) {
   if (entry.kind === "event") {
     return <p className="text-center text-[11px] text-widget-muted">{entry.text}</p>;
   }
+  // A message can be files alone, like an email with only an attachment.
+  const hasText = entry.text.trim() !== "";
   if (entry.kind === "customer") {
     return (
-      <div
-        className="max-w-[80%] self-end rounded-2xl rounded-br-md px-3 py-2 text-[13px] leading-relaxed break-words whitespace-pre-wrap text-white"
-        style={{ backgroundColor: brandColor }}
-      >
-        {entry.text}
+      <div className="flex max-w-[80%] flex-col items-end gap-1 self-end">
+        {hasText ? (
+          <div
+            className="rounded-2xl rounded-br-md px-3 py-2 text-[13px] leading-relaxed break-words whitespace-pre-wrap text-white"
+            style={{ backgroundColor: brandColor }}
+          >
+            {entry.text}
+          </div>
+        ) : null}
+        <AttachmentList attachments={entry.attachments} downloadFile={downloadFile} alignEnd />
       </div>
     );
   }
@@ -183,9 +198,12 @@ function ChatLine({ entry, brandColor }: { entry: ChatEntry; brandColor: string 
       <AuthorMark name={entry.author} ai={entry.ai} brandColor={brandColor} />
       <div className="flex flex-col gap-0.5">
         <span className="text-[11px] text-widget-muted">{entry.author}</span>
-        <div className="rounded-2xl rounded-bl-md bg-widget-sunken px-3 py-2 text-[13px] leading-relaxed break-words whitespace-pre-wrap text-widget-text">
-          {entry.text}
-        </div>
+        {hasText ? (
+          <div className="rounded-2xl rounded-bl-md bg-widget-sunken px-3 py-2 text-[13px] leading-relaxed break-words whitespace-pre-wrap text-widget-text">
+            {entry.text}
+          </div>
+        ) : null}
+        <AttachmentList attachments={entry.attachments} downloadFile={downloadFile} alignEnd={false} />
       </div>
     </div>
   );

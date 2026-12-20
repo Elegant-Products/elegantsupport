@@ -32,7 +32,7 @@ export function useSimulatedChat({ aiFirstResponder, teammateName }: SimulatedCh
 
   function openingEntries(): ChatEntry[] {
     if (aiFirstResponder) {
-      return [{ kind: "agent", id: "1", text: t("chat.aiGreeting"), author: t("chat.aiName"), ai: true }];
+      return [{ kind: "agent", id: "1", text: t("chat.aiGreeting"), author: t("chat.aiName"), ai: true, attachments: [] }];
     }
     return [{ kind: "event", id: "1", text: t("chat.waiting") }];
   }
@@ -60,7 +60,7 @@ export function useSimulatedChat({ aiFirstResponder, teammateName }: SimulatedCh
     setTypingAuthor(author);
     later(() => {
       setTypingAuthor(null);
-      setEntries((current) => [...current, { kind: "agent", id: newId(), text, author, ai }]);
+      setEntries((current) => [...current, { kind: "agent", id: newId(), text, author, ai, attachments: [] }]);
     }, delay);
   }
 
@@ -73,7 +73,7 @@ export function useSimulatedChat({ aiFirstResponder, teammateName }: SimulatedCh
   /** Adds the customer's message, then the simulated answer. Nothing to send, so it never fails. */
   async function send(text: string): Promise<boolean> {
     const hasWrittenBefore = entries.some((entry) => entry.kind === "customer");
-    setEntries((current) => [...current, { kind: "customer", id: newId(), text }]);
+    setEntries((current) => [...current, { kind: "customer", id: newId(), text, attachments: [] }]);
 
     if (teammateJoined) {
       replyAs(teammateName, false, t("chat.teammateFollowUp"), TEAMMATE_REPLY_DELAY_MS);
@@ -98,5 +98,7 @@ export function useSimulatedChat({ aiFirstResponder, teammateName }: SimulatedCh
     setTyping: () => {},
     end: () => {},
     rate: () => Promise.resolve(),
+    // A simulated chat has no files.
+    downloadFile: null,
   };
 }

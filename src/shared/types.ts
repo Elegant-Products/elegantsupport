@@ -1163,6 +1163,14 @@ export interface WidgetChatStart {
 }
 
 /** One line of the chat as the customer sees it. Internal notes and most events never reach the widget. */
+/** A file on a message the widget shows. The widget downloads it with the chat's or the visitor's token. */
+export interface WidgetAttachment {
+  id: Id;
+  fileName: string;
+  sizeBytes: number;
+  contentType: string;
+}
+
 export interface WidgetChatLine {
   id: Id;
   kind: "customer" | "reply" | "event";
@@ -1173,6 +1181,8 @@ export interface WidgetChatLine {
   createdAt: string;
   /** Written by the AI teammate. */
   ai: boolean;
+  /** The files on the message; always empty on an event. */
+  attachments: WidgetAttachment[];
 }
 
 /** The customer's open chat. */

@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { Id, WidgetChatSession, WidgetConversation } from "../../shared/types";
+import type { DownloadFile } from "./chat-conversation";
 import { entriesOf } from "./use-live-chat";
 import { readVisitorToken } from "./visitor-token";
 import { failureText } from "./widget-api";
@@ -97,13 +98,18 @@ export function ConversationStep({ live, conversationId, brandColor, onBack, onC
   }
 
   const { summary, lines } = state.conversation;
+  const visitorToken = readVisitorToken(live.embedKey);
+  let downloadFile: DownloadFile | null = null;
+  if (visitorToken) {
+    downloadFile = (attachment) => live.api.downloadConversationAttachment(visitorToken, conversationId, attachment.id);
+  }
   return (
     <div className="flex h-full flex-col">
       <div className="flex flex-col gap-1 border-b border-widget-line px-3 py-2">
         <WidgetBackButton onBack={onBack} />
         <p className="truncate text-[13px] font-semibold">{summary.subject}</p>
       </div>
-      <Transcript entries={entriesOf(lines, t)} brandColor={brandColor} typingAuthor={null} />
+      <Transcript entries={entriesOf(lines, t)} brandColor={brandColor} typingAuthor={null} downloadFile={downloadFile} />
       {error ? (
         <p role="alert" className="px-3 pb-1 text-xs text-[var(--es-red)]">
           {error}
