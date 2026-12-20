@@ -1,6 +1,6 @@
 import { createElement, Fragment, type ComponentType, type ReactNode } from "react";
 import type { UseQueryResult } from "@tanstack/react-query";
-import type { Agent, NotificationKind, Permission, Role, TrashKind, TrashRecords } from "../shared/types";
+import type { Agent, NotificationKind, Permission, Role, TrashKind, TrashRecords, Workspace } from "../shared/types";
 
 /**
  * Extension points. The open-source app registers its own screens here, and
@@ -387,6 +387,8 @@ export interface SlotProps {
   "people.roles.actions": object;
   "people.customRole.actions": { role: Role; members: Agent[] };
   "settings.helpCentre.address": object;
+  /** Below Settings → General's form: the cloud's Delete workspace. */
+  "settings.workspace.end": { workspace: Workspace };
 }
 
 export type SlotName = keyof SlotProps;
@@ -397,6 +399,7 @@ const slots: SlotComponents = {
   "people.roles.actions": [],
   "people.customRole.actions": [],
   "settings.helpCentre.address": [],
+  "settings.workspace.end": [],
 };
 
 export function registerSlot<Name extends SlotName>(name: Name, component: ComponentType<SlotProps[Name]>): void {

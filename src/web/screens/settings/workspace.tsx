@@ -13,6 +13,7 @@ import { errorMessage, focusFirstError, hasErrors } from "../../lib/validation";
 import { FormFooter } from "./settings-parts";
 import { SectionPage } from "../../components/section-layout";
 import { timezoneOptions } from "./timezone-options";
+import { ExtensionSlot } from "../../extensions";
 
 type WorkspaceValues = Pick<Workspace, "name" | "defaultLanguage" | "timezone">;
 type WorkspaceField = keyof WorkspaceValues;
@@ -37,6 +38,7 @@ export function WorkspaceSettings() {
       {workspace.isPending ? <LoadingCard rows={5} /> : null}
       {workspace.isError ? <SectionError what={t("workspace.what")} onRetry={() => void workspace.refetch()} retrying={workspace.isFetching} /> : null}
       {workspace.data ? <WorkspaceForm workspace={workspace.data} /> : null}
+      {workspace.data ? <ExtensionSlot name="settings.workspace.end" workspace={workspace.data} /> : null}
     </SectionPage>
   );
 }
