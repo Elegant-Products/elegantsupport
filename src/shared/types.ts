@@ -1137,6 +1137,13 @@ export interface WidgetContactMessage {
   website: string;
   /** Cloudflare Turnstile's token while the widget's spam protection is on; null when the form showed no check. */
   turnstileToken: string | null;
+  /** The returning visitor's token the widget keeps in this browser; null on a first visit. */
+  visitorToken: string | null;
+}
+
+/** POST /api/widget/conversations: the visitor's token, for the widget to keep. Null when the form was quietly dropped as spam. */
+export interface WidgetContactSent {
+  visitorToken: string | null;
 }
 
 // ---------- Website widget: live chat (public API) ----------
@@ -1151,6 +1158,8 @@ export interface WidgetChatStart {
   message: string;
   /** Cloudflare Turnstile's token while the widget's spam protection is on; null when the chat showed no check. */
   turnstileToken: string | null;
+  /** The returning visitor's token the widget keeps in this browser; null on a first visit. */
+  visitorToken: string | null;
 }
 
 /** One line of the chat as the customer sees it. Internal notes and most events never reach the widget. */
@@ -1174,16 +1183,69 @@ export interface WidgetChat {
   rated: boolean;
 }
 
-/** A chat that just started: the token for the widget's later calls, and the chat. */
+/** A chat that just started or was picked up again: the token for the widget's later calls, the chat, and the visitor's token to keep. */
 export interface WidgetChatSession {
   token: string;
   chat: WidgetChat;
+  visitorToken: string;
 }
 
 export interface WidgetChatRating {
   score: SatisfactionScore;
   /** Empty when the customer added none, or comments are off. */
   comment: string;
+}
+
+// ---------- Website widget: a returning visitor's conversations (public API) ----------
+// The widget keeps a visitor token in the browser and sends it as "Authorization: Bearer".
+// It shows the conversations started from that browser; after the visitor types the
+// code emailed to an address, every conversation of that address, from any channel.
+
+/** POST /api/widget/visitor/code: email a sign-in code to this address. */
+export interface WidgetVisitorCodeRequest {
+  embedKey: string;
+  email: string;
+  turnstileToken: string | null;
+  /** The token this browser already has, so the visitor keeps their conversations; null when it has none. */
+  visitorToken: string | null;
+}
+
+/** The code is on its way: the visitor's token, for the widget to keep and send with the code. */
+export interface WidgetVisitorCodeSent {
+  visitorToken: string;
+}
+
+/** POST /api/widget/visitor/verify: the code from the email. */
+export interface WidgetVisitorCodeCheck {
+  code: string;
+}
+
+/** One of the visitor's conversations in the widget's list. */
+export interface WidgetConversationSummary {
+  id: Id;
+  number: number;
+  subject: string;
+  channel: TicketChannel;
+  /** The team closed it. A reply opens it again. */
+  closed: boolean;
+  /** A live chat still waiting for, or talking with, a teammate: the widget picks the chat up again rather than replying by message. */
+  chatOpen: boolean;
+  /** First line of the latest reply or customer message. */
+  preview: string;
+  lastMessageAt: string;
+}
+
+/** GET /api/widget/visitor/conversations: newest first. */
+export interface WidgetVisitorHistory {
+  /** The address the visitor confirmed with a code; null until they do, when only this browser's conversations show. */
+  verifiedEmail: string | null;
+  conversations: WidgetConversationSummary[];
+}
+
+/** One conversation opened in the widget: the customer's messages, the replies, and the chat's "joined" and "ended" lines. */
+export interface WidgetConversation {
+  summary: WidgetConversationSummary;
+  lines: WidgetChatLine[];
 }
 
 // ---------- Website widget: AI answers (public API) ----------

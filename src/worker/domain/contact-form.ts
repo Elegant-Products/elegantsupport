@@ -20,7 +20,7 @@ export async function contactSendAllowed(env: Env, ipAddress: string | undefined
  * (shared/widget.ts); createCustomerConversation does the rest. An empty subject
  * lets the message's first line stand in. `turnstilePassed` says whether the form
  * passed the spam check, which decides whether automatic replies may email the address
- * it gives (domain/automatic-replies.ts).
+ * it gives (domain/automatic-replies.ts). `widgetVisitorId` is the widget visitor who sent it, null from the help centre.
  */
 export async function receiveContactForm(
   env: Env,
@@ -28,6 +28,7 @@ export async function receiveContactForm(
   workspaceId: Id,
   input: ContactFormValues,
   turnstilePassed: boolean,
+  widgetVisitorId: Id | null,
   now: Date,
 ): Promise<CustomerConversation> {
   return createCustomerConversation(
@@ -41,6 +42,7 @@ export async function receiveContactForm(
       body: input.message,
       attachmentIds: [],
       turnstilePassed,
+      widgetVisitorId,
     },
     now,
   );

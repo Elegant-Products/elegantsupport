@@ -12,6 +12,7 @@ import {
   signInFailures,
   storeLookups,
   widgetChatSessions,
+  widgetVisitors,
 } from "../db/schema";
 import { isoTime } from "../lib/time";
 
@@ -74,6 +75,7 @@ function pruneRules(now: Date): PruneRule[] {
     },
     { name: "expired password resets", table: passwordResets, key: passwordResets.id, condition: lte(passwordResets.expiresAt, nowText) },
     { name: "expired email changes", table: emailChanges, key: emailChanges.id, condition: lte(emailChanges.expiresAt, nowText) },
+    { name: "widget visitors gone a year", table: widgetVisitors, key: widgetVisitors.id, condition: lte(widgetVisitors.expiresAt, nowText) },
     {
       name: "expired widget chat sessions",
       table: widgetChatSessions,

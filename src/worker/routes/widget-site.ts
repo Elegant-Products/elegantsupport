@@ -2,10 +2,11 @@ import { Hono, type Context } from "hono";
 import { z } from "zod";
 import type { WidgetContactMessage } from "../../shared/types";
 import { contactSendAllowed } from "../domain/contact-form";
-import { getWidgetArticle, getWidgetConfig, sendWidgetContactMessage, suggestWidgetArticles, type WidgetCaller } from "../domain/widget-site";
+import type { WidgetCaller } from "../domain/widget-access";
+import { getWidgetArticle, getWidgetConfig, sendWidgetContactMessage, suggestWidgetArticles } from "../domain/widget-site";
 import type { AppEnv } from "../env";
 import { RequestError } from "../lib/errors";
-import { turnstileTokenSchema } from "../lib/schemas";
+import { turnstileTokenSchema, visitorTokenSchema } from "../lib/schemas";
 import { jsonBody, queryParams } from "../lib/validation";
 
 /**
@@ -28,6 +29,7 @@ const contactSchema = z.object({
   message: z.string().max(20_000),
   website: z.string().max(200),
   turnstileToken: turnstileTokenSchema,
+  visitorToken: visitorTokenSchema,
 }) satisfies z.ZodType<WidgetContactMessage>;
 
 function callerOf(context: Context, embedKey: string): WidgetCaller {
@@ -54,6 +56,5 @@ widgetSiteRoutes.post("/widget/conversations", jsonBody(contactSchema), async (c
     throw new RequestError(429, "That's a lot of messages at once. Wait a minute and try again.");
   }
   const message = context.req.valid("json");
-  await sendWidgetContactMessage(context.env, context.var.db, callerOf(context, message.embedKey), message, new Date());
-  return context.body(null, 204);
+  return context.json(await sendWidgetContactMessage(context.env, context.var.db, callerOf(context, message.embedKey), message, new Date()));
 });

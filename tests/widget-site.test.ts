@@ -33,6 +33,7 @@ function contactMessage(embedKey: string, changes: Partial<WidgetContactMessage>
     message: "My licence won't activate on staging.",
     website: "",
     turnstileToken: null,
+    visitorToken: null,
     ...changes,
   };
 }
@@ -183,7 +184,7 @@ describe("the widget's contact form", () => {
   it("starts a conversation on the widget channel, as the help centre's form does", async () => {
     const { workspaceId, me, embedKey } = await widgetWorkspace();
     const response = await callWidget("/widget/conversations", "POST", contactMessage(embedKey));
-    expect(response.status).toBe(204);
+    expect(response.status).toBe(200);
     const [row] = await ticketsIn(workspaceId);
     const cookie = await signInAs(me);
     const ticket = (await (await callApi(`/tickets/${row.id}`, withCookie(cookie))).json()) as Ticket;
@@ -204,7 +205,7 @@ describe("the widget's contact form", () => {
     expect(await ticketsIn(workspaceId)).toHaveLength(0);
 
     const withSubject = await callWidget("/widget/conversations", "POST", contactMessage(embedKey, { subject: "Sneaky subject" }));
-    expect(withSubject.status).toBe(204);
+    expect(withSubject.status).toBe(200);
     const [row] = await ticketsIn(workspaceId);
     expect(row.subject).toBe("My licence won't activate on staging.");
   });
@@ -212,7 +213,7 @@ describe("the widget's contact form", () => {
   it("quietly drops a message with the hidden field filled in", async () => {
     const { workspaceId, embedKey } = await widgetWorkspace();
     const response = await callWidget("/widget/conversations", "POST", contactMessage(embedKey, { website: "https://spam.example" }));
-    expect(response.status).toBe(204);
+    expect(response.status).toBe(200);
     expect(await ticketsIn(workspaceId)).toHaveLength(0);
   });
 
@@ -233,7 +234,7 @@ describe("the widget's contact form", () => {
       const response = await callWidget("/widget/conversations", "POST", contactMessage(embedKey), { ip: "203.0.113.77" });
       statuses.push(response.status);
     }
-    expect(statuses.slice(0, 5)).toEqual([204, 204, 204, 204, 204]);
+    expect(statuses.slice(0, 5)).toEqual([200, 200, 200, 200, 200]);
     expect(statuses.at(-1)).toBe(429);
   });
 });

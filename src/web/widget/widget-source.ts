@@ -22,8 +22,8 @@ export interface WidgetAnswer {
   sources: AnswerSource[];
 }
 
-/** The contact form as the widget sends it; the source adds the embed key. */
-export type WidgetContactForm = Omit<WidgetContactMessage, "embedKey">;
+/** The contact form as the widget sends it; the source adds the embed key and the visitor's token. */
+export type WidgetContactForm = Omit<WidgetContactMessage, "embedKey" | "visitorToken">;
 
 /** The Worker's public widget API for one widget. */
 export interface LiveWidget {
@@ -48,4 +48,6 @@ export interface WidgetSource {
   /** Show the "Attach a file" buttons when the settings allow files. Only the preview does: uploads from the widget aren't built yet. */
   canAttachFiles: boolean;
   chat: WidgetChatMode;
+  /** A returning visitor's conversations, through the Worker; null in the settings preview, which has no visitor. */
+  history: LiveWidget | null;
 }

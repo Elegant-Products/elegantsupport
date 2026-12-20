@@ -64,7 +64,7 @@ function hasEnded(ticket: ChatTicket): boolean {
 type MessageRow = typeof messages.$inferSelect;
 
 /** Customer messages, replies, and the "joined" and "ended" lines. Notes and every other event stay in the dashboard. */
-function toChatLine(row: MessageRow): WidgetChatLine | null {
+export function toChatLine(row: MessageRow): WidgetChatLine | null {
   if (row.kind === "customer" || row.kind === "reply") {
     return { id: row.id, kind: row.kind, event: null, authorName: row.authorName, body: row.body, createdAt: row.createdAt, ai: row.authorId === AI_AUTHOR_ID };
   }
@@ -97,7 +97,7 @@ export async function getWidgetChat(db: Db, session: ChatSession): Promise<Widge
 
 // ---------- Writing ----------
 
-function checkMessage(body: string): string {
+export function checkMessage(body: string): string {
   const trimmed = body.trim();
   if (trimmed === "") {
     throw new RequestError(400, "Write a message first.");

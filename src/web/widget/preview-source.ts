@@ -81,5 +81,6 @@ export function createPreviewSource(articles: KbArticle[], options: PreviewSourc
     turnstileFrameUrl: null,
     canAttachFiles: true,
     chat: chatModeFor(options),
+    history: live,
   };
 }

@@ -1,5 +1,5 @@
 import { and, eq, gt, sql } from "drizzle-orm";
-import type { Id, SatisfactionSettings, StoredWidgetSettings } from "../../shared/types";
+import type { Id, SatisfactionSettings, StoredWidgetSettings, Workspace } from "../../shared/types";
 import { hashToken, randomToken } from "../auth/tokens";
 import type { Db, Statement } from "../db/client";
 import { widgetChatSessions, workspaces, workspaceSettings } from "../db/schema";
@@ -7,6 +7,7 @@ import { helpCentreTranslator } from "../help-centre/i18n";
 import { RequestError } from "../lib/errors";
 import { formsTurnstileKey, verifyTurnstile } from "../lib/turnstile";
 import { readWidgetSettings } from "./widget-settings";
+import { getWorkspaceById } from "./workspace";
 import { readSettingsDocument } from "./workspace-settings";
 import { isoTime } from "../lib/time";
 
@@ -86,6 +87,31 @@ export function checkOrigin(origin: string | undefined, appOrigin: string, setti
   if (!hostname || !isAllowedHost(hostname, settings.allowedDomains)) {
     throw new RequestError(403, "This website isn't allowed to show the chat. Add it under Settings → Widget → Allowed websites.");
   }
+}
+
+// ---------- The open widget ----------
+
+/** Who is calling: the embed key, the page's Origin header, this install's own origin (always allowed), and the caller's IP address. */
+export interface WidgetCaller {
+  embedKey: string;
+  origin: string | undefined;
+  appOrigin: string;
+  ip: string | undefined;
+}
+
+export interface OpenWidget {
+  workspace: Workspace;
+  settings: StoredWidgetSettings;
+}
+
+/** The widget with this embed key, turned on, called from one of its allowed websites. */
+export async function findOpenWidget(db: Db, caller: WidgetCaller, now: Date): Promise<OpenWidget> {
+  const { workspaceId, settings } = await findWidgetByEmbedKey(db, caller.embedKey, now);
+  checkOrigin(caller.origin, caller.appOrigin, settings);
+  if (!settings.enabled) {
+    throw new RequestError(409, "This widget is turned off. Turn it on under Settings → Website widget.");
+  }
+  return { workspace: await getWorkspaceById(db, workspaceId), settings };
 }
 
 // ---------- Spam protection ----------

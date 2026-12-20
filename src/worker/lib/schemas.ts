@@ -23,6 +23,12 @@ export const timezoneSchema = z.string().min(1).max(64).refine(isTimezone, "must
 /** Cloudflare Turnstile's token from a public form (lib/turnstile.ts), at most Siteverify's 2048 characters; null when the form showed no check. */
 export const turnstileTokenSchema = z.string().max(2048).nullable();
 
+/**
+ * A website widget visitor's token (domain/widget-visitors.ts); null on a first visit.
+ * Missing counts as null too: a page opened before the widget kept visitors still sends its form.
+ */
+export const visitorTokenSchema = z.string().max(128).nullable().default(null);
+
 function isTimezone(name: string): boolean {
   try {
     new Intl.DateTimeFormat("en", { timeZone: name });

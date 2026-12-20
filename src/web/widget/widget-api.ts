@@ -11,21 +11,30 @@ import type {
   WidgetChatStart,
   WidgetConfig,
   WidgetContactMessage,
+  WidgetContactSent,
+  WidgetConversation,
+  WidgetVisitorCodeRequest,
+  WidgetVisitorCodeSent,
+  WidgetVisitorHistory,
 } from "../../shared/types";
 import { turnstileFrameUrl } from "../../shared/widget";
 
 /**
  * The widget's own calls to the Worker's public widget API. Not the dashboard's
  * ApiClient: no cookie (the embed key, then a chat's session token), and errors
- * stay in the widget. widget.js points it at the helpdesk it was loaded from; the
+ * stay in the widget. A returning visitor's calls send the visitor's token instead
+ * (visitor-token.ts). widget.js points it at the helpdesk it was loaded from; the
  * dashboard's demo, which runs inside the helpdesk, at its own /api.
  */
 
 const RECONNECT_MS = 3_000;
 
-/** A call that failed. The message is the server's sentence, or null when the server couldn't be reached. */
+/** A call that failed. The message is the server's sentence, and the status its HTTP status; both null when the server couldn't be reached. */
 export class WidgetApiError extends Error {
-  constructor(readonly serverMessage: string | null) {
+  constructor(
+    readonly serverMessage: string | null,
+    readonly status: number | null,
+  ) {
     super(serverMessage ?? "The help desk couldn't be reached.");
   }
 }
@@ -58,11 +67,11 @@ export function createWidgetApi(apiBase: string) {
     try {
       response = await fetch(`${apiBase}${path}`, init);
     } catch {
-      throw new WidgetApiError(null);
+      throw new WidgetApiError(null, null);
     }
     if (!response.ok) {
       const answer = (await response.json().catch(() => ({}))) as { message?: string };
-      throw new WidgetApiError(answer.message ?? null);
+      throw new WidgetApiError(answer.message ?? null, response.status);
     }
     if (response.status === 204) {
       return undefined as Result;
@@ -86,7 +95,7 @@ export function createWidgetApi(apiBase: string) {
     config: (embedKey: string) => call<WidgetConfig>("GET", withKey("/widget/config", embedKey), null),
     suggestArticles: (embedKey: string, question: string) => call<WidgetArticleSummary[]>("GET", withKey("/widget/articles", embedKey, { q: question }), null),
     getArticle: (embedKey: string, articleId: Id) => call<WidgetArticle>("GET", withKey(`/widget/articles/${encodeURIComponent(articleId)}`, embedKey), null),
-    sendMessage: (message: WidgetContactMessage) => call<void>("POST", "/widget/conversations", null, message),
+    sendMessage: (message: WidgetContactMessage) => call<WidgetContactSent>("POST", "/widget/conversations", null, message),
     askAi: (input: WidgetAiQuestion) => call<WidgetAiAnswer>("POST", "/widget/answers", null, input),
 
     startChat: (input: WidgetChatStart) => call<WidgetChatSession>("POST", "/widget/chats", null, input),
@@ -97,6 +106,17 @@ export function createWidgetApi(apiBase: string) {
     rateChat: (token: string, rating: WidgetChatRating) => call<WidgetChat>("POST", "/widget/chat/rating", token, rating),
     listenToChat: (token: string, onEvent: (event: WidgetChatEvent) => void, onReconnect: () => void, signal: AbortSignal) =>
       listenToChat(apiBase, token, onEvent, onReconnect, signal),
+
+    requestVisitorCode: (input: WidgetVisitorCodeRequest) => call<WidgetVisitorCodeSent>("POST", "/widget/visitor/code", null, input),
+    verifyVisitorCode: (visitorToken: string, code: string) => call<WidgetVisitorHistory>("POST", "/widget/visitor/verify", visitorToken, { code }),
+    signOutVisitor: (visitorToken: string) => call<void>("POST", "/widget/visitor/sign-out", visitorToken, {}),
+    listConversations: (visitorToken: string) => call<WidgetVisitorHistory>("GET", "/widget/visitor/conversations", visitorToken),
+    getConversation: (visitorToken: string, conversationId: Id) =>
+      call<WidgetConversation>("GET", `/widget/visitor/conversations/${encodeURIComponent(conversationId)}`, visitorToken),
+    replyToConversation: (visitorToken: string, conversationId: Id, body: string) =>
+      call<WidgetConversation>("POST", `/widget/visitor/conversations/${encodeURIComponent(conversationId)}/messages`, visitorToken, { body }),
+    resumeChat: (visitorToken: string, conversationId: Id) =>
+      call<WidgetChatSession>("POST", `/widget/visitor/conversations/${encodeURIComponent(conversationId)}/chat`, visitorToken, {}),
   };
 }
 

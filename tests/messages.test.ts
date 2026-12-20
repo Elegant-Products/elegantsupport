@@ -146,7 +146,15 @@ describe("starting a conversation", () => {
       env,
       db,
       workspaceId,
-      { channel: "widget", customer: { email: "ana.silva@example.com", name: "Ana Silva" }, subject: "Thanks", body: "Thanks!", attachmentIds: [], turnstilePassed: false },
+      {
+        channel: "widget",
+        customer: { email: "ana.silva@example.com", name: "Ana Silva" },
+        subject: "Thanks",
+        body: "Thanks!",
+        attachmentIds: [],
+        turnstilePassed: false,
+        widgetVisitorId: null,
+      },
       new Date(),
     );
     expect(answer).toMatchObject({ newCustomer: false, customer: { id: started.customerId, name: "Ana Silva" } });

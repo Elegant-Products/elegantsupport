@@ -1,11 +1,13 @@
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import type { WidgetArticleSummary, WidgetCustomerSettings, WidgetRatingSettings } from "../../shared/types";
+import type { Id, WidgetArticleSummary, WidgetChatSession, WidgetCustomerSettings, WidgetRatingSettings } from "../../shared/types";
 import { AnswerStep } from "./answer-step";
 import { ArticleStep } from "./article-step";
+import { ConversationStep } from "./conversation-step";
 import { DoneStep } from "./done-step";
 import { focusStart } from "./focus";
 import { FormStep } from "./form-step";
+import { HistoryStep } from "./history-step";
 import { HomeStep } from "./home-step";
 import { useArticleSuggestions } from "./use-widget-content";
 import { WidgetChat } from "./widget-chat";
@@ -14,11 +16,12 @@ import type { WidgetSource } from "./widget-source";
 /**
  * The widget's steps inside its panel: home with article suggestions → an article,
  * or the AI answer → the contact form → "We got your message"; or live chat → "Chat
- * ended" with the rating. The dashboard's preview and widget.js both show exactly
- * this; only the source behind it differs (widget-source.ts).
+ * ended" with the rating; or the visitor's past conversations → one of them, where a
+ * still-open chat is picked up in the chat screen. The dashboard's preview and widget.js
+ * both show exactly this; only the source behind it differs (widget-source.ts).
  */
 
-type Step = "home" | "article" | "answer" | "form" | "sent" | "solved" | "chat";
+type Step = "home" | "article" | "answer" | "form" | "sent" | "solved" | "chat" | "history" | "conversation";
 
 interface WidgetFlowProps {
   settings: WidgetCustomerSettings;
@@ -36,6 +39,8 @@ export function WidgetFlow({ settings, rating, brandColor, source, teamOnline }:
   const [question, setQuestion] = useState("");
   const [chosenArticle, setChosenArticle] = useState<WidgetArticleSummary | null>(null);
   const [sentTo, setSentTo] = useState("");
+  const [openConversationId, setOpenConversationId] = useState<Id | null>(null);
+  const [resumedChat, setResumedChat] = useState<WidgetChatSession | null>(null);
   const suggestions = useArticleSuggestions(source, question, settings.articleSuggestions);
   const canAnswer = settings.aiAnswers;
   const stepsRef = useRef<HTMLDivElement>(null);
@@ -56,6 +61,28 @@ export function WidgetFlow({ settings, rating, brandColor, source, teamOnline }:
     setStep("home");
     setQuestion("");
     setChosenArticle(null);
+    setOpenConversationId(null);
+    setResumedChat(null);
+  }
+
+  function startChat() {
+    setResumedChat(null);
+    setStep("chat");
+  }
+
+  function openConversation(conversationId: Id) {
+    setOpenConversationId(conversationId);
+    setStep("conversation");
+  }
+
+  function continueChat(session: WidgetChatSession) {
+    setResumedChat(session);
+    setStep("chat");
+  }
+
+  let showHistory: (() => void) | null = null;
+  if (source.history) {
+    showHistory = () => setStep("history");
   }
 
   function ask() {
@@ -91,7 +118,8 @@ export function WidgetFlow({ settings, rating, brandColor, source, teamOnline }:
           onAsk={ask}
           onContact={() => setStep("form")}
           teamOnline={teamOnline}
-          onChat={() => setStep("chat")}
+          onChat={startChat}
+          onHistory={showHistory}
         />
       ) : null}
       {step === "article" && chosenArticle ? (
@@ -130,6 +158,17 @@ export function WidgetFlow({ settings, rating, brandColor, source, teamOnline }:
           canAttachFiles={source.canAttachFiles}
           onBack={restart}
           onLeaveMessage={() => setStep("form")}
+          resume={resumedChat}
+        />
+      ) : null}
+      {step === "history" && source.history ? <HistoryStep live={source.history} brandColor={brandColor} onBack={restart} onOpen={openConversation} /> : null}
+      {step === "conversation" && source.history && openConversationId ? (
+        <ConversationStep
+          live={source.history}
+          conversationId={openConversationId}
+          brandColor={brandColor}
+          onBack={() => setStep("history")}
+          onContinueChat={continueChat}
         />
       ) : null}
       {step === "sent" ? <DoneStep brandColor={brandColor} title={t("sent.title")} body={t("sent.body", { email: sentTo })} onBack={restart} /> : null}

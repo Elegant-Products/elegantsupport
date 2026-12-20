@@ -51,7 +51,15 @@ async function ticketOf(workspaceId: string, ticketId: string): Promise<Ticket> 
 
 /** A message from the contact form, which may or may not have passed Turnstile. */
 async function contactFormTicket(workspaceId: string, email: string, turnstilePassed: boolean): Promise<string> {
-  const input = { channel: "widget" as const, customer: { email, name: "" }, subject: "Hello", body: "Hello", attachmentIds: [], turnstilePassed };
+  const input = {
+    channel: "widget" as const,
+    customer: { email, name: "" },
+    subject: "Hello",
+    body: "Hello",
+    attachmentIds: [],
+    turnstilePassed,
+    widgetVisitorId: null,
+  };
   const conversation = await createCustomerConversation(env, db, workspaceId, input, new Date());
   return conversation.ticketId;
 }

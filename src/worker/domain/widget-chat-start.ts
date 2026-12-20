@@ -9,11 +9,14 @@ import { createCustomerConversation } from "./customer-conversations";
 import { getTicketSummary } from "./ticket-records";
 import { checkHuman, checkOrigin, createChatSession, findWidgetByEmbedKey } from "./widget-access";
 import { getWidgetChat, MAX_CHAT_MESSAGE_LENGTH } from "./widget-chat";
+import { visitorForBrowser } from "./widget-visitors";
 
 /**
  * A customer starts a chat from the website widget: a new chat ticket that waits for
  * a teammate, its customer (found by email, or added), and the session token the
- * widget uses from then on. Every teammate who can work tickets hears about it.
+ * widget uses from then on. The ticket belongs to this browser's visitor
+ * (widget-visitors.ts), so it shows in their conversations on later visits. Every
+ * teammate who can work tickets hears about it.
  */
 
 const MAX_NAME_LENGTH = 100;
@@ -41,12 +44,13 @@ export async function startWidgetChat(env: Env, db: Db, input: WidgetChatStart, 
   }
   const turnstilePassed = await checkHuman(env, db, owner, { turnstileToken: input.turnstileToken, ip: starter.ip });
 
+  const { visitor, token: visitorToken } = await visitorForBrowser(db, workspaceId, input.visitorToken, now);
   const customer = { name: customerName(input.name, email), email: emailOrPlaceholder(email) };
   const conversation = await createCustomerConversation(
     env,
     db,
     workspaceId,
-    { channel: "chat", customer, subject: "", body: message, attachmentIds: [], turnstilePassed },
+    { channel: "chat", customer, subject: "", body: message, attachmentIds: [], turnstilePassed, widgetVisitorId: visitor.id },
     now,
   );
   const ticketId = conversation.ticketId;
@@ -55,7 +59,7 @@ export async function startWidgetChat(env: Env, db: Db, input: WidgetChatStart, 
 
   const ticket = await getTicketSummary(db, workspaceId, ticketId);
   await tellAnsweringAgents(env, db, workspaceId, ticketId, conversation.customer.name, ticket.subject);
-  return { token: session.token, chat: await getWidgetChat(db, { workspaceId, ticketId }) };
+  return { token: session.token, chat: await getWidgetChat(db, { workspaceId, ticketId }), visitorToken };
 }
 
 /**

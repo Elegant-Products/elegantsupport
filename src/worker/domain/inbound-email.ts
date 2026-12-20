@@ -215,6 +215,7 @@ async function startConversation(env: Env, db: Db, mailbox: MailboxRow, email: I
       body: email.body,
       attachmentIds,
       turnstilePassed: false,
+      widgetVisitorId: null,
     },
     now,
   );

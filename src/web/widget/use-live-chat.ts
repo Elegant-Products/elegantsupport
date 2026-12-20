@@ -1,15 +1,17 @@
 import { useEffect, useRef, useState } from "react";
 import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
-import type { SatisfactionScore, WidgetChat, WidgetChatEvent, WidgetChatLine } from "../../shared/types";
+import type { SatisfactionScore, WidgetChat, WidgetChatEvent, WidgetChatLine, WidgetChatSession } from "../../shared/types";
 import type { ChatConversation, ChatEntry } from "./chat-conversation";
 import type { TurnstileToken } from "./turnstile-check";
+import { keepVisitorToken, readVisitorToken } from "./visitor-token";
 import { failureText, type WidgetApi } from "./widget-api";
 
 /**
  * A real chat through the Worker's public widget API. The first message starts the
  * chat (with the email from the details step); after that the widget listens to the
- * chat's event stream and fetches the chat again whenever it changes.
+ * chat's event stream and fetches the chat again whenever it changes. A chat picked up
+ * again from the visitor's conversations starts with its token and lines.
  */
 
 /** "Marco is typing" in the dashboard is sent at most this often while the customer writes. */
@@ -22,6 +24,8 @@ interface LiveChatOptions {
   email: string;
   /** The spam check's token, while spam protection is on: starting the chat needs one. Null when there's no check. */
   turnstile: TurnstileToken | null;
+  /** A chat picked up again from the visitor's conversations; null starts a new one with the first message. */
+  resume: WidgetChatSession | null;
 }
 
 /** A live chat, and whether it has started (the spam check then goes away). */
@@ -29,14 +33,14 @@ export interface LiveChat extends ChatConversation {
   started: boolean;
 }
 
-export function useLiveChat({ api, embedKey, email, turnstile }: LiveChatOptions): LiveChat {
+export function useLiveChat({ api, embedKey, email, turnstile, resume }: LiveChatOptions): LiveChat {
   const { t } = useTranslation("widget");
-  const [chat, setChat] = useState<WidgetChat | null>(null);
+  const [chat, setChat] = useState<WidgetChat | null>(resume?.chat ?? null);
   const [pending, setPending] = useState<string[]>([]);
   const [typingAuthor, setTypingAuthor] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [endedByMe, setEndedByMe] = useState(false);
-  const [token, setToken] = useState<string | null>(null);
+  const [token, setToken] = useState<string | null>(resume?.token ?? null);
   const typingSentAt = useRef(0);
 
   function describe(failure: unknown): string {
@@ -77,7 +81,9 @@ export function useLiveChat({ api, embedKey, email, turnstile }: LiveChatOptions
       return api.sendChatMessage(token, text);
     }
     const turnstileToken = turnstile?.token ?? null;
-    return api.startChat({ embedKey, name: "", email, message: text, turnstileToken }).then((session) => {
+    const visitorToken = readVisitorToken(embedKey);
+    return api.startChat({ embedKey, name: "", email, message: text, turnstileToken, visitorToken }).then((session) => {
+      keepVisitorToken(embedKey, session.visitorToken);
       setToken(session.token);
       return session.chat;
     });
@@ -140,7 +146,7 @@ export function useLiveChat({ api, embedKey, email, turnstile }: LiveChatOptions
     }
   }
 
-  const entries = entriesFor(chat, pending, t("chat.waiting"), (line) => eventText(line, t));
+  const entries = entriesFor(chat, pending, t);
   const endedByTeam = chat !== null && chat.status === "ended" && !endedByMe;
   return { entries, typingAuthor, error, endedByTeam, send, setTyping, end, rate, started: token !== null };
 }
@@ -152,18 +158,25 @@ function eventText(line: WidgetChatLine, t: TFunction<"widget">): string {
   return t("chat.endedTitle");
 }
 
-/** The chat as the transcript shows it: "someone will be with you" first, then the chat, then messages still on their way. */
-function entriesFor(chat: WidgetChat | null, pending: string[], waitingText: string, describeEvent: (line: WidgetChatLine) => string): ChatEntry[] {
-  const entries: ChatEntry[] = [{ kind: "event", id: "waiting", text: waitingText }];
-  for (const line of chat?.lines ?? []) {
+/** A conversation's lines as the transcript shows them: here, and in an old conversation opened from the visitor's list. */
+export function entriesOf(lines: WidgetChatLine[], t: TFunction<"widget">): ChatEntry[] {
+  const entries: ChatEntry[] = [];
+  for (const line of lines) {
     if (line.kind === "customer") {
       entries.push({ kind: "customer", id: line.id, text: line.body });
     } else if (line.kind === "reply") {
       entries.push({ kind: "agent", id: line.id, text: line.body, author: line.authorName, ai: line.ai });
     } else {
-      entries.push({ kind: "event", id: line.id, text: describeEvent(line) });
+      entries.push({ kind: "event", id: line.id, text: eventText(line, t) });
     }
   }
+  return entries;
+}
+
+/** The chat as the transcript shows it: "someone will be with you" first, then the chat, then messages still on their way. */
+function entriesFor(chat: WidgetChat | null, pending: string[], t: TFunction<"widget">): ChatEntry[] {
+  const entries: ChatEntry[] = [{ kind: "event", id: "waiting", text: t("chat.waiting") }];
+  entries.push(...entriesOf(chat?.lines ?? [], t));
   for (let index = 0; index < pending.length; index += 1) {
     entries.push({ kind: "customer", id: `pending-${index}`, text: pending[index] });
   }

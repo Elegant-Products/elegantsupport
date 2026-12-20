@@ -326,6 +326,8 @@ export const tickets = sqliteTable(
     chatCustomerTyping: integer("chat_customer_typing", { mode: "boolean" }).notNull(),
     /** The contact form or chat that started it passed Turnstile (domain/automatic-replies.ts). */
     turnstilePassed: integer("turnstile_passed", { mode: "boolean" }).notNull().default(false),
+    /** The website widget visitor who started it (domain/widget-visitors.ts); null for email and the help centre's form. */
+    widgetVisitorId: text("widget_visitor_id").references(() => widgetVisitors.id, { onDelete: "set null" }),
     snoozedUntil: text("snoozed_until"),
     mergedIntoTicketId: text("merged_into_ticket_id"),
     createdAt: text("created_at").notNull(),
@@ -341,6 +343,9 @@ export const tickets = sqliteTable(
       .where(sql`closed_at IS NOT NULL`),
     index("tickets_workspace_created").on(table.workspaceId, table.createdAt),
     index("tickets_customer").on(table.customerId),
+    index("tickets_widget_visitor")
+      .on(table.widgetVisitorId)
+      .where(sql`widget_visitor_id IS NOT NULL`),
     foreignKey({ columns: [table.mergedIntoTicketId], foreignColumns: [table.id] }),
   ],
 );
@@ -697,6 +702,30 @@ export const widgetChatSessions = sqliteTable(
     expiresAt: text("expires_at").notNull(),
   },
   (table) => [index("widget_chat_sessions_ticket").on(table.ticketId)],
+);
+
+/**
+ * A website widget's returning visitor. The widget keeps the token in the visitor's
+ * browser; it shows the tickets the visitor started from there, and once they type the
+ * code emailed to an address (pending_email until then), every ticket of that address.
+ */
+export const widgetVisitors = sqliteTable(
+  "widget_visitors",
+  {
+    id: text("id").primaryKey(),
+    workspaceId: workspaceId(),
+    tokenHash: text("token_hash").notNull().unique(),
+    verifiedEmail: text("verified_email"),
+    pendingEmail: text("pending_email"),
+    codeHash: text("code_hash"),
+    codeExpiresAt: text("code_expires_at"),
+    codeAttempts: integer("code_attempts").notNull().default(0),
+    createdAt: text("created_at").notNull(),
+    lastSeenAt: text("last_seen_at").notNull(),
+    /** Moves a year ahead whenever the visitor comes back. */
+    expiresAt: text("expires_at").notNull(),
+  },
+  (table) => [index("widget_visitors_expires").on(table.expiresAt)],
 );
 
 // ---------- Background jobs ----------

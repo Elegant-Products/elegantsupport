@@ -35,7 +35,7 @@ async function customerWritesIn(workspaceId: Id, email = "marco@example.com", su
     env,
     db,
     workspaceId,
-    { channel: "email", customer: { email, name: "Marco Rossi" }, subject, body, attachmentIds: [], turnstilePassed: false },
+    { channel: "email", customer: { email, name: "Marco Rossi" }, subject, body, attachmentIds: [], turnstilePassed: false, widgetVisitorId: null },
     new Date(),
   );
   return conversation.ticketId;
@@ -244,7 +244,15 @@ describe("staying out", () => {
       env,
       db,
       workspaceId,
-      { channel: "widget", customer: { email: "stranger@example.com", name: "" }, subject: "Checkout", body: QUESTION, attachmentIds: [], turnstilePassed: false },
+      {
+        channel: "widget",
+        customer: { email: "stranger@example.com", name: "" },
+        subject: "Checkout",
+        body: QUESTION,
+        attachmentIds: [],
+        turnstilePassed: false,
+        widgetVisitorId: null,
+      },
       new Date(),
     );
     await runJobs();

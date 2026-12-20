@@ -8,7 +8,7 @@ import { endWidgetChat, getWidgetChat, rateWidgetChat, sendWidgetMessage, setCus
 import { startWidgetChat } from "../domain/widget-chat-start";
 import type { AppEnv } from "../env";
 import { RequestError } from "../lib/errors";
-import { turnstileTokenSchema } from "../lib/schemas";
+import { turnstileTokenSchema, visitorTokenSchema } from "../lib/schemas";
 import { jsonBody } from "../lib/validation";
 import { relayAsEventStream } from "../realtime/event-stream";
 
@@ -63,6 +63,7 @@ const startSchema = z.object({
   email: z.string().max(320),
   message: z.string().max(20_000),
   turnstileToken: turnstileTokenSchema,
+  visitorToken: visitorTokenSchema,
 }) satisfies z.ZodType<WidgetChatStart>;
 
 widgetChatRoutes.post("/widget/chats", jsonBody(startSchema), async (context) => {

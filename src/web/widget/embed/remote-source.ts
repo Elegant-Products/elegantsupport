@@ -1,9 +1,11 @@
 import type { WidgetApi } from "../widget-api";
 import type { WidgetSource } from "../widget-source";
+import { keepVisitorToken, readVisitorToken } from "../visitor-token";
 
 /**
  * widget.js's source: the help centre's public articles, the AI teammate's answers
- * and the contact form, through the Worker's public widget API, and the real live chat.
+ * and the contact form, through the Worker's public widget API, the real live chat, and
+ * a returning visitor's conversations.
  * With spam protection on (the config says so only when the install has Turnstile's
  * keys), the contact form and a new chat pass the spam check first.
  */
@@ -16,9 +18,13 @@ export function createRemoteSource(api: WidgetApi, embedKey: string, spamProtect
     suggestArticles: (question) => api.suggestArticles(embedKey, question),
     getArticle: (articleId) => api.getArticle(embedKey, articleId),
     answer: (question) => api.askAi({ embedKey, question }),
-    sendMessage: (form) => api.sendMessage({ ...form, embedKey }),
+    sendMessage: async (form) => {
+      const sent = await api.sendMessage({ ...form, embedKey, visitorToken: readVisitorToken(embedKey) });
+      keepVisitorToken(embedKey, sent.visitorToken);
+    },
     turnstileFrameUrl,
     canAttachFiles: false,
     chat: { kind: "live", api, embedKey, turnstileFrameUrl },
+    history: { api, embedKey, turnstileFrameUrl },
   };
 }

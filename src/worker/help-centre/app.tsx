@@ -286,7 +286,7 @@ helpCentreApp.post("/contact", async (context) => {
   try {
     // A form that got here with the spam check showing passed it.
     const turnstilePassed = spamCheckUrl !== null;
-    await receiveContactForm(context.env, db, help.workspace.id, values, turnstilePassed, new Date());
+    await receiveContactForm(context.env, db, help.workspace.id, values, turnstilePassed, null, new Date());
   } catch (error) {
     if (error instanceof RequestError && error.status === 409) {
       const formError = page.t("contact.notSetUp", { name: page.site.workspaceName });

@@ -34,6 +34,8 @@ export interface CustomerConversationInput {
   attachmentIds: Id[];
   /** The contact form or chat passed Turnstile. Always false for email. */
   turnstilePassed: boolean;
+  /** The website widget visitor who started it, so it shows in their conversations (widget-history.ts); null for email. */
+  widgetVisitorId: Id | null;
 }
 
 export interface CustomerConversation {
@@ -172,6 +174,7 @@ function insertTicket(db: Db, workspaceId: Id, ticketId: Id, mailboxId: Id, cust
     unread: true,
     ...chatColumns(input.channel, now),
     turnstilePassed: input.turnstilePassed,
+    widgetVisitorId: input.widgetVisitorId,
     snoozedUntil: null,
     mergedIntoTicketId: null,
     createdAt: isoTime(now),

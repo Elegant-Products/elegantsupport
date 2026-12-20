@@ -15,7 +15,9 @@
     "chatTitle": "Chat with us",
     "chatOnline": "We're online and usually reply in a few minutes.",
     "chatAway": "We're away right now. Leave a message and we'll email you.",
-    "articlesFailed": "Articles couldn't load. Keep typing to try again."
+    "articlesFailed": "Articles couldn't load. Keep typing to try again.",
+    "historyTitle": "Your conversations",
+    "historyBody": "See your past chats and messages, and reply."
   },
   "article": {
     "stillNeedHelp": "Didn't answer your question?",
@@ -103,5 +105,37 @@
     "frameTitle": "Spam check by Cloudflare Turnstile",
     "waiting": "Wait for the spam check to finish, then try again.",
     "failed": "We couldn't confirm you're human. Try again."
+  },
+  "history": {
+    "title": "Your conversations",
+    "loading": "Loading your conversations…",
+    "failed": "Your conversations couldn't load.",
+    "empty": "No conversations yet.",
+    "signedInAs": "Signed in as {{email}}.",
+    "signOut": "Sign out",
+    "confirmPrompt": "Don't see one? Confirm your email to see every conversation you've had with us.",
+    "confirm": "Confirm your email",
+    "signInTitle": "See your conversations",
+    "signInBody": "Enter your email and we'll send you a code. Then you'll see every conversation you've had with us, by chat or email.",
+    "sendCode": "Email me a code",
+    "codeFailed": "The code couldn't be sent. Try again.",
+    "codeTitle": "Check your email",
+    "codeBody": "We sent a 6-digit code to {{email}}. Type it here.",
+    "codeLabel": "Code",
+    "verify": "Confirm",
+    "verifyFailed": "That code couldn't be checked. Try again.",
+    "otherEmail": "Use a different email",
+    "channel": {
+      "chat": "Chat",
+      "email": "Email",
+      "widget": "Message"
+    },
+    "closed": "Closed",
+    "chatOpen": "Chat still open",
+    "conversationFailed": "This conversation couldn't load.",
+    "closedNote": "This conversation is closed. Replying opens it again.",
+    "chatOpenNote": "This chat is still open.",
+    "continueChat": "Continue chat",
+    "replyFailed": "Your reply couldn't be sent. Try again."
   }
 }

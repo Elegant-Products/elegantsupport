@@ -1,0 +1,195 @@
+import { and, desc, eq } from "drizzle-orm";
+import { describe, expect, it } from "vitest";
+import type { WidgetChatSession, WidgetContactSent, WidgetConversation, WidgetVisitorCodeSent, WidgetVisitorHistory } from "../src/shared/types";
+import { outbox, tickets } from "../src/worker/db/schema";
+import { createCustomerConversation } from "../src/worker/domain/customer-conversations";
+import { addWidget, callWidget } from "./support/widget-world";
+import { addAgent, addWorkspace, db } from "./support/world";
+import { env } from "cloudflare:workers";
+
+/** A workspace with its widget and one online agent. */
+async function widgetWorkspace() {
+  const workspaceId = await addWorkspace("Lumen Plugins");
+  await addAgent(workspaceId);
+  const embedKey = await addWidget(workspaceId);
+  return { workspaceId, embedKey };
+}
+
+async function startChat(embedKey: string, visitorToken: string | null, email = "marco@example.com"): Promise<WidgetChatSession> {
+  const response = await callWidget("/widget/chats", "POST", {
+    embedKey,
+    name: "Marco",
+    email,
+    message: "Checkout is broken.",
+    turnstileToken: null,
+    visitorToken,
+  });
+  expect(response.status).toBe(201);
+  return (await response.json()) as WidgetChatSession;
+}
+
+async function sendContactForm(embedKey: string, visitorToken: string | null, email = "marco@example.com"): Promise<WidgetContactSent> {
+  const message = { embedKey, name: "Marco", email, subject: "Refund", message: "Please refund my order.", website: "", turnstileToken: null, visitorToken };
+  const response = await callWidget("/widget/conversations", "POST", message);
+  expect(response.status).toBe(200);
+  return (await response.json()) as WidgetContactSent;
+}
+
+async function history(visitorToken: string): Promise<WidgetVisitorHistory> {
+  const response = await callWidget("/widget/visitor/conversations", "GET", undefined, { token: visitorToken });
+  expect(response.status).toBe(200);
+  return (await response.json()) as WidgetVisitorHistory;
+}
+
+/** An email the customer sent the workspace's mailbox, which no browser started. */
+async function emailTicket(workspaceId: string, email: string): Promise<string> {
+  const conversation = await createCustomerConversation(
+    env,
+    db,
+    workspaceId,
+    {
+      channel: "email",
+      customer: { email, name: "" },
+      subject: "Invoice question",
+      body: "Where is my invoice?",
+      attachmentIds: [],
+      turnstilePassed: false,
+      widgetVisitorId: null,
+    },
+    new Date(),
+  );
+  return conversation.ticketId;
+}
+
+async function requestCode(embedKey: string, email: string, visitorToken: string | null): Promise<string> {
+  const response = await callWidget("/widget/visitor/code", "POST", { embedKey, email, turnstileToken: null, visitorToken });
+  expect(response.status).toBe(200);
+  return ((await response.json()) as WidgetVisitorCodeSent).visitorToken;
+}
+
+/** The six digits in the newest code email to this address. */
+async function emailedCode(workspaceId: string, address: string): Promise<string> {
+  const [email] = await db
+    .select()
+    .from(outbox)
+    .where(and(eq(outbox.workspaceId, workspaceId), eq(outbox.toAddress, address)))
+    .orderBy(desc(outbox.createdAt))
+    .limit(1);
+  const code = email?.textBody.match(/\b\d{6}\b/)?.[0];
+  if (!code) {
+    throw new Error("No code email");
+  }
+  return code;
+}
+
+function verify(visitorToken: string, code: string): Promise<Response> {
+  return callWidget("/widget/visitor/verify", "POST", { code }, { token: visitorToken });
+}
+
+describe("a returning visitor's conversations", () => {
+  it("lists the chats and messages this browser started, and only those", async () => {
+    const { embedKey } = await widgetWorkspace();
+    const chat = await startChat(embedKey, null);
+    const sent = await sendContactForm(embedKey, chat.visitorToken);
+    expect(sent.visitorToken).toBe(chat.visitorToken);
+
+    const mine = await history(chat.visitorToken);
+    expect(mine.verifiedEmail).toBeNull();
+    expect(mine.conversations.map((conversation) => conversation.channel).sort()).toEqual(["chat", "widget"]);
+    expect(mine.conversations.find((conversation) => conversation.channel === "chat")?.chatOpen).toBe(true);
+
+    // Another browser typing the same address sees only its own.
+    const stranger = await startChat(embedKey, null);
+    expect(stranger.visitorToken).not.toBe(chat.visitorToken);
+    expect((await history(stranger.visitorToken)).conversations).toHaveLength(1);
+  });
+
+  it("refuses an unknown token and a website that isn't allowed", async () => {
+    const { embedKey } = await widgetWorkspace();
+    const unknown = await callWidget("/widget/visitor/conversations", "GET", undefined, { token: "f".repeat(64) });
+    expect(unknown.status).toBe(401);
+    const chat = await startChat(embedKey, null);
+    const elsewhere = await callWidget("/widget/visitor/conversations", "GET", undefined, { token: chat.visitorToken, origin: "https://copycat.example" });
+    expect(elsewhere.status).toBe(403);
+  });
+
+  it("shows every conversation of an address once the visitor types the emailed code", async () => {
+    const { workspaceId, embedKey } = await widgetWorkspace();
+    const chat = await startChat(embedKey, null);
+    const emailed = await emailTicket(workspaceId, "marco@example.com");
+    expect((await history(chat.visitorToken)).conversations.map((conversation) => conversation.id)).not.toContain(emailed);
+
+    const token = await requestCode(embedKey, "Marco@Example.com", chat.visitorToken);
+    expect(token).toBe(chat.visitorToken);
+    const response = await verify(token, await emailedCode(workspaceId, "marco@example.com"));
+    expect(response.status).toBe(200);
+    const confirmed = (await response.json()) as WidgetVisitorHistory;
+    expect(confirmed.verifiedEmail).toBe("marco@example.com");
+    expect(confirmed.conversations.map((conversation) => conversation.id)).toContain(emailed);
+  });
+
+  it("stops a code after too many wrong tries", async () => {
+    const { workspaceId, embedKey } = await widgetWorkspace();
+    const token = await requestCode(embedKey, "ana@example.com", null);
+    const code = await emailedCode(workspaceId, "ana@example.com");
+    const wrong = code === "000000" ? "111111" : "000000";
+    for (let attempt = 0; attempt < 5; attempt += 1) {
+      expect((await verify(token, wrong)).status).toBe(400);
+    }
+    expect((await verify(token, code)).status).toBe(400);
+    expect((await history(token)).verifiedEmail).toBeNull();
+  });
+
+  it("never opens a conversation that isn't the visitor's", async () => {
+    const { workspaceId, embedKey } = await widgetWorkspace();
+    const chat = await startChat(embedKey, null);
+    const someoneElses = await emailTicket(workspaceId, "someone@example.com");
+    const response = await callWidget(`/widget/visitor/conversations/${someoneElses}`, "GET", undefined, { token: chat.visitorToken });
+    expect(response.status).toBe(404);
+  });
+
+  it("reopens a closed conversation when the visitor replies", async () => {
+    const { workspaceId, embedKey } = await widgetWorkspace();
+    const sent = await sendContactForm(embedKey, null);
+    const [ticket] = (await history(sent.visitorToken!)).conversations;
+    await db.update(tickets).set({ status: "closed", closedAt: new Date().toISOString() }).where(eq(tickets.id, ticket.id));
+
+    const response = await callWidget(
+      `/widget/visitor/conversations/${ticket.id}/messages`,
+      "POST",
+      { body: "It happened again." },
+      { token: sent.visitorToken! },
+    );
+    expect(response.status).toBe(200);
+    const conversation = (await response.json()) as WidgetConversation;
+    expect(conversation.summary.closed).toBe(false);
+    expect(conversation.lines.map((line) => line.body)).toEqual(["Please refund my order.", "It happened again."]);
+    const row = await db.query.tickets.findFirst({ where: and(eq(tickets.workspaceId, workspaceId), eq(tickets.id, ticket.id)) });
+    expect(row?.status).toBe("open");
+  });
+
+  it("picks an open chat up again instead of replying by message", async () => {
+    const { embedKey } = await widgetWorkspace();
+    const chat = await startChat(embedKey, null);
+    const [ticket] = (await history(chat.visitorToken)).conversations;
+
+    const reply = await callWidget(`/widget/visitor/conversations/${ticket.id}/messages`, "POST", { body: "Hello?" }, { token: chat.visitorToken });
+    expect(reply.status).toBe(409);
+
+    const resumed = await callWidget(`/widget/visitor/conversations/${ticket.id}/chat`, "POST", {}, { token: chat.visitorToken });
+    expect(resumed.status).toBe(200);
+    const session = (await resumed.json()) as WidgetChatSession;
+    expect(session.chat.status).toBe("waiting");
+    const sendInChat = await callWidget("/widget/chat/messages", "POST", { body: "Still there?" }, { token: session.token });
+    expect(sendInChat.status).toBe(200);
+  });
+
+  it("forgets the visitor on sign-out", async () => {
+    const { embedKey } = await widgetWorkspace();
+    const chat = await startChat(embedKey, null);
+    const signOut = await callWidget("/widget/visitor/sign-out", "POST", {}, { token: chat.visitorToken });
+    expect(signOut.status).toBe(204);
+    const after = await callWidget("/widget/visitor/conversations", "GET", undefined, { token: chat.visitorToken });
+    expect(after.status).toBe(401);
+  });
+});

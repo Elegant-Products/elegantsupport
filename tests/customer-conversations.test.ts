@@ -15,6 +15,7 @@ function input(overrides: Partial<CustomerConversationInput> = {}): CustomerConv
     body: "Hello, the button stays grey.",
     attachmentIds: [],
     turnstilePassed: false,
+    widgetVisitorId: null,
     ...overrides,
   };
 }

@@ -1,6 +1,6 @@
 import type { FormEvent } from "react";
 import { useTranslation } from "react-i18next";
-import { BookOpen, MessageCircle, MessagesSquare, Search, Sparkles } from "lucide-react";
+import { BookOpen, History, MessageCircle, MessagesSquare, Search, Sparkles } from "lucide-react";
 import type { WidgetArticleSummary, WidgetCustomerSettings } from "../../shared/types";
 import { cx } from "../lib/cx";
 import { WidgetButton } from "./widget-ui";
@@ -24,9 +24,11 @@ interface HomeStepProps {
   onContact: () => void;
   teamOnline: boolean;
   onChat: () => void;
+  /** Opens the visitor's past conversations; null in the settings preview, which has no visitor. */
+  onHistory: (() => void) | null;
 }
 
-/** The first screen: ask a question (with matching articles), start a live chat, or write to the team. */
+/** The first screen: ask a question (with matching articles), start a live chat, write to the team, or see past conversations. */
 export function HomeStep(props: HomeStepProps) {
   const { settings, brandColor, suggestions, question, onQuestionChange, onOpenArticle, onAsk, onContact, teamOnline, onChat } = props;
   const { t } = useTranslation("widget");
@@ -94,6 +96,20 @@ export function HomeStep(props: HomeStepProps) {
         </span>
         <MessageCircle className="size-4 shrink-0" style={{ color: brandColor }} aria-hidden="true" />
       </button>
+
+      {props.onHistory ? (
+        <button
+          type="button"
+          onClick={props.onHistory}
+          className="flex items-center justify-between rounded-xl border border-widget-line px-3 py-3 text-left text-[13px] hover:bg-widget-sunken"
+        >
+          <span className="flex flex-col">
+            <span className="font-medium">{t("home.historyTitle")}</span>
+            <span className="text-xs text-widget-muted">{t("home.historyBody")}</span>
+          </span>
+          <History className="size-4 shrink-0" style={{ color: brandColor }} aria-hidden="true" />
+        </button>
+      ) : null}
     </div>
   );
 }

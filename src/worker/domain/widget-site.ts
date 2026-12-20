@@ -6,6 +6,7 @@ import type {
   WidgetArticleSummary,
   WidgetConfig,
   WidgetContactMessage,
+  WidgetContactSent,
   WidgetCustomerSettings,
   WidgetRatingSettings,
   Workspace,
@@ -21,8 +22,9 @@ import { getBusinessHours } from "./business-hours";
 import { receiveContactForm } from "./contact-form";
 import { countArticleView, loadPublicHelpCentre } from "./help-centre-site";
 import { helpCentreAddress, readHelpCentreSettings } from "./help-centre-settings";
-import { checkHuman, checkOrigin, findSatisfactionSettings, findWidgetByEmbedKey, type WidgetOwner } from "./widget-access";
+import { checkHuman, checkOrigin, findOpenWidget, findSatisfactionSettings, findWidgetByEmbedKey, type WidgetCaller, type WidgetOwner } from "./widget-access";
 import { someoneIsOnline } from "./widget-chat-start";
+import { visitorForBrowser } from "./widget-visitors";
 import { getWorkspaceById } from "./workspace";
 
 /**
@@ -32,29 +34,6 @@ import { getWorkspaceById } from "./workspace";
  * allowed websites. Articles are the help centre's: published, not in Trash, in a
  * public collection (loadPublicHelpCentre), so the widget never shows a private one.
  */
-
-/** Who is calling: the embed key, the page's Origin header, this install's own origin (always allowed), and the caller's IP address. */
-export interface WidgetCaller {
-  embedKey: string;
-  origin: string | undefined;
-  appOrigin: string;
-  ip: string | undefined;
-}
-
-interface OpenWidget {
-  workspace: Workspace;
-  settings: StoredWidgetSettings;
-}
-
-/** The widget with this embed key, turned on, called from one of its allowed websites. */
-async function findOpenWidget(db: Db, caller: WidgetCaller, now: Date): Promise<OpenWidget> {
-  const { workspaceId, settings } = await findWidgetByEmbedKey(db, caller.embedKey, now);
-  checkOrigin(caller.origin, caller.appOrigin, settings);
-  if (!settings.enabled) {
-    throw new RequestError(409, "This widget is turned off. Turn it on under Settings → Website widget.");
-  }
-  return { workspace: await getWorkspaceById(db, workspaceId), settings };
-}
 
 // ---------- Config ----------
 
@@ -226,12 +205,14 @@ function formValues(message: WidgetContactMessage, settings: StoredWidgetSetting
  * The widget's contact form: a new conversation, through the same receiveContactForm
  * as the help centre's Contact us. A message with the hidden honeypot field filled in
  * gets the usual answer and is quietly dropped. With spam protection on, Turnstile's
- * token is checked last, so a form with a mistake in it doesn't spend the token.
+ * token is checked last, so a form with a mistake in it doesn't spend the token. The
+ * ticket belongs to this browser's visitor (widget-visitors.ts), whose token comes back
+ * for the widget to keep.
  */
-export async function sendWidgetContactMessage(env: Env, db: Db, caller: WidgetCaller, message: WidgetContactMessage, now: Date): Promise<void> {
+export async function sendWidgetContactMessage(env: Env, db: Db, caller: WidgetCaller, message: WidgetContactMessage, now: Date): Promise<WidgetContactSent> {
   const { workspace, settings } = await findOpenWidget(db, caller, now);
   if (message.website.trim() !== "") {
-    return;
+    return { visitorToken: null };
   }
   const values = formValues(message, settings);
   const problems = contactFormProblems(values, settings);
@@ -240,5 +221,7 @@ export async function sendWidgetContactMessage(env: Env, db: Db, caller: WidgetC
     throw new RequestError(400, t(`widget:form.errors.${problems[0]}`));
   }
   const turnstilePassed = await checkHuman(env, db, { workspaceId: workspace.id, settings }, { turnstileToken: message.turnstileToken, ip: caller.ip });
-  await receiveContactForm(env, db, workspace.id, values, turnstilePassed, now);
+  const { visitor, token } = await visitorForBrowser(db, workspace.id, message.visitorToken, now);
+  await receiveContactForm(env, db, workspace.id, values, turnstilePassed, visitor.id, now);
+  return { visitorToken: token };
 }

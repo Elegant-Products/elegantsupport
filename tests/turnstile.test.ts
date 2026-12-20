@@ -74,11 +74,20 @@ async function protectedWidget(changes: Partial<StoredWidgetSettings> = {}) {
 }
 
 function contactMessage(embedKey: string, turnstileToken: string | null): WidgetContactMessage {
-  return { embedKey, name: "Marco Rossi", email: "marco@example.com", subject: "", message: "My licence won't activate.", website: "", turnstileToken };
+  return {
+    embedKey,
+    name: "Marco Rossi",
+    email: "marco@example.com",
+    subject: "",
+    message: "My licence won't activate.",
+    website: "",
+    turnstileToken,
+    visitorToken: null,
+  };
 }
 
 function chatStart(embedKey: string, turnstileToken: string | null): WidgetChatStart {
-  return { embedKey, name: "", email: "marco@example.com", message: "Hi! Checkout is broken.", turnstileToken };
+  return { embedKey, name: "", email: "marco@example.com", message: "Hi! Checkout is broken.", turnstileToken, visitorToken: null };
 }
 
 function sendContactForm(embedKey: string, turnstileToken: string | null, ip = freshIp()): Promise<Response> {
@@ -110,7 +119,7 @@ describe("Turnstile switched off", () => {
 
     expect(await spamProtectionInConfig(embedKey)).toBe(false);
     expect((await callApi(`/widget/turnstile-frame?key=${embedKey}&origin=${encodeURIComponent(SITE)}`)).status).toBe(404);
-    expect((await sendContactForm(embedKey, null)).status).toBe(204);
+    expect((await sendContactForm(embedKey, null)).status).toBe(200);
     expect((await startChat(embedKey, null)).status).toBe(201);
     expect(await ticketsIn(workspaceId)).toHaveLength(2);
     expect(calls).toHaveLength(0);
@@ -121,7 +130,7 @@ describe("Turnstile switched off", () => {
     const { embedKey } = await protectedWidget({ spamProtection: false });
 
     expect(await spamProtectionInConfig(embedKey)).toBe(false);
-    expect((await sendContactForm(embedKey, null)).status).toBe(204);
+    expect((await sendContactForm(embedKey, null)).status).toBe(200);
     expect((await startChat(embedKey, null)).status).toBe(201);
     expect(calls).toHaveLength(0);
   });
@@ -138,7 +147,7 @@ describe("the widget's contact form with Turnstile", () => {
     const { workspaceId, embedKey } = await protectedWidget();
 
     const ip = freshIp();
-    expect((await sendContactForm(embedKey, TOKEN, ip)).status).toBe(204);
+    expect((await sendContactForm(embedKey, TOKEN, ip)).status).toBe(200);
     expect(await ticketsIn(workspaceId)).toHaveLength(1);
     expect(calls).toEqual([{ secret: "1x0000000000000000000000000000000AA", response: TOKEN, remoteip: ip, hasTimeout: true }]);
   });
@@ -333,7 +342,7 @@ describe("the help centre's Contact us with Turnstile", () => {
     expect(on).toContain('data-message-kind="elegantsupport:turnstile"');
     expect(on).toContain('<input type="hidden" name="cf-turnstile-response" value=""/>');
     expect(on).toContain("/help-centre/spam-check.js");
-    expect(on).not.toContain("cf-turnstile\"");
+    expect(on).not.toContain('cf-turnstile"');
     expect(on).not.toContain(SITE_KEY);
     expect(on).not.toContain("challenges.cloudflare.com");
 

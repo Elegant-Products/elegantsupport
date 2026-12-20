@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Paperclip, SendHorizontal, Sparkles } from "lucide-react";
-import type { WidgetFieldRule, WidgetRatingSettings } from "../../shared/types";
+import type { WidgetChatSession, WidgetFieldRule, WidgetRatingSettings } from "../../shared/types";
 import { cx } from "../lib/cx";
 import { initials } from "../lib/format";
 import { AwayState, DetailsStep } from "./chat-steps";
@@ -35,10 +35,19 @@ interface WidgetChatProps {
   onBack: () => void;
   /** When the team is away, the chat becomes a message we answer by email. */
   onLeaveMessage: () => void;
+  /** A chat still open, picked up again from the visitor's conversations; null for a new chat. */
+  resume: WidgetChatSession | null;
+}
+
+function firstStage(props: WidgetChatProps): ChatStage {
+  if (props.resume === null && props.emailRule === "required") {
+    return "details";
+  }
+  return "chatting";
 }
 
 export function WidgetChat(props: WidgetChatProps) {
-  const [stage, setStage] = useState<ChatStage>(props.emailRule === "required" ? "details" : "chatting");
+  const [stage, setStage] = useState<ChatStage>(() => firstStage(props));
   const [email, setEmail] = useState("");
   const { brandColor, onBack } = props;
 
@@ -47,7 +56,8 @@ export function WidgetChat(props: WidgetChatProps) {
     setStage("chatting");
   }
 
-  if (!props.teamOnline) {
+  // A chat picked up again carries on even if everyone has gone offline since.
+  if (!props.teamOnline && props.resume === null) {
     return <AwayState brandColor={brandColor} onBack={onBack} onLeaveMessage={props.onLeaveMessage} />;
   }
   if (stage === "details") {
@@ -79,7 +89,7 @@ function LiveConversation(props: ConversationProps & { live: Extract<WidgetChatM
   if (frameUrl) {
     checkToken = turnstile;
   }
-  const conversation = useLiveChat({ api: props.live.api, embedKey: props.live.embedKey, email: props.email, turnstile: checkToken });
+  const conversation = useLiveChat({ api: props.live.api, embedKey: props.live.embedKey, email: props.email, turnstile: checkToken, resume: props.resume });
   let spamCheck: ReactNode = null;
   if (frameUrl && !conversation.started) {
     spamCheck = (
@@ -134,7 +144,7 @@ function ConversationView({ brandColor, rating, canAttachFiles, ended, onEnd, on
   );
 }
 
-function Transcript({ entries, brandColor, typingAuthor }: { entries: ChatEntry[]; brandColor: string; typingAuthor: string | null }) {
+export function Transcript({ entries, brandColor, typingAuthor }: { entries: ChatEntry[]; brandColor: string; typingAuthor: string | null }) {
   const { t } = useTranslation("widget");
   const endRef = useRef<HTMLDivElement>(null);
 
@@ -160,7 +170,10 @@ function ChatLine({ entry, brandColor }: { entry: ChatEntry; brandColor: string 
   }
   if (entry.kind === "customer") {
     return (
-      <div className="max-w-[80%] self-end rounded-2xl rounded-br-md px-3 py-2 text-[13px] leading-relaxed text-white" style={{ backgroundColor: brandColor }}>
+      <div
+        className="max-w-[80%] self-end rounded-2xl rounded-br-md px-3 py-2 text-[13px] leading-relaxed break-words whitespace-pre-wrap text-white"
+        style={{ backgroundColor: brandColor }}
+      >
         {entry.text}
       </div>
     );
@@ -170,7 +183,9 @@ function ChatLine({ entry, brandColor }: { entry: ChatEntry; brandColor: string 
       <AuthorMark name={entry.author} ai={entry.ai} brandColor={brandColor} />
       <div className="flex flex-col gap-0.5">
         <span className="text-[11px] text-widget-muted">{entry.author}</span>
-        <div className="rounded-2xl rounded-bl-md bg-widget-sunken px-3 py-2 text-[13px] leading-relaxed text-widget-text">{entry.text}</div>
+        <div className="rounded-2xl rounded-bl-md bg-widget-sunken px-3 py-2 text-[13px] leading-relaxed break-words whitespace-pre-wrap text-widget-text">
+          {entry.text}
+        </div>
       </div>
     </div>
   );
@@ -200,7 +215,7 @@ interface ComposerProps {
   onTypingChange: (typing: boolean) => void;
 }
 
-function Composer({ brandColor, canAttachFiles, onSend, onTypingChange }: ComposerProps) {
+export function Composer({ brandColor, canAttachFiles, onSend, onTypingChange }: ComposerProps) {
   const { t } = useTranslation("widget");
   const [text, setText] = useState("");
 
