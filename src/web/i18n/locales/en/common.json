@@ -53,7 +53,8 @@
     "discardTitle": "Discard what you've entered?",
     "discardBody": "It hasn't been saved yet.",
     "discard": "Discard",
-    "keepEditing": "Keep editing"
+    "keepEditing": "Keep editing",
+    "typeToConfirm": "Type {{text}} to confirm"
   },
   "states": {
     "loading": "Loading",

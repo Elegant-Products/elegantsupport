@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { X } from "lucide-react";
 import { cx } from "../lib/cx";
 import { Button, IconButton } from "./button";
+import { TextInput } from "./fields";
 
 const FIRST_FIELD_SELECTOR = "input:not([type=hidden]):not(:disabled), textarea:not(:disabled), select:not(:disabled)";
 
@@ -174,6 +175,11 @@ interface ConfirmDialogProps {
   danger?: boolean;
   loading?: boolean;
   error?: string | null;
+  /**
+   * For an action that can't be undone, like deleting a workspace: the text (its name)
+   * the person types, exactly, before the action's button works.
+   */
+  confirmationText?: string;
 }
 
 /** "Delete this article?" with Cancel and the action itself. */
@@ -188,8 +194,23 @@ export function ConfirmDialog({
   danger = false,
   loading = false,
   error,
+  confirmationText,
 }: ConfirmDialogProps) {
   const { t } = useTranslation();
+  const [typedText, setTypedText] = useState("");
+  const confirmationFieldId = useId();
+
+  // Each time the dialog opens, the field starts empty.
+  useEffect(() => {
+    if (!open) {
+      setTypedText("");
+    }
+  }, [open]);
+
+  const needsTypedText = confirmationText !== undefined;
+  const typedTextMatches = typedText === confirmationText;
+  const confirmBlocked = needsTypedText && !typedTextMatches;
+
   return (
     <Modal
       open={open}
@@ -204,12 +225,23 @@ export function ConfirmDialog({
             </p>
           ) : null}
           <Button onClick={onClose}>{cancelLabel ?? t("actions.cancel")}</Button>
-          <Button variant={danger ? "danger" : "primary"} onClick={onConfirm} loading={loading}>
+          <Button variant={danger ? "danger" : "primary"} onClick={onConfirm} loading={loading} disabled={confirmBlocked}>
             {confirmLabel}
           </Button>
         </>
       }
-    />
+    >
+      {needsTypedText ? (
+        <TextInput
+          id={confirmationFieldId}
+          label={t("modal.typeToConfirm", { text: confirmationText })}
+          value={typedText}
+          autoComplete="off"
+          spellCheck={false}
+          onChange={(event) => setTypedText(event.target.value)}
+        />
+      ) : null}
+    </Modal>
   );
 }
 
