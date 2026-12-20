@@ -3,6 +3,11 @@
  * workspace's id. The seed script uses these too, to put the demo's files in place.
  */
 
+/** Everything the workspace keeps in the bucket, for deleting a deleted workspace's files. */
+export function workspaceStoragePrefix(workspaceId: string): string {
+  return `${workspaceId}/`;
+}
+
 /** Files on messages, served only to signed-in members of the workspace. */
 export function attachmentStorageKey(workspaceId: string, attachmentId: string): string {
   return `${workspaceId}/attachments/${attachmentId}`;

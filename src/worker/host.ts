@@ -13,6 +13,9 @@
 // ---------- The Worker ----------
 export { createWorker } from "./create-worker";
 export { WorkspaceRealtime } from "./realtime/workspace-realtime";
+export { forgetWorkspaceRealtime } from "./hooks/realtime";
+export { deleteStoredFilesUnder } from "./domain/files";
+export { workspaceStoragePrefix } from "./lib/storage-keys";
 export type { AppEnv, SignedInMember } from "./env";
 
 // ---------- Database ----------

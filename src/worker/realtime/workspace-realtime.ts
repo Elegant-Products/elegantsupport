@@ -49,6 +49,9 @@ function chatTag(ticketId: Id): string {
   return `chat:${ticketId}`;
 }
 
+/** The WebSocket close code sent when the workspace is deleted: 4000–4999 are free for applications. */
+const WORKSPACE_DELETED_CLOSE_CODE = 4004;
+
 export class WorkspaceRealtime extends DurableObject<Env> {
   constructor(ctx: DurableObjectState, env: Env) {
     super(ctx, env);
@@ -135,6 +138,19 @@ export class WorkspaceRealtime extends DurableObject<Env> {
     for (const row of rows) {
       socket.send(sseMessage(SSE_EVENTS.live, JSON.parse(row.payload), row.seq));
     }
+  }
+
+  // ---------- Deleting the workspace ----------
+
+  /**
+   * Closes every open dashboard and live chat and deletes everything this object stored,
+   * for a workspace that was deleted (the cloud's Delete workspace).
+   */
+  async forgetWorkspace(): Promise<void> {
+    for (const socket of this.ctx.getWebSockets()) {
+      socket.close(WORKSPACE_DELETED_CLOSE_CODE, "This workspace was deleted.");
+    }
+    await this.ctx.storage.deleteAll();
   }
 
   // ---------- Live events ----------

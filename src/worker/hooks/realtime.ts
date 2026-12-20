@@ -15,6 +15,11 @@ function realtimeOf(env: Env, workspaceId: Id) {
   return env.REALTIME.getByName(workspaceId);
 }
 
+/** Closes a deleted workspace's open connections and deletes its realtime storage. */
+export async function forgetWorkspaceRealtime(env: Env, workspaceId: Id): Promise<void> {
+  await realtimeOf(env, workspaceId).forgetWorkspace();
+}
+
 /** Tells every open dashboard in the workspace that something changed. */
 export async function publishLiveEvent(env: Env, workspaceId: Id, event: LiveEvent): Promise<void> {
   await realtimeOf(env, workspaceId).publish(event, null);
