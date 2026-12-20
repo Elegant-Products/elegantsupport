@@ -8,6 +8,7 @@ import { formatBytes } from "../lib/format";
 import { MediaViewer, type ViewerItem } from "./media-viewer";
 import { Button, DownloadLink, IconButton } from "./button";
 import { cx } from "../lib/cx";
+import type { UploadStatus } from "../lib/use-file-uploads";
 
 const ICON_BY_KIND: Record<PreviewKind, LucideIcon> = {
   image: FileImage,
@@ -161,9 +162,6 @@ export function AttachmentList({ attachments }: { attachments: AttachmentFile[] 
 }
 
 // ---------- A file being attached ----------
-
-/** Where a file being attached stands: going up, failed, or uploaded and ready to send. */
-export type UploadStatus = "uploading" | "failed" | "ready";
 
 interface AttachmentUploadProps {
   file: Pick<AttachmentFile, "fileName" | "sizeBytes" | "contentType">;

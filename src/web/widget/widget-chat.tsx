@@ -9,7 +9,8 @@ import { DoneStep } from "./done-step";
 import { RatingRequest } from "./rating-request";
 import { AttachmentList } from "./attachment-list";
 import type { ChatConversation, ChatEntry, DownloadFile, UploadFile } from "./chat-conversation";
-import { useWidgetUploads, type PickedFile } from "./use-widget-uploads";
+import { useWidgetUploads } from "./use-widget-uploads";
+import type { PickedFile } from "../lib/use-file-uploads";
 import { useLiveChat } from "./use-live-chat";
 import { useSimulatedChat } from "./use-simulated-chat";
 import { TurnstileCheck, useTurnstileToken, type TurnstileToken } from "./turnstile-check";
@@ -247,7 +248,7 @@ export function Composer({ brandColor, uploadFile, onSend, onTypingChange }: Com
   const [text, setText] = useState("");
   const uploads = useWidgetUploads(uploadFile);
   const fileInput = useRef<HTMLInputElement>(null);
-  const hasSomething = text.trim() !== "" || uploads.ready.length > 0;
+  const hasSomething = text.trim() !== "" || uploads.uploaded.length > 0;
   const canSend = hasSomething && !uploads.uploading;
 
   function change(next: string) {
@@ -272,7 +273,7 @@ export function Composer({ brandColor, uploadFile, onSend, onTypingChange }: Com
       return;
     }
     const trimmed = text.trim();
-    const attachments = uploads.ready;
+    const attachments = uploads.uploaded;
     // The message shows in the transcript while it's on its way.
     setText("");
     uploads.clear();
@@ -343,7 +344,13 @@ export function Composer({ brandColor, uploadFile, onSend, onTypingChange }: Com
 }
 
 /** The files on the message being written, each removable, and the ones that were refused. */
-function PickedFiles({ files, refusals, onRemove }: { files: PickedFile[]; refusals: string[]; onRemove: (key: string) => void }) {
+interface PickedFilesProps {
+  files: PickedFile<WidgetAttachment>[];
+  refusals: string[];
+  onRemove: (key: string) => void;
+}
+
+function PickedFiles({ files, refusals, onRemove }: PickedFilesProps) {
   const { t } = useTranslation("widget");
   if (files.length === 0 && refusals.length === 0) {
     return null;
