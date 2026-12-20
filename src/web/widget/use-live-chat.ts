@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
-import type { SatisfactionScore, WidgetChat, WidgetChatEvent, WidgetChatLine, WidgetChatSession } from "../../shared/types";
-import type { ChatConversation, ChatEntry, DownloadFile } from "./chat-conversation";
+import type { SatisfactionScore, WidgetAttachment, WidgetChat, WidgetChatEvent, WidgetChatLine, WidgetChatSession } from "../../shared/types";
+import type { ChatConversation, ChatEntry, DownloadFile, UploadFile } from "./chat-conversation";
 import type { TurnstileToken } from "./turnstile-check";
 import { keepVisitorToken, readVisitorToken } from "./visitor-token";
 import { failureText, type WidgetApi } from "./widget-api";
@@ -13,6 +13,20 @@ import { failureText, type WidgetApi } from "./widget-api";
  * chat's event stream and fetches the chat again whenever it changes. A chat picked up
  * again from the visitor's conversations starts with its token and lines.
  */
+
+/** A message on its way: shown in the transcript until the chat comes back with it. */
+interface PendingMessage {
+  text: string;
+  attachments: WidgetAttachment[];
+}
+
+export function attachmentIdsOf(attachments: WidgetAttachment[]): string[] {
+  const ids: string[] = [];
+  for (const attachment of attachments) {
+    ids.push(attachment.id);
+  }
+  return ids;
+}
 
 /** "Marco is typing" in the dashboard is sent at most this often while the customer writes. */
 const TYPING_REPEAT_MS = 3_000;
@@ -26,6 +40,8 @@ interface LiveChatOptions {
   turnstile: TurnstileToken | null;
   /** A chat picked up again from the visitor's conversations; null starts a new one with the first message. */
   resume: WidgetChatSession | null;
+  /** The widget's "Let customers attach files" setting. Files can be attached once the first message started the chat. */
+  filesAllowed: boolean;
 }
 
 /** A live chat, and whether it has started (the spam check then goes away). */
@@ -33,10 +49,10 @@ export interface LiveChat extends ChatConversation {
   started: boolean;
 }
 
-export function useLiveChat({ api, embedKey, email, turnstile, resume }: LiveChatOptions): LiveChat {
+export function useLiveChat({ api, embedKey, email, turnstile, resume, filesAllowed }: LiveChatOptions): LiveChat {
   const { t } = useTranslation("widget");
   const [chat, setChat] = useState<WidgetChat | null>(resume?.chat ?? null);
-  const [pending, setPending] = useState<string[]>([]);
+  const [pending, setPending] = useState<PendingMessage[]>([]);
   const [typingAuthor, setTypingAuthor] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [endedByMe, setEndedByMe] = useState(false);
@@ -76,9 +92,9 @@ export function useLiveChat({ api, embedKey, email, turnstile, resume }: LiveCha
   }
 
   /** The first message starts the chat; later ones go to it. */
-  function deliver(text: string): Promise<WidgetChat> {
+  function deliver(text: string, attachments: WidgetAttachment[]): Promise<WidgetChat> {
     if (token) {
-      return api.sendChatMessage(token, text);
+      return api.sendChatMessage(token, { body: text, attachmentIds: attachmentIdsOf(attachments) });
     }
     const turnstileToken = turnstile?.token ?? null;
     const visitorToken = readVisitorToken(embedKey);
@@ -94,15 +110,15 @@ export function useLiveChat({ api, embedKey, email, turnstile, resume }: LiveCha
     return token === null && turnstile !== null && turnstile.token === null;
   }
 
-  async function send(text: string): Promise<boolean> {
+  async function send(text: string, attachments: WidgetAttachment[]): Promise<boolean> {
     if (waitingForCheck()) {
       setError(t("check.waiting"));
       return false;
     }
-    setPending((current) => [...current, text]);
+    setPending((current) => [...current, { text, attachments }]);
     typingSentAt.current = 0;
     try {
-      showResult(await deliver(text));
+      showResult(await deliver(text, attachments));
       return true;
     } catch (failure) {
       setPending([]);
@@ -149,11 +165,15 @@ export function useLiveChat({ api, embedKey, email, turnstile, resume }: LiveCha
   const entries = entriesFor(chat, pending, t);
   const endedByTeam = chat !== null && chat.status === "ended" && !endedByMe;
   let downloadFile: DownloadFile | null = null;
+  let uploadFile: UploadFile | null = null;
   if (token) {
     const chatToken = token;
     downloadFile = (attachment) => api.downloadChatAttachment(chatToken, attachment.id);
+    if (filesAllowed) {
+      uploadFile = (file) => api.uploadChatFile(chatToken, file);
+    }
   }
-  return { entries, typingAuthor, error, endedByTeam, send, setTyping, end, rate, downloadFile, started: token !== null };
+  return { entries, typingAuthor, error, endedByTeam, send, setTyping, end, rate, downloadFile, uploadFile, started: token !== null };
 }
 
 function eventText(line: WidgetChatLine, t: TFunction<"widget">): string {
@@ -179,11 +199,11 @@ export function entriesOf(lines: WidgetChatLine[], t: TFunction<"widget">): Chat
 }
 
 /** The chat as the transcript shows it: "someone will be with you" first, then the chat, then messages still on their way. */
-function entriesFor(chat: WidgetChat | null, pending: string[], t: TFunction<"widget">): ChatEntry[] {
+function entriesFor(chat: WidgetChat | null, pending: PendingMessage[], t: TFunction<"widget">): ChatEntry[] {
   const entries: ChatEntry[] = [{ kind: "event", id: "waiting", text: t("chat.waiting") }];
   entries.push(...entriesOf(chat?.lines ?? [], t));
   for (let index = 0; index < pending.length; index += 1) {
-    entries.push({ kind: "customer", id: `pending-${index}`, text: pending[index], attachments: [] });
+    entries.push({ kind: "customer", id: `pending-${index}`, text: pending[index].text, attachments: pending[index].attachments });
   }
   return entries;
 }

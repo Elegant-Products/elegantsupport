@@ -1,19 +1,20 @@
-import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ChangeEvent, type FormEvent, type KeyboardEvent, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import { Paperclip, SendHorizontal, Sparkles } from "lucide-react";
-import type { WidgetChatSession, WidgetFieldRule, WidgetRatingSettings } from "../../shared/types";
+import { Paperclip, SendHorizontal, Sparkles, X } from "lucide-react";
+import type { WidgetAttachment, WidgetChatSession, WidgetFieldRule, WidgetRatingSettings } from "../../shared/types";
 import { cx } from "../lib/cx";
-import { initials } from "../lib/format";
+import { formatBytes, initials } from "../lib/format";
 import { AwayState, DetailsStep } from "./chat-steps";
 import { DoneStep } from "./done-step";
 import { RatingRequest } from "./rating-request";
 import { AttachmentList } from "./attachment-list";
-import type { ChatConversation, ChatEntry, DownloadFile } from "./chat-conversation";
+import type { ChatConversation, ChatEntry, DownloadFile, UploadFile } from "./chat-conversation";
+import { useWidgetUploads, type PickedFile } from "./use-widget-uploads";
 import { useLiveChat } from "./use-live-chat";
 import { useSimulatedChat } from "./use-simulated-chat";
 import { TurnstileCheck, useTurnstileToken, type TurnstileToken } from "./turnstile-check";
 import type { WidgetChatMode } from "./widget-source";
-import { WidgetBackButton } from "./widget-ui";
+import { WidgetBackButton, WidgetSpinner } from "./widget-ui";
 
 /**
  * Live chat inside the widget, customer side. In the settings preview, and in the
@@ -31,8 +32,8 @@ interface WidgetChatProps {
   /** How the "Chat ended" screen asks for a rating; null when ratings are off. */
   rating: WidgetRatingSettings | null;
   mode: WidgetChatMode;
-  /** Show the composer's "Attach a file" button. */
-  canAttachFiles: boolean;
+  /** The widget's "Let customers attach files" setting. */
+  filesAllowed: boolean;
   onBack: () => void;
   /** When the team is away, the chat becomes a message we answer by email. */
   onLeaveMessage: () => void;
@@ -78,7 +79,7 @@ interface ConversationProps extends WidgetChatProps {
 }
 
 function SimulatedConversation(props: ConversationProps & { teammateName: string }) {
-  const conversation = useSimulatedChat({ aiFirstResponder: props.aiFirstResponder, teammateName: props.teammateName });
+  const conversation = useSimulatedChat({ aiFirstResponder: props.aiFirstResponder, teammateName: props.teammateName, filesAllowed: props.filesAllowed });
   return <ConversationView {...props} conversation={conversation} spamCheck={null} />;
 }
 
@@ -90,7 +91,14 @@ function LiveConversation(props: ConversationProps & { live: Extract<WidgetChatM
   if (frameUrl) {
     checkToken = turnstile;
   }
-  const conversation = useLiveChat({ api: props.live.api, embedKey: props.live.embedKey, email: props.email, turnstile: checkToken, resume: props.resume });
+  const conversation = useLiveChat({
+    api: props.live.api,
+    embedKey: props.live.embedKey,
+    email: props.email,
+    turnstile: checkToken,
+    resume: props.resume,
+    filesAllowed: props.filesAllowed,
+  });
   let spamCheck: ReactNode = null;
   if (frameUrl && !conversation.started) {
     spamCheck = (
@@ -109,7 +117,7 @@ interface ConversationViewProps extends ConversationProps {
 }
 
 /** The transcript and composer, then "Chat ended" with the rating question once either side ends it. */
-function ConversationView({ brandColor, rating, canAttachFiles, ended, onEnd, onBack, conversation, spamCheck }: ConversationViewProps) {
+function ConversationView({ brandColor, rating, ended, onEnd, onBack, conversation, spamCheck }: ConversationViewProps) {
   const { t } = useTranslation("widget");
 
   if (ended || conversation.endedByTeam) {
@@ -140,7 +148,7 @@ function ConversationView({ brandColor, rating, canAttachFiles, ended, onEnd, on
         </p>
       ) : null}
       {spamCheck}
-      <Composer brandColor={brandColor} canAttachFiles={canAttachFiles} onSend={conversation.send} onTypingChange={conversation.setTyping} />
+      <Composer brandColor={brandColor} uploadFile={conversation.uploadFile} onSend={conversation.send} onTypingChange={conversation.setTyping} />
     </div>
   );
 }
@@ -226,16 +234,21 @@ function AuthorMark({ name, ai, brandColor }: { name: string; ai: boolean; brand
 
 interface ComposerProps {
   brandColor: string;
-  canAttachFiles: boolean;
+  /** Uploads a picked file; null hides the paperclip (files are off, or the chat hasn't started yet). */
+  uploadFile: UploadFile | null;
   /** Resolves false when the message couldn't be sent. */
-  onSend: (text: string) => Promise<boolean>;
+  onSend: (text: string, attachments: WidgetAttachment[]) => Promise<boolean>;
   /** The draft has text in it, or is empty again. */
   onTypingChange: (typing: boolean) => void;
 }
 
-export function Composer({ brandColor, canAttachFiles, onSend, onTypingChange }: ComposerProps) {
+export function Composer({ brandColor, uploadFile, onSend, onTypingChange }: ComposerProps) {
   const { t } = useTranslation("widget");
   const [text, setText] = useState("");
+  const uploads = useWidgetUploads(uploadFile);
+  const fileInput = useRef<HTMLInputElement>(null);
+  const hasSomething = text.trim() !== "" || uploads.ready.length > 0;
+  const canSend = hasSomething && !uploads.uploading;
 
   function change(next: string) {
     setText(next);
@@ -243,26 +256,29 @@ export function Composer({ brandColor, canAttachFiles, onSend, onTypingChange }:
   }
 
   /** A message that couldn't be sent goes back in the composer, ahead of anything typed since. */
-  function giveBack(unsent: string) {
+  function giveBack(unsent: string, attachments: WidgetAttachment[]) {
     setText((current) => {
       if (current.trim() === "") {
         return unsent;
       }
       return `${unsent}\n${current}`;
     });
+    uploads.restore(attachments);
   }
 
   async function submit(event?: FormEvent) {
     event?.preventDefault();
-    const trimmed = text.trim();
-    if (trimmed === "") {
+    if (!canSend) {
       return;
     }
+    const trimmed = text.trim();
+    const attachments = uploads.ready;
     // The message shows in the transcript while it's on its way.
     setText("");
-    const sent = await onSend(trimmed);
+    uploads.clear();
+    const sent = await onSend(trimmed, attachments);
     if (!sent) {
-      giveBack(trimmed);
+      giveBack(trimmed, attachments);
     }
   }
 
@@ -274,38 +290,93 @@ export function Composer({ brandColor, canAttachFiles, onSend, onTypingChange }:
     }
   }
 
+  function pickFiles(event: ChangeEvent<HTMLInputElement>) {
+    const picked = event.target.files;
+    if (picked) {
+      uploads.add(Array.from(picked));
+    }
+    // The same file can be picked again after it was removed.
+    event.target.value = "";
+  }
+
   return (
-    <form onSubmit={(event) => void submit(event)} className="flex items-end gap-1.5 border-t border-widget-line px-2.5 py-2">
-      {canAttachFiles ? (
+    <form onSubmit={(event) => void submit(event)} className="flex flex-col border-t border-widget-line">
+      <PickedFiles files={uploads.files} refusals={uploads.refusals} onRemove={uploads.remove} />
+      <div className="flex items-end gap-1.5 px-2.5 py-2">
+        {uploadFile ? (
+          <>
+            <input ref={fileInput} type="file" multiple className="hidden" onChange={pickFiles} />
+            <button
+              type="button"
+              aria-label={t("form.attach")}
+              onClick={() => fileInput.current?.click()}
+              className="flex size-8 shrink-0 items-center justify-center rounded-md text-widget-muted hover:bg-widget-sunken"
+            >
+              <Paperclip className="size-4" aria-hidden="true" />
+            </button>
+          </>
+        ) : null}
+        <label htmlFor="widget-chat-input" className="sr-only">
+          {t("chat.inputLabel")}
+        </label>
+        <textarea
+          id="widget-chat-input"
+          rows={1}
+          value={text}
+          onChange={(event) => change(event.target.value)}
+          onKeyDown={onKeyDown}
+          placeholder={t("chat.inputPlaceholder")}
+          className="max-h-24 min-h-8 flex-1 resize-none bg-transparent py-1.5 text-[13px] text-widget-text placeholder:text-widget-muted focus:outline-none focus-visible:shadow-none"
+        />
         <button
-          type="button"
-          aria-label={t("form.attach")}
-          className="flex size-8 shrink-0 items-center justify-center rounded-md text-widget-muted hover:bg-widget-sunken"
+          type="submit"
+          aria-label={t("chat.send")}
+          disabled={!canSend}
+          className={cx("flex size-8 shrink-0 items-center justify-center rounded-full text-white transition-opacity", !canSend && "opacity-40")}
+          style={{ backgroundColor: brandColor }}
         >
-          <Paperclip className="size-4" aria-hidden="true" />
+          <SendHorizontal className="size-4" aria-hidden="true" />
         </button>
-      ) : null}
-      <label htmlFor="widget-chat-input" className="sr-only">
-        {t("chat.inputLabel")}
-      </label>
-      <textarea
-        id="widget-chat-input"
-        rows={1}
-        value={text}
-        onChange={(event) => change(event.target.value)}
-        onKeyDown={onKeyDown}
-        placeholder={t("chat.inputPlaceholder")}
-        className="max-h-24 min-h-8 flex-1 resize-none bg-transparent py-1.5 text-[13px] text-widget-text placeholder:text-widget-muted focus:outline-none focus-visible:shadow-none"
-      />
-      <button
-        type="submit"
-        aria-label={t("chat.send")}
-        disabled={text.trim() === ""}
-        className={cx("flex size-8 shrink-0 items-center justify-center rounded-full text-white transition-opacity", text.trim() === "" && "opacity-40")}
-        style={{ backgroundColor: brandColor }}
-      >
-        <SendHorizontal className="size-4" aria-hidden="true" />
-      </button>
+      </div>
     </form>
+  );
+}
+
+/** The files on the message being written, each removable, and the ones that were refused. */
+function PickedFiles({ files, refusals, onRemove }: { files: PickedFile[]; refusals: string[]; onRemove: (key: string) => void }) {
+  const { t } = useTranslation("widget");
+  if (files.length === 0 && refusals.length === 0) {
+    return null;
+  }
+  return (
+    <div className="flex flex-col gap-1 px-3 pt-2">
+      {files.map((picked) => (
+        <div key={picked.key} className="flex flex-col gap-0.5">
+          <span className="inline-flex max-w-full items-center gap-1.5 self-start rounded-lg border border-widget-line px-2 py-1 text-xs">
+            {picked.status === "uploading" ? <WidgetSpinner /> : <Paperclip className="size-3.5 shrink-0 text-widget-muted" aria-hidden="true" />}
+            <span className="min-w-0 truncate">{picked.fileName}</span>
+            <span className="shrink-0 text-widget-muted">{formatBytes(picked.sizeBytes)}</span>
+            <button
+              type="button"
+              aria-label={t("files.remove", { name: picked.fileName })}
+              onClick={() => onRemove(picked.key)}
+              className="shrink-0 text-widget-muted hover:text-widget-text"
+            >
+              <X className="size-3.5" aria-hidden="true" />
+            </button>
+          </span>
+          {picked.error ? (
+            <span role="alert" className="text-[11px] text-[var(--es-red)]">
+              {picked.error}
+            </span>
+          ) : null}
+        </div>
+      ))}
+      {refusals.map((refusal) => (
+        <span key={refusal} role="alert" className="text-[11px] text-[var(--es-red)]">
+          {refusal}
+        </span>
+      ))}
+    </div>
   );
 }

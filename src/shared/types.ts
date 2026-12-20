@@ -1171,6 +1171,13 @@ export interface WidgetAttachment {
   contentType: string;
 }
 
+/** What the customer writes in a live chat or in one of their old conversations. Text, files, or both. */
+export interface WidgetMessageInput {
+  body: string;
+  /** Files uploaded first, through the chat's or the visitor's upload route. */
+  attachmentIds: Id[];
+}
+
 export interface WidgetChatLine {
   id: Id;
   kind: "customer" | "reply" | "event";

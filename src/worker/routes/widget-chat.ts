@@ -12,14 +12,15 @@ import {
   sendWidgetMessage,
   setCustomerOnline,
   setWidgetTyping,
+  uploadWidgetFile,
 } from "../domain/widget-chat";
-import { attachmentResponse } from "./files";
+import { attachmentResponse, uploadedFile } from "./files";
 import { startWidgetChat } from "../domain/widget-chat-start";
 import type { AppEnv } from "../env";
 import { readBearerToken } from "../auth/tokens";
 import { RequestError, tooManyAtOnce } from "../lib/errors";
 import { requestOrigin } from "../lib/app-url";
-import { turnstileTokenSchema, visitorTokenSchema } from "../lib/schemas";
+import { turnstileTokenSchema, visitorTokenSchema, widgetMessageSchema } from "../lib/schemas";
 import { jsonBody } from "../lib/validation";
 import { relayAsEventStream } from "../realtime/event-stream";
 
@@ -80,7 +81,6 @@ widgetChatRoutes.post("/widget/chats", jsonBody(startSchema), async (context) =>
 const chat = new Hono<WidgetEnv>();
 chat.use(requireChatSession);
 
-const messageSchema = z.object({ body: z.string().max(20_000) });
 const typingSchema = z.object({ typing: z.boolean() });
 const ratingSchema = z.object({
   score: z.enum(["good", "okay", "bad"]),
@@ -96,9 +96,13 @@ chat.get("/attachments/:attachmentId", async (context) => {
   return attachmentResponse(await readWidgetAttachment(context.env, context.var.db, workspaceId, ticketId, context.req.param("attachmentId")));
 });
 
-chat.post("/messages", jsonBody(messageSchema), async (context) => {
-  const { body } = context.req.valid("json");
-  return context.json(await sendWidgetMessage(context.env, context.var.db, context.var.chatSession, body, new Date()));
+chat.post("/messages", jsonBody(widgetMessageSchema), async (context) => {
+  return context.json(await sendWidgetMessage(context.env, context.var.db, context.var.chatSession, context.req.valid("json"), new Date()));
+});
+
+chat.post("/attachments", async (context) => {
+  const file = await uploadedFile(context.req.raw);
+  return context.json(await uploadWidgetFile(context.env, context.var.db, context.var.chatSession.workspaceId, file, new Date()), 201);
 });
 
 chat.post("/typing", jsonBody(typingSchema), async (context) => {

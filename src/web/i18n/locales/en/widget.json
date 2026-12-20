@@ -138,5 +138,11 @@
     "chatOpenNote": "This chat is still open.",
     "continueChat": "Continue chat",
     "replyFailed": "Your reply couldn't be sent. Try again."
+  },
+  "files": {
+    "remove": "Remove {{name}}",
+    "uploadFailed": "{{name}} couldn't upload. Remove it and try again.",
+    "blocked": "{{name}} is a program, and programs can't be attached.",
+    "tooLarge": "{{name}} is over the {{limit}} limit."
   }
 }

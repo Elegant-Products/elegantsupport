@@ -6,6 +6,7 @@ import type {
   WidgetChatSession,
   WidgetConversation,
   WidgetConversationSummary,
+  WidgetMessageInput,
   WidgetVisitorHistory,
 } from "../../shared/types";
 import { runTogether, type Db } from "../db/client";
@@ -131,12 +132,19 @@ export async function readVisitorAttachment(env: Env, db: Db, visitor: WidgetVis
  * through addCustomerMessage: a closed ticket opens again and the assignee hears about it.
  * A chat that's still open is picked up instead (resumeVisitorChat), so its replies arrive live.
  */
-export async function replyToVisitorConversation(env: Env, db: Db, visitor: WidgetVisitor, ticketId: Id, body: string, now: Date): Promise<WidgetConversation> {
+export async function replyToVisitorConversation(
+  env: Env,
+  db: Db,
+  visitor: WidgetVisitor,
+  ticketId: Id,
+  input: WidgetMessageInput,
+  now: Date,
+): Promise<WidgetConversation> {
   const summary = await findVisitorTicket(db, visitor, ticketId);
   if (summary.chatOpen) {
     throw new RequestError(409, "This chat is still open. Pick it up to keep talking.");
   }
-  await addCustomerMessage(env, db, visitor.workspaceId, summary.id, { body: checkMessage(body), attachmentIds: [], sender: null }, now);
+  await addCustomerMessage(env, db, visitor.workspaceId, summary.id, checkMessage(input), now);
   return getVisitorConversation(db, visitor, summary.id);
 }
 

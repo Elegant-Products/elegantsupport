@@ -160,7 +160,7 @@ describe("the open chat", () => {
     const ticketId = await chatTicketId(token);
     expect((await callApi(`/tickets/${ticketId}/chat/accept`, jsonRequest("POST", {}, cookie))).status).toBe(200);
 
-    const sent = await callWidget("/widget/chat/messages", "POST", { body: "Any news?" }, { token });
+    const sent = await callWidget("/widget/chat/messages", "POST", { body: "Any news?", attachmentIds: [] }, { token });
     expect(sent.status).toBe(200);
     const chat = (await sent.json()) as WidgetChat;
     expect(chat.status).toBe("active");
@@ -231,7 +231,7 @@ describe("the open chat", () => {
     const ended = await callWidget("/widget/chat/end", "POST", {}, { token });
     expect(((await ended.json()) as WidgetChat).status).toBe("ended");
     expect((await callWidget("/widget/chat/end", "POST", {}, { token })).status).toBe(200);
-    const blocked = await callWidget("/widget/chat/messages", "POST", { body: "Hello?" }, { token });
+    const blocked = await callWidget("/widget/chat/messages", "POST", { body: "Hello?", attachmentIds: [] }, { token });
     expect(blocked.status).toBe(409);
 
     const rated = await callWidget("/widget/chat/rating", "POST", { score: "bad", comment: "Too slow" }, { token });

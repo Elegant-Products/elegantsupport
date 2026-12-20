@@ -69,10 +69,18 @@ export async function putAttachmentFile(env: Env, workspaceId: Id, file: Incomin
 
 /** An agent's upload for a reply, note or new conversation. It waits, on no message, until the message that carries it is sent. */
 export async function uploadAttachment(env: Env, db: Db, member: SignedInMember, file: IncomingFile, now: Date): Promise<Attachment> {
+  return toAttachment(await storeUpload(env, db, member.workspace.id, file, now));
+}
+
+/**
+ * Any upload that waits for its message: an agent's, or a website visitor's in a chat or
+ * an old conversation. Checked, stored, and swept a day later if no message took it.
+ */
+export async function storeUpload(env: Env, db: Db, workspaceId: Id, file: IncomingFile, now: Date): Promise<typeof attachments.$inferSelect> {
   checkAttachmentAllowed(file);
-  const row = await putAttachmentFile(env, member.workspace.id, file, null, now);
+  const row = await putAttachmentFile(env, workspaceId, file, null, now);
   const [inserted] = await db.insert(attachments).values(row).returning();
-  return toAttachment(inserted);
+  return inserted;
 }
 
 export interface StoredFile {

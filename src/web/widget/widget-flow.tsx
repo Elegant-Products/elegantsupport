@@ -155,7 +155,7 @@ export function WidgetFlow({ settings, rating, brandColor, source, teamOnline }:
           emailRule={settings.chatEmail}
           rating={rating}
           mode={source.chat}
-          canAttachFiles={source.canAttachFiles}
+          filesAllowed={settings.attachments}
           onBack={restart}
           onLeaveMessage={() => setStep("form")}
           resume={resumedChat}
@@ -169,6 +169,7 @@ export function WidgetFlow({ settings, rating, brandColor, source, teamOnline }:
           brandColor={brandColor}
           onBack={() => setStep("history")}
           onContinueChat={continueChat}
+          filesAllowed={settings.attachments}
         />
       ) : null}
       {step === "sent" ? <DoneStep brandColor={brandColor} title={t("sent.title")} body={t("sent.body", { email: sentTo })} onBack={restart} /> : null}

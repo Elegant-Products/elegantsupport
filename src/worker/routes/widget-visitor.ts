@@ -11,14 +11,15 @@ import {
   replyToVisitorConversation,
   resumeVisitorChat,
 } from "../domain/widget-history";
-import { attachmentResponse } from "./files";
+import { attachmentResponse, uploadedFile } from "./files";
+import { uploadWidgetFile } from "../domain/widget-chat";
 import { readWidgetSettings } from "../domain/widget-settings";
 import { findVisitor, forgetVisitor, sendVisitorCode, verifyVisitorCode, type WidgetVisitor } from "../domain/widget-visitors";
 import type { AppEnv } from "../env";
 import { readBearerToken } from "../auth/tokens";
 import { RequestError, tooManyAtOnce } from "../lib/errors";
 import { requestOrigin } from "../lib/app-url";
-import { turnstileTokenSchema, visitorTokenSchema } from "../lib/schemas";
+import { turnstileTokenSchema, visitorTokenSchema, widgetMessageSchema } from "../lib/schemas";
 import { jsonBody } from "../lib/validation";
 
 /**
@@ -89,8 +90,6 @@ widgetVisitorRoutes.post("/widget/visitor/sign-out", requireVisitor, async (cont
 
 // ---------- Conversations ----------
 
-const replySchema = z.object({ body: z.string().max(20_000) });
-
 widgetVisitorRoutes.get("/widget/visitor/conversations", requireVisitor, async (context) => {
   return context.json(await listVisitorConversations(context.var.db, context.var.visitor));
 });
@@ -105,10 +104,15 @@ widgetVisitorRoutes.get("/widget/visitor/conversations/:id/attachments/:attachme
   return attachmentResponse(await readVisitorAttachment(env, db, visitor, context.req.param("id"), context.req.param("attachmentId")));
 });
 
-widgetVisitorRoutes.post("/widget/visitor/conversations/:id/messages", requireVisitor, jsonBody(replySchema), async (context) => {
+widgetVisitorRoutes.post("/widget/visitor/conversations/:id/messages", requireVisitor, jsonBody(widgetMessageSchema), async (context) => {
   const { env } = context;
   const { db, visitor } = context.var;
-  return context.json(await replyToVisitorConversation(env, db, visitor, context.req.param("id"), context.req.valid("json").body, new Date()));
+  return context.json(await replyToVisitorConversation(env, db, visitor, context.req.param("id"), context.req.valid("json"), new Date()));
+});
+
+widgetVisitorRoutes.post("/widget/visitor/attachments", requireVisitor, async (context) => {
+  const file = await uploadedFile(context.req.raw);
+  return context.json(await uploadWidgetFile(context.env, context.var.db, context.var.visitor.workspaceId, file, new Date()), 201);
 });
 
 widgetVisitorRoutes.post("/widget/visitor/conversations/:id/chat", requireVisitor, async (context) => {

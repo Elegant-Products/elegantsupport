@@ -20,7 +20,8 @@ const SAFE_FILE_HEADERS = {
   "Content-Security-Policy": "default-src 'none'; img-src 'self'; style-src 'unsafe-inline'; sandbox",
 };
 
-async function uploadedFile(request: Request): Promise<IncomingFile> {
+/** The one file in a multipart upload, for the dashboard and the widget alike. */
+export async function uploadedFile(request: Request): Promise<IncomingFile> {
   let form: FormData;
   try {
     form = await request.formData();

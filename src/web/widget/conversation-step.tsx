@@ -1,8 +1,8 @@
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import type { Id, WidgetChatSession, WidgetConversation } from "../../shared/types";
-import type { DownloadFile } from "./chat-conversation";
-import { entriesOf } from "./use-live-chat";
+import type { Id, WidgetAttachment, WidgetChatSession, WidgetConversation } from "../../shared/types";
+import type { DownloadFile, UploadFile } from "./chat-conversation";
+import { attachmentIdsOf, entriesOf } from "./use-live-chat";
 import { readVisitorToken } from "./visitor-token";
 import { failureText } from "./widget-api";
 import { Composer, Transcript } from "./widget-chat";
@@ -21,6 +21,8 @@ interface ConversationStepProps {
   brandColor: string;
   onBack: () => void;
   onContinueChat: (session: WidgetChatSession) => void;
+  /** The widget's "Let customers attach files" setting. */
+  filesAllowed: boolean;
 }
 
 type LoadState = { kind: "loading" } | { kind: "failed"; message: string } | { kind: "ready"; conversation: WidgetConversation };
@@ -28,7 +30,7 @@ type LoadState = { kind: "loading" } | { kind: "failed"; message: string } | { k
 /** Replies go by message here, so nobody sees the visitor typing. */
 function ignoreTyping() {}
 
-export function ConversationStep({ live, conversationId, brandColor, onBack, onContinueChat }: ConversationStepProps) {
+export function ConversationStep({ live, conversationId, brandColor, onBack, onContinueChat, filesAllowed }: ConversationStepProps) {
   const { t } = useTranslation("widget");
   const [state, setState] = useState<LoadState>({ kind: "loading" });
   const [error, setError] = useState<string | null>(null);
@@ -49,14 +51,14 @@ export function ConversationStep({ live, conversationId, brandColor, onBack, onC
 
   useEffect(load, [live, conversationId]);
 
-  async function reply(text: string): Promise<boolean> {
+  async function reply(text: string, attachments: WidgetAttachment[]): Promise<boolean> {
     const token = readVisitorToken(live.embedKey);
     if (!token) {
       onBack();
       return false;
     }
     try {
-      const conversation = await live.api.replyToConversation(token, conversationId, text);
+      const conversation = await live.api.replyToConversation(token, conversationId, { body: text, attachmentIds: attachmentIdsOf(attachments) });
       setState({ kind: "ready", conversation });
       setError(null);
       return true;
@@ -100,8 +102,12 @@ export function ConversationStep({ live, conversationId, brandColor, onBack, onC
   const { summary, lines } = state.conversation;
   const visitorToken = readVisitorToken(live.embedKey);
   let downloadFile: DownloadFile | null = null;
+  let uploadFile: UploadFile | null = null;
   if (visitorToken) {
     downloadFile = (attachment) => live.api.downloadConversationAttachment(visitorToken, conversationId, attachment.id);
+    if (filesAllowed) {
+      uploadFile = (file) => live.api.uploadConversationFile(visitorToken, file);
+    }
   }
   return (
     <div className="flex h-full flex-col">
@@ -125,7 +131,7 @@ export function ConversationStep({ live, conversationId, brandColor, onBack, onC
       ) : (
         <>
           {summary.closed ? <p className="px-3 pb-1 text-xs text-widget-muted">{t("history.closedNote")}</p> : null}
-          <Composer brandColor={brandColor} canAttachFiles={false} onSend={reply} onTypingChange={ignoreTyping} />
+          <Composer brandColor={brandColor} uploadFile={uploadFile} onSend={reply} onTypingChange={ignoreTyping} />
         </>
       )}
     </div>

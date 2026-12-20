@@ -1,15 +1,16 @@
 import { and, asc, eq, inArray, isNull } from "drizzle-orm";
 import { AI_AUTHOR_ID } from "../ai/author";
-import type { Id, WidgetAttachment, WidgetChat, WidgetChatLine, WidgetChatRating } from "../../shared/types";
+import type { Id, WidgetAttachment, WidgetChat, WidgetChatLine, WidgetChatRating, WidgetMessageInput } from "../../shared/types";
 import { runTogether, type Db } from "../db/client";
 import { attachments, customers, messages, tickets } from "../db/schema";
 import { publishLiveEvent } from "../hooks/realtime";
 import { RequestError } from "../lib/errors";
 import { addCustomerMessage } from "./customer-messages";
-import { openAttachment, type StoredFile } from "./files";
+import { openAttachment, storeUpload, type IncomingFile, type StoredFile } from "./files";
 import { addEvent } from "./thread";
 import { recordRating } from "./satisfaction";
 import { findSatisfactionSettings, type ChatSession } from "./widget-access";
+import { readWidgetSettings } from "./widget-settings";
 
 /**
  * A chat the website widget has open, from the customer's side: reading it, writing,
@@ -174,24 +175,39 @@ export async function getWidgetChat(db: Db, session: ChatSession): Promise<Widge
 
 // ---------- Writing ----------
 
-export function checkMessage(body: string): string {
-  const trimmed = body.trim();
-  if (trimmed === "") {
+/** The message as addCustomerMessage takes it. Files alone are a message too. */
+export function checkMessage(input: WidgetMessageInput): { body: string; attachmentIds: Id[]; sender: null } {
+  const trimmed = input.body.trim();
+  if (trimmed === "" && input.attachmentIds.length === 0) {
     throw new RequestError(400, "Write a message first.");
   }
   if (trimmed.length > MAX_CHAT_MESSAGE_LENGTH) {
     throw new RequestError(400, `Keep a message to ${MAX_CHAT_MESSAGE_LENGTH} characters.`);
   }
-  return trimmed;
+  return { body: trimmed, attachmentIds: input.attachmentIds, sender: null };
+}
+
+/**
+ * A file the customer attaches in the widget, before the message that carries it, while
+ * the widget's "Let customers attach files" setting is on. Like an agent's upload, a
+ * file no message takes is swept after a day.
+ */
+export async function uploadWidgetFile(env: Env, db: Db, workspaceId: Id, file: IncomingFile, now: Date): Promise<WidgetAttachment> {
+  const settings = await readWidgetSettings(db, workspaceId, now);
+  if (!settings.attachments) {
+    throw new RequestError(409, "Files can't be attached here.");
+  }
+  const stored = await storeUpload(env, db, workspaceId, file, now);
+  return { id: stored.id, fileName: stored.fileName, sizeBytes: stored.sizeBytes, contentType: stored.contentType };
 }
 
 /** The customer writes in the chat. Like every customer message it goes through addCustomerMessage: the inbox updates, rules run and the assignee hears about it. */
-export async function sendWidgetMessage(env: Env, db: Db, session: ChatSession, body: string, now: Date): Promise<WidgetChat> {
+export async function sendWidgetMessage(env: Env, db: Db, session: ChatSession, input: WidgetMessageInput, now: Date): Promise<WidgetChat> {
   const ticket = await loadChatTicket(db, session);
   if (hasEnded(ticket)) {
     throw new RequestError(409, "This chat has ended. Start a new one to keep talking.");
   }
-  await addCustomerMessage(env, db, session.workspaceId, ticket.id, { body: checkMessage(body), attachmentIds: [], sender: null }, now);
+  await addCustomerMessage(env, db, session.workspaceId, ticket.id, checkMessage(input), now);
   return getWidgetChat(db, session);
 }
 

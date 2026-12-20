@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { firstName } from "../lib/format";
-import type { ChatConversation, ChatEntry } from "./chat-conversation";
+import type { WidgetAttachment } from "../../shared/types";
+import type { ChatConversation, ChatEntry, UploadFile } from "./chat-conversation";
 
 /**
  * The replies in the widget's chat preview, simulated: the AI teammate answers
@@ -20,15 +21,19 @@ interface SimulatedChatOptions {
   aiFirstResponder: boolean;
   /** The teammate who joins. */
   teammateName: string;
+  /** The widget's "Let customers attach files" setting: picked files stay in the browser and download again from there. */
+  filesAllowed: boolean;
 }
 
-export function useSimulatedChat({ aiFirstResponder, teammateName }: SimulatedChatOptions): ChatConversation {
+export function useSimulatedChat({ aiFirstResponder, teammateName, filesAllowed }: SimulatedChatOptions): ChatConversation {
   const { t } = useTranslation("widget");
   const [entries, setEntries] = useState<ChatEntry[]>(() => openingEntries());
   const [typingAuthor, setTypingAuthor] = useState<string | null>(null);
   const [teammateJoined, setTeammateJoined] = useState(false);
   const nextId = useRef(FIRST_ENTRY_ID);
   const timers = useRef<number[]>([]);
+  // The preview sends nothing: a picked file waits here, by its made-up id.
+  const pickedFiles = useRef(new Map<string, File>());
 
   function openingEntries(): ChatEntry[] {
     if (aiFirstResponder) {
@@ -71,9 +76,9 @@ export function useSimulatedChat({ aiFirstResponder, teammateName }: SimulatedCh
   }
 
   /** Adds the customer's message, then the simulated answer. Nothing to send, so it never fails. */
-  async function send(text: string): Promise<boolean> {
+  async function send(text: string, attachments: WidgetAttachment[]): Promise<boolean> {
     const hasWrittenBefore = entries.some((entry) => entry.kind === "customer");
-    setEntries((current) => [...current, { kind: "customer", id: newId(), text, attachments: [] }]);
+    setEntries((current) => [...current, { kind: "customer", id: newId(), text, attachments }]);
 
     if (teammateJoined) {
       replyAs(teammateName, false, t("chat.teammateFollowUp"), TEAMMATE_REPLY_DELAY_MS);
@@ -88,6 +93,25 @@ export function useSimulatedChat({ aiFirstResponder, teammateName }: SimulatedCh
     return true;
   }
 
+  function keepFile(file: File): Promise<WidgetAttachment> {
+    const id = `picked-${newId()}`;
+    pickedFiles.current.set(id, file);
+    return Promise.resolve({ id, fileName: file.name, sizeBytes: file.size, contentType: file.type });
+  }
+
+  function downloadFile(attachment: WidgetAttachment): Promise<Blob> {
+    const file = pickedFiles.current.get(attachment.id);
+    if (!file) {
+      return Promise.reject(new Error("That file is gone."));
+    }
+    return Promise.resolve(file);
+  }
+
+  let uploadFile: UploadFile | null = null;
+  if (filesAllowed) {
+    uploadFile = keepFile;
+  }
+
   // Nothing to send anywhere: the preview's customer can end and rate as they like.
   return {
     entries,
@@ -98,7 +122,7 @@ export function useSimulatedChat({ aiFirstResponder, teammateName }: SimulatedCh
     setTyping: () => {},
     end: () => {},
     rate: () => Promise.resolve(),
-    // A simulated chat has no files.
-    downloadFile: null,
+    downloadFile,
+    uploadFile,
   };
 }

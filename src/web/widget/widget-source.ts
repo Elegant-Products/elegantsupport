@@ -45,7 +45,7 @@ export interface WidgetSource {
   sendMessage: (form: WidgetContactForm) => Promise<void>;
   /** The spam check's frame (Cloudflare Turnstile) the contact form needs; null while spam protection is off, and in the preview, which sends nothing. */
   turnstileFrameUrl: string | null;
-  /** Show the "Attach a file" buttons when the settings allow files. Only the preview does: uploads from the widget aren't built yet. */
+  /** Show the contact form's "Attach a file" button when the settings allow files. Only the preview does: the contact form takes no uploads yet (the chat and old conversations do). */
   canAttachFiles: boolean;
   chat: WidgetChatMode;
   /** A returning visitor's conversations, through the Worker; null in the settings preview, which has no visitor. */

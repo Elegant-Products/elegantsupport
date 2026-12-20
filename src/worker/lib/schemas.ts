@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { ARTICLE_TITLE_MAX_LENGTH } from "../../shared/knowledge-base";
-import type { InboxView, KbArticleInput, NewMessageInput, TicketPatch } from "../../shared/types";
+import type { InboxView, KbArticleInput, NewMessageInput, TicketPatch, WidgetMessageInput } from "../../shared/types";
 
 /**
  * zod pieces more than one route checks requests with, and the MCP server's tools
@@ -28,6 +28,15 @@ export const turnstileTokenSchema = z.string().max(2048).nullable();
  * Missing counts as null too: a page opened before the widget kept visitors still sends its form.
  */
 export const visitorTokenSchema = z.string().max(128).nullable().default(null);
+
+/** A website visitor attaches fewer files to one message than an agent may (MAX_FILES_PER_MESSAGE). */
+const MAX_WIDGET_FILES_PER_MESSAGE = 10;
+
+/** A message from the widget: in a live chat, or a reply in one of the visitor's old conversations. */
+export const widgetMessageSchema = z.object({
+  body: z.string().max(20_000),
+  attachmentIds: z.array(z.string().min(1).max(100)).max(MAX_WIDGET_FILES_PER_MESSAGE),
+}) satisfies z.ZodType<WidgetMessageInput>;
 
 function isTimezone(name: string): boolean {
   try {

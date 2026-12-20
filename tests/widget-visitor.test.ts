@@ -6,15 +6,22 @@ import { createCustomerConversation } from "../src/worker/domain/customer-conver
 import { putAttachmentFile } from "../src/worker/domain/files";
 import { newId } from "../src/worker/lib/ids";
 import { addWidget, callWidget } from "./support/widget-world";
-import { addAgent, addWorkspace, db } from "./support/world";
+import { addAgent, addWorkspace, callApi, db } from "./support/world";
 import { env } from "cloudflare:workers";
 
 /** A workspace with its widget and one online agent. */
-async function widgetWorkspace() {
+async function widgetWorkspace(attachments = false) {
   const workspaceId = await addWorkspace("Lumen Plugins");
   await addAgent(workspaceId);
-  const embedKey = await addWidget(workspaceId);
+  const embedKey = await addWidget(workspaceId, { attachments });
   return { workspaceId, embedKey };
+}
+
+/** A file the widget uploads, as multipart form data, with the chat's or the visitor's token. */
+function uploadFile(path: string, token: string, fileName: string): Promise<Response> {
+  const form = new FormData();
+  form.append("file", new File([`contents of ${fileName}`], fileName, { type: "text/plain" }));
+  return callApi(path, { method: "POST", body: form, headers: { Origin: "https://lumenplugins.com", Authorization: `Bearer ${token}` } });
 }
 
 async function startChat(embedKey: string, visitorToken: string | null, email = "marco@example.com"): Promise<WidgetChatSession> {
@@ -194,7 +201,7 @@ describe("a returning visitor's conversations", () => {
     const response = await callWidget(
       `/widget/visitor/conversations/${ticket.id}/messages`,
       "POST",
-      { body: "It happened again." },
+      { body: "It happened again.", attachmentIds: [] },
       { token: sent.visitorToken! },
     );
     expect(response.status).toBe(200);
@@ -210,14 +217,19 @@ describe("a returning visitor's conversations", () => {
     const chat = await startChat(embedKey, null);
     const [ticket] = (await history(chat.visitorToken)).conversations;
 
-    const reply = await callWidget(`/widget/visitor/conversations/${ticket.id}/messages`, "POST", { body: "Hello?" }, { token: chat.visitorToken });
+    const reply = await callWidget(
+      `/widget/visitor/conversations/${ticket.id}/messages`,
+      "POST",
+      { body: "Hello?", attachmentIds: [] },
+      { token: chat.visitorToken },
+    );
     expect(reply.status).toBe(409);
 
     const resumed = await callWidget(`/widget/visitor/conversations/${ticket.id}/chat`, "POST", {}, { token: chat.visitorToken });
     expect(resumed.status).toBe(200);
     const session = (await resumed.json()) as WidgetChatSession;
     expect(session.chat.status).toBe("waiting");
-    const sendInChat = await callWidget("/widget/chat/messages", "POST", { body: "Still there?" }, { token: session.token });
+    const sendInChat = await callWidget("/widget/chat/messages", "POST", { body: "Still there?", attachmentIds: [] }, { token: session.token });
     expect(sendInChat.status).toBe(200);
   });
 
@@ -255,6 +267,46 @@ describe("a returning visitor's conversations", () => {
     expect(open.lines[0].attachments.map((file) => file.id)).toEqual([fileId]);
     const download = await callWidget(`/widget/chat/attachments/${fileId}`, "GET", undefined, { token: chat.token });
     expect(await download.text()).toBe("contents of screenshot.txt");
+  });
+
+  it("refuses uploads while the widget's files setting is off", async () => {
+    const { embedKey } = await widgetWorkspace(false);
+    const sent = await sendContactForm(embedKey, null);
+    const response = await uploadFile("/widget/visitor/attachments", sent.visitorToken!, "log.txt");
+    expect(response.status).toBe(409);
+  });
+
+  it("lets a visitor attach files to a reply in an old conversation, files alone included", async () => {
+    const { embedKey } = await widgetWorkspace(true);
+    const sent = await sendContactForm(embedKey, null);
+    const token = sent.visitorToken!;
+    const [ticket] = (await history(token)).conversations;
+
+    const upload = await uploadFile("/widget/visitor/attachments", token, "log.txt");
+    expect(upload.status).toBe(201);
+    const file = (await upload.json()) as { id: string; fileName: string };
+    expect(file.fileName).toBe("log.txt");
+
+    const reply = await callWidget(`/widget/visitor/conversations/${ticket.id}/messages`, "POST", { body: "", attachmentIds: [file.id] }, { token });
+    expect(reply.status).toBe(200);
+    const conversation = (await reply.json()) as WidgetConversation;
+    expect(conversation.lines.at(-1)?.attachments.map((attachment) => attachment.id)).toEqual([file.id]);
+
+    // A message with neither text nor files is still refused.
+    const empty = await callWidget(`/widget/visitor/conversations/${ticket.id}/messages`, "POST", { body: " ", attachmentIds: [] }, { token });
+    expect(empty.status).toBe(400);
+  });
+
+  it("lets the customer attach a file in a live chat", async () => {
+    const { embedKey } = await widgetWorkspace(true);
+    const chat = await startChat(embedKey, null);
+    const upload = await uploadFile("/widget/chat/attachments", chat.token, "screenshot.txt");
+    expect(upload.status).toBe(201);
+    const file = (await upload.json()) as { id: string };
+    const sent = await callWidget("/widget/chat/messages", "POST", { body: "Here it is.", attachmentIds: [file.id] }, { token: chat.token });
+    expect(sent.status).toBe(200);
+    const open = (await sent.json()) as { lines: WidgetConversation["lines"] };
+    expect(open.lines.at(-1)?.attachments.map((attachment) => attachment.id)).toEqual([file.id]);
   });
 
   it("forgets the visitor on sign-out", async () => {

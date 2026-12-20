@@ -13,6 +13,8 @@ import type {
   WidgetContactMessage,
   WidgetContactSent,
   WidgetConversation,
+  WidgetAttachment,
+  WidgetMessageInput,
   WidgetVisitorCodeRequest,
   WidgetVisitorCodeSent,
   WidgetVisitorHistory,
@@ -60,7 +62,10 @@ export function createWidgetApi(apiBase: string) {
       headers.Authorization = `Bearer ${token}`;
     }
     const init: RequestInit = { method, headers };
-    if (body !== undefined) {
+    // A file goes as multipart form data, which sets its own Content-Type.
+    if (body instanceof FormData) {
+      init.body = body;
+    } else if (body !== undefined) {
       headers["Content-Type"] = "application/json";
       init.body = JSON.stringify(body);
     }
@@ -85,6 +90,12 @@ export function createWidgetApi(apiBase: string) {
     return (await response.json()) as Result;
   }
 
+  function fileForm(file: File): FormData {
+    const form = new FormData();
+    form.append("file", file);
+    return form;
+  }
+
   function withKey(path: string, embedKey: string, extra: Record<string, string> = {}): string {
     const query = new URLSearchParams({ key: embedKey, ...extra });
     return `${path}?${query.toString()}`;
@@ -106,7 +117,8 @@ export function createWidgetApi(apiBase: string) {
 
     startChat: (input: WidgetChatStart) => call<WidgetChatSession>("POST", "/widget/chats", null, input),
     getChat: (token: string) => call<WidgetChat>("GET", "/widget/chat", token),
-    sendChatMessage: (token: string, body: string) => call<WidgetChat>("POST", "/widget/chat/messages", token, { body }),
+    sendChatMessage: (token: string, message: WidgetMessageInput) => call<WidgetChat>("POST", "/widget/chat/messages", token, message),
+    uploadChatFile: (token: string, file: File) => call<WidgetAttachment>("POST", "/widget/chat/attachments", token, fileForm(file)),
     setTyping: (token: string, typing: boolean) => call<void>("POST", "/widget/chat/typing", token, { typing }),
     endChat: (token: string) => call<WidgetChat>("POST", "/widget/chat/end", token, {}),
     rateChat: (token: string, rating: WidgetChatRating) => call<WidgetChat>("POST", "/widget/chat/rating", token, rating),
@@ -123,8 +135,9 @@ export function createWidgetApi(apiBase: string) {
     listConversations: (visitorToken: string) => call<WidgetVisitorHistory>("GET", "/widget/visitor/conversations", visitorToken),
     getConversation: (visitorToken: string, conversationId: Id) =>
       call<WidgetConversation>("GET", `/widget/visitor/conversations/${encodeURIComponent(conversationId)}`, visitorToken),
-    replyToConversation: (visitorToken: string, conversationId: Id, body: string) =>
-      call<WidgetConversation>("POST", `/widget/visitor/conversations/${encodeURIComponent(conversationId)}/messages`, visitorToken, { body }),
+    replyToConversation: (visitorToken: string, conversationId: Id, message: WidgetMessageInput) =>
+      call<WidgetConversation>("POST", `/widget/visitor/conversations/${encodeURIComponent(conversationId)}/messages`, visitorToken, message),
+    uploadConversationFile: (visitorToken: string, file: File) => call<WidgetAttachment>("POST", "/widget/visitor/attachments", visitorToken, fileForm(file)),
     downloadConversationAttachment: async (visitorToken: string, conversationId: Id, attachmentId: Id) => {
       const path = `/widget/visitor/conversations/${encodeURIComponent(conversationId)}/attachments/${encodeURIComponent(attachmentId)}`;
       const response = await send("GET", path, visitorToken);

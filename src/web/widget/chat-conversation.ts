@@ -11,6 +11,9 @@ export type ChatEntry =
   | { kind: "agent"; id: string; text: string; author: string; ai: boolean; attachments: WidgetAttachment[] }
   | { kind: "event"; id: string; text: string };
 
+/** Uploads a file the customer picked, before the message that carries it. */
+export type UploadFile = (file: File) => Promise<WidgetAttachment>;
+
 /** Fetches one of the conversation's files with the token that may open it. */
 export type DownloadFile = (attachment: WidgetAttachment) => Promise<Blob>;
 
@@ -23,12 +26,14 @@ export interface ChatConversation {
   /** The team ended the chat from their side. */
   endedByTeam: boolean;
   /** Resolves true once the message is sent, or false when it failed (the error says why), so the composer can give the text back. */
-  send: (text: string) => Promise<boolean>;
+  send: (text: string, attachments: WidgetAttachment[]) => Promise<boolean>;
   /** The customer's draft has text in it, or is empty again. */
   setTyping: (typing: boolean) => void;
   end: () => void;
   /** Resolves once the rating is saved; rejects with what to tell the customer. */
   rate: (score: SatisfactionScore, comment: string) => Promise<void>;
-  /** Null while there's nothing to download from: a simulated chat, or a live one not started yet. */
+  /** Null while there's nothing to download from: a live chat not started yet. */
   downloadFile: DownloadFile | null;
+  /** Null while files are off, and in a live chat until its first message starts it. */
+  uploadFile: UploadFile | null;
 }
