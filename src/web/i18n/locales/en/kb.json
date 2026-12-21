@@ -9,7 +9,8 @@
     "what": "Categories",
     "all": "All articles",
     "emptyTitle": "No categories yet",
-    "emptyBody": "Articles are grouped by category, and you need one before you can write an article."
+    "emptyBody": "Articles are grouped by category, and you need one before you can write an article.",
+    "new": "New category"
   },
   "filter": {
     "label": "Show articles",
@@ -81,5 +82,27 @@
     "count_other": "{{count}} votes",
     "stats": "{{percent}}% found this helpful · {{votes}}",
     "none": "No “Was this helpful?” votes yet"
+  },
+  "categoryModal": {
+    "title": "New category",
+    "name": "Name",
+    "namePlaceholder": "Billing",
+    "nameRequired": "Give the category a name.",
+    "nameDuplicate": "You already have a category called {{name}}.",
+    "description": "Description",
+    "descriptionHint": "Shown under the name on the help centre.",
+    "icon": "Icon",
+    "icons": {
+      "book": "Book",
+      "rocket": "Rocket",
+      "key": "Key",
+      "form": "Form",
+      "cart": "Cart",
+      "plug": "Plug",
+      "flask": "Flask"
+    },
+    "privateNote": "New categories are private. Make one public in Settings → Help centre when its articles are ready.",
+    "submit": "Create category",
+    "created": "{{name}} created"
   }
 }

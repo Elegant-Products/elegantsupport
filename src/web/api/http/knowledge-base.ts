@@ -5,9 +5,10 @@ import { queryString, requestJson } from "./request";
 /** The knowledge base and the help centre's settings. The public help centre itself is server-rendered by the Worker. */
 export const knowledgeBaseApi: Pick<
   ApiClient,
-  "listKbCategories" | "listKbArticles" | "getKbArticle" | "saveKbArticle" | "getHelpCentreSettings" | "saveHelpCentreSettings" | "createHelpCentrePreview"
+  "listKbCategories" | "createKbCategory" | "listKbArticles" | "getKbArticle" | "saveKbArticle" | "getHelpCentreSettings" | "saveHelpCentreSettings" | "createHelpCentrePreview"
 > = {
   listKbCategories: () => requestJson<KbCategory[]>("GET", "/kb/categories"),
+  createKbCategory: (input) => requestJson<KbCategory>("POST", "/kb/categories", input),
   listKbArticles: (categoryId) => requestJson<KbArticle[]>("GET", `/kb/articles${queryString({ categoryId: categoryId ?? undefined })}`),
   getKbArticle: (articleId) => requestJson<KbArticle>("GET", `/kb/articles/${encodeURIComponent(articleId)}`),
   saveKbArticle: (input) => requestJson<KbArticle>("POST", "/kb/articles", input),

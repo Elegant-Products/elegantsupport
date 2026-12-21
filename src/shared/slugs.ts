@@ -27,3 +27,8 @@ export function firstFreeSlug(slug: string, taken: Set<string>): string {
 export function articleSlug(title: string, otherArticleSlugs: Set<string>): string {
   return firstFreeSlug(slugFrom(title, "article"), otherArticleSlugs);
 }
+
+/** A category's address on the help centre (/collections/<slug>): its name as a slug, unique among the workspace's categories. */
+export function categorySlug(name: string, otherCategorySlugs: Set<string>): string {
+  return firstFreeSlug(slugFrom(name, "collection"), otherCategorySlugs);
+}

@@ -1,9 +1,10 @@
+import { useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router";
 import { useTranslation } from "react-i18next";
 import { BookOpen, FolderOpen, Plus } from "lucide-react";
 import type { ArticleStatus, KbArticle } from "../../../shared/types";
 import { useKbArticles, useKbCategories } from "../../api/queries";
-import { ButtonLink } from "../../components/button";
+import { Button, ButtonLink } from "../../components/button";
 import { EmptyCard, LoadingCard, PageFrame, PageHeader } from "../../components/layout";
 import { SectionError, Skeleton } from "../../components/states";
 import { RowLink, Table, TableBody, TableHeader, TableRow, Td, Th } from "../../components/table";
@@ -16,6 +17,7 @@ import { ShortcutHint } from "../../shortcuts/shortcut-hint";
 import { HelpCentreLink } from "../../help-centre/help-centre-link";
 import { helpCentrePaths } from "../../../shared/help-centre";
 import { useCan } from "../../lib/permissions";
+import { NewCategoryModal } from "./category-new-modal";
 
 type StatusFilter = "all" | ArticleStatus;
 
@@ -89,7 +91,26 @@ export function KnowledgeBasePage() {
 
 function CategoryList({ selectedCategoryId, status }: { selectedCategoryId: string | null; status: StatusFilter }) {
   const { t } = useTranslation("kb");
+  const navigate = useNavigate();
+  const canEdit = useCan("editKnowledgeBase");
   const categories = useKbCategories();
+  const [creating, setCreating] = useState(false);
+
+  const newCategoryModal = creating ? (
+    <NewCategoryModal
+      existingCategories={categories.data ?? []}
+      onClose={() => setCreating(false)}
+      onCreated={(category) => {
+        setCreating(false);
+        navigate(kbPath(category.id, status));
+      }}
+    />
+  ) : null;
+  const newCategoryButton = canEdit ? (
+    <Button variant="ghost" size="small" icon={<Plus className="size-4" aria-hidden="true" />} onClick={() => setCreating(true)}>
+      {t("categories.new")}
+    </Button>
+  ) : null;
 
   if (categories.isPending) {
     return (
@@ -104,7 +125,18 @@ function CategoryList({ selectedCategoryId, status }: { selectedCategoryId: stri
     return <SectionError what={t("categories.what")} onRetry={() => void categories.refetch()} retrying={categories.isFetching} />;
   }
   if (categories.data.length === 0) {
-    return <EmptyCard icon={<FolderOpen className="size-5" />} title={t("categories.emptyTitle")} body={t("categories.emptyBody")} className="py-8" />;
+    return (
+      <>
+        <EmptyCard
+          icon={<FolderOpen className="size-5" />}
+          title={t("categories.emptyTitle")}
+          body={t("categories.emptyBody")}
+          action={newCategoryButton}
+          className="py-8"
+        />
+        {newCategoryModal}
+      </>
+    );
   }
 
   const categoryList = categories.data;
@@ -125,6 +157,8 @@ function CategoryList({ selectedCategoryId, status }: { selectedCategoryId: stri
           </li>
         ))}
       </ul>
+      {newCategoryButton ? <div className="mt-1 border-t border-line pt-1">{newCategoryButton}</div> : null}
+      {newCategoryModal}
     </nav>
   );
 }

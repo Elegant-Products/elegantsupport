@@ -1,12 +1,12 @@
 import { z } from "zod";
 import { SEARCH_MIN_LENGTH, SEARCH_RESULTS_PER_GROUP } from "../../../shared/search";
-import { getKbArticle, saveKbArticle } from "../../domain/knowledge-base";
+import { createKbCategory, getKbArticle, saveKbArticle } from "../../domain/knowledge-base";
 import { searchArticles } from "../../domain/search";
 import { RequestError } from "../../lib/errors";
-import { articleInputSchema } from "../../lib/schemas";
+import { articleInputSchema, categoryInputSchema } from "../../lib/schemas";
 import { defineTool, type McpTool } from "./tool";
 
-/** The knowledge base: search, read, and drafts. Publishing stays with a person in the dashboard. */
+/** The knowledge base: search, read, drafts and new categories. Publishing stays with a person in the dashboard. */
 
 const articleId = z.string().min(1).describe("The article's id, like ka_….");
 
@@ -62,4 +62,18 @@ const saveDraftArticle = defineTool({
   },
 });
 
-export const knowledgeBaseTools: McpTool[] = [searchKnowledgeBase, getArticle, saveDraftArticle];
+const createCategory = defineTool({
+  name: "create_kb_category",
+  title: "Create a knowledge base category",
+  description:
+    "Adds a category at the end of the knowledge base, for grouping articles. Its name must be new in the workspace; " +
+    "the description shows under it on the help centre, and the icon is one of book, rocket, key, form, cart, plug or flask. " +
+    "It starts private: a teammate makes it public in Settings → Help centre. Returns the category, whose id save_draft_article takes. " +
+    "Check get_workspace_reference first: the category you want may already exist.",
+  input: categoryInputSchema,
+  readOnly: false,
+  permission: "editKnowledgeBase",
+  run: ({ db, member }, input) => createKbCategory(db, member.workspace.id, input),
+});
+
+export const knowledgeBaseTools: McpTool[] = [searchKnowledgeBase, getArticle, saveDraftArticle, createCategory];

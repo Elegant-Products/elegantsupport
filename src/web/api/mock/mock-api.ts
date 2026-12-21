@@ -1,8 +1,8 @@
-import type { Agent, Attachment, KbArticle, LiveChat, Ticket, TrashKind } from "../../../shared/types";
+import type { Agent, Attachment, KbArticle, KbCategory, LiveChat, Ticket, TrashKind } from "../../../shared/types";
 import { firstName } from "../../lib/format";
 import { TOO_LARGE_FOR_ONE_EMAIL_MESSAGE, tooLargeForItsEmail } from "../../../shared/attachments";
 import { isUploadableImageType } from "../../../shared/images";
-import { articleSlug } from "../../../shared/slugs";
+import { articleSlug, categorySlug } from "../../../shared/slugs";
 import { ApiError, type ApiClient } from "../client";
 import * as data from "./fixtures";
 import { respond } from "./simulate";
@@ -358,6 +358,27 @@ export function createMockApi(): ApiClient {
     // ---------- Knowledge base ----------
     listKbCategories: () =>
       respond("listKbCategories", () => store.kbCategories.map((category) => ({ ...category, articleCount: articlesIn(category.id).length }))),
+    createKbCategory: (input) =>
+      respond("createKbCategory", () => {
+        const name = input.name.trim();
+        const takenSlugs = new Set<string>();
+        for (const category of store.kbCategories) {
+          if (category.name.toLowerCase() === name.toLowerCase()) {
+            throw new ApiError(`You already have a category called ${category.name}. Choose another name.`, 409);
+          }
+          takenSlugs.add(category.slug);
+        }
+        const category: KbCategory = {
+          id: newId("kc"),
+          name,
+          slug: categorySlug(name, takenSlugs),
+          description: input.description.trim(),
+          icon: input.icon,
+          articleCount: 0,
+        };
+        store.kbCategories = [...store.kbCategories, category];
+        return category;
+      }),
     listKbArticles: (categoryId) =>
       respond("listKbArticles", () =>
         (categoryId ? articlesIn(categoryId) : notTrashed(store.kbArticles)).sort((a, b) => b.updatedAt.localeCompare(a.updatedAt)),

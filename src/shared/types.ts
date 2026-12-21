@@ -758,6 +758,13 @@ export interface KbCategory {
   articleCount: number;
 }
 
+/** What New category saves. The slug follows the name, and a new category starts private on the help centre. */
+export interface KbCategoryInput {
+  name: string;
+  description: string;
+  icon: KbCategoryIcon;
+}
+
 /** The icons a category can show on the help centre. */
 export type KbCategoryIcon = "rocket" | "key" | "form" | "cart" | "plug" | "flask" | "book";
 

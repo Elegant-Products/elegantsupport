@@ -211,7 +211,7 @@ describe("MCP tools", () => {
     const ticketId = await addTicket(workspaceId);
     const { access_token: token } = await connectApp(cookie);
 
-    expect(await toolNames(token)).toEqual(["search_knowledge_base", "get_article", "save_draft_article", "get_workspace_reference"]);
+    expect(await toolNames(token)).toEqual(["search_knowledge_base", "get_article", "save_draft_article", "create_kb_category", "get_workspace_reference"]);
     const refused = await callTool(token, "get_conversation", { conversationId: ticketId });
     expect(refused).toMatchObject({ isError: true, text: "Your role doesn't allow this. Ask an admin if you need it." });
     const reference = await callTool(token, "get_workspace_reference");
@@ -255,6 +255,23 @@ describe("MCP tools", () => {
     expect(await toolNames(agentToken)).not.toContain("trash_conversation");
     const refused = await callTool(agentToken, "trash_conversation", { conversationId: agentTicket });
     expect(refused).toMatchObject({ isError: true, text: "Your role doesn't allow this. Ask an admin if you need it." });
+  });
+
+  it("create a category that drafts can go in, with a unique name and slug", async () => {
+    const { workspaceId, cookie } = await signedInAs("admin");
+    await addKbCategory(workspaceId, { name: "Billing" });
+    const { access_token: token } = await connectApp(cookie);
+
+    const created = await callTool(token, "create_kb_category", { name: "Billing & refunds", description: "Plans and invoices.", icon: "cart" });
+    expect(created.value).toMatchObject({ name: "Billing & refunds", slug: "billing-refunds", icon: "cart", articleCount: 0 });
+    const categoryId = (created.value as { id: string }).id;
+    const draft = await callTool(token, "save_draft_article", { categoryId, title: "Refunds", body: "Within 14 days." });
+    expect(draft.value).toMatchObject({ categoryId, status: "draft" });
+
+    const duplicate = await callTool(token, "create_kb_category", { name: "billing", description: "", icon: "book" });
+    expect(duplicate).toMatchObject({ isError: true });
+    const badIcon = await callTool(token, "create_kb_category", { name: "Guides", description: "", icon: "star" });
+    expect(badIcon.isError).toBe(true);
   });
 
   it("draft articles, and leave published ones alone", async () => {

@@ -22,6 +22,7 @@ import type {
   KbArticleInput,
   LiveEvent,
   KbCategory,
+  KbCategoryInput,
   Mailbox,
   InboundEmailSetup,
   SenderDomain,
@@ -199,6 +200,8 @@ export interface ApiClient {
 
   // Knowledge base
   listKbCategories(): Promise<KbCategory[]>;
+  /** Adds a category at the end of the knowledge base, private on the help centre until Settings → Help centre makes it public. */
+  createKbCategory(input: KbCategoryInput): Promise<KbCategory>;
   listKbArticles(categoryId: Id | null): Promise<KbArticle[]>;
   getKbArticle(articleId: Id): Promise<KbArticle>;
   saveKbArticle(input: KbArticleInput): Promise<KbArticle>;

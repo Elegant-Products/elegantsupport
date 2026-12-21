@@ -1,16 +1,16 @@
 import { and, asc, count, desc, eq, gt, isNotNull, isNull, ne, type SQL, sql } from "drizzle-orm";
-import type { Id, KbArticle, KbArticleInput, KbCategory } from "../../shared/types";
+import type { Id, KbArticle, KbArticleInput, KbCategory, KbCategoryInput } from "../../shared/types";
 import type { Db } from "../db/client";
 import { agents, kbArticles, kbCategories, users } from "../db/schema";
 import type { SignedInMember } from "../env";
-import { notFound } from "../lib/errors";
+import { notFound, RequestError } from "../lib/errors";
 import { newId } from "../lib/ids";
-import { articleSlug } from "../../shared/slugs";
+import { articleSlug, categorySlug } from "../../shared/slugs";
 import { isoTime } from "../lib/time";
 
 /**
  * The knowledge base as agents see it: categories with their article counts,
- * articles of every status, and saving one. The public help centre reads the
+ * creating a category, articles of every status, and saving one. The public help centre reads the
  * same tables through domain/help-centre-site.ts, which only ever shows
  * published articles in public collections.
  */
@@ -43,6 +43,36 @@ export async function listKbCategories(db: Db, workspaceId: Id): Promise<KbCateg
     });
   }
   return listed;
+}
+
+/**
+ * Adds a category at the end of the knowledge base. Its slug follows the name, -2 and on
+ * when another category has it. It starts private: Settings → Help centre makes it public.
+ */
+export async function createKbCategory(db: Db, workspaceId: Id, input: KbCategoryInput): Promise<KbCategory> {
+  const name = input.name.trim();
+  const existing = await db.select().from(kbCategories).where(eq(kbCategories.workspaceId, workspaceId));
+  const takenSlugs = new Set<string>();
+  let lastPosition = -1;
+  for (const category of existing) {
+    if (category.name.toLowerCase() === name.toLowerCase()) {
+      throw new RequestError(409, `You already have a category called ${category.name}. Choose another name.`);
+    }
+    takenSlugs.add(category.slug);
+    lastPosition = Math.max(lastPosition, category.position);
+  }
+
+  const category = {
+    id: newId("kc"),
+    workspaceId,
+    name,
+    slug: categorySlug(name, takenSlugs),
+    description: input.description.trim(),
+    icon: input.icon,
+    position: lastPosition + 1,
+  };
+  await db.insert(kbCategories).values(category);
+  return { id: category.id, name: category.name, slug: category.slug, description: category.description, icon: category.icon, articleCount: 0 };
 }
 
 /** A category of this workspace, or a 404. */

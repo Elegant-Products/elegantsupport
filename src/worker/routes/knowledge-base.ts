@@ -5,15 +5,15 @@ import type { HelpCentreSettingsInput, KbArticleInput } from "../../shared/types
 import { requirePermission } from "../auth/middleware";
 import { createHelpCentrePreview } from "../domain/help-centre-preview";
 import { getHelpCentreSettings, helpCentreAddress, saveHelpCentreSettings } from "../domain/help-centre-settings";
-import { getKbArticle, listKbArticles, listKbCategories, saveKbArticle } from "../domain/knowledge-base";
+import { createKbCategory, getKbArticle, listKbArticles, listKbCategories, saveKbArticle } from "../domain/knowledge-base";
 import type { AppEnv } from "../env";
 import { RequestError } from "../lib/errors";
-import { articleInputSchema } from "../lib/schemas";
+import { articleInputSchema, categoryInputSchema } from "../lib/schemas";
 import { jsonBody, queryParams } from "../lib/validation";
 
 /**
  * The knowledge base and Settings → Help centre. Every member reads them and can
- * preview the help centre; saving an article needs editKnowledgeBase, saving the help
+ * preview the help centre; adding a category or saving an article needs editKnowledgeBase, saving the help
  * centre manageSettings.
  */
 export const knowledgeBaseRoutes = new Hono<AppEnv>();
@@ -42,6 +42,11 @@ function checkPublishable(input: KbArticleInput): void {
 
 knowledgeBaseRoutes.get("/kb/categories", async (context) => {
   return context.json(await listKbCategories(context.var.db, context.var.member.workspace.id));
+});
+
+knowledgeBaseRoutes.post("/kb/categories", requirePermission("editKnowledgeBase"), jsonBody(categoryInputSchema), async (context) => {
+  const category = await createKbCategory(context.var.db, context.var.member.workspace.id, context.req.valid("json"));
+  return context.json(category, 201);
 });
 
 knowledgeBaseRoutes.get("/kb/articles", queryParams(articleListSchema), async (context) => {

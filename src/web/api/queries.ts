@@ -569,6 +569,7 @@ export function useMarkAllNotificationsRead() {
 export const useSaveSavedReply = () => useApiMutation(api.saveSavedReply, [keys.savedReplies]);
 
 export const useSaveKbArticle = () => useApiMutation(api.saveKbArticle, [keys.kb]);
+export const useCreateKbCategory = () => useApiMutation(api.createKbCategory, [keys.kbCategories]);
 export const useUploadImage = () => useMutation({ mutationFn: api.uploadImage });
 
 interface UploadAttachmentInput {

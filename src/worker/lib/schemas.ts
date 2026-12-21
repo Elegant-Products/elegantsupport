@@ -1,6 +1,6 @@
 import { z } from "zod";
-import { ARTICLE_TITLE_MAX_LENGTH } from "../../shared/knowledge-base";
-import type { InboxView, KbArticleInput, NewMessageInput, TicketPatch, WidgetMessageInput } from "../../shared/types";
+import { ARTICLE_TITLE_MAX_LENGTH, CATEGORY_DESCRIPTION_MAX_LENGTH, CATEGORY_NAME_MAX_LENGTH, KB_CATEGORY_ICONS } from "../../shared/knowledge-base";
+import type { InboxView, KbArticleInput, KbCategoryInput, NewMessageInput, TicketPatch, WidgetMessageInput } from "../../shared/types";
 
 /**
  * zod pieces more than one route checks requests with, and the MCP server's tools
@@ -92,3 +92,11 @@ export const articleInputSchema = z.object({
   body: z.string(),
   status: z.enum(["draft", "published"]),
 }) satisfies z.ZodType<KbArticleInput>;
+
+const categoryIconSchema = z.enum(KB_CATEGORY_ICONS);
+
+export const categoryInputSchema = z.object({
+  name: z.string().trim().min(1).max(CATEGORY_NAME_MAX_LENGTH),
+  description: z.string().trim().max(CATEGORY_DESCRIPTION_MAX_LENGTH),
+  icon: categoryIconSchema,
+}) satisfies z.ZodType<KbCategoryInput>;
