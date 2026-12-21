@@ -14,6 +14,7 @@ import {
   countArticleView,
   findArticlePage,
   findCollectionPage,
+  findRenamedCollectionSlug,
   loadPublicHelpCentre,
   presentSite,
   recordHelpfulVote,
@@ -146,9 +147,15 @@ helpCentreApp.get("/", (context) => {
   return sendPage(context, <HomePage page={context.var.page} />);
 });
 
-helpCentreApp.get("/collections/:slug", (context) => {
-  const content = findCollectionPage(context.var.help, context.req.param("slug"));
+helpCentreApp.get("/collections/:slug", async (context) => {
+  const slug = context.req.param("slug");
+  const content = findCollectionPage(context.var.help, slug);
   if (!content) {
+    // A renamed collection's old address moves for good to its new one.
+    const currentSlug = await findRenamedCollectionSlug(context.var.db, context.var.help, slug);
+    if (currentSlug) {
+      return context.redirect(pageLink(helpCentrePaths.collection(currentSlug)), 301);
+    }
     return notFoundPage(context);
   }
   return sendPage(context, <CollectionPage page={context.var.page} content={content} />);

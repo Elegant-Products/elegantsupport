@@ -11,7 +11,7 @@ import type {
   Workspace,
 } from "../../shared/types";
 import { selectByIds, type Db } from "../db/client";
-import { kbArticles, kbCategories, workspaces } from "../db/schema";
+import { kbArticles, kbCategories, kbCategoryOldSlugs, workspaces } from "../db/schema";
 import { notFound } from "../lib/errors";
 import { readHelpCentreSettings } from "./help-centre-settings";
 import { toWorkspace } from "./workspace";
@@ -169,6 +169,22 @@ export function findCollectionPage(help: PublicHelpCentre, slug: string): HelpCe
     articles.push(summariseFromStart(help, article));
   }
   return { collection: presentCollection(help, category), articles };
+}
+
+/**
+ * The current slug of a public collection that used to be at this address before it was
+ * renamed, so the help centre can redirect there. Null when no public collection had it.
+ */
+export async function findRenamedCollectionSlug(db: Db, help: PublicHelpCentre, oldSlug: string): Promise<string | null> {
+  const [row] = await db
+    .select({ categoryId: kbCategoryOldSlugs.categoryId })
+    .from(kbCategoryOldSlugs)
+    .where(and(eq(kbCategoryOldSlugs.workspaceId, help.workspace.id), eq(kbCategoryOldSlugs.slug, oldSlug)));
+  if (!row) {
+    return null;
+  }
+  const category = help.categories.find((candidate) => candidate.id === row.categoryId);
+  return category?.slug ?? null;
 }
 
 /** /articles/:slug: the article and up to three others from its collection, most read first. Null when no public article has that address. */

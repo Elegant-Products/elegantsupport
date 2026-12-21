@@ -1,7 +1,7 @@
 import { and, asc, count, desc, eq, gt, isNotNull, isNull, ne, type SQL, sql } from "drizzle-orm";
 import type { Id, KbArticle, KbArticleInput, KbCategory, KbCategoryInput, Workspace } from "../../shared/types";
 import { runTogether, type Db, type Statement } from "../db/client";
-import { agents, kbArticles, kbCategories, users } from "../db/schema";
+import { agents, kbArticles, kbCategories, kbCategoryOldSlugs, users } from "../db/schema";
 import type { SignedInMember } from "../env";
 import { notFound, RequestError } from "../lib/errors";
 import { newId } from "../lib/ids";
@@ -105,11 +105,27 @@ export async function createKbCategory(db: Db, workspace: Workspace, input: KbCa
     position: lastPosition + 1,
   };
   await keepPublicCategoriesAsTheyAre(db, workspace, now);
-  await db.insert(kbCategories).values(row);
+  await runTogether(db, [db.insert(kbCategories).values(row), forgetOldSlug(db, workspace.id, row.slug)]);
   return toKbCategory(row, 0);
 }
 
-/** Renames a category and changes its description and icon. Like an article's, its slug follows the name. */
+/** A category that takes a slug another category used to have wins it: that old address stops redirecting. */
+function forgetOldSlug(db: Db, workspaceId: Id, slug: string): Statement {
+  return db.delete(kbCategoryOldSlugs).where(and(eq(kbCategoryOldSlugs.workspaceId, workspaceId), eq(kbCategoryOldSlugs.slug, slug)));
+}
+
+/** Keeps a renamed category's previous slug, so its old help centre address redirects to the new one. */
+function keepOldSlug(db: Db, workspaceId: Id, slug: string, categoryId: Id): Statement {
+  return db
+    .insert(kbCategoryOldSlugs)
+    .values({ workspaceId, slug, categoryId })
+    .onConflictDoUpdate({ target: [kbCategoryOldSlugs.workspaceId, kbCategoryOldSlugs.slug], set: { categoryId } });
+}
+
+/**
+ * Renames a category and changes its description and icon. Like an article's, its slug follows
+ * the name; the old slug is kept, so links to the category's old address still reach it.
+ */
 export async function updateKbCategory(db: Db, workspaceId: Id, categoryId: Id, input: KbCategoryInput): Promise<KbCategory> {
   const categories = await categoryRows(db, workspaceId);
   const existing = categories.find((category) => category.id === categoryId);
@@ -118,10 +134,17 @@ export async function updateKbCategory(db: Db, workspaceId: Id, categoryId: Id, 
   }
   const name = input.name.trim();
   const changes = { name, slug: slugForName(categories, name, categoryId), description: input.description.trim(), icon: input.icon };
-  await db
-    .update(kbCategories)
-    .set(changes)
-    .where(and(eq(kbCategories.workspaceId, workspaceId), eq(kbCategories.id, categoryId)));
+  const statements: Statement[] = [
+    db
+      .update(kbCategories)
+      .set(changes)
+      .where(and(eq(kbCategories.workspaceId, workspaceId), eq(kbCategories.id, categoryId))),
+  ];
+  const slugChanged = changes.slug !== existing.slug;
+  if (slugChanged) {
+    statements.push(forgetOldSlug(db, workspaceId, changes.slug), keepOldSlug(db, workspaceId, existing.slug, categoryId));
+  }
+  await runTogether(db, statements);
   return toKbCategory({ ...existing, ...changes }, await articlesInCategory(db, workspaceId, categoryId));
 }
 

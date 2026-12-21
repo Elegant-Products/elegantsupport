@@ -5,6 +5,7 @@ import type { HelpCentrePreview, HelpCentreSettingsInput, StoredWidgetSettings }
 import { hashToken } from "../src/worker/auth/tokens";
 import { customers, helpCentrePreviews, kbArticles, messages, tickets } from "../src/worker/db/schema";
 import { createHelpCentrePreview } from "../src/worker/domain/help-centre-preview";
+import { updateKbCategory } from "../src/worker/domain/knowledge-base";
 import { writeSettingsDocument } from "../src/worker/domain/workspace-settings";
 import { addHelpCentreWorkspace, addKbArticle, addKbCategory, addMailbox, callHelpCentre, postForm } from "./support/knowledge-base-world";
 import { addAgent, addWorkspace, callApi, db, jsonRequest, signInAs } from "./support/world";
@@ -55,6 +56,19 @@ beforeEach(async () => {
 });
 
 describe("the help centre's pages", () => {
+  it("send a renamed collection's old address to its new one for good, but not a private collection's", async () => {
+    const renamed = await addKbCategory(workspaceId, { name: "Old billing", position: 2 });
+    const hidden = await addKbCategory(workspaceId, { name: "Old beta", position: 3 });
+    await useSettings({ publicCategoryIds: [publicCategory.id, renamed.id] });
+    await updateKbCategory(db, workspaceId, renamed.id, { name: "Plans and billing", description: "", icon: "cart" });
+    await updateKbCategory(db, workspaceId, hidden.id, { name: "Labs", description: "", icon: "flask" });
+
+    const response = await callHelpCentre(`/collections/${renamed.slug}`, { redirect: "manual" });
+    expect(response.status).toBe(301);
+    expect(response.headers.get("Location")).toBe("/help/collections/plans-and-billing");
+    expect((await page(`/collections/${hidden.slug}`)).status).toBe(404);
+  });
+
   it("show public collections on the home page, with the title, description and canonical address", async () => {
     await addKbArticle(workspaceId, publicCategory.id, { title: "Install the plugin" });
     const { status, html } = await page("");

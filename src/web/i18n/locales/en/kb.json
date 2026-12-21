@@ -116,6 +116,6 @@
     "create": "Create category",
     "save": "Save changes",
     "updated": "{{name}} saved",
-    "renameNote": "Renaming a category changes its address on the help centre, so old links to it stop working."
+    "renameNote": "Renaming a category changes its address on the help centre. Links to the old address still work: they go to the new one."
   }
 }

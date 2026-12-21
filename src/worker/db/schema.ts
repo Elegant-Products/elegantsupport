@@ -508,6 +508,19 @@ export const kbCategories = sqliteTable(
   (table) => [uniqueIndex("kb_categories_workspace_slug").on(table.workspaceId, table.slug)],
 );
 
+/** A category's earlier help centre addresses, kept when it's renamed so /collections/<old slug> redirects. */
+export const kbCategoryOldSlugs = sqliteTable(
+  "kb_category_old_slugs",
+  {
+    workspaceId: workspaceId(),
+    slug: text("slug").notNull(),
+    categoryId: text("category_id")
+      .notNull()
+      .references(() => kbCategories.id, { onDelete: "cascade" }),
+  },
+  (table) => [primaryKey({ columns: [table.workspaceId, table.slug] }), index("kb_category_old_slugs_category").on(table.categoryId)],
+);
+
 export const kbArticles = sqliteTable(
   "kb_articles",
   {
