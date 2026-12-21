@@ -14,7 +14,8 @@ import type { PickedFile } from "../lib/use-file-uploads";
 import { useLiveChat } from "./use-live-chat";
 import { useSimulatedChat } from "./use-simulated-chat";
 import { TurnstileCheck, useTurnstileToken, type TurnstileToken } from "./turnstile-check";
-import type { WidgetChatMode } from "./widget-source";
+import { readVisitorToken } from "./visitor-token";
+import type { LiveWidget, WidgetChatMode } from "./widget-source";
 import { WidgetBackButton, WidgetSpinner } from "./widget-ui";
 
 /**
@@ -23,7 +24,8 @@ import { WidgetBackButton, WidgetSpinner } from "./widget-ui";
  * demo against the Worker talk to the real chat API (useLiveChat).
  */
 
-type ChatStage = "details" | "chatting" | "ended";
+/** "checking": asking the server whether this returning visitor confirmed their email, before asking for it. */
+type ChatStage = "checking" | "details" | "chatting" | "ended";
 
 interface WidgetChatProps {
   brandColor: string;
@@ -42,17 +44,65 @@ interface WidgetChatProps {
   resume: WidgetChatSession | null;
 }
 
-function firstStage(props: WidgetChatProps): ChatStage {
-  if (props.resume === null && props.emailRule === "required") {
+/** Where a chat starts when the visitor's email isn't known: the details step only when the settings require an email. */
+function stageWithoutEmail(emailRule: Exclude<WidgetFieldRule, "hidden">): ChatStage {
+  if (emailRule === "required") {
     return "details";
   }
   return "chatting";
 }
 
+function firstStage(props: WidgetChatProps): ChatStage {
+  if (props.resume !== null) {
+    return "chatting";
+  }
+  // A returning visitor may have confirmed their email in their conversations: then it isn't asked again.
+  if (props.mode.kind === "live" && readVisitorToken(props.mode.embedKey) !== null) {
+    return "checking";
+  }
+  return stageWithoutEmail(props.emailRule);
+}
+
+/** The email this browser's visitor confirmed with a code; null when there's none, or it can't be read. */
+async function readConfirmedEmail(live: LiveWidget): Promise<string | null> {
+  const visitorToken = readVisitorToken(live.embedKey);
+  if (visitorToken === null) {
+    return null;
+  }
+  try {
+    const history = await live.api.listConversations(visitorToken);
+    return history.verifiedEmail;
+  } catch {
+    return null;
+  }
+}
+
 export function WidgetChat(props: WidgetChatProps) {
+  const { t } = useTranslation("widget");
   const [stage, setStage] = useState<ChatStage>(() => firstStage(props));
   const [email, setEmail] = useState("");
-  const { brandColor, onBack } = props;
+  const { brandColor, onBack, mode, emailRule } = props;
+
+  useEffect(() => {
+    if (stage !== "checking" || mode.kind !== "live") {
+      return;
+    }
+    let current = true;
+    void readConfirmedEmail(mode).then((confirmedEmail) => {
+      if (!current) {
+        return;
+      }
+      if (confirmedEmail !== null) {
+        setEmail(confirmedEmail);
+        setStage("chatting");
+        return;
+      }
+      setStage(stageWithoutEmail(emailRule));
+    });
+    return () => {
+      current = false;
+    };
+  }, [stage, mode, emailRule]);
 
   function start(givenEmail: string) {
     setEmail(givenEmail);
@@ -62,6 +112,14 @@ export function WidgetChat(props: WidgetChatProps) {
   // A chat picked up again carries on even if everyone has gone offline since.
   if (!props.teamOnline && props.resume === null) {
     return <AwayState brandColor={brandColor} onBack={onBack} onLeaveMessage={props.onLeaveMessage} />;
+  }
+  if (stage === "checking") {
+    return (
+      <p className="flex items-center gap-2 p-4 text-[13px] text-widget-muted">
+        <WidgetSpinner />
+        {t("chat.checking")}
+      </p>
+    );
   }
   if (stage === "details") {
     return <DetailsStep brandColor={brandColor} onBack={onBack} onStart={start} />;
