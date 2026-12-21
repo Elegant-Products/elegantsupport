@@ -211,7 +211,16 @@ describe("MCP tools", () => {
     const ticketId = await addTicket(workspaceId);
     const { access_token: token } = await connectApp(cookie);
 
-    expect(await toolNames(token)).toEqual(["search_knowledge_base", "get_article", "save_draft_article", "create_kb_category", "get_workspace_reference"]);
+    expect(await toolNames(token)).toEqual([
+      "search_knowledge_base",
+      "get_article",
+      "save_draft_article",
+      "create_kb_category",
+      "update_kb_category",
+      "reorder_kb_categories",
+      "delete_kb_category",
+      "get_workspace_reference",
+    ]);
     const refused = await callTool(token, "get_conversation", { conversationId: ticketId });
     expect(refused).toMatchObject({ isError: true, text: "Your role doesn't allow this. Ask an admin if you need it." });
     const reference = await callTool(token, "get_workspace_reference");
@@ -272,6 +281,24 @@ describe("MCP tools", () => {
     expect(duplicate).toMatchObject({ isError: true });
     const badIcon = await callTool(token, "create_kb_category", { name: "Guides", description: "", icon: "star" });
     expect(badIcon.isError).toBe(true);
+  });
+
+  it("rename, reorder and delete categories through the knowledge base's own rules", async () => {
+    const { workspaceId, cookie } = await signedInAs("admin");
+    const billing = await addKbCategory(workspaceId, { name: "Billing", position: 0 });
+    const guides = await addKbCategory(workspaceId, { name: "Guides", position: 1 });
+    await addKbArticle(workspaceId, guides.id);
+    const { access_token: token } = await connectApp(cookie);
+
+    const renamed = await callTool(token, "update_kb_category", { categoryId: billing.id, name: "Plans", description: "Prices.", icon: "cart" });
+    expect(renamed.value).toMatchObject({ id: billing.id, name: "Plans", slug: "plans" });
+
+    const reordered = await callTool(token, "reorder_kb_categories", { categoryIds: [guides.id, billing.id] });
+    expect((reordered.value as { categories: Array<{ id: string }> }).categories.map((each) => each.id)).toEqual([guides.id, billing.id]);
+    expect((await callTool(token, "reorder_kb_categories", { categoryIds: [guides.id] })).isError).toBe(true);
+
+    expect((await callTool(token, "delete_kb_category", { categoryId: guides.id })).isError).toBe(true);
+    expect((await callTool(token, "delete_kb_category", { categoryId: billing.id })).value).toEqual({ deleted: billing.id });
   });
 
   it("draft articles, and leave published ones alone", async () => {
