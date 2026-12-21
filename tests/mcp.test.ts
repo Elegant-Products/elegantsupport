@@ -199,6 +199,7 @@ describe("MCP tools", () => {
     expect((await callTool(token, "get_conversation", { conversationId: theirTicket })).isError).toBe(true);
     expect((await callTool(token, "add_message", { conversationId: theirTicket, kind: "note", body: "Hi" })).isError).toBe(true);
     expect((await callTool(token, "update_conversation", { conversationId: theirTicket, status: "closed" })).isError).toBe(true);
+    expect((await callTool(token, "trash_conversation", { conversationId: theirTicket })).isError).toBe(true);
     expect((await callTool(token, "get_article", { articleId: theirArticle.id })).isError).toBe(true);
     expect((await callTool(token, "search_knowledge_base", { query: "their" })).value).toEqual({ articles: [] });
     const draftInTheirCategory = await callTool(token, "save_draft_article", { categoryId: theirCategory.id, title: "Mine", body: "Text" });
@@ -236,6 +237,24 @@ describe("MCP tools", () => {
     const badArguments = await callTool(token, "update_conversation", { conversationId: ticketId, status: "done" });
     expect(badArguments.isError).toBe(true);
     expect(badArguments.text).toContain("status");
+  });
+
+  it("move a conversation to Trash only for roles that may delete tickets", async () => {
+    const admin = await signedInAs("admin");
+    const ticketId = await addTicket(admin.workspaceId);
+    const { access_token: adminToken } = await connectApp(admin.cookie);
+
+    const trashed = await callTool(adminToken, "trash_conversation", { conversationId: ticketId });
+    expect(trashed.value).toMatchObject({ id: ticketId });
+    expect((trashed.value as { trashedAt: string | null }).trashedAt).not.toBeNull();
+    expect((await callTool(adminToken, "list_conversations")).value).toMatchObject({ total: 0 });
+
+    const agent = await signedInAs("agent");
+    const agentTicket = await addTicket(agent.workspaceId);
+    const { access_token: agentToken } = await connectApp(agent.cookie);
+    expect(await toolNames(agentToken)).not.toContain("trash_conversation");
+    const refused = await callTool(agentToken, "trash_conversation", { conversationId: agentTicket });
+    expect(refused).toMatchObject({ isError: true, text: "Your role doesn't allow this. Ask an admin if you need it." });
   });
 
   it("draft articles, and leave published ones alone", async () => {

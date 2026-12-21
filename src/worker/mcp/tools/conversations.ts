@@ -1,13 +1,16 @@
 import { z } from "zod";
+import { TRASH_RETENTION_DAYS } from "../../../shared/trash";
 import type { TicketFilter, TicketPatch } from "../../../shared/types";
 import { addAgentMessage } from "../../domain/replies";
-import { getFullTicket } from "../../domain/ticket-records";
+import { getFullTicket, getTicketSummary } from "../../domain/ticket-records";
 import { listTickets, updateTicket } from "../../domain/tickets";
+import { moveToTrash } from "../../domain/trash";
+import { trashKinds } from "../../domain/trash-kinds";
 import { RequestError } from "../../lib/errors";
 import { inboxViewSchema, newMessageSchema, ticketPatchSchema } from "../../lib/schemas";
 import { defineTool, MAX_LISTED, type McpTool, type ToolContext } from "./tool";
 
-/** Conversations (tickets): the inbox's views, search, one thread, replying, and changing status, assignee or tags. */
+/** Conversations (tickets): the inbox's views, search, one thread, replying, changing status, assignee or tags, and Trash. */
 
 const VIEWS_EXPLAINED =
   "Views: unassigned (open, nobody assigned), mine (assigned to you), chats (live chats in progress), ai (assigned to the AI teammate), " +
@@ -112,4 +115,20 @@ const updateConversation = defineTool({
   },
 });
 
-export const conversationTools: McpTool[] = [listConversations, searchConversations, getConversation, addMessage, updateConversation];
+const trashConversation = defineTool({
+  name: "trash_conversation",
+  title: "Move a conversation to Trash",
+  description:
+    "Moves a conversation to Trash, as the inbox's Trash action does: it leaves every inbox view and the customer gets nothing. " +
+    `A teammate can restore it from Trash in the dashboard for ${TRASH_RETENTION_DAYS} days, then it is deleted for good. ` +
+    "Use it for spam, tests and duplicates; to finish a real conversation, close it with update_conversation instead.",
+  input: z.object({ conversationId }),
+  readOnly: false,
+  permission: trashKinds.conversation.permission,
+  run: async ({ env, db, member, now }, input) => {
+    await moveToTrash(env, db, member, trashKinds.conversation, input.conversationId, now);
+    return getTicketSummary(db, member.workspace.id, input.conversationId);
+  },
+});
+
+export const conversationTools: McpTool[] = [listConversations, searchConversations, getConversation, addMessage, updateConversation, trashConversation];
