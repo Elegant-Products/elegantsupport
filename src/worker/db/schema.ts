@@ -187,6 +187,36 @@ export const installAddress = sqliteTable("install_address", {
   savedAt: text("saved_at").notNull(),
 });
 
+/** A device an agent turned push notifications on for (domain/push.ts). */
+export const pushDevices = sqliteTable(
+  "push_devices",
+  {
+    id: text("id").primaryKey(),
+    workspaceId: workspaceId(),
+    agentId: text("agent_id")
+      .notNull()
+      .references(() => agents.id, { onDelete: "cascade" }),
+    /** The browser's push service address for this device. */
+    endpoint: text("endpoint").notNull(),
+    /** The browser's public key and auth secret, base64url: push messages are encrypted to them. */
+    p256dh: text("p256dh").notNull(),
+    auth: text("auth").notNull(),
+    /** Which browser and system, like "Chrome on macOS", so the agent can tell devices apart. */
+    label: text("label").notNull(),
+    createdAt: text("created_at").notNull(),
+    lastUsedAt: text("last_used_at").notNull(),
+  },
+  (table) => [uniqueIndex("push_devices_agent_endpoint").on(table.agentId, table.endpoint)],
+);
+
+/** The install's push key pair (VAPID). The private key is encrypted (lib/secret-box.ts). One row at most. */
+export const pushKeys = sqliteTable("push_keys", {
+  id: integer("id").primaryKey(),
+  publicKey: text("public_key").notNull(),
+  privateKey: text("private_key").notNull(),
+  createdAt: text("created_at").notNull(),
+});
+
 /**
  * The three account links below keep their token's SHA-256 only once their email has
  * gone: the sending job makes the token (domain/account-emails.ts). Null until then.

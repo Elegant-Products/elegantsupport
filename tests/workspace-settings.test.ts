@@ -65,7 +65,7 @@ describe("my settings", () => {
       scheme: "dark",
       shortcuts: { "global.search": "mod+j" },
       sidebarCollapsed: true,
-      notifications: { kinds: { mention: { inApp: true, email: false, desktop: true } }, sound: false, onlyWhenOnline: false },
+      notifications: { kinds: { mention: { inApp: true, email: false, push: true } }, sound: false, onlyWhenOnline: false },
     };
     const saved = await callApi("/me/preferences", jsonRequest("PUT", preferences, cookie));
     expect(await saved.json()).toEqual(preferences);

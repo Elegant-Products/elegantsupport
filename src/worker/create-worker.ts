@@ -25,6 +25,7 @@ import { authRoutes } from "./routes/auth";
 import { liveRoutes } from "./routes/live";
 import { liveChatRoutes } from "./routes/live-chat";
 import { notificationRoutes } from "./routes/notifications";
+import { pushRoutes } from "./routes/push";
 import { widgetChatRoutes } from "./routes/widget-chat";
 import { automationRoutes } from "./routes/automations";
 import { knowledgeBaseRoutes } from "./routes/knowledge-base";
@@ -131,6 +132,7 @@ function createApp(): Hono<AppEnv> {
   // Realtime: live events, presence, notifications and live chat.
   memberRoutes.route("/", liveRoutes);
   memberRoutes.route("/", notificationRoutes);
+  memberRoutes.route("/", pushRoutes);
   memberRoutes.route("/", liveChatRoutes);
   memberRoutes.route("/", tagRoutes);
   memberRoutes.route("/", savedReplyRoutes);

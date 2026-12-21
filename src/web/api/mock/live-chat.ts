@@ -33,13 +33,13 @@ export function publishChange(ticket: Ticket): void {
 }
 
 /**
- * Delivers a notification and tells the dashboard, so the bell ticks, the
- * sound plays or the desktop shows it, as the agent chose. Every notification
- * the mock sends comes through here.
+ * Delivers a notification and tells the dashboard, so the bell ticks and the
+ * sound plays, as the agent chose. The demo has no devices to push to. Every
+ * notification the mock sends comes through here.
  */
 export function notify(kind: NotificationKind, ticket: Ticket, title: string, body: string): void {
   const { notification, delivery } = deliverNotification(kind, ticket, title, body);
-  const reachesAgent = delivery.inApp || delivery.desktop || delivery.sound;
+  const reachesAgent = delivery.inApp || delivery.sound;
   if (reachesAgent) {
     publish({ type: "notification_created", notification, delivery });
   }

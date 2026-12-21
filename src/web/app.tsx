@@ -5,6 +5,7 @@ import { ToastProvider } from "./components/toast";
 import { AppShell } from "./shell/app-shell";
 import { InboxPage } from "./screens/inbox/inbox-page";
 import { NewConversationPage } from "./screens/inbox/new-conversation-page";
+import { TicketLinkPage } from "./screens/inbox/ticket-link-page";
 import { CustomersPage } from "./screens/people/customers/customers-page";
 import { CustomerPage } from "./screens/people/customers/customer-page";
 import { PeopleLayout } from "./screens/people/people-layout";
@@ -60,6 +61,7 @@ function buildRoutes(): RouteObject[] {
     { path: "inbox", element: <Navigate to="/inbox/unassigned" replace /> },
     { path: "inbox/new", element: <NewConversationPage /> },
     { path: "inbox/:view/:ticketId?", element: <InboxPage /> },
+    { path: "tickets/:ticketId", element: <TicketLinkPage /> },
     {
       path: "people",
       element: <PeopleLayout />,

@@ -12,5 +12,8 @@
   "empty": {
     "title": "You're all caught up",
     "body": "New chats, customer replies, tickets assigned to you and @mentions show up here."
+  },
+  "ticketLink": {
+    "what": "This ticket"
   }
 }

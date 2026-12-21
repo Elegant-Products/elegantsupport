@@ -101,6 +101,8 @@ function chatOf(ticket: Ticket): LiveChat {
   return ticket.chat;
 }
 
+const PUSH_NEEDS_SERVER = "Push notifications come from an Elegant Support server, so the demo can't send them.";
+
 export function createMockApi(): ApiClient {
   registerCoreTrashKinds();
   addDemoInvitees();
@@ -308,6 +310,17 @@ export function createMockApi(): ApiClient {
     listNotifications: () => respond("listNotifications", notificationsNewestFirst),
     markNotificationsRead: (notificationIds) => respond("markNotificationsRead", () => markRead(notificationIds)),
     markAllNotificationsRead: () => respond("markAllNotificationsRead", markAllRead),
+    // The demo has no server to push from, so push is never on for a device here.
+    getPushPublicKey: () =>
+      respond("getPushPublicKey", () => {
+        throw new ApiError(PUSH_NEEDS_SERVER, 501);
+      }),
+    listPushDevices: () => respond("listPushDevices", () => []),
+    registerPushDevice: () =>
+      respond("registerPushDevice", () => {
+        throw new ApiError(PUSH_NEEDS_SERVER, 501);
+      }),
+    removePushDevice: () => respond("removePushDevice", () => undefined),
 
     // ---------- Saved replies ----------
     listSavedReplies: () => respond("listSavedReplies", () => notTrashed(store.savedReplies)),

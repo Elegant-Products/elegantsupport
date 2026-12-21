@@ -1,9 +1,9 @@
-import type { Notification as AppNotification, NotificationDelivery } from "../../shared/types";
-import { readDesktopPermission } from "./desktop-permission";
+import type { NotificationDelivery } from "../../shared/types";
 
 /**
- * What happens when a notification arrives, besides the bell: the sound and
- * the desktop notification, each only when the server's delivery says so.
+ * What happens in the open dashboard when a notification arrives, besides the
+ * bell: the sound, when the server's delivery says so. Notifications outside the
+ * dashboard are push notifications, which the server sends (worker/domain/push.ts).
  */
 
 let audioContext: AudioContext | null = null;
@@ -33,24 +33,8 @@ function playChime(): void {
   }
 }
 
-/** A desktop notification that opens the ticket when clicked. Nothing shows if the browser hasn't allowed them. */
-function showOnDesktop(notification: AppNotification, onOpen: () => void): void {
-  if (readDesktopPermission() !== "granted") {
-    return;
-  }
-  const shown = new Notification(notification.title, { body: notification.body, tag: notification.ticketId });
-  shown.onclick = () => {
-    window.focus();
-    onOpen();
-    shown.close();
-  };
-}
-
-export function alertNotification(notification: AppNotification, delivery: NotificationDelivery, onOpen: () => void): void {
+export function alertNotification(delivery: NotificationDelivery): void {
   if (delivery.sound) {
     playChime();
-  }
-  if (delivery.desktop) {
-    showOnDesktop(notification, onOpen);
   }
 }

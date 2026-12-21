@@ -452,8 +452,8 @@ export type LiveRecords = "tags" | "savedReplies" | "trash";
  */
 export type NotificationKind = "chat_started" | "customer_message" | "ticket_assigned" | "mention" | "ticket_reopened" | "snooze_ended" | "rating_bad";
 
-/** Where a notification can reach the agent: the bell, their inbox, or the operating system's notifications. */
-export type NotificationChannel = "inApp" | "email" | "desktop";
+/** Where a notification can reach the agent: the bell, their inbox, or a push notification on each device they turned push on for. */
+export type NotificationChannel = "inApp" | "email" | "push";
 
 /** Which channels one kind of notification uses. */
 export type NotificationChannels = Record<NotificationChannel, boolean>;
@@ -462,13 +462,13 @@ export type NotificationChannels = Record<NotificationChannel, boolean>;
 export interface NotificationPreferences {
   /**
    * The channels for each kind the agent has changed. A kind missing here
-   * uses DEFAULT_NOTIFICATION_CHANNELS (shared/notification-preferences.ts),
+   * uses defaultChannelsFor (shared/notification-preferences.ts),
    * so a kind added later starts with the defaults.
    */
   kinds: Partial<Record<NotificationKind, NotificationChannels>>;
-  /** Play a sound when a notification arrives in the app or on the desktop. */
+  /** Play a sound when a notification arrives while the dashboard is open. */
   sound: boolean;
-  /** Sounds and desktop notifications only while the agent is Online. */
+  /** Sounds and push notifications only while the agent is Online. */
   onlyWhenOnline: boolean;
 }
 
@@ -476,10 +476,29 @@ export interface NotificationPreferences {
 export interface NotificationDelivery {
   /** It was added to the bell's list. */
   inApp: boolean;
-  /** Show it as a desktop notification, when the browser allows them. */
-  desktop: boolean;
+  /** Sent as a push notification to the agent's devices. The server sends it; the dashboard leaves it alone. */
+  push: boolean;
   /** Play the notification sound. */
   sound: boolean;
+}
+
+/** A device the signed-in agent turned push notifications on for. */
+export interface PushDevice {
+  id: Id;
+  /** Which browser and system, like "Chrome on macOS". */
+  label: string;
+  /** The browser's push address: the dashboard compares it with its own to show "This device". */
+  endpoint: string;
+  createdAt: string;
+  lastUsedAt: string;
+}
+
+/** What a browser sends to turn push on for itself: its push subscription, and a label. */
+export interface PushDeviceInput {
+  endpoint: string;
+  p256dh: string;
+  auth: string;
+  label: string;
 }
 
 /** Something the signed-in agent should know about, always about one ticket. Title and body are written by the server. */

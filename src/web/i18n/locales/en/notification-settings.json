@@ -13,7 +13,7 @@
   "channels": {
     "inApp": "In-app",
     "email": "Email",
-    "desktop": "Desktop"
+    "push": "Push"
   },
   "kinds": {
     "chat_started": {
@@ -45,21 +45,31 @@
       "description": "A customer rates a conversation assigned to you as Bad."
     }
   },
-  "desktop": {
-    "unsupported": "This browser can't show desktop notifications. The bell and email still work.",
-    "deniedTitle": "Your browser blocks desktop notifications",
-    "deniedBody": "Allow notifications for this site in your browser's site settings (the icon left of the address bar), then turn Desktop on again.",
-    "notAllowedTitle": "Desktop notifications aren't allowed in this browser yet",
-    "notAllowedBody": "You turned some on, but this browser hasn't been allowed to show them.",
-    "allow": "Allow desktop notifications"
+  "push": {
+    "title": "Push notifications",
+    "description": "Notifications on your computer or phone, even when Elegant Support isn't open. The Push column above picks which ones.",
+    "turnOn": "Turn on for this device",
+    "turnOnFailed": "Push didn't turn on. Check your connection and try again.",
+    "deviceLabel": "{{browser}} on {{system}}",
+    "what": "Your devices",
+    "none": "Push isn't on for any device yet.",
+    "thisDevice": "This device",
+    "added": "Added {{date}}",
+    "remove": "Remove",
+    "removeLabel": "Remove {{device}}",
+    "homeScreenTitle": "Add Elegant Support to your Home Screen first",
+    "homeScreenBody": "On iPhone and iPad, push works in the app on your Home Screen, not in a Safari tab. In Safari, tap Share, then Add to Home Screen. Open Elegant Support from there and turn push on.",
+    "unsupported": "This browser can't get push notifications. The bell and email still work.",
+    "deniedTitle": "Your browser blocks notifications for this site",
+    "deniedBody": "Allow notifications in your browser's site settings (the icon left of the address bar), then turn push on again."
   },
   "sound": {
     "title": "Sound and timing",
     "label": "Play a sound",
-    "description": "A short chime when a notification arrives in the app or on your desktop."
+    "description": "A short chime when a notification arrives while Elegant Support is open."
   },
   "onlyWhenOnline": {
     "label": "Only when I'm Online",
-    "description": "While you're Away, there are no sounds or desktop notifications. The bell and email aren't affected."
+    "description": "While you're Away, there are no sounds or push notifications. The bell and email aren't affected."
   }
 }

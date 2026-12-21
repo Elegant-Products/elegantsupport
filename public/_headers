@@ -13,3 +13,7 @@
 # Content-Security-Policy, which browsers check before X-Frame-Options.
 /connect
   Content-Security-Policy: frame-ancestors 'none'
+
+# The service worker (push notifications) is checked for updates on every visit, never served from a cache.
+/sw.js
+  Cache-Control: no-cache

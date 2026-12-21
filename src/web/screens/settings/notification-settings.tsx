@@ -6,11 +6,13 @@ import { SectionPage } from "../../components/section-layout";
 import { InlineMessage, SectionError, SkeletonRows } from "../../components/states";
 import { Switch } from "../../components/toggles";
 import { NotificationGrid } from "./notification-grid";
+import { PushDevicesPanel } from "./push-devices";
 
 /**
  * Settings → You → Notifications: for each kind of notification, whether it
- * reaches the agent in the app, by email and on the desktop; then the sound,
- * and whether sounds and desktop notifications wait until they're Online.
+ * reaches the agent in the app, by email and as a push notification; the devices
+ * push is on for; then the sound, and whether sounds and push notifications wait
+ * until they're Online.
  * Changes save straight away.
  */
 export function NotificationSettings() {
@@ -35,6 +37,7 @@ export function NotificationSettings() {
         {preferences.isError ? <SectionError what={t("what")} onRetry={() => void preferences.refetch()} retrying={preferences.isFetching} /> : null}
         {notifications ? <NotificationGrid preferences={notifications} onChange={(kinds) => changeNotifications({ kinds })} /> : null}
       </Panel>
+      <PushDevicesPanel />
       {notifications ? (
         <Panel title={t("sound.title")}>
           <Switch

@@ -109,7 +109,7 @@ describe("notifyAgent", () => {
     expect(event.type).toBe("notification_created");
     if (event.type === "notification_created") {
       expect(event.notification.title).toBe("Marco replied");
-      expect(event.delivery).toEqual({ inApp: true, desktop: false, sound: true });
+      expect(event.delivery).toEqual({ inApp: true, push: true, sound: true });
     }
     expect((await list(cookie)).length).toBe(1);
     await stream.close();
@@ -119,7 +119,7 @@ describe("notifyAgent", () => {
     const { workspaceId, me, cookie } = await signedInWorkspace();
     const ticketId = await addTicket(workspaceId);
     await setPreferences(me.agentId, {
-      kinds: { customer_message: { inApp: false, email: false, desktop: true } },
+      kinds: { customer_message: { inApp: false, email: false, push: true } },
       sound: true,
       onlyWhenOnline: true,
     });
@@ -129,7 +129,7 @@ describe("notifyAgent", () => {
 
     await notifyAgent(env, db, workspaceId, notification(me.agentId, ticketId));
 
-    // Off in the app, and Away holds back the desktop and the sound: nothing reaches the dashboard.
+    // Off in the app, and Away holds back push and the sound: nothing reaches the dashboard.
     expect(await stream.receives("live")).toBe(false);
     expect(await list(cookie)).toEqual([]);
     await stream.close();

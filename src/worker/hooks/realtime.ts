@@ -3,6 +3,7 @@ import type { Id, LiveEvent, NotificationKind } from "../../shared/types";
 import type { Db } from "../db/client";
 import { tickets } from "../db/schema";
 import { deliverNotification, findRecipient, type Delivered, type Recipient } from "../domain/notifications";
+import { pushToAgent } from "../domain/push";
 import { sendSystemEmail } from "./email";
 
 /**
@@ -35,8 +36,9 @@ export interface AgentNotification {
 
 /**
  * Sends one notification to one agent, through the channels their notification
- * preferences allow: the bell (stored in D1), email, and the live event that plays the
- * sound or shows the desktop notification. An agent who isn't active gets nothing.
+ * preferences allow: the bell (stored in D1), email, a push notification to each device
+ * they turned push on for, and the live event that updates the bell and plays the sound.
+ * An agent who isn't active gets nothing.
  */
 export async function notifyAgent(env: Env, db: Db, workspaceId: Id, notification: AgentNotification): Promise<void> {
   const recipient = await findRecipient(db, workspaceId, notification.agentId);
@@ -48,7 +50,11 @@ export async function notifyAgent(env: Env, db: Db, workspaceId: Id, notificatio
     await emailNotification(env, db, workspaceId, recipient, delivered);
   }
   const { delivery } = delivered;
-  const reachesDashboard = delivery.inApp || delivery.desktop || delivery.sound;
+  if (delivery.push) {
+    const { title, body, ticketId } = delivered.notification;
+    await pushToAgent(env, db, workspaceId, notification.agentId, { title, body, ticketId });
+  }
+  const reachesDashboard = delivery.inApp || delivery.sound;
   if (reachesDashboard) {
     const event: LiveEvent = { type: "notification_created", notification: delivered.notification, delivery };
     await realtimeOf(env, workspaceId).publish(event, notification.agentId);

@@ -19,6 +19,7 @@ import type {
   BulkTicketChange,
 } from "../../shared/types";
 import { api, type AcceptInviteInput } from "./index";
+import { turnOffPush, turnOnPush } from "../notifications/push";
 import { putBackLists, showChangeInLists, snapshotLists } from "./bulk-cache";
 import type { ListPage } from "../../shared/pages";
 
@@ -65,6 +66,7 @@ export const keys = {
   // Search results carry each ticket's status, so they sit under "tickets" and refresh whenever a ticket changes.
   search: (query: string) => ["tickets", "search", query] as QueryKey,
   notifications: ["notifications"] as QueryKey,
+  pushDevices: ["push-devices"] as QueryKey,
   trashList: (kind: TrashKind) => ["trash", kind] as QueryKey,
   profile: ["profile"] as QueryKey,
   satisfactionSettings: ["satisfaction-settings"] as QueryKey,
@@ -99,6 +101,9 @@ export const useApiKeys = () => useQuery({ queryKey: keys.apiKeys, queryFn: api.
 export const useMcpServerUrl = () => useQuery({ queryKey: keys.mcpServerUrl, queryFn: api.getMcpServerUrl });
 export const useMcpConnections = () => useQuery({ queryKey: keys.mcpConnections, queryFn: api.listMcpConnections });
 export const useNotifications = () => useQuery({ queryKey: keys.notifications, queryFn: api.listNotifications });
+export const usePushDevices = () => useQuery({ queryKey: keys.pushDevices, queryFn: api.listPushDevices });
+export const useTurnOnPush = () => useApiMutation(turnOnPush, [keys.pushDevices]);
+export const useTurnOffPush = () => useApiMutation(turnOffPush, [keys.pushDevices]);
 
 /** A paged list as the screens read it: every page loaded so far, in order, and the whole list's size. */
 export interface LoadedList<Item> {

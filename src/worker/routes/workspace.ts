@@ -36,7 +36,7 @@ const notificationKinds: NotificationKind[] = [
   "rating_bad",
 ];
 
-const channelsSchema = z.object({ inApp: z.boolean(), email: z.boolean(), desktop: z.boolean() });
+const channelsSchema = z.object({ inApp: z.boolean(), email: z.boolean(), push: z.boolean() });
 
 const preferencesSchema = z.object({
   accent: z.enum(["claret", "red", "orange", "amber", "green", "teal", "ocean", "indigo", "plum", "pink", "brown", "graphite"]),

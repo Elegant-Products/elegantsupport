@@ -10,5 +10,5 @@ export const DEFAULT_AGENT_PREFERENCES: AgentPreferences = {
   shortcuts: {},
   sidebarCollapsed: false,
   // New chats are answered live, so their email copy is off.
-  notifications: { kinds: { chat_started: { inApp: true, email: false, desktop: false } }, sound: true, onlyWhenOnline: true },
+  notifications: { kinds: { chat_started: { inApp: true, email: false, push: true } }, sound: true, onlyWhenOnline: true },
 };

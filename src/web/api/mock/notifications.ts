@@ -27,7 +27,7 @@ export function notificationsNewestFirst(): Notification[] {
 /**
  * A new unread notification about the ticket, delivered the way the signed-in
  * agent's preferences say: it joins the bell's list only when they want it in
- * the app. The delivery says whether to show it on the desktop and play the sound too.
+ * the app. The delivery says whether to play the sound too.
  */
 export function deliverNotification(
   kind: NotificationKind,

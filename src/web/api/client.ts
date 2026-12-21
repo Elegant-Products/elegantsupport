@@ -32,6 +32,8 @@ import type {
   Message,
   Notification,
   PasswordResetLink,
+  PushDevice,
+  PushDeviceInput,
   PresenceActivity,
   Profile,
   Role,
@@ -178,6 +180,12 @@ export interface ApiClient {
   listNotifications(): Promise<Notification[]>;
   markNotificationsRead(notificationIds: Id[]): Promise<void>;
   markAllNotificationsRead(): Promise<void>;
+  /** The key a browser subscribes to push with. */
+  getPushPublicKey(): Promise<string>;
+  /** The devices the signed-in agent turned push on for. */
+  listPushDevices(): Promise<PushDevice[]>;
+  registerPushDevice(input: PushDeviceInput): Promise<PushDevice>;
+  removePushDevice(deviceId: Id): Promise<void>;
 
   // Saved replies
   listSavedReplies(): Promise<SavedReply[]>;

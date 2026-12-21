@@ -1,0 +1,144 @@
+import { and, asc, eq } from "drizzle-orm";
+import type { Id, PushDevice, PushDeviceInput } from "../../shared/types";
+import type { Db } from "../db/client";
+import { pushDevices, pushKeys } from "../db/schema";
+import type { SignedInMember } from "../env";
+import { appOrigin } from "../lib/app-url";
+import { notFound, RequestError } from "../lib/errors";
+import { newId } from "../lib/ids";
+import { decryptSecret, encryptSecret } from "../lib/secret-box";
+import { isoTime } from "../lib/time";
+import { generateVapidKeys, importVapidPrivateKey, sendPush, type VapidSigner } from "../lib/web-push";
+
+/**
+ * Push notifications: the devices each agent turned push on for, the install's own
+ * key pair, and sending one notification to every device of an agent. Which
+ * notifications go out as push is the agent's choice in Settings → Notifications
+ * (shared/notification-preferences.ts); hooks/realtime.ts → notifyAgent sends them.
+ */
+
+/** The private key is encrypted for this use only, so it can't be swapped for another stored secret. */
+const PRIVATE_KEY_CONTEXT = "push-keys";
+
+type PushDeviceRow = typeof pushDevices.$inferSelect;
+
+function toPushDevice(row: PushDeviceRow): PushDevice {
+  return { id: row.id, label: row.label, endpoint: row.endpoint, createdAt: row.createdAt, lastUsedAt: row.lastUsedAt };
+}
+
+/** The install's key pair, made and saved the first time anyone needs it. */
+async function loadOrCreateKeys(env: Env, db: Db): Promise<typeof pushKeys.$inferSelect> {
+  const saved = await db.select().from(pushKeys).get();
+  if (saved) {
+    return saved;
+  }
+  const keys = await generateVapidKeys();
+  const privateKey = await encryptSecret(env.SETTINGS_ENCRYPTION_KEY, keys.privateKeyJwk, PRIVATE_KEY_CONTEXT);
+  // Two first requests at once each make a pair; the first saved wins and both read it back.
+  await db
+    .insert(pushKeys)
+    .values({ id: 1, publicKey: keys.publicKey, privateKey, createdAt: isoTime(new Date()) })
+    .onConflictDoNothing();
+  const winner = await db.select().from(pushKeys).get();
+  if (!winner) {
+    throw new Error("The push key pair wasn't saved.");
+  }
+  return winner;
+}
+
+/** The public key a browser subscribes with. */
+export async function getPushPublicKey(env: Env, db: Db): Promise<string> {
+  const keys = await loadOrCreateKeys(env, db);
+  return keys.publicKey;
+}
+
+export async function listPushDevices(db: Db, member: SignedInMember): Promise<PushDevice[]> {
+  const rows = await db
+    .select()
+    .from(pushDevices)
+    .where(and(eq(pushDevices.workspaceId, member.workspace.id), eq(pushDevices.agentId, member.agent.id)))
+    .orderBy(asc(pushDevices.createdAt));
+  return rows.map(toPushDevice);
+}
+
+/** Turns push on for the browser that asks. Asking again from the same browser refreshes its keys and label. */
+export async function registerPushDevice(db: Db, member: SignedInMember, input: PushDeviceInput, now: Date): Promise<PushDevice> {
+  if (!input.endpoint.startsWith("https://")) {
+    throw new RequestError(422, "That push address isn't one a browser would give.");
+  }
+  const time = isoTime(now);
+  const [row] = await db
+    .insert(pushDevices)
+    .values({
+      id: newId("pd"),
+      workspaceId: member.workspace.id,
+      agentId: member.agent.id,
+      endpoint: input.endpoint,
+      p256dh: input.p256dh,
+      auth: input.auth,
+      label: input.label,
+      createdAt: time,
+      lastUsedAt: time,
+    })
+    .onConflictDoUpdate({
+      target: [pushDevices.agentId, pushDevices.endpoint],
+      set: { p256dh: input.p256dh, auth: input.auth, label: input.label, lastUsedAt: time },
+    })
+    .returning();
+  return toPushDevice(row);
+}
+
+export async function removePushDevice(db: Db, member: SignedInMember, deviceId: Id): Promise<void> {
+  const deleted = await db
+    .delete(pushDevices)
+    .where(and(eq(pushDevices.workspaceId, member.workspace.id), eq(pushDevices.agentId, member.agent.id), eq(pushDevices.id, deviceId)))
+    .returning({ id: pushDevices.id });
+  if (deleted.length === 0) {
+    throw notFound("Device");
+  }
+}
+
+async function loadSigner(env: Env, db: Db): Promise<VapidSigner> {
+  const keys = await loadOrCreateKeys(env, db);
+  const privateKeyJwk = await decryptSecret(env.SETTINGS_ENCRYPTION_KEY, keys.privateKey, PRIVATE_KEY_CONTEXT);
+  return { publicKey: keys.publicKey, privateKey: await importVapidPrivateKey(privateKeyJwk), subject: appOrigin(env) };
+}
+
+/** What the service worker (public/sw.js) gets: enough to show the notification and open the ticket. */
+export interface PushMessage {
+  title: string;
+  body: string;
+  ticketId: Id;
+}
+
+/**
+ * Sends the message to every device the agent turned push on for. A device the push
+ * service no longer knows is forgotten. Push never fails the action that caused it:
+ * problems are logged, and the bell and email still go out.
+ */
+export async function pushToAgent(env: Env, db: Db, workspaceId: Id, agentId: Id, message: PushMessage): Promise<void> {
+  try {
+    const devices = await db
+      .select()
+      .from(pushDevices)
+      .where(and(eq(pushDevices.workspaceId, workspaceId), eq(pushDevices.agentId, agentId)));
+    if (devices.length === 0) {
+      return;
+    }
+    const signer = await loadSigner(env, db);
+    const now = new Date();
+    await Promise.all(devices.map((device) => pushToDevice(db, device, message, signer, now)));
+  } catch (error) {
+    console.error("Elegant Support couldn't send push notifications", error);
+  }
+}
+
+async function pushToDevice(db: Db, device: PushDeviceRow, message: PushMessage, signer: VapidSigner, now: Date): Promise<void> {
+  const result = await sendPush(device, message, signer, now);
+  if (result === "gone") {
+    await db.delete(pushDevices).where(eq(pushDevices.id, device.id));
+  }
+  if (result === "sent") {
+    await db.update(pushDevices).set({ lastUsedAt: isoTime(now) }).where(eq(pushDevices.id, device.id));
+  }
+}

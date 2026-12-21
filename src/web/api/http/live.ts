@@ -1,12 +1,21 @@
-import type { Notification } from "../../../shared/types";
+import type { Notification, PushDevice } from "../../../shared/types";
 import type { ApiClient } from "../client";
 import { reportTicketPresence, subscribeTicketPresence, subscribeToLiveEvents } from "./live-stream";
 import { requestJson } from "./request";
 
-/** Live updates, presence and notifications. */
+/** Live updates, presence, notifications and push devices. */
 export const liveApi: Pick<
   ApiClient,
-  "subscribeToLiveEvents" | "subscribeTicketPresence" | "reportTicketPresence" | "listNotifications" | "markNotificationsRead" | "markAllNotificationsRead"
+  | "subscribeToLiveEvents"
+  | "subscribeTicketPresence"
+  | "reportTicketPresence"
+  | "listNotifications"
+  | "markNotificationsRead"
+  | "markAllNotificationsRead"
+  | "getPushPublicKey"
+  | "listPushDevices"
+  | "registerPushDevice"
+  | "removePushDevice"
 > = {
   subscribeToLiveEvents,
   subscribeTicketPresence,
@@ -14,4 +23,8 @@ export const liveApi: Pick<
   listNotifications: () => requestJson<Notification[]>("GET", "/notifications"),
   markNotificationsRead: (notificationIds) => requestJson<void>("POST", "/notifications/read", { notificationIds }),
   markAllNotificationsRead: () => requestJson<void>("POST", "/notifications/read-all", {}),
+  getPushPublicKey: async () => (await requestJson<{ publicKey: string }>("GET", "/push/key")).publicKey,
+  listPushDevices: () => requestJson<PushDevice[]>("GET", "/push/devices"),
+  registerPushDevice: (input) => requestJson<PushDevice>("POST", "/push/devices", input),
+  removePushDevice: (deviceId) => requestJson<void>("DELETE", `/push/devices/${deviceId}`),
 };

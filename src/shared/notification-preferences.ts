@@ -6,23 +6,30 @@ import type { AgentAvailability, NotificationChannels, NotificationDelivery, Not
  * behaves the same on both sides.
  */
 
-/** The bell and email, not the desktop: that needs the browser's permission first, so the agent turns it on themselves. */
-export const DEFAULT_NOTIFICATION_CHANNELS: NotificationChannels = { inApp: true, email: true, desktop: false };
+/**
+ * Push starts on for the kinds someone is waiting on: a new chat and a customer's reply.
+ * It only reaches devices the agent turned push on for, so nothing arrives until they do.
+ */
+const PUSH_BY_DEFAULT: NotificationKind[] = ["chat_started", "customer_message"];
+
+/** The channels of a kind the agent hasn't changed: the bell and email, and push for the kinds above. */
+export function defaultChannelsFor(kind: NotificationKind): NotificationChannels {
+  return { inApp: true, email: true, push: PUSH_BY_DEFAULT.includes(kind) };
+}
 
 export function channelsFor(preferences: NotificationPreferences, kind: NotificationKind): NotificationChannels {
-  return preferences.kinds[kind] ?? DEFAULT_NOTIFICATION_CHANNELS;
+  return preferences.kinds[kind] ?? defaultChannelsFor(kind);
 }
 
 /**
  * How a new notification of this kind reaches the agent right now. Email
  * isn't part of it: the server sends that on its own. "Only when I'm Online"
- * holds back the sound and the desktop notification while the agent is Away;
+ * holds back the sound and the push notification while the agent is Away;
  * the bell still gets it.
  */
 export function deliveryFor(preferences: NotificationPreferences, kind: NotificationKind, availability: AgentAvailability): NotificationDelivery {
   const channels = channelsFor(preferences, kind);
   const canInterrupt = !preferences.onlyWhenOnline || availability === "online";
-  const desktop = channels.desktop && canInterrupt;
-  const reachesAgent = channels.inApp || desktop;
-  return { inApp: channels.inApp, desktop, sound: preferences.sound && canInterrupt && reachesAgent };
+  const push = channels.push && canInterrupt;
+  return { inApp: channels.inApp, push, sound: preferences.sound && canInterrupt && channels.inApp };
 }
