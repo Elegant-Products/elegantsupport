@@ -40,7 +40,7 @@ import * as webhooks from "./webhooks";
 import * as mailboxes from "./mailboxes";
 import { acceptInvite, addDemoInvitees, getInvite, getPasswordResetLink, requestPasswordReset, resetPassword } from "./account";
 import { setSetupChecklistDismissed, setupChecklist } from "./setup-checklist";
-import { helpCentrePreview, helpCentreSettings, saveHelpCentreSettings } from "./help-centre";
+import { forgetPublicCategory, helpCentrePreview, helpCentreSettings, saveHelpCentreSettings } from "./help-centre";
 import { withScriptUrl } from "./widget";
 import { automationStore } from "./automations-store";
 import { saveBusinessHours } from "./business-hours";
@@ -80,6 +80,21 @@ function otherArticleSlugs(articleId: string | undefined): Set<string> {
     }
   }
   return slugs;
+}
+
+/** The slug a category name gives, refusing a name another category has, as the Worker does. */
+function mockCategorySlug(name: string, ownId: string | null): string {
+  const otherSlugs = new Set<string>();
+  for (const category of store.kbCategories) {
+    if (category.id === ownId) {
+      continue;
+    }
+    if (category.name.toLowerCase() === name.toLowerCase()) {
+      throw new ApiError(`You already have a category called ${category.name}. Choose another name.`, 409);
+    }
+    otherSlugs.add(category.slug);
+  }
+  return categorySlug(name, otherSlugs);
 }
 
 function visibleTickets(): Ticket[] {
@@ -365,23 +380,47 @@ export function createMockApi(): ApiClient {
     createKbCategory: (input) =>
       respond("createKbCategory", () => {
         const name = input.name.trim();
-        const takenSlugs = new Set<string>();
-        for (const category of store.kbCategories) {
-          if (category.name.toLowerCase() === name.toLowerCase()) {
-            throw new ApiError(`You already have a category called ${category.name}. Choose another name.`, 409);
-          }
-          takenSlugs.add(category.slug);
-        }
         const category: KbCategory = {
           id: newId("kc"),
           name,
-          slug: categorySlug(name, takenSlugs),
+          slug: mockCategorySlug(name, null),
           description: input.description.trim(),
           icon: input.icon,
           articleCount: 0,
         };
         store.kbCategories = [...store.kbCategories, category];
         return category;
+      }),
+    updateKbCategory: (categoryId, input) =>
+      respond("updateKbCategory", () => {
+        const existing = store.kbCategories.find((category) => category.id === categoryId) ?? notFound("category");
+        const name = input.name.trim();
+        Object.assign(existing, { name, slug: mockCategorySlug(name, categoryId), description: input.description.trim(), icon: input.icon });
+        return { ...existing, articleCount: articlesIn(categoryId).length };
+      }),
+    reorderKbCategories: (categoryIds) =>
+      respond("reorderKbCategories", () => {
+        const reordered: KbCategory[] = [];
+        for (const categoryId of categoryIds) {
+          reordered.push(store.kbCategories.find((category) => category.id === categoryId) ?? notFound("category"));
+        }
+        if (reordered.length !== store.kbCategories.length) {
+          throw new ApiError("The categories changed while you were ordering them. Reload the page and try again.", 409);
+        }
+        store.kbCategories = reordered;
+        return reordered.map((category) => ({ ...category, articleCount: articlesIn(category.id).length }));
+      }),
+    deleteKbCategory: (categoryId) =>
+      respond("deleteKbCategory", () => {
+        if (!store.kbCategories.some((category) => category.id === categoryId)) {
+          notFound("category");
+        }
+        // Articles in Trash count too: they would have no category to come back to.
+        if (store.kbArticles.some((article) => article.categoryId === categoryId)) {
+          throw new ApiError("This category still has articles, counting any in Trash. Move them to another category or delete them from Trash first.", 409);
+        }
+        store.kbCategories = store.kbCategories.filter((category) => category.id !== categoryId);
+        forgetPublicCategory(categoryId);
       }),
     listKbArticles: (categoryId) =>
       respond("listKbArticles", () =>

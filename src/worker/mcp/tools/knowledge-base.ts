@@ -73,7 +73,7 @@ const createCategory = defineTool({
   input: categoryInputSchema,
   readOnly: false,
   permission: "editKnowledgeBase",
-  run: ({ db, member }, input) => createKbCategory(db, member.workspace.id, input),
+  run: ({ db, member, now }, input) => createKbCategory(db, member.workspace, input, now),
 });
 
 export const knowledgeBaseTools: McpTool[] = [searchKnowledgeBase, getArticle, saveDraftArticle, createCategory];

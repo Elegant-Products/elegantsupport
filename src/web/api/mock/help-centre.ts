@@ -36,3 +36,8 @@ export function setHelpCentreHost(hostname: string): void {
 export function helpCentrePreview(): HelpCentrePreview {
   return { url: defaultAddress() };
 }
+
+/** A deleted category leaves the public list, as the Worker does. */
+export function forgetPublicCategory(categoryId: string): void {
+  settings = { ...settings, publicCategoryIds: settings.publicCategoryIds.filter((id) => id !== categoryId) };
+}

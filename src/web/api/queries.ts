@@ -7,6 +7,7 @@ import type {
   CoreSetupStepId,
   DataExport,
   Id,
+  KbCategoryInput,
   LiveEvent,
   LiveRecords,
   Message,
@@ -50,6 +51,9 @@ export const keys = {
   customerTickets: (customerId: Id) => ["tickets", "customer", customerId] as QueryKey,
   kb: ["kb"] as QueryKey,
   kbCategories: ["kb", "categories"] as QueryKey,
+  // Settings → Help centre names its public categories, so deleting a category refreshes it too.
+  helpCentre: ["help-centre"] as QueryKey,
+  helpCentreSettings: ["help-centre", "settings"] as QueryKey,
   kbArticles: (categoryId: Id | null) => ["kb", "articles", categoryId] as QueryKey,
   kbArticle: (articleId: Id) => ["kb", "article", articleId] as QueryKey,
   attachmentFile: (attachmentId: Id) => ["attachments", "file", attachmentId] as QueryKey,
@@ -580,6 +584,10 @@ export const useSaveSavedReply = () => useApiMutation(api.saveSavedReply, [keys.
 
 export const useSaveKbArticle = () => useApiMutation(api.saveKbArticle, [keys.kb]);
 export const useCreateKbCategory = () => useApiMutation(api.createKbCategory, [keys.kbCategories]);
+export const useUpdateKbCategory = () =>
+  useApiMutation((change: { categoryId: Id; input: KbCategoryInput }) => api.updateKbCategory(change.categoryId, change.input), [keys.kbCategories]);
+export const useReorderKbCategories = () => useApiMutation(api.reorderKbCategories, [keys.kbCategories]);
+export const useDeleteKbCategory = () => useApiMutation(api.deleteKbCategory, [keys.kbCategories, keys.helpCentreSettings]);
 export const useUploadImage = () => useMutation({ mutationFn: api.uploadImage });
 
 interface UploadAttachmentInput {

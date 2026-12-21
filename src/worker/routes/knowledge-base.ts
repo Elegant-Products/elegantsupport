@@ -5,7 +5,16 @@ import type { HelpCentreSettingsInput, KbArticleInput } from "../../shared/types
 import { requirePermission } from "../auth/middleware";
 import { createHelpCentrePreview } from "../domain/help-centre-preview";
 import { getHelpCentreSettings, helpCentreAddress, saveHelpCentreSettings } from "../domain/help-centre-settings";
-import { createKbCategory, getKbArticle, listKbArticles, listKbCategories, saveKbArticle } from "../domain/knowledge-base";
+import {
+  createKbCategory,
+  deleteKbCategory,
+  getKbArticle,
+  listKbArticles,
+  listKbCategories,
+  reorderKbCategories,
+  saveKbArticle,
+  updateKbCategory,
+} from "../domain/knowledge-base";
 import type { AppEnv } from "../env";
 import { RequestError } from "../lib/errors";
 import { articleInputSchema, categoryInputSchema } from "../lib/schemas";
@@ -13,7 +22,7 @@ import { jsonBody, queryParams } from "../lib/validation";
 
 /**
  * The knowledge base and Settings → Help centre. Every member reads them and can
- * preview the help centre; adding a category or saving an article needs editKnowledgeBase, saving the help
+ * preview the help centre; changing categories or saving an article needs editKnowledgeBase, saving the help
  * centre manageSettings.
  */
 export const knowledgeBaseRoutes = new Hono<AppEnv>();
@@ -28,6 +37,10 @@ const helpCentreSettingsSchema = z.object({
   publicCategoryIds: z.array(z.string().min(1)).max(MAX_PUBLIC_CATEGORIES),
   contactUs: z.boolean(),
 }) satisfies z.ZodType<HelpCentreSettingsInput>;
+
+const categoryOrderSchema = z.object({
+  categoryIds: z.array(z.string().min(1)).max(MAX_PUBLIC_CATEGORIES),
+});
 
 const articleListSchema = z.object({
   categoryId: z.string().optional(),
@@ -45,8 +58,24 @@ knowledgeBaseRoutes.get("/kb/categories", async (context) => {
 });
 
 knowledgeBaseRoutes.post("/kb/categories", requirePermission("editKnowledgeBase"), jsonBody(categoryInputSchema), async (context) => {
-  const category = await createKbCategory(context.var.db, context.var.member.workspace.id, context.req.valid("json"));
+  const category = await createKbCategory(context.var.db, context.var.member.workspace, context.req.valid("json"), new Date());
   return context.json(category, 201);
+});
+
+// Before /kb/categories/:categoryId, so "order" isn't read as an id.
+knowledgeBaseRoutes.put("/kb/categories/order", requirePermission("editKnowledgeBase"), jsonBody(categoryOrderSchema), async (context) => {
+  const { categoryIds } = context.req.valid("json");
+  return context.json(await reorderKbCategories(context.var.db, context.var.member.workspace.id, categoryIds));
+});
+
+knowledgeBaseRoutes.put("/kb/categories/:categoryId", requirePermission("editKnowledgeBase"), jsonBody(categoryInputSchema), async (context) => {
+  const workspaceId = context.var.member.workspace.id;
+  return context.json(await updateKbCategory(context.var.db, workspaceId, context.req.param("categoryId"), context.req.valid("json")));
+});
+
+knowledgeBaseRoutes.delete("/kb/categories/:categoryId", requirePermission("editKnowledgeBase"), async (context) => {
+  await deleteKbCategory(context.var.db, context.var.member.workspace.id, context.req.param("categoryId"), new Date());
+  return context.body(null, 204);
 });
 
 knowledgeBaseRoutes.get("/kb/articles", queryParams(articleListSchema), async (context) => {

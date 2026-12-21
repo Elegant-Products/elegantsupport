@@ -124,6 +124,72 @@ describe("saving an article", () => {
   });
 });
 
+describe("changing categories", () => {
+  const category = (name: string) => ({ name, description: "", icon: "book" });
+
+  it("adds a category at the end, private on a help centre that never saved its settings", async () => {
+    const { workspaceId, cookie } = await signedInWorkspace();
+    const start = await addKbCategory(workspaceId, { name: "Start" });
+
+    const response = await callApi("/kb/categories", jsonRequest("POST", { name: "Billing & refunds", description: "Plans.", icon: "cart" }, cookie));
+    expect(response.status).toBe(201);
+    const created = (await response.json()) as KbCategory;
+    expect(created).toMatchObject({ name: "Billing & refunds", slug: "billing-refunds", icon: "cart", articleCount: 0 });
+
+    const categories = await getJson<KbCategory[]>(cookie, "/kb/categories");
+    expect(categories.map((each) => each.id)).toEqual([start.id, created.id]);
+    const settings = await getJson<{ publicCategoryIds: string[] }>(cookie, "/settings/help-centre");
+    expect(settings.publicCategoryIds).toEqual([start.id]);
+    expect((await callApi("/kb/categories", jsonRequest("POST", category("start"), cookie))).status).toBe(409);
+  });
+
+  it("renames one, its slug following the name, and refuses another category's name", async () => {
+    const { workspaceId, cookie } = await signedInWorkspace();
+    const billing = await addKbCategory(workspaceId, { name: "Billing" });
+    await addKbCategory(workspaceId, { name: "Guides" });
+
+    const response = await callApi(`/kb/categories/${billing.id}`, jsonRequest("PUT", { name: "Plans", description: "Prices.", icon: "key" }, cookie));
+    expect(response.status).toBe(200);
+    expect(await response.json()).toMatchObject({ id: billing.id, name: "Plans", slug: "plans", description: "Prices.", icon: "key" });
+    expect((await callApi(`/kb/categories/${billing.id}`, jsonRequest("PUT", category("guides"), cookie))).status).toBe(409);
+  });
+
+  it("reorders them, refusing an order that leaves one out", async () => {
+    const { workspaceId, cookie } = await signedInWorkspace();
+    const first = await addKbCategory(workspaceId, { name: "First", position: 0 });
+    const second = await addKbCategory(workspaceId, { name: "Second", position: 1 });
+
+    const response = await callApi("/kb/categories/order", jsonRequest("PUT", { categoryIds: [second.id, first.id] }, cookie));
+    expect(response.status).toBe(200);
+    expect(((await response.json()) as KbCategory[]).map((each) => each.id)).toEqual([second.id, first.id]);
+    expect((await callApi("/kb/categories/order", jsonRequest("PUT", { categoryIds: [first.id] }, cookie))).status).toBe(409);
+  });
+
+  it("deletes only an empty category, an article in Trash counting, and takes it off the help centre", async () => {
+    const { workspaceId, cookie } = await signedInWorkspace();
+    const kept = await addKbCategory(workspaceId, { name: "Kept" });
+    const empty = await addKbCategory(workspaceId, { name: "Empty" });
+    const withTrash = await addKbCategory(workspaceId, { name: "With Trash" });
+    await addKbArticle(workspaceId, withTrash.id, { trashed: true });
+    const publicIds = [kept.id, empty.id];
+    const helpCentre = { enabled: true, title: "Help", intro: "", publicCategoryIds: publicIds, contactUs: true };
+    expect((await callApi("/settings/help-centre", jsonRequest("PUT", helpCentre, cookie))).status).toBe(200);
+
+    expect((await callApi(`/kb/categories/${withTrash.id}`, jsonRequest("DELETE", {}, cookie))).status).toBe(409);
+    expect((await callApi(`/kb/categories/${empty.id}`, jsonRequest("DELETE", {}, cookie))).status).toBe(204);
+    expect((await getJson<KbCategory[]>(cookie, "/kb/categories")).map((each) => each.name)).toEqual(["Kept", "With Trash"]);
+    expect((await getJson<{ publicCategoryIds: string[] }>(cookie, "/settings/help-centre")).publicCategoryIds).toEqual([kept.id]);
+  });
+
+  it("needs editKnowledgeBase", async () => {
+    const { workspaceId, cookie } = await signedInWorkspace("agent");
+    const existing = await addKbCategory(workspaceId);
+    expect((await callApi("/kb/categories", jsonRequest("POST", category("Mine"), cookie))).status).toBe(403);
+    expect((await callApi(`/kb/categories/${existing.id}`, jsonRequest("PUT", category("Mine"), cookie))).status).toBe(403);
+    expect((await callApi(`/kb/categories/${existing.id}`, jsonRequest("DELETE", {}, cookie))).status).toBe(403);
+  });
+});
+
 describe("knowledge base workspace isolation", () => {
   it("never lists, opens or changes another workspace's articles, or saves into its categories", async () => {
     const theirs = await addWorkspace("Another company");

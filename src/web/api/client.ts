@@ -205,6 +205,12 @@ export interface ApiClient {
   listKbCategories(): Promise<KbCategory[]>;
   /** Adds a category at the end of the knowledge base, private on the help centre until Settings → Help centre makes it public. */
   createKbCategory(input: KbCategoryInput): Promise<KbCategory>;
+  /** Renames a category and changes its description and icon. Its slug follows the name. */
+  updateKbCategory(categoryId: Id, input: KbCategoryInput): Promise<KbCategory>;
+  /** Puts every category in this order, the help centre's too, and returns them. */
+  reorderKbCategories(categoryIds: Id[]): Promise<KbCategory[]>;
+  /** Deletes an empty category for good. One with articles, counting any in Trash, is refused. */
+  deleteKbCategory(categoryId: Id): Promise<void>;
   listKbArticles(categoryId: Id | null): Promise<KbArticle[]>;
   getKbArticle(articleId: Id): Promise<KbArticle>;
   saveKbArticle(input: KbArticleInput): Promise<KbArticle>;

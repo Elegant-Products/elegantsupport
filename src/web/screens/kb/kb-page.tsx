@@ -1,15 +1,13 @@
-import { useState } from "react";
-import { Link, useNavigate, useSearchParams } from "react-router";
+import { useNavigate, useSearchParams } from "react-router";
 import { useTranslation } from "react-i18next";
-import { BookOpen, FolderOpen, Plus } from "lucide-react";
+import { BookOpen, Plus } from "lucide-react";
 import type { ArticleStatus, KbArticle } from "../../../shared/types";
-import { useKbArticles, useKbCategories } from "../../api/queries";
-import { Button, ButtonLink } from "../../components/button";
+import { useKbArticles } from "../../api/queries";
+import { ButtonLink } from "../../components/button";
 import { EmptyCard, LoadingCard, PageFrame, PageHeader } from "../../components/layout";
-import { SectionError, Skeleton } from "../../components/states";
+import { SectionError } from "../../components/states";
 import { RowLink, Table, TableBody, TableHeader, TableRow, Td, Th } from "../../components/table";
 import { Segmented } from "../../components/toggles";
-import { cx } from "../../lib/cx";
 import { formatNumber, relativeTime } from "../../lib/format";
 import { HelpfulCell } from "./helpful-votes";
 import { ArticleStatusBadge } from "./article-status-badge";
@@ -17,7 +15,7 @@ import { ShortcutHint } from "../../shortcuts/shortcut-hint";
 import { HelpCentreLink } from "../../help-centre/help-centre-link";
 import { helpCentrePaths } from "../../../shared/help-centre";
 import { useCan } from "../../lib/permissions";
-import { NewCategoryModal } from "./category-new-modal";
+import { CategoryList } from "./category-list";
 
 type StatusFilter = "all" | ArticleStatus;
 
@@ -80,102 +78,10 @@ export function KnowledgeBasePage() {
         }
       />
       <div className="grid grid-cols-1 items-start gap-6 @xl:grid-cols-[220px_1fr]">
-        <CategoryList selectedCategoryId={categoryId} status={status} />
+        <CategoryList selectedCategoryId={categoryId} pathFor={(category) => kbPath(category, status)} />
         <ArticleSection categoryId={categoryId} status={status} />
       </div>
     </PageFrame>
-  );
-}
-
-// ---------- Categories ----------
-
-function CategoryList({ selectedCategoryId, status }: { selectedCategoryId: string | null; status: StatusFilter }) {
-  const { t } = useTranslation("kb");
-  const navigate = useNavigate();
-  const canEdit = useCan("editKnowledgeBase");
-  const categories = useKbCategories();
-  const [creating, setCreating] = useState(false);
-
-  const newCategoryModal = creating ? (
-    <NewCategoryModal
-      existingCategories={categories.data ?? []}
-      onClose={() => setCreating(false)}
-      onCreated={(category) => {
-        setCreating(false);
-        navigate(kbPath(category.id, status));
-      }}
-    />
-  ) : null;
-  const newCategoryButton = canEdit ? (
-    <Button variant="ghost" size="small" icon={<Plus className="size-4" aria-hidden="true" />} onClick={() => setCreating(true)}>
-      {t("categories.new")}
-    </Button>
-  ) : null;
-
-  if (categories.isPending) {
-    return (
-      <div className="flex flex-col gap-2 rounded-panel border border-line bg-surface p-3" aria-busy="true">
-        <Skeleton className="h-8 w-full" />
-        <Skeleton className="h-8 w-full" />
-        <Skeleton className="h-8 w-full" />
-      </div>
-    );
-  }
-  if (categories.isError || !categories.data) {
-    return <SectionError what={t("categories.what")} onRetry={() => void categories.refetch()} retrying={categories.isFetching} />;
-  }
-  if (categories.data.length === 0) {
-    return (
-      <>
-        <EmptyCard
-          icon={<FolderOpen className="size-5" />}
-          title={t("categories.emptyTitle")}
-          body={t("categories.emptyBody")}
-          action={newCategoryButton}
-          className="py-8"
-        />
-        {newCategoryModal}
-      </>
-    );
-  }
-
-  const categoryList = categories.data;
-  let totalCount = 0;
-  for (const category of categoryList) {
-    totalCount += category.articleCount;
-  }
-
-  return (
-    <nav aria-label={t("categories.label")} className="rounded-panel border border-line bg-surface p-2">
-      <ul className="flex flex-col gap-0.5">
-        <li>
-          <CategoryLink to={kbPath(null, status)} name={t("categories.all")} count={totalCount} selected={selectedCategoryId === null} />
-        </li>
-        {categoryList.map((category) => (
-          <li key={category.id}>
-            <CategoryLink to={kbPath(category.id, status)} name={category.name} count={category.articleCount} selected={category.id === selectedCategoryId} />
-          </li>
-        ))}
-      </ul>
-      {newCategoryButton ? <div className="mt-1 border-t border-line pt-1">{newCategoryButton}</div> : null}
-      {newCategoryModal}
-    </nav>
-  );
-}
-
-function CategoryLink({ to, name, count, selected }: { to: string; name: string; count: number; selected: boolean }) {
-  return (
-    <Link
-      to={to}
-      aria-current={selected ? "true" : undefined}
-      className={cx(
-        "flex items-center justify-between gap-2 rounded-control px-3 py-2 text-sm transition-colors max-sm:min-h-10",
-        selected ? "bg-brand-50 font-medium text-brand-ink" : "text-text hover:bg-sunken",
-      )}
-    >
-      <span className="truncate">{name}</span>
-      <span className="text-xs text-muted tabular-nums">{formatNumber(count)}</span>
-    </Link>
   );
 }
 

@@ -10,7 +10,16 @@
     "all": "All articles",
     "emptyTitle": "No categories yet",
     "emptyBody": "Articles are grouped by category, and you need one before you can write an article.",
-    "new": "New category"
+    "new": "New category",
+    "actions": "Actions for {{name}}",
+    "edit": "Edit",
+    "moveUp": "Move up",
+    "moveDown": "Move down",
+    "delete": "Delete",
+    "deleteTitle": "Delete {{name}}?",
+    "deleteBody": "The category is deleted for good and leaves the help centre. Only an empty category can be deleted, so move its articles first.",
+    "deleteConfirm": "Delete category",
+    "deleted": "{{name}} deleted"
   },
   "filter": {
     "label": "Show articles",
@@ -84,7 +93,6 @@
     "none": "No “Was this helpful?” votes yet"
   },
   "categoryModal": {
-    "title": "New category",
     "name": "Name",
     "namePlaceholder": "Billing",
     "nameRequired": "Give the category a name.",
@@ -102,7 +110,12 @@
       "flask": "Flask"
     },
     "privateNote": "New categories are private. Make one public in Settings → Help centre when its articles are ready.",
-    "submit": "Create category",
-    "created": "{{name}} created"
+    "created": "{{name}} created",
+    "newTitle": "New category",
+    "editTitle": "Edit category",
+    "create": "Create category",
+    "save": "Save changes",
+    "updated": "{{name}} saved",
+    "renameNote": "Renaming a category changes its address on the help centre, so old links to it stop working."
   }
 }

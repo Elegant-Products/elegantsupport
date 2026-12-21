@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Plus, Workflow } from "lucide-react";
-import type { AutomationRule, Id } from "../../../../shared/types";
+import type { AutomationRule } from "../../../../shared/types";
 import { useAutomationRules, useReorderRules, useSetRuleEnabled } from "../../../api/automation-queries";
 import { Button } from "../../../components/button";
 import { LoadingCard, Panel } from "../../../components/layout";
@@ -12,6 +12,7 @@ import { useTrashActions } from "../../../trash/use-trash-actions";
 import { RuleModal } from "./rule-modal";
 import { RuleRow } from "./rule-row";
 import { useRuleLookups, type RuleLookups } from "./rule-lookups";
+import { movedIds } from "../../../lib/reorder";
 
 /** The Rules part of Settings → Automations: the rules in the order they run, each with its switch. */
 export function RulesSection() {
@@ -31,14 +32,6 @@ export function RulesSection() {
     return <LoadingCard rows={3} />;
   }
   return <RulesPanel rules={rules.data} lookups={lookups.data} />;
-}
-
-/** The rule list with one rule moved: `offset` -1 moves it up, 1 down. */
-function movedIds(rules: AutomationRule[], index: number, offset: number): Id[] {
-  const ids = rules.map((rule) => rule.id);
-  const [moving] = ids.splice(index, 1);
-  ids.splice(index + offset, 0, moving);
-  return ids;
 }
 
 function RulesPanel({ rules, lookups }: { rules: AutomationRule[]; lookups: RuleLookups }) {
