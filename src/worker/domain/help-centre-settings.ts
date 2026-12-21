@@ -85,30 +85,3 @@ export async function saveHelpCentreSettings(
   await writeSettingsDocument(db, workspace.id, "helpCentre", settings, now);
   return { ...settings, url: address };
 }
-
-/**
- * Writes the defaults down when the workspace never saved these settings. Until then every
- * category counts as public, so without this a category added next would be public at once.
- */
-export async function keepPublicCategoriesAsTheyAre(db: Db, workspace: Workspace, now: Date): Promise<void> {
-  const saved = await readSettingsDocument<HelpCentreSettingsInput>(db, workspace.id, "helpCentre");
-  if (saved) {
-    return;
-  }
-  await writeSettingsDocument(db, workspace.id, "helpCentre", await defaultSettings(db, workspace), now);
-}
-
-/** Takes a deleted category off the help centre's public list, so saving the settings never names a category that is gone. */
-export async function forgetPublicCategory(db: Db, workspaceId: Id, categoryId: Id, now: Date): Promise<void> {
-  const saved = await readSettingsDocument<HelpCentreSettingsInput>(db, workspaceId, "helpCentre");
-  if (!saved || !saved.publicCategoryIds.includes(categoryId)) {
-    return;
-  }
-  const publicCategoryIds: Id[] = [];
-  for (const id of saved.publicCategoryIds) {
-    if (id !== categoryId) {
-      publicCategoryIds.push(id);
-    }
-  }
-  await writeSettingsDocument(db, workspaceId, "helpCentre", { ...saved, publicCategoryIds }, now);
-}

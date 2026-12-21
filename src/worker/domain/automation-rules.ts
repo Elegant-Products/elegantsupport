@@ -4,7 +4,6 @@ import { runTogether, type Db, type Statement } from "../db/client";
 import { automationRules } from "../db/schema";
 import { notFound, RequestError } from "../lib/errors";
 import { newId } from "../lib/ids";
-import { sameIds } from "../lib/order";
 import { isLiveAgent, isLiveTag, isLiveTeam, findLiveSavedReply, mailboxExists, toAutomationRule } from "./automation-records";
 
 /** Listing, saving and ordering automation rules, checked the way the mock checks them. Rules go to Trash through the Trash calls. */
@@ -130,10 +129,15 @@ export async function saveAutomationRule(db: Db, workspaceId: Id, input: Automat
   return toAutomationRule(created);
 }
 
+function sameRules(ruleIds: Id[], live: AutomationRule[]): boolean {
+  const asked = new Set(ruleIds);
+  return asked.size === ruleIds.length && ruleIds.length === live.length && live.every((rule) => asked.has(rule.id));
+}
+
 /** Puts the rules in this order. Rules in Trash go after them, so a restored rule comes back at the bottom. */
 export async function reorderAutomationRules(db: Db, workspaceId: Id, ruleIds: Id[]): Promise<AutomationRule[]> {
   const live = await listAutomationRules(db, workspaceId);
-  if (!sameIds(ruleIds, live)) {
+  if (!sameRules(ruleIds, live)) {
     throw new RequestError(409, "The rules changed while you were ordering them. Reload the page and try again.");
   }
   const trashed = await db
