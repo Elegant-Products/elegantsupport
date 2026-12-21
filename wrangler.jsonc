@@ -127,5 +127,9 @@
     // Leave empty. The public demo (demo.elegantsupport.ai) sets "true": its help centre then
     // saves nothing a visitor does there (article views, votes, Contact us messages).
     "DEMO_NOTHING_SAVED": "",
+    // Leave empty unless your website shares a parent domain with the dashboard. Set to that
+    // domain (like "example.com"), sign-in also sets a readable es_signed_in=1 cookie there, so
+    // the website can show "Dashboard" instead of "Log in" (src/worker/auth/session-cookie.ts).
+    "SIGNED_IN_HINT_DOMAIN": "",
   },
 }
