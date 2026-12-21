@@ -38,6 +38,8 @@ interface SharedProps<Value extends string> {
   "aria-label"?: string;
   placeholder?: string;
   hint?: ReactNode;
+  /** Sits at the end of the label row, like a small "New category" button. */
+  labelAside?: ReactNode;
   error?: string | null;
   required?: boolean;
   disabled?: boolean;
@@ -117,7 +119,7 @@ interface DropdownProps<Value extends string> {
 
 function Dropdown<Value extends string>({ shared, trigger, multiple = false, isSelected, onPick, onClear, selectedCount = 0 }: DropdownProps<Value>) {
   const { t } = useTranslation();
-  const { options, label, placeholder, hint, error, required, disabled = false, compact = false, variant = "field", fieldClassName, onBlur } = shared;
+  const { options, label, placeholder, hint, labelAside, error, required, disabled = false, compact = false, variant = "field", fieldClassName, onBlur } = shared;
   const isRow = variant === "row";
   const generatedId = useId();
   const triggerId = shared.id ?? generatedId;
@@ -250,7 +252,7 @@ function Dropdown<Value extends string>({ shared, trigger, multiple = false, isS
   }, [open, activeOption, listId]);
 
   return (
-    <FieldShell id={triggerId} label={isRow ? undefined : label} hint={hint} error={error} required={required} className={fieldClassName}>
+    <FieldShell id={triggerId} label={isRow ? undefined : label} hint={hint} labelAside={labelAside} error={error} required={required} className={fieldClassName}>
       <button
         ref={triggerRef}
         id={triggerId}

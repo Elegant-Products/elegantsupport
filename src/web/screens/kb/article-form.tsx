@@ -2,7 +2,7 @@ import { useState, type ReactNode } from "react";
 import { useNavigate } from "react-router";
 import { useTranslation } from "react-i18next";
 import { useQueryClient } from "@tanstack/react-query";
-import { Trash2 } from "lucide-react";
+import { Plus, Trash2 } from "lucide-react";
 import { ARTICLE_TITLE_MAX_LENGTH } from "../../../shared/knowledge-base";
 import type { ArticleStatus, KbArticle, KbCategory } from "../../../shared/types";
 import { keys, useSaveKbArticle } from "../../api/queries";
@@ -22,6 +22,7 @@ import { ArticleStatusBadge } from "./article-status-badge";
 import { ViewArticleOnHelpCentre } from "../../help-centre/view-article-link";
 import { fieldIds, noErrors, validateAll, validateField, type ArticleFields, type FieldErrors, type FieldName, type SaveIntent } from "./article-validation";
 import { useCan } from "../../lib/permissions";
+import { CategoryModal } from "./category-modal";
 
 function fieldsFromArticle(article: KbArticle | null): ArticleFields {
   if (!article) {
@@ -56,6 +57,7 @@ export function ArticleForm({ article, categories }: ArticleFormProps) {
   const [errors, setErrors] = useState<FieldErrors>(noErrors);
   // Which rules the shown errors follow. A failed Publish makes a missing body count; Save draft does not.
   const [checkedFor, setCheckedFor] = useState<SaveIntent>("draft");
+  const [creatingCategory, setCreatingCategory] = useState(false);
   const [pendingIntent, setPendingIntent] = useState<SaveIntent | null>(null);
 
   const isDirty = !sameFields(fields, fieldsFromArticle(savedArticle));
@@ -190,6 +192,11 @@ export function ArticleForm({ article, categories }: ArticleFormProps) {
           error={errors.categoryId}
           onChange={(value) => changeField("categoryId", value)}
           onBlur={() => checkField("categoryId")}
+          labelAside={
+            <Button variant="ghost" size="small" icon={<Plus className="size-3.5" aria-hidden="true" />} onClick={() => setCreatingCategory(true)}>
+              {t("categories.new")}
+            </Button>
+          }
         />
         <RichTextEditor
           id={fieldIds.body}
@@ -225,6 +232,17 @@ export function ArticleForm({ article, categories }: ArticleFormProps) {
           </div>
         </div>
       </form>
+      {creatingCategory ? (
+        <CategoryModal
+          category={null}
+          existingCategories={categories}
+          onClose={() => setCreatingCategory(false)}
+          onSaved={(category) => {
+            setCreatingCategory(false);
+            changeField("categoryId", category.id);
+          }}
+        />
+      ) : null}
 
       {leaveDialog}
     </>
