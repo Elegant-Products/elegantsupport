@@ -16,6 +16,7 @@ export const liveApi: Pick<
   | "listPushDevices"
   | "registerPushDevice"
   | "removePushDevice"
+  | "testPushDevice"
 > = {
   subscribeToLiveEvents,
   subscribeTicketPresence,
@@ -27,4 +28,5 @@ export const liveApi: Pick<
   listPushDevices: () => requestJson<PushDevice[]>("GET", "/push/devices"),
   registerPushDevice: (input) => requestJson<PushDevice>("POST", "/push/devices", input),
   removePushDevice: (deviceId) => requestJson<void>("DELETE", `/push/devices/${deviceId}`),
+  testPushDevice: (deviceId, message) => requestJson<void>("POST", `/push/devices/${deviceId}/test`, message),
 };

@@ -1,7 +1,7 @@
 import { Hono } from "hono";
 import { z } from "zod";
 import { requireSession } from "../auth/middleware";
-import { getPushPublicKey, listPushDevices, registerPushDevice, removePushDevice } from "../domain/push";
+import { getPushPublicKey, listPushDevices, registerPushDevice, removePushDevice, sendTestPush } from "../domain/push";
 import type { AppEnv } from "../env";
 import { jsonBody } from "../lib/validation";
 
@@ -18,6 +18,11 @@ const deviceSchema = z.object({
   label: z.string().trim().min(1).max(80),
 });
 
+const testSchema = z.object({
+  title: z.string().trim().min(1).max(120),
+  body: z.string().trim().min(1).max(300),
+});
+
 pushRoutes.get("/push/key", requireSession, async (context) => {
   return context.json({ publicKey: await getPushPublicKey(context.env, context.var.db) });
 });
@@ -28,6 +33,11 @@ pushRoutes.get("/push/devices", requireSession, async (context) => {
 
 pushRoutes.post("/push/devices", requireSession, jsonBody(deviceSchema), async (context) => {
   return context.json(await registerPushDevice(context.var.db, context.var.member, context.req.valid("json"), new Date()));
+});
+
+pushRoutes.post("/push/devices/:deviceId/test", requireSession, jsonBody(testSchema), async (context) => {
+  await sendTestPush(context.env, context.var.db, context.var.member, context.req.param("deviceId"), context.req.valid("json"));
+  return context.body(null, 204);
 });
 
 pushRoutes.delete("/push/devices/:deviceId", requireSession, async (context) => {

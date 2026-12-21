@@ -1,16 +1,18 @@
 import { and, asc, count, desc, eq, gt, isNotNull, isNull, ne, type SQL, sql } from "drizzle-orm";
-import type { Id, KbArticle, KbArticleInput, KbCategory, KbCategoryInput } from "../../shared/types";
-import type { Db } from "../db/client";
+import type { Id, KbArticle, KbArticleInput, KbCategory, KbCategoryInput, Workspace } from "../../shared/types";
+import { runTogether, type Db, type Statement } from "../db/client";
 import { agents, kbArticles, kbCategories, users } from "../db/schema";
 import type { SignedInMember } from "../env";
 import { notFound, RequestError } from "../lib/errors";
 import { newId } from "../lib/ids";
 import { articleSlug, categorySlug } from "../../shared/slugs";
 import { isoTime } from "../lib/time";
+import { sameIds } from "../lib/order";
+import { forgetPublicCategory, keepPublicCategoriesAsTheyAre } from "./help-centre-settings";
 
 /**
  * The knowledge base as agents see it: categories with their article counts,
- * creating a category, articles of every status, and saving one. The public help centre reads the
+ * adding, changing, ordering and deleting them, articles of every status, and saving one. The public help centre reads the
  * same tables through domain/help-centre-site.ts, which only ever shows
  * published articles in public collections.
  */
@@ -45,34 +47,115 @@ export async function listKbCategories(db: Db, workspaceId: Id): Promise<KbCateg
   return listed;
 }
 
+type CategoryRow = typeof kbCategories.$inferSelect;
+
+function toKbCategory(row: CategoryRow, articleCount: number): KbCategory {
+  return { id: row.id, name: row.name, slug: row.slug, description: row.description, icon: row.icon, articleCount };
+}
+
+async function categoryRows(db: Db, workspaceId: Id): Promise<CategoryRow[]> {
+  return db.select().from(kbCategories).where(eq(kbCategories.workspaceId, workspaceId)).orderBy(kbCategories.position);
+}
+
 /**
- * Adds a category at the end of the knowledge base. Its slug follows the name, -2 and on
- * when another category has it. It starts private: Settings → Help centre makes it public.
+ * Category names are unique in a workspace, ignoring case. Returns the slug the name gives:
+ * its address on the help centre, with -2 and on when another category has it.
  */
-export async function createKbCategory(db: Db, workspaceId: Id, input: KbCategoryInput): Promise<KbCategory> {
-  const name = input.name.trim();
-  const existing = await db.select().from(kbCategories).where(eq(kbCategories.workspaceId, workspaceId));
-  const takenSlugs = new Set<string>();
-  let lastPosition = -1;
-  for (const category of existing) {
+function slugForName(categories: CategoryRow[], name: string, ownId: Id | null): string {
+  const otherSlugs = new Set<string>();
+  for (const category of categories) {
+    if (category.id === ownId) {
+      continue;
+    }
     if (category.name.toLowerCase() === name.toLowerCase()) {
       throw new RequestError(409, `You already have a category called ${category.name}. Choose another name.`);
     }
-    takenSlugs.add(category.slug);
+    otherSlugs.add(category.slug);
+  }
+  return categorySlug(name, otherSlugs);
+}
+
+/** How many articles are in the category, drafts and articles in Trash included. */
+async function articlesInCategory(db: Db, workspaceId: Id, categoryId: Id): Promise<number> {
+  const [row] = await db
+    .select({ articles: count() })
+    .from(kbArticles)
+    .where(and(eq(kbArticles.workspaceId, workspaceId), eq(kbArticles.categoryId, categoryId)));
+  return row?.articles ?? 0;
+}
+
+/**
+ * Adds a category at the end of the knowledge base. It starts private: Settings → Help
+ * centre makes it public.
+ */
+export async function createKbCategory(db: Db, workspace: Workspace, input: KbCategoryInput, now: Date): Promise<KbCategory> {
+  const categories = await categoryRows(db, workspace.id);
+  const name = input.name.trim();
+  let lastPosition = -1;
+  for (const category of categories) {
     lastPosition = Math.max(lastPosition, category.position);
   }
-
-  const category = {
+  const row: CategoryRow = {
     id: newId("kc"),
-    workspaceId,
+    workspaceId: workspace.id,
     name,
-    slug: categorySlug(name, takenSlugs),
+    slug: slugForName(categories, name, null),
     description: input.description.trim(),
     icon: input.icon,
     position: lastPosition + 1,
   };
-  await db.insert(kbCategories).values(category);
-  return { id: category.id, name: category.name, slug: category.slug, description: category.description, icon: category.icon, articleCount: 0 };
+  await keepPublicCategoriesAsTheyAre(db, workspace, now);
+  await db.insert(kbCategories).values(row);
+  return toKbCategory(row, 0);
+}
+
+/** Renames a category and changes its description and icon. Like an article's, its slug follows the name. */
+export async function updateKbCategory(db: Db, workspaceId: Id, categoryId: Id, input: KbCategoryInput): Promise<KbCategory> {
+  const categories = await categoryRows(db, workspaceId);
+  const existing = categories.find((category) => category.id === categoryId);
+  if (!existing) {
+    throw notFound("category");
+  }
+  const name = input.name.trim();
+  const changes = { name, slug: slugForName(categories, name, categoryId), description: input.description.trim(), icon: input.icon };
+  await db
+    .update(kbCategories)
+    .set(changes)
+    .where(and(eq(kbCategories.workspaceId, workspaceId), eq(kbCategories.id, categoryId)));
+  return toKbCategory({ ...existing, ...changes }, await articlesInCategory(db, workspaceId, categoryId));
+}
+
+/** Puts every category in this order: the knowledge base's and the help centre's. */
+export async function reorderKbCategories(db: Db, workspaceId: Id, categoryIds: Id[]): Promise<KbCategory[]> {
+  const categories = await categoryRows(db, workspaceId);
+  if (!sameIds(categoryIds, categories)) {
+    throw new RequestError(409, "The categories changed while you were ordering them. Reload the page and try again.");
+  }
+  const statements: Statement[] = [];
+  for (let position = 0; position < categoryIds.length; position += 1) {
+    statements.push(
+      db
+        .update(kbCategories)
+        .set({ position })
+        .where(and(eq(kbCategories.workspaceId, workspaceId), eq(kbCategories.id, categoryIds[position]))),
+    );
+  }
+  await runTogether(db, statements);
+  return listKbCategories(db, workspaceId);
+}
+
+/**
+ * Deletes an empty category for good, and takes it off the help centre. A category with
+ * articles, even in Trash, stays: they would have nowhere to go back to.
+ */
+export async function deleteKbCategory(db: Db, workspaceId: Id, categoryId: Id, now: Date): Promise<void> {
+  await checkCategory(db, workspaceId, categoryId);
+  const articles = await articlesInCategory(db, workspaceId, categoryId);
+  if (articles > 0) {
+    throw new RequestError(409, "This category still has articles, counting any in Trash. Move them to another category or delete them from Trash first.");
+  }
+  await db.delete(kbCategories).where(and(eq(kbCategories.workspaceId, workspaceId), eq(kbCategories.id, categoryId)));
+  await forgetPublicCategory(db, workspaceId, categoryId, now);
 }
 
 /** A category of this workspace, or a 404. */

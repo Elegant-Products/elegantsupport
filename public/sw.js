@@ -4,6 +4,12 @@
 //
 // Every push shows a notification, even while the dashboard is open: Safari stops push
 // for a site that receives pushes without showing one.
+//
+// A test notification, sent from Settings → Notifications, has no ticket: clicking it
+// opens those settings.
+
+/** The tag every test shares, so a second test replaces the first. */
+const TEST_TAG = "elegantsupport-test";
 
 self.addEventListener("activate", (event) => {
   // Pages open before push was turned on come under this worker straight away, so a click can bring them to the ticket.
@@ -19,7 +25,7 @@ self.addEventListener("push", (event) => {
     self.registration.showNotification(message.title, {
       body: message.body,
       // One notification per ticket: a newer one replaces the last.
-      tag: message.ticketId,
+      tag: message.ticketId ?? TEST_TAG,
       icon: "/icon-192.png",
       data: { ticketId: message.ticketId },
     }),
@@ -28,12 +34,18 @@ self.addEventListener("push", (event) => {
 
 self.addEventListener("notificationclick", (event) => {
   event.notification.close();
-  const url = `/tickets/${encodeURIComponent(event.notification.data.ticketId)}`;
-  event.waitUntil(openTicket(url));
+  event.waitUntil(openPage(pageFor(event.notification.data.ticketId)));
 });
 
-/** Brings an open dashboard to the ticket, or opens one. */
-async function openTicket(url) {
+function pageFor(ticketId) {
+  if (ticketId === null) {
+    return "/settings/notifications";
+  }
+  return `/tickets/${encodeURIComponent(ticketId)}`;
+}
+
+/** Brings an open dashboard to the page, or opens one. */
+async function openPage(url) {
   const windows = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
   for (const client of windows) {
     if (new URL(client.url).origin !== self.location.origin) {

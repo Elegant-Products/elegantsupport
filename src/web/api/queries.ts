@@ -11,6 +11,7 @@ import type {
   LiveRecords,
   Message,
   Notification,
+  PushTestMessage,
   Ticket,
   TicketFilter,
   TicketPatch,
@@ -104,6 +105,15 @@ export const useNotifications = () => useQuery({ queryKey: keys.notifications, q
 export const usePushDevices = () => useQuery({ queryKey: keys.pushDevices, queryFn: api.listPushDevices });
 export const useTurnOnPush = () => useApiMutation(turnOnPush, [keys.pushDevices]);
 export const useTurnOffPush = () => useApiMutation(turnOffPush, [keys.pushDevices]);
+
+/** A test push to one device. The list refreshes either way: a device the push service no longer knows is removed. */
+export function useTestPush() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (input: { deviceId: Id; message: PushTestMessage }) => api.testPushDevice(input.deviceId, input.message),
+    onSettled: () => queryClient.invalidateQueries({ queryKey: keys.pushDevices }),
+  });
+}
 
 /** A paged list as the screens read it: every page loaded so far, in order, and the whole list's size. */
 export interface LoadedList<Item> {

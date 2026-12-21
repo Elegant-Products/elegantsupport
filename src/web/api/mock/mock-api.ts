@@ -321,6 +321,10 @@ export function createMockApi(): ApiClient {
         throw new ApiError(PUSH_NEEDS_SERVER, 501);
       }),
     removePushDevice: () => respond("removePushDevice", () => undefined),
+    testPushDevice: () =>
+      respond("testPushDevice", () => {
+        throw new ApiError(PUSH_NEEDS_SERVER, 501);
+      }),
 
     // ---------- Saved replies ----------
     listSavedReplies: () => respond("listSavedReplies", () => notTrashed(store.savedReplies)),

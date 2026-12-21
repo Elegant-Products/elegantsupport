@@ -501,6 +501,12 @@ export interface PushDeviceInput {
   label: string;
 }
 
+/** A test notification for one of the agent's own devices, worded by the dashboard in the agent's language. */
+export interface PushTestMessage {
+  title: string;
+  body: string;
+}
+
 /** Something the signed-in agent should know about, always about one ticket. Title and body are written by the server. */
 export interface Notification {
   id: Id;

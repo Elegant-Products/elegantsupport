@@ -1,5 +1,5 @@
 import { and, asc, eq } from "drizzle-orm";
-import type { Id, PushDevice, PushDeviceInput } from "../../shared/types";
+import type { Id, PushDevice, PushDeviceInput, PushTestMessage } from "../../shared/types";
 import type { Db } from "../db/client";
 import { pushDevices, pushKeys } from "../db/schema";
 import type { SignedInMember } from "../env";
@@ -8,7 +8,7 @@ import { notFound, RequestError } from "../lib/errors";
 import { newId } from "../lib/ids";
 import { decryptSecret, encryptSecret } from "../lib/secret-box";
 import { isoTime } from "../lib/time";
-import { generateVapidKeys, importVapidPrivateKey, sendPush, type VapidSigner } from "../lib/web-push";
+import { generateVapidKeys, importVapidPrivateKey, sendPush, type PushResult, type VapidSigner } from "../lib/web-push";
 
 /**
  * Push notifications: the devices each agent turned push on for, the install's own
@@ -104,11 +104,11 @@ async function loadSigner(env: Env, db: Db): Promise<VapidSigner> {
   return { publicKey: keys.publicKey, privateKey: await importVapidPrivateKey(privateKeyJwk), subject: appOrigin(env) };
 }
 
-/** What the service worker (public/sw.js) gets: enough to show the notification and open the ticket. */
+/** What the service worker (public/sw.js) gets: enough to show the notification and open the ticket. A test has no ticket. */
 export interface PushMessage {
   title: string;
   body: string;
-  ticketId: Id;
+  ticketId: Id | null;
 }
 
 /**
@@ -133,12 +133,38 @@ export async function pushToAgent(env: Env, db: Db, workspaceId: Id, agentId: Id
   }
 }
 
-async function pushToDevice(db: Db, device: PushDeviceRow, message: PushMessage, signer: VapidSigner, now: Date): Promise<void> {
+async function pushToDevice(db: Db, device: PushDeviceRow, message: PushMessage, signer: VapidSigner, now: Date): Promise<PushResult> {
   const result = await sendPush(device, message, signer, now);
   if (result === "gone") {
     await db.delete(pushDevices).where(eq(pushDevices.id, device.id));
   }
   if (result === "sent") {
     await db.update(pushDevices).set({ lastUsedAt: isoTime(now) }).where(eq(pushDevices.id, device.id));
+  }
+  return result;
+}
+
+/**
+ * Sends a test notification to one of the agent's own devices, so they can see push
+ * reaches it. Unlike a real notification, a test that doesn't go out is an error the
+ * agent sees.
+ */
+export async function sendTestPush(env: Env, db: Db, member: SignedInMember, deviceId: Id, test: PushTestMessage): Promise<void> {
+  const device = await db
+    .select()
+    .from(pushDevices)
+    .where(and(eq(pushDevices.workspaceId, member.workspace.id), eq(pushDevices.agentId, member.agent.id), eq(pushDevices.id, deviceId)))
+    .get();
+  if (!device) {
+    throw notFound("Device");
+  }
+  const signer = await loadSigner(env, db);
+  const message = { title: test.title, body: test.body, ticketId: null };
+  const result = await pushToDevice(db, device, message, signer, new Date());
+  if (result === "gone") {
+    throw new RequestError(410, "This device stopped getting push, so it's been removed. Turn push on again from it.");
+  }
+  if (result === "failed") {
+    throw new RequestError(502, "The push service didn't take the test. Try again in a moment.");
   }
 }

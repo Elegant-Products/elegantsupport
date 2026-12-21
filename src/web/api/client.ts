@@ -35,6 +35,7 @@ import type {
   PasswordResetLink,
   PushDevice,
   PushDeviceInput,
+  PushTestMessage,
   PresenceActivity,
   Profile,
   Role,
@@ -187,6 +188,8 @@ export interface ApiClient {
   listPushDevices(): Promise<PushDevice[]>;
   registerPushDevice(input: PushDeviceInput): Promise<PushDevice>;
   removePushDevice(deviceId: Id): Promise<void>;
+  /** Sends a test notification to one of the agent's devices. */
+  testPushDevice(deviceId: Id, message: PushTestMessage): Promise<void>;
 
   // Saved replies
   listSavedReplies(): Promise<SavedReply[]>;

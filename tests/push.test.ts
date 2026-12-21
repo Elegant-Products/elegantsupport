@@ -97,3 +97,40 @@ describe("notifyAgent with push", () => {
     expect(await db.select().from(pushDevices).where(eq(pushDevices.id, device.id))).toEqual([]);
   });
 });
+
+describe("test pushes", () => {
+  it("sends a test to the agent's own device only, and removes a device the push service no longer knows", async () => {
+    const workspaceId = await addWorkspace();
+    const cookie = await signInAs(await addAgent(workspaceId));
+    const teammateCookie = await signInAs(await addAgent(workspaceId));
+    const device = await register(cookie, await browserDevice());
+
+    let pushes = 0;
+    let answer = 201;
+    const realFetch = globalThis.fetch;
+    vi.spyOn(globalThis, "fetch").mockImplementation(async (input, init) => {
+      const request = new Request(input, init);
+      if (request.url !== device.endpoint) {
+        return realFetch(input, init);
+      }
+      pushes += 1;
+      return new Response(null, { status: answer });
+    });
+    const message = { title: "Test notification", body: "Push works on Chrome on macOS." };
+    const sendTest = (asCookie: string) => callApi(`/push/devices/${device.id}/test`, jsonRequest("POST", message, asCookie));
+
+    expect((await sendTest(teammateCookie)).status).toBe(404);
+    expect(pushes).toBe(0);
+
+    expect((await sendTest(cookie)).status).toBe(204);
+    expect(pushes).toBe(1);
+
+    answer = 500;
+    expect((await sendTest(cookie)).status).toBe(502);
+    expect(await listDevices(cookie)).toHaveLength(1);
+
+    answer = 410;
+    expect((await sendTest(cookie)).status).toBe(410);
+    expect(await listDevices(cookie)).toEqual([]);
+  });
+});
