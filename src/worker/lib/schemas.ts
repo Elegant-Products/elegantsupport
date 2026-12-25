@@ -233,6 +233,7 @@ const widgetFieldRuleSchema = z.enum(["required", "optional", "hidden"]);
 export const widgetSettingsSchema = z.object({
   enabled: z.boolean(),
   allowedDomains: z.array(z.string().trim().toLowerCase().refine(isWebsiteHostname, "enter a website address like elegantproducts.ai")),
+  layout: z.enum(["tabs", "simple"]),
   position: z.enum(["left", "right"]),
   launcherLabel: z.string().trim().max(WIDGET_LAUNCHER_LABEL_MAX_LENGTH),
   welcomeMessage: z.string().trim().max(WIDGET_WELCOME_MAX_LENGTH),

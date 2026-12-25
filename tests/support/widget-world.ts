@@ -16,6 +16,7 @@ export async function addWidget(workspaceId: Id, changes: Partial<StoredWidgetSe
     enabled: true,
     embedKey,
     allowedDomains: ["lumenplugins.com"],
+    layout: "tabs",
     position: "right",
     launcherLabel: "Help",
     welcomeMessage: "Hi!",

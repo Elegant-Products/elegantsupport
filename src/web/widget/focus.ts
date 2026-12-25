@@ -18,6 +18,18 @@ export function tabbableIn(container: HTMLElement): HTMLElement[] {
   return tabbable;
 }
 
+/** Inside a shadow root the page's document.activeElement is only the widget's host, so this asks the root the container is in. */
+export function activeElementIn(container: HTMLElement): Element | null {
+  const root = container.getRootNode() as Document | ShadowRoot;
+  return root.activeElement;
+}
+
+/** Focus is on something in here the customer can see, so there's no need to move it. */
+export function hasShownFocus(container: HTMLElement): boolean {
+  const active = activeElementIn(container);
+  return active instanceof HTMLElement && container.contains(active) && isShown(active);
+}
+
 /** The first field, like the question box or the contact form's first input; the first button or link when there's none. */
 export function focusStart(container: HTMLElement) {
   for (const field of container.querySelectorAll<HTMLElement>(FIELD)) {

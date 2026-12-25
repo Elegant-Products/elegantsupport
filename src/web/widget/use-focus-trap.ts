@@ -1,18 +1,11 @@
-import { useEffect, type RefObject } from "react";
-import { focusStart, tabbableIn } from "../focus";
+import { useEffect, useRef, type RefObject } from "react";
+import { activeElementIn, focusStart, tabbableIn } from "./focus";
 
 /**
  * Keyboard focus inside the open widget: opening it moves focus into the panel,
  * Tab and Shift+Tab go round the panel and the launcher instead of leaving for
- * the page, and Escape closes it. Inside the shadow root the page's
- * document.activeElement is only the widget's host element, so the widget asks
- * its own root what has focus.
+ * the page, and Escape leaves it.
  */
-
-function activeElementIn(container: HTMLElement): Element | null {
-  const root = container.getRootNode() as Document | ShadowRoot;
-  return root.activeElement;
-}
 
 /** Tab from the last element goes back to the first, Shift+Tab from the first to the last. */
 function wrapTab(event: KeyboardEvent, container: HTMLElement) {
@@ -49,6 +42,10 @@ interface FocusTrapOptions {
 }
 
 export function useFocusTrap({ containerRef, open, onEscape }: FocusTrapOptions) {
+  // The listeners are added once per opening; what Escape does can change in between.
+  const latestOnEscape = useRef(onEscape);
+  latestOnEscape.current = onEscape;
+
   useEffect(() => {
     const container = containerRef.current;
     if (!open || !container) {
@@ -61,7 +58,7 @@ export function useFocusTrap({ containerRef, open, onEscape }: FocusTrapOptions)
       if (event.key === "Escape") {
         event.preventDefault();
         event.stopPropagation();
-        onEscape();
+        latestOnEscape.current();
         return;
       }
       if (event.key === "Tab") {
@@ -70,7 +67,7 @@ export function useFocusTrap({ containerRef, open, onEscape }: FocusTrapOptions)
     }
     function onPageKeyDown(event: KeyboardEvent) {
       if (event.key === "Escape" && focusIsNowhere()) {
-        onEscape();
+        latestOnEscape.current();
       }
     }
     widget.addEventListener("keydown", onWidgetKeyDown);

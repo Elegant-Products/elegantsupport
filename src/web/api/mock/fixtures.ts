@@ -1399,6 +1399,7 @@ export const widgetSettings: StoredWidgetSettings = {
   enabled: true,
   embedKey: "wk_assistant_7f3a9c",
   allowedDomains: ["getassistant.io", "app.getassistant.io"],
+  layout: "tabs",
   position: "right",
   launcherLabel: "Help",
   welcomeMessage: "Hi! Ask a question or send us a message.",

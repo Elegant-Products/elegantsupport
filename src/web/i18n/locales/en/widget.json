@@ -2,7 +2,17 @@
   "close": "Close",
   "back": "Back",
   "open": "Open help",
+  "enlarge": "Make it larger",
+  "shrink": "Make it smaller",
+  "unread_one": "{{count}} new message",
+  "unread_other": "{{count}} new messages",
   "tryAgain": "Try again",
+  "tabs": {
+    "label": "Help menu",
+    "home": "Home",
+    "messages": "Messages",
+    "help": "Help"
+  },
   "home": {
     "questionLabel": "How can we help?",
     "questionPlaceholder": "Describe your question",
@@ -10,14 +20,14 @@
     "continue": "Continue",
     "matching": "Articles that might help",
     "popular": "Popular articles",
+    "emailUs": "Email us",
     "contactTitle": "Send us a message",
     "contactBody": "We'll reply by email.",
     "chatTitle": "Chat with us",
     "chatOnline": "We're online and usually reply in a few minutes.",
     "chatAway": "We're away right now. Leave a message and we'll email you.",
     "articlesFailed": "Articles couldn't load. Keep typing to try again.",
-    "historyTitle": "Your conversations",
-    "historyBody": "See your past chats and messages, and reply."
+    "historyTitle": "Your conversations"
   },
   "article": {
     "stillNeedHelp": "Didn't answer your question?",
@@ -76,6 +86,8 @@
   },
   "chat": {
     "aiName": "AI teammate",
+    "yours": "Your chat",
+    "dismissReply": "Close this message",
     "aiGreeting": "Hi! I'm the AI teammate. Ask me anything and I'll answer from the help centre, or bring in a person.",
     "aiReply": "Here's what usually fixes that: update to the latest version, then clear your site's cache. If it still happens, tell me and I'll bring in someone from the team.",
     "waiting": "Someone from the team will be with you shortly.",

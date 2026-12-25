@@ -1,14 +1,16 @@
 import { useEffect, useRef, useState, type ChangeEvent, type FormEvent, type KeyboardEvent, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import { Paperclip, SendHorizontal, Sparkles, X } from "lucide-react";
-import type { WidgetAttachment, WidgetChatSession, WidgetFieldRule, WidgetRatingSettings } from "../../shared/types";
+import { Paperclip, SendHorizontal, X } from "lucide-react";
+import type { WidgetAttachment, WidgetFieldRule, WidgetRatingSettings } from "../../shared/types";
 import { cx } from "../lib/cx";
-import { formatBytes, initials } from "../lib/format";
+import { formatBytes } from "../lib/format";
+import { AuthorMark } from "./author-mark";
 import { AwayState, DetailsStep } from "./chat-steps";
 import { DoneStep } from "./done-step";
 import { RatingRequest } from "./rating-request";
 import { AttachmentList } from "./attachment-list";
-import type { ChatConversation, ChatEntry, DownloadFile, UploadFile } from "./chat-conversation";
+import type { ChatConversation, ChatEntry, DownloadFile, ResumedChat, UploadFile } from "./chat-conversation";
+import type { ChatProgress } from "./use-held-chat";
 import { useWidgetUploads } from "./use-widget-uploads";
 import type { PickedFile } from "../lib/use-file-uploads";
 import { useLiveChat } from "./use-live-chat";
@@ -37,11 +39,18 @@ interface WidgetChatProps {
   mode: WidgetChatMode;
   /** The widget's "Let customers attach files" setting. */
   filesAllowed: boolean;
-  onBack: () => void;
+  /** Leaves the chat's screen; a chat that has started carries on. Null where there is nothing to go back to. */
+  onBack: (() => void) | null;
+  /** The chat has ended and the customer is done with it. */
+  onFinish: () => void;
   /** When the team is away, the chat becomes a message we answer by email. */
   onLeaveMessage: () => void;
-  /** A chat still open, picked up again from the visitor's conversations; null for a new chat. */
-  resume: WidgetChatSession | null;
+  /** A chat still open, picked up again; null for a new chat. */
+  resume: ResumedChat | null;
+  /** The customer has written in this chat. */
+  started: boolean;
+  /** Hears what is in the conversation whenever it changes, and null when the chat goes. */
+  onProgress: (progress: ChatProgress | null) => void;
 }
 
 /** Where a chat starts when the visitor's email isn't known: the details step only when the settings require an email. */
@@ -109,8 +118,8 @@ export function WidgetChat(props: WidgetChatProps) {
     setStage("chatting");
   }
 
-  // A chat picked up again carries on even if everyone has gone offline since.
-  if (!props.teamOnline && props.resume === null) {
+  // A chat that has started carries on even if everyone has gone offline since.
+  if (!props.teamOnline && !props.started) {
     return <AwayState brandColor={brandColor} onBack={onBack} onLeaveMessage={props.onLeaveMessage} />;
   }
   if (stage === "checking") {
@@ -176,14 +185,28 @@ interface ConversationViewProps extends ConversationProps {
 }
 
 /** The transcript and composer, then "Chat ended" with the rating question once either side ends it. */
-function ConversationView({ brandColor, rating, ended, onEnd, onBack, conversation, spamCheck }: ConversationViewProps) {
+function ConversationView({ brandColor, rating, ended, onEnd, onBack, onFinish, onProgress, conversation, spamCheck }: ConversationViewProps) {
   const { t } = useTranslation("widget");
+  const { entries, conversationId } = conversation;
 
-  if (ended || conversation.endedByTeam) {
+  useEffect(() => onProgress({ entries, conversationId }), [entries, conversationId, onProgress]);
+  useEffect(() => () => onProgress(null), [onProgress]);
+
+  const chatEnded = (
+    <DoneStep brandColor={brandColor} title={t("chat.endedTitle")} body={t("chat.endedBody")} onBack={onFinish} showTick={false}>
+      {rating ? <RatingRequest brandColor={brandColor} settings={rating} onRate={conversation.rate} /> : null}
+    </DoneStep>
+  );
+  if (ended) {
+    return chatEnded;
+  }
+  // The team's last reply may be one the customer hasn't read yet, so the conversation stays.
+  if (conversation.endedByTeam) {
     return (
-      <DoneStep brandColor={brandColor} title={t("chat.endedTitle")} body={t("chat.endedBody")} onBack={onBack} showTick={false}>
-        {rating ? <RatingRequest brandColor={brandColor} settings={rating} onRate={conversation.rate} /> : null}
-      </DoneStep>
+      <div className="flex h-full flex-col">
+        <Transcript entries={entries} brandColor={brandColor} typingAuthor={null} downloadFile={conversation.downloadFile} />
+        <div className="shrink-0 border-t border-widget-line">{chatEnded}</div>
+      </div>
     );
   }
 
@@ -195,12 +218,12 @@ function ConversationView({ brandColor, rating, ended, onEnd, onBack, conversati
   return (
     <div className="flex h-full flex-col">
       <div className="flex items-center justify-between gap-2 border-b border-widget-line px-3 py-2">
-        <WidgetBackButton onBack={onBack} />
-        <button type="button" onClick={end} className="text-xs font-medium text-widget-muted hover:text-widget-text">
+        {onBack ? <WidgetBackButton onBack={onBack} /> : null}
+        <button type="button" onClick={end} className="ml-auto text-xs font-medium text-widget-muted hover:text-widget-text">
           {t("chat.end")}
         </button>
       </div>
-      <Transcript entries={conversation.entries} brandColor={brandColor} typingAuthor={conversation.typingAuthor} downloadFile={conversation.downloadFile} />
+      <Transcript entries={entries} brandColor={brandColor} typingAuthor={conversation.typingAuthor} downloadFile={conversation.downloadFile} />
       {conversation.error ? (
         <p role="alert" className="px-3 pb-1 text-xs text-[var(--es-red)]">
           {conversation.error}
@@ -212,6 +235,10 @@ function ConversationView({ brandColor, rating, ended, onEnd, onBack, conversati
   );
 }
 
+function scrollToEnd(list: HTMLElement) {
+  list.scrollTop = list.scrollHeight;
+}
+
 interface TranscriptProps {
   entries: ChatEntry[];
   brandColor: string;
@@ -221,20 +248,32 @@ interface TranscriptProps {
 
 export function Transcript({ entries, brandColor, typingAuthor, downloadFile }: TranscriptProps) {
   const { t } = useTranslation("widget");
-  const endRef = useRef<HTMLDivElement>(null);
+  const listRef = useRef<HTMLDivElement>(null);
 
   // Follow the newest message.
   useEffect(() => {
-    endRef.current?.scrollIntoView({ block: "end" });
+    if (listRef.current) {
+      scrollToEnd(listRef.current);
+    }
   }, [entries.length, typingAuthor]);
 
+  // A list that was hidden can't be scrolled: go to its end when it shows again, and keep to it when the widget changes size.
+  useEffect(() => {
+    const list = listRef.current;
+    if (!list) {
+      return;
+    }
+    const observer = new ResizeObserver(() => scrollToEnd(list));
+    observer.observe(list);
+    return () => observer.disconnect();
+  }, []);
+
   return (
-    <div className="flex min-h-0 flex-1 flex-col gap-2.5 overflow-y-auto px-3 py-3" aria-live="polite">
+    <div ref={listRef} className="flex min-h-0 flex-1 flex-col gap-2.5 overflow-y-auto px-3 py-3" aria-live="polite">
       {entries.map((entry) => (
         <ChatLine key={entry.id} entry={entry} brandColor={brandColor} downloadFile={downloadFile} />
       ))}
       {typingAuthor ? <p className="text-xs text-widget-muted">{t("chat.typing", { name: typingAuthor })}</p> : null}
-      <div ref={endRef} />
     </div>
   );
 }
@@ -273,21 +312,6 @@ function ChatLine({ entry, brandColor, downloadFile }: { entry: ChatEntry; brand
         <AttachmentList attachments={entry.attachments} downloadFile={downloadFile} alignEnd={false} />
       </div>
     </div>
-  );
-}
-
-function AuthorMark({ name, ai, brandColor }: { name: string; ai: boolean; brandColor: string }) {
-  if (ai) {
-    return (
-      <span className="flex size-7 shrink-0 items-center justify-center rounded-full text-white" style={{ backgroundColor: brandColor }} aria-hidden="true">
-        <Sparkles className="size-3.5" />
-      </span>
-    );
-  }
-  return (
-    <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-widget-text text-[10px] font-semibold text-white" aria-hidden="true">
-      {initials(name)}
-    </span>
   );
 }
 

@@ -1,19 +1,19 @@
-import { useMemo, useState } from "react";
+import { useMemo, useRef } from "react";
 import type { KbArticle, SatisfactionSettings, WidgetCustomerSettings } from "../../shared/types";
 import { cx } from "../lib/cx";
-import { Launcher } from "./launcher";
 import { createPreviewSource } from "./preview-source";
+import { useFocusTrap } from "./use-focus-trap";
+import { useWidgetView } from "./use-widget-view";
 import { createWidgetApi } from "./widget-api";
-import { WidgetFlow } from "./widget-flow";
-import { WidgetPanel } from "./widget-panel";
 import type { LiveWidget } from "./widget-source";
+import { WidgetWindow } from "./widget-window";
 
 /** One empty list while the knowledge base loads, so the preview's source doesn't change on every render. */
 const NO_ARTICLES: KbArticle[] = [];
 
 /**
  * A working preview of the website widget in the dashboard, with the same steps
- * as widget.js (WidgetFlow). It works on the knowledge base the dashboard has
+ * as widget.js (WidgetWindow). It works on the knowledge base the dashboard has
  * loaded and sends nothing, except on the demo page against the Worker, which
  * passes `liveChat` and uses the real chat and AI answer. Used on Settings →
  * Website widget and at /dev/widget.
@@ -73,7 +73,8 @@ export function WidgetPreview({
   awayUntil,
   liveChat,
 }: WidgetPreviewProps) {
-  const [open, setOpen] = useState(startOpen);
+  const view = useWidgetView(startOpen);
+  const containerRef = useRef<HTMLDivElement>(null);
   const liveEmbedKey = liveChat?.embedKey;
   const liveSpamProtection = liveChat?.spamProtection === true;
   const knownArticles = articles ?? NO_ARTICLES;
@@ -88,21 +89,21 @@ export function WidgetPreview({
     rating = satisfaction;
   }
 
+  // At its small size the preview is part of the page; enlarged, it covers the page like a dialog.
+  useFocusTrap({ containerRef, open: view.enlarged, onEscape: view.toggleSize });
+
   return (
-    <div className={cx("flex max-w-full flex-col gap-3", placeOnLeft ? "items-start" : "items-end")}>
-      <WidgetPanel
-        open={open}
-        brandColor={brandColor}
-        workspaceName={workspaceName}
-        logoUrl={logoUrl}
-        helpCentreName={helpCentreName}
-        welcome={settings.welcomeMessage}
-        awayUntil={awayUntil}
-        onClose={() => setOpen(false)}
-      >
-        <WidgetFlow settings={settings} rating={rating} brandColor={brandColor} source={source} teamOnline={teamOnline} />
-      </WidgetPanel>
-      <Launcher brandColor={brandColor} label={settings.launcherLabel} open={open} onToggle={() => setOpen((value) => !value)} />
+    <div ref={containerRef} className={cx("flex max-w-full flex-col gap-3", placeOnLeft ? "items-start" : "items-end")}>
+      <WidgetWindow
+        view={view}
+        brand={{ brandColor, workspaceName, logoUrl, helpCentreName, welcome: settings.welcomeMessage, awayUntil }}
+        settings={settings}
+        rating={rating}
+        source={source}
+        teamOnline={teamOnline}
+        onOpen={view.show}
+        onClose={view.close}
+      />
     </div>
   );
 }

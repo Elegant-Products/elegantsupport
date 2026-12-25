@@ -1,12 +1,11 @@
 import { useEffect, useMemo, useRef, useState, type RefObject } from "react";
 import type { WidgetConfig } from "../../../shared/types";
 import { cx } from "../../lib/cx";
-import { Launcher } from "../launcher";
+import { useFocusTrap } from "../use-focus-trap";
+import { useWidgetView } from "../use-widget-view";
 import type { WidgetApi } from "../widget-api";
-import { WidgetFlow } from "../widget-flow";
-import { WidgetPanel } from "../widget-panel";
+import { WidgetWindow } from "../widget-window";
 import { createRemoteSource } from "./remote-source";
-import { useFocusTrap } from "./use-focus-trap";
 
 interface EmbeddedWidgetProps {
   api: WidgetApi;
@@ -39,11 +38,11 @@ function useBrandAccent(containerRef: RefObject<HTMLElement | null>, brandColor:
 /**
  * The widget on the customer's site: the launcher in a bottom corner and the
  * panel above it, with the same steps as the dashboard's preview. While open,
- * keyboard focus stays in the widget and Escape closes it.
+ * keyboard focus stays in the widget. Escape makes an enlarged widget small again, then closes it.
  */
 export function EmbeddedWidget({ api, embedKey, initialConfig }: EmbeddedWidgetProps) {
   const [config, setConfig] = useState(initialConfig);
-  const [open, setOpen] = useState(false);
+  const view = useWidgetView(false);
   const containerRef = useRef<HTMLDivElement>(null);
   const launcherRef = useRef<HTMLButtonElement>(null);
   const { settings } = config;
@@ -55,21 +54,17 @@ export function EmbeddedWidget({ api, embedKey, initialConfig }: EmbeddedWidgetP
     api.config(embedKey).then(setConfig, () => undefined);
   }
 
+  function open() {
+    refreshConfig();
+    view.show();
+  }
+
   function close() {
-    setOpen(false);
+    view.close();
     launcherRef.current?.focus();
   }
 
-  function toggle() {
-    if (open) {
-      setOpen(false);
-      return;
-    }
-    refreshConfig();
-    setOpen(true);
-  }
-
-  useFocusTrap({ containerRef, open, onEscape: close });
+  useFocusTrap({ containerRef, open: view.open, onEscape: view.enlarged ? view.toggleSize : close });
   useBrandAccent(containerRef, config.brandColor);
 
   return (
@@ -80,19 +75,24 @@ export function EmbeddedWidget({ api, embedKey, initialConfig }: EmbeddedWidgetP
         placeOnLeft ? "left-4 items-start" : "right-4 items-end",
       )}
     >
-      <WidgetPanel
-        open={open}
-        brandColor={config.brandColor}
-        workspaceName={config.workspaceName}
-        logoUrl={config.logoUrl}
-        helpCentreName={config.helpCentreName}
-        welcome={settings.welcomeMessage}
-        awayUntil={awayUntilOf(config)}
+      <WidgetWindow
+        view={view}
+        brand={{
+          brandColor: config.brandColor,
+          workspaceName: config.workspaceName,
+          logoUrl: config.logoUrl,
+          helpCentreName: config.helpCentreName,
+          welcome: settings.welcomeMessage,
+          awayUntil: awayUntilOf(config),
+        }}
+        settings={settings}
+        rating={config.rating}
+        source={source}
+        teamOnline={config.teamOnline}
+        onOpen={open}
         onClose={close}
-      >
-        <WidgetFlow settings={settings} rating={config.rating} brandColor={config.brandColor} source={source} teamOnline={config.teamOnline} />
-      </WidgetPanel>
-      <Launcher buttonRef={launcherRef} brandColor={config.brandColor} label={settings.launcherLabel} open={open} onToggle={toggle} />
+        launcherRef={launcherRef}
+      />
     </div>
   );
 }

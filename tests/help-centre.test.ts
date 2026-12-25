@@ -293,6 +293,7 @@ describe("contact us", () => {
       enabled: true,
       embedKey: "wk_test",
       allowedDomains: [],
+      layout: "tabs",
       position: "right",
       launcherLabel: "",
       welcomeMessage: "",

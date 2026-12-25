@@ -6,7 +6,7 @@ import { WidgetBackButton, WidgetButton, WidgetInput } from "./widget-ui";
 /** The chat's screens before the conversation itself: before it starts, and when nobody is online. */
 
 /** Asks for the customer's email before the chat starts, when the settings require it. */
-export function DetailsStep({ brandColor, onBack, onStart }: { brandColor: string; onBack: () => void; onStart: (email: string) => void }) {
+export function DetailsStep({ brandColor, onBack, onStart }: { brandColor: string; onBack: (() => void) | null; onStart: (email: string) => void }) {
   const { t } = useTranslation("widget");
   const [email, setEmail] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -22,7 +22,7 @@ export function DetailsStep({ brandColor, onBack, onStart }: { brandColor: strin
 
   return (
     <form noValidate onSubmit={submit} className="flex flex-col gap-3 p-4">
-      <WidgetBackButton onBack={onBack} />
+      {onBack ? <WidgetBackButton onBack={onBack} /> : null}
       <p className="text-[15px] font-semibold">{t("chat.detailsTitle")}</p>
       <p className="text-[13px] text-widget-muted">{t("chat.detailsBody")}</p>
       <WidgetInput label={t("form.email")} type="email" required value={email} onChange={(event) => setEmail(event.target.value)} error={error} />
@@ -34,11 +34,11 @@ export function DetailsStep({ brandColor, onBack, onStart }: { brandColor: strin
 }
 
 /** Nobody is online: offer the contact form instead. */
-export function AwayState({ brandColor, onBack, onLeaveMessage }: { brandColor: string; onBack: () => void; onLeaveMessage: () => void }) {
+export function AwayState({ brandColor, onBack, onLeaveMessage }: { brandColor: string; onBack: (() => void) | null; onLeaveMessage: () => void }) {
   const { t } = useTranslation("widget");
   return (
     <div className="flex flex-col gap-3 p-4">
-      <WidgetBackButton onBack={onBack} />
+      {onBack ? <WidgetBackButton onBack={onBack} /> : null}
       <p className="text-[15px] font-semibold">{t("chat.awayTitle")}</p>
       <p className="text-[13px] text-widget-muted">{t("chat.awayBody")}</p>
       <WidgetButton brandColor={brandColor} onClick={onLeaveMessage} className="self-start">

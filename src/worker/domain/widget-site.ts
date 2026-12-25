@@ -45,6 +45,7 @@ import { getWorkspaceById } from "./workspace";
  */
 function customerSettings(env: Env, settings: StoredWidgetSettings, aiTeammateOn: boolean): WidgetCustomerSettings {
   return {
+    layout: settings.layout,
     position: settings.position,
     launcherLabel: settings.launcherLabel,
     welcomeMessage: settings.welcomeMessage,

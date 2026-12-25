@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
-import type { WidgetFieldRule, WidgetSettings, WidgetSettingsInput } from "../../../shared/types";
+import type { WidgetFieldRule, WidgetLayout, WidgetSettings, WidgetSettingsInput } from "../../../shared/types";
 import { WIDGET_LAUNCHER_LABEL_MAX_LENGTH, WIDGET_WELCOME_MAX_LENGTH } from "../../../shared/widget";
 import {
   useAiSettings,
@@ -13,6 +13,7 @@ import {
 } from "../../api/queries";
 import { Button, ButtonLink } from "../../components/button";
 import { Callout } from "../../components/callout";
+import { ChoiceGroup } from "../../components/choice-group";
 import { Textarea, TextInput } from "../../components/fields";
 import { CopyField, LoadingCard, Panel } from "../../components/layout";
 import { useLeaveGuard, valuesDiffer } from "../../components/leave-guard";
@@ -26,6 +27,7 @@ import { useHelpCentreSettings } from "../../help-centre/queries";
 import { FormFooter } from "./settings-parts";
 import { SectionPage } from "../../components/section-layout";
 import { useDomainStaging, WidgetDomains } from "./widget-domains";
+import { LayoutPicture } from "./widget-layout-picture";
 import { useAwayUntil } from "../../widget/use-away-until";
 
 type EditableSettings = WidgetSettingsInput;
@@ -69,6 +71,7 @@ function editableFrom(settings: WidgetSettings): EditableSettings {
   return {
     enabled: settings.enabled,
     allowedDomains: settings.allowedDomains,
+    layout: settings.layout,
     position: settings.position,
     launcherLabel: settings.launcherLabel,
     welcomeMessage: settings.welcomeMessage,
@@ -131,6 +134,15 @@ function WidgetForm({ saved }: { saved: WidgetSettings }) {
         </Panel>
 
         <Panel title={t("widget.look.title")} description={t("widget.look.description")}>
+          <ChoiceGroup<WidgetLayout>
+            label={t("widget.look.layout")}
+            value={settings.layout}
+            onChange={(layout) => change("layout", layout)}
+            options={[
+              { value: "tabs", label: t("widget.look.tabs"), description: t("widget.look.tabsHint"), icon: <LayoutPicture layout="tabs" /> },
+              { value: "simple", label: t("widget.look.simple"), description: t("widget.look.simpleHint"), icon: <LayoutPicture layout="simple" /> },
+            ]}
+          />
           <div className="flex flex-col gap-2">
             <span className="text-[13px] font-medium text-ink">{t("widget.look.position")}</span>
             <Segmented<"left" | "right">
@@ -314,7 +326,7 @@ function LivePreview({ settings }: { settings: EditableSettings }) {
       <div className="flex justify-center rounded-panel border border-line bg-widget-page p-4">
         {workspace.data && satisfaction.data ? (
           <WidgetPreview
-            key={`${settings.liveChat}-${settings.aiFirstResponder}-${settings.chatEmail}-${teamOnline}`}
+            key={`${settings.layout}-${settings.liveChat}-${settings.aiFirstResponder}-${settings.chatEmail}-${teamOnline}`}
             settings={settings}
             satisfaction={satisfaction.data}
             brandColor={workspace.data.brandColor}

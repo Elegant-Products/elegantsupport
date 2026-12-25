@@ -71,6 +71,7 @@ describe("help centre settings", () => {
 const widgetInput = {
   enabled: true,
   allowedDomains: ["LumenPlugins.com", "docs.lumenplugins.com", "lumenplugins.com"],
+  layout: "simple",
   position: "left",
   launcherLabel: "Help",
   welcomeMessage: "Hi! Ask a question.",
@@ -97,6 +98,7 @@ describe("widget settings", () => {
     const saved = (await response.json()) as WidgetSettings;
     expect(saved.embedKey).toBe(first.embedKey);
     expect(saved.allowedDomains).toEqual(["lumenplugins.com", "docs.lumenplugins.com"]);
+    expect(saved.layout).toBe("simple");
     expect(saved.position).toBe("left");
     expect(await getJson<WidgetSettings>(cookie, "/settings/widget")).toEqual(saved);
   });

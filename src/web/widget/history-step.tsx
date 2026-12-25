@@ -3,42 +3,55 @@ import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
 import { ChevronRight } from "lucide-react";
 import type { Id, WidgetConversationSummary, WidgetVisitorHistory } from "../../shared/types";
+import { cx } from "../lib/cx";
 import { formatDate } from "../lib/format";
 import { isValidEmail } from "../lib/validation";
 import { TurnstileCheck, useTurnstileToken } from "./turnstile-check";
 import { forgetVisitorToken, keepVisitorToken, readVisitorToken } from "./visitor-token";
 import { failureText, WidgetApiError } from "./widget-api";
+import type { HeldChat } from "./use-held-chat";
 import type { LiveWidget } from "./widget-source";
 import { WidgetBackButton, WidgetButton, WidgetFailure, WidgetInput, WidgetSpinner } from "./widget-ui";
 
 /**
  * A returning visitor's conversations: the ones this browser started, and once they've
  * typed the code emailed to their address, every one of that address. Without a
- * visitor token yet, it opens on the email step.
+ * visitor token yet, it opens on the email step; as a tab, on an empty list that offers it.
  */
 
 interface HistoryStepProps {
   live: LiveWidget;
   brandColor: string;
-  onBack: () => void;
+  /** The chat this widget has open: its own card shows it, so the list leaves it out. */
+  openChat: HeldChat;
+  /** Null as the Messages tab, which has no screen before it. */
+  onBack: (() => void) | null;
   onOpen: (conversationId: Id) => void;
 }
 
 type HistoryState = { kind: "loading" } | { kind: "failed"; message: string } | { kind: "signIn" } | { kind: "list"; history: WidgetVisitorHistory };
+
+/** A browser nobody has written from yet. */
+const NO_HISTORY: WidgetVisitorHistory = { verifiedEmail: null, conversations: [] };
 
 /** The server no longer knows the token (signed out, or a year away): forget it and ask for the email. */
 function isUnknownVisitor(failure: unknown): boolean {
   return failure instanceof WidgetApiError && failure.status === 401;
 }
 
-export function HistoryStep({ live, brandColor, onBack, onOpen }: HistoryStepProps) {
+export function HistoryStep({ live, brandColor, openChat, onBack, onOpen }: HistoryStepProps) {
   const { t } = useTranslation("widget");
+  const isTab = onBack === null;
   const [state, setState] = useState<HistoryState>({ kind: "loading" });
+
+  function showSignedOut() {
+    setState(isTab ? { kind: "list", history: NO_HISTORY } : { kind: "signIn" });
+  }
 
   function load() {
     const token = readVisitorToken(live.embedKey);
     if (!token) {
-      setState({ kind: "signIn" });
+      showSignedOut();
       return;
     }
     setState({ kind: "loading" });
@@ -47,7 +60,7 @@ export function HistoryStep({ live, brandColor, onBack, onOpen }: HistoryStepPro
       (failure) => {
         if (isUnknownVisitor(failure)) {
           forgetVisitorToken(live.embedKey);
-          setState({ kind: "signIn" });
+          showSignedOut();
           return;
         }
         setState({ kind: "failed", message: failureText(failure, t("history.failed")) });
@@ -63,12 +76,17 @@ export function HistoryStep({ live, brandColor, onBack, onOpen }: HistoryStepPro
     if (token) {
       live.api.signOutVisitor(token).catch(() => undefined);
     }
-    setState({ kind: "signIn" });
+    showSignedOut();
+  }
+
+  let goBack = onBack;
+  if (isTab && state.kind === "signIn") {
+    goBack = load;
   }
 
   return (
-    <div className="flex flex-col gap-3 p-4">
-      <WidgetBackButton onBack={onBack} />
+    <div className={cx("flex flex-col gap-3", !isTab && "p-4")}>
+      {goBack ? <WidgetBackButton onBack={goBack} /> : null}
       {state.kind === "loading" ? (
         <p className="flex items-center gap-2 text-[13px] text-widget-muted">
           <WidgetSpinner />
@@ -80,6 +98,8 @@ export function HistoryStep({ live, brandColor, onBack, onOpen }: HistoryStepPro
       {state.kind === "list" ? (
         <ConversationList
           history={state.history}
+          openChat={openChat}
+          showTitle={!isTab}
           brandColor={brandColor}
           onOpen={onOpen}
           onConfirmEmail={() => setState({ kind: "signIn" })}
@@ -94,20 +114,24 @@ export function HistoryStep({ live, brandColor, onBack, onOpen }: HistoryStepPro
 
 interface ConversationListProps {
   history: WidgetVisitorHistory;
+  openChat: HeldChat;
+  showTitle: boolean;
   brandColor: string;
   onOpen: (conversationId: Id) => void;
   onConfirmEmail: () => void;
   onSignOut: () => void;
 }
 
-function ConversationList({ history, brandColor, onOpen, onConfirmEmail, onSignOut }: ConversationListProps) {
+function ConversationList({ history, openChat, showTitle, brandColor, onOpen, onConfirmEmail, onSignOut }: ConversationListProps) {
   const { t } = useTranslation("widget");
+  const conversations = history.conversations.filter((conversation) => conversation.id !== openChat.conversationId);
+  const isEmpty = conversations.length === 0 && !openChat.started;
   return (
     <>
-      <p className="text-[15px] font-semibold">{t("history.title")}</p>
-      {history.conversations.length === 0 ? <p className="text-[13px] text-widget-muted">{t("history.empty")}</p> : null}
+      {showTitle ? <p className="text-[15px] font-semibold">{t("history.title")}</p> : null}
+      {isEmpty ? <p className="text-[13px] text-widget-muted">{t("history.empty")}</p> : null}
       <div className="flex flex-col gap-1.5">
-        {history.conversations.map((conversation) => (
+        {conversations.map((conversation) => (
           <ConversationRow key={conversation.id} conversation={conversation} onOpen={onOpen} />
         ))}
       </div>

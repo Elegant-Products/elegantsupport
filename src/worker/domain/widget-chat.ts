@@ -170,7 +170,7 @@ export async function readWidgetAttachment(env: Env, db: Db, workspaceId: Id, ti
 export async function getWidgetChat(db: Db, session: ChatSession): Promise<WidgetChat> {
   const ticket = await loadChatTicket(db, session);
   const thread = await readWidgetThread(db, session.workspaceId, ticket.id);
-  return { status: ticket.chatStatus ?? "ended", lines: thread.lines, rated: thread.rated };
+  return { conversationId: ticket.id, status: ticket.chatStatus ?? "ended", lines: thread.lines, rated: thread.rated };
 }
 
 // ---------- Writing ----------

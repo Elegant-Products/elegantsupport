@@ -1,4 +1,4 @@
-import type { SatisfactionScore, WidgetAttachment } from "../../shared/types";
+import type { Id, SatisfactionScore, WidgetAttachment, WidgetChatSession } from "../../shared/types";
 
 /**
  * What the widget's chat screen needs from a conversation, whether its replies are
@@ -17,7 +17,12 @@ export type UploadFile = (file: File) => Promise<WidgetAttachment>;
 /** Fetches one of the conversation's files with the token that may open it. */
 export type DownloadFile = (attachment: WidgetAttachment) => Promise<Blob>;
 
+/** A chat picked up again: from the visitor's conversations, or from the website's previous page. */
+export type ResumedChat = Pick<WidgetChatSession, "token" | "chat">;
+
 export interface ChatConversation {
+  /** The conversation's id once a live chat has started; null before, and in a simulated one. */
+  conversationId: Id | null;
   entries: ChatEntry[];
   /** Who is writing a reply right now, or null. */
   typingAuthor: string | null;

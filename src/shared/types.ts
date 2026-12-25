@@ -1080,6 +1080,9 @@ export interface WebhookDelivery extends WebhookDeliveryResult {
 /** How a ticket reached the inbox. */
 export type TicketChannel = "email" | "widget" | "chat";
 
+/** The open widget's layout: Home, Messages and Help tabs along the bottom, or everything on one short screen. */
+export type WidgetLayout = "tabs" | "simple";
+
 export type WidgetFieldRule = "required" | "optional" | "hidden";
 
 export interface WidgetSettings {
@@ -1088,6 +1091,7 @@ export interface WidgetSettings {
   embedKey: string;
   /** Sites allowed to show the widget, e.g. "elegantproducts.ai". Empty means none yet. */
   allowedDomains: string[];
+  layout: WidgetLayout;
   position: "left" | "right";
   launcherLabel: string;
   welcomeMessage: string;
@@ -1230,6 +1234,8 @@ export interface WidgetChatLine {
 
 /** The customer's open chat. */
 export interface WidgetChat {
+  /** The chat's conversation, as the visitor's list of conversations names it. */
+  conversationId: Id;
   status: LiveChat["status"];
   lines: WidgetChatLine[];
   /** The customer already rated this conversation. */

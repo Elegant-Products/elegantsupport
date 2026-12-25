@@ -1,8 +1,9 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
-import type { SatisfactionScore, WidgetAttachment, WidgetChat, WidgetChatEvent, WidgetChatLine, WidgetChatSession } from "../../shared/types";
-import type { ChatConversation, ChatEntry, DownloadFile, UploadFile } from "./chat-conversation";
+import type { SatisfactionScore, WidgetAttachment, WidgetChat, WidgetChatEvent, WidgetChatLine } from "../../shared/types";
+import type { ChatConversation, ChatEntry, DownloadFile, ResumedChat, UploadFile } from "./chat-conversation";
+import { forgetChat, rememberChat } from "./chat-memory";
 import type { TurnstileToken } from "./turnstile-check";
 import { keepVisitorToken, readVisitorToken } from "./visitor-token";
 import { failureText, type WidgetApi } from "./widget-api";
@@ -11,7 +12,7 @@ import { failureText, type WidgetApi } from "./widget-api";
  * A real chat through the Worker's public widget API. The first message starts the
  * chat (with the email from the details step); after that the widget listens to the
  * chat's event stream and fetches the chat again whenever it changes. A chat picked up
- * again from the visitor's conversations starts with its token and lines.
+ * again starts with its token and lines.
  */
 
 /** A message on its way: shown in the transcript until the chat comes back with it. */
@@ -38,8 +39,8 @@ interface LiveChatOptions {
   email: string;
   /** The spam check's token, while spam protection is on: starting the chat needs one. Null when there's no check. */
   turnstile: TurnstileToken | null;
-  /** A chat picked up again from the visitor's conversations; null starts a new one with the first message. */
-  resume: WidgetChatSession | null;
+  /** A chat picked up again; null starts a new one with the first message. */
+  resume: ResumedChat | null;
   /** The widget's "Let customers attach files" setting. Files can be attached once the first message started the chat. */
   filesAllowed: boolean;
 }
@@ -63,7 +64,20 @@ export function useLiveChat({ api, embedKey, email, turnstile, resume, filesAllo
     return failureText(failure, t("chat.failed"));
   }
 
-  // Listen while the chat is open; leaving the widget closes the stream, which shows the customer offline.
+  // The website's next page picks the chat up again, until it ends.
+  const ended = endedByMe || chat?.status === "ended";
+  useEffect(() => {
+    if (!token) {
+      return;
+    }
+    if (ended) {
+      forgetChat(embedKey);
+      return;
+    }
+    rememberChat(embedKey, token);
+  }, [embedKey, token, ended]);
+
+  // Listen while the chat is on the page, shown or not; leaving the page closes the stream, which shows the customer offline.
   useEffect(() => {
     if (!token) {
       return;
@@ -162,7 +176,7 @@ export function useLiveChat({ api, embedKey, email, turnstile, resume, filesAllo
     }
   }
 
-  const entries = entriesFor(chat, pending, t);
+  const entries = useMemo(() => entriesFor(chat, pending, t), [chat, pending, t]);
   const endedByTeam = chat !== null && chat.status === "ended" && !endedByMe;
   let downloadFile: DownloadFile | null = null;
   let uploadFile: UploadFile | null = null;
@@ -173,7 +187,20 @@ export function useLiveChat({ api, embedKey, email, turnstile, resume, filesAllo
       uploadFile = (file) => api.uploadChatFile(chatToken, file);
     }
   }
-  return { entries, typingAuthor, error, endedByTeam, send, setTyping, end, rate, downloadFile, uploadFile, started: token !== null };
+  return {
+    conversationId: chat?.conversationId ?? null,
+    entries,
+    typingAuthor,
+    error,
+    endedByTeam,
+    send,
+    setTyping,
+    end,
+    rate,
+    downloadFile,
+    uploadFile,
+    started: token !== null,
+  };
 }
 
 function eventText(line: WidgetChatLine, t: TFunction<"widget">): string {

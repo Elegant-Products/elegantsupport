@@ -114,6 +114,7 @@ export function useSimulatedChat({ aiFirstResponder, teammateName, filesAllowed 
 
   // Nothing to send anywhere: the preview's customer can end and rate as they like.
   return {
+    conversationId: null,
     entries,
     typingAuthor,
     error: null,

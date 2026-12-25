@@ -149,7 +149,7 @@ const updateWidgetSettings = defineTool({
   name: "update_widget_settings",
   title: "Change the website widget",
   description:
-    "Changes the website widget: on or off, the websites allowed to show it (allowedDomains, which replaces the whole list), its side, launcher label and welcome message, " +
+    "Changes the website widget: on or off, the websites allowed to show it (allowedDomains, which replaces the whole list), its layout (tabs or simple), its side, launcher label and welcome message, " +
     "article suggestions, AI answers, the contact form's fields and files, spam protection, and live chat. Leave out what shouldn't change. " +
     "It takes effect on the live website straight away.",
   input: widgetSettingsSchema.partial(),

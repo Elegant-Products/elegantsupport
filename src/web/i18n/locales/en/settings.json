@@ -330,6 +330,11 @@
     "look": {
       "title": "Look",
       "description": "How the widget appears on your site.",
+      "layout": "Layout",
+      "tabs": "Tabs",
+      "tabsHint": "Home, Messages and Help along the bottom.",
+      "simple": "Simple",
+      "simpleHint": "Everything on one short screen.",
       "position": "Position",
       "left": "Bottom left",
       "right": "Bottom right",
