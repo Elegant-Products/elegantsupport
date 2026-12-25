@@ -6,12 +6,13 @@ import { listKbCategories } from "../../domain/knowledge-base";
 import { listMailboxes } from "../../domain/mailboxes";
 import { listTags } from "../../domain/tags";
 import { purchasesForEmail } from "../../domain/stores";
+import { listTeams } from "../../domain/teams";
 import { hasPermission } from "../../domain/workspace";
 import { RequestError } from "../../lib/errors";
 import { emailSchema } from "../../lib/schemas";
 import { defineTool, MAX_LISTED, type McpTool, type ToolContext } from "./tool";
 
-/** Customers, and the ids the other tools take: teammates, tags, mailboxes and knowledge base categories. */
+/** Customers, and the ids the other tools take: teammates, teams, tags, mailboxes and knowledge base categories. */
 
 const findCustomer = defineTool({
   name: "find_customer",
@@ -71,7 +72,7 @@ const getWorkspaceReference = defineTool({
   name: "get_workspace_reference",
   title: "Workspace ids and names",
   description:
-    "Who you are, and the ids the other tools take: teammates (assignees), tags, mailboxes and knowledge base categories. " +
+    "Who you are, and the ids the other tools take: teammates (assignees), teams, tags, mailboxes and knowledge base categories. " +
     "Call it once at the start of a session.",
   input: z.object({}),
   readOnly: true,
@@ -82,6 +83,10 @@ const getWorkspaceReference = defineTool({
       if (agent.status === "active") {
         teammates.push({ id: agent.id, name: agent.name, email: agent.email, roleId: agent.roleId, availability: agent.availability });
       }
+    }
+    const teams = [];
+    for (const team of await listTeams(db, member.workspace.id)) {
+      teams.push({ id: team.id, name: team.name });
     }
     const categories = [];
     for (const category of await listKbCategories(db, member.workspace.id)) {
@@ -102,6 +107,7 @@ const getWorkspaceReference = defineTool({
       you: { agentId: member.agent.id, name: member.agent.name, role: member.role.name, permissions: member.role.permissions },
       workspace: { id: member.workspace.id, name: member.workspace.name },
       teammates,
+      teams,
       tags,
       mailboxes,
       knowledgeBaseCategories: categories,

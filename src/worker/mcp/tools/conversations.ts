@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { TRASH_RETENTION_DAYS } from "../../../shared/trash";
-import type { TicketFilter, TicketPatch } from "../../../shared/types";
+import type { TicketFilter } from "../../../shared/types";
 import { addAgentMessage } from "../../domain/replies";
 import { getFullTicket, getTicketSummary } from "../../domain/ticket-records";
 import { listTickets, updateTicket } from "../../domain/tickets";
@@ -10,7 +10,7 @@ import { RequestError } from "../../lib/errors";
 import { inboxViewSchema, newMessageSchema, ticketPatchSchema } from "../../lib/schemas";
 import { defineTool, MAX_LISTED, type McpTool, type ToolContext } from "./tool";
 
-/** Conversations (tickets): the inbox's views, search, one thread, replying, changing status, assignee or tags, and Trash. */
+/** Conversations (tickets): the inbox's views, search, one thread, replying, changing its status, priority, assignee, tags or snooze, and Trash. */
 
 const VIEWS_EXPLAINED =
   "Views: unassigned (open, nobody assigned), mine (assigned to you), chats (live chats in progress), ai (assigned to the AI teammate), " +
@@ -93,25 +93,24 @@ const addMessage = defineTool({
   },
 });
 
-const conversationChanges = ticketPatchSchema.pick({ status: true, assignee: true, tagIds: true });
-
 const updateConversation = defineTool({
   name: "update_conversation",
-  title: "Change status, assignee or tags",
+  title: "Change status, priority, assignee, tags or snooze",
   description:
-    "Changes a conversation's status (open, pending = waiting on the customer, closed), assignee, or tags; leave out what shouldn't change. " +
+    "Changes a conversation's status (open, pending = waiting on the customer, closed), priority, assignee, tags or snooze; leave out what shouldn't change. " +
     'Assignee is { "kind": "agent", "agentId": "…" }, { "kind": "ai" } for the AI teammate, or { "kind": "none" }. ' +
     "tagIds replaces the whole set: include the tags it already has to keep them. Agent and tag ids come from get_workspace_reference. " +
+    "snoozedUntil hides it until that time (ISO 8601 in UTC); null wakes it now. " +
     "Closing may email the customer a satisfaction survey, as it does from the inbox.",
-  input: conversationChanges.extend({ conversationId }),
+  input: ticketPatchSchema.extend({ conversationId }),
   readOnly: false,
   permission: "workTickets",
   run: ({ env, db, member, now }, input) => {
-    if (input.status === undefined && input.assignee === undefined && input.tagIds === undefined) {
-      throw new RequestError(400, "Say what to change: status, assignee or tagIds.");
+    const { conversationId: id, ...changes } = input;
+    if (Object.keys(changes).length === 0) {
+      throw new RequestError(400, "Say what to change: status, priority, assignee, tagIds or snoozedUntil.");
     }
-    const changes: TicketPatch = { status: input.status, assignee: input.assignee, tagIds: input.tagIds };
-    return updateTicket(env, db, member, input.conversationId, changes, now);
+    return updateTicket(env, db, member, id, changes, now);
   },
 });
 

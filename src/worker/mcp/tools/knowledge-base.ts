@@ -1,12 +1,20 @@
 import { z } from "zod";
 import { SEARCH_MIN_LENGTH, SEARCH_RESULTS_PER_GROUP } from "../../../shared/search";
-import { createKbCategory, deleteKbCategory, getKbArticle, reorderKbCategories, saveKbArticle, updateKbCategory } from "../../domain/knowledge-base";
+import {
+  createKbCategory,
+  deleteKbCategory,
+  getKbArticle,
+  listKbArticles,
+  reorderKbCategories,
+  saveKbArticle,
+  updateKbCategory,
+} from "../../domain/knowledge-base";
 import { searchArticles } from "../../domain/search";
 import { RequestError } from "../../lib/errors";
 import { articleInputSchema, categoryInputSchema } from "../../lib/schemas";
-import { defineTool, type McpTool } from "./tool";
+import { defineTool, MAX_LISTED, type McpTool } from "./tool";
 
-/** The knowledge base: search, read, drafts, and categories. Publishing stays with a person in the dashboard. */
+/** The knowledge base: search, list, read, drafts, and categories. Publishing stays with a person in the dashboard. */
 
 const articleId = z.string().min(1).describe("The article's id, like ka_….");
 
@@ -24,6 +32,32 @@ const searchKnowledgeBase = defineTool({
   run: async ({ db, member }, input) => {
     const articles = await searchArticles(db, member.workspace.id, input.query.toLowerCase());
     return { articles };
+  },
+});
+
+const listArticles = defineTool({
+  name: "list_articles",
+  title: "List articles",
+  description:
+    `Lists the knowledge base's articles, most recently updated first, up to ${MAX_LISTED}: each with its id, title, category id, status (draft or published), ` +
+    "views, helpful votes and when it was last updated. Read one's body with get_article.",
+  input: z.object({
+    categoryId: z.string().min(1).optional().describe("Only articles in this category."),
+    status: articleInputSchema.shape.status.optional().describe("Only drafts, or only published articles."),
+  }),
+  readOnly: true,
+  permission: null,
+  run: async ({ db, member }, input) => {
+    const matching = [];
+    for (const article of await listKbArticles(db, member.workspace.id, input.categoryId ?? null)) {
+      if (input.status && article.status !== input.status) {
+        continue;
+      }
+      const { id, title, categoryId, status, views, helpfulVotes, updatedAt } = article;
+      matching.push({ id, title, categoryId, status, views, helpfulVotes, updatedAt });
+    }
+    const articles = matching.slice(0, MAX_LISTED);
+    return { total: matching.length, shown: articles.length, articles };
   },
 });
 
@@ -68,7 +102,7 @@ const createCategory = defineTool({
   description:
     "Adds a category at the end of the knowledge base, for grouping articles. Its name must be new in the workspace; " +
     "the description shows under it on the help centre, and the icon is one of book, rocket, key, form, cart, plug or flask. " +
-    "It starts private: a teammate makes it public in Settings → Help centre. Returns the category, whose id save_draft_article takes. " +
+    "It starts private: update_help_centre_settings makes it public. Returns the category, whose id save_draft_article takes. " +
     "Check get_workspace_reference first: the category you want may already exist.",
   input: categoryInputSchema,
   readOnly: false,
@@ -125,4 +159,13 @@ const deleteCategory = defineTool({
   },
 });
 
-export const knowledgeBaseTools: McpTool[] = [searchKnowledgeBase, getArticle, saveDraftArticle, createCategory, updateCategory, reorderCategories, deleteCategory];
+export const knowledgeBaseTools: McpTool[] = [
+  searchKnowledgeBase,
+  listArticles,
+  getArticle,
+  saveDraftArticle,
+  createCategory,
+  updateCategory,
+  reorderCategories,
+  deleteCategory,
+];

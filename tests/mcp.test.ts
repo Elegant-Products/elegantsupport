@@ -213,6 +213,7 @@ describe("MCP tools", () => {
 
     expect(await toolNames(token)).toEqual([
       "search_knowledge_base",
+      "list_articles",
       "get_article",
       "save_draft_article",
       "create_kb_category",
@@ -220,6 +221,9 @@ describe("MCP tools", () => {
       "reorder_kb_categories",
       "delete_kb_category",
       "get_workspace_reference",
+      "list_automation_rules",
+      "move_to_trash",
+      "get_workspace_settings",
     ]);
     const refused = await callTool(token, "get_conversation", { conversationId: ticketId });
     expect(refused).toMatchObject({ isError: true, text: "Your role doesn't allow this. Ask an admin if you need it." });
@@ -338,6 +342,118 @@ describe("MCP tools", () => {
     const { access_token: token } = await connectApp(cookie);
     const response = await mcpCall(token, "tools/call", { name: "delete_everything", arguments: {} });
     expect(await response.json()).toMatchObject({ error: { code: -32602 } });
+  });
+});
+
+describe("MCP workspace setup", () => {
+  it("creates tags, saved replies and a rule that uses them, and moves them to Trash", async () => {
+    const { cookie } = await signedInAs("admin");
+    const { access_token: token } = await connectApp(cookie);
+
+    const tag = await callTool(token, "create_tag", { name: "Billing", color: "amber" });
+    const tagId = (tag.value as { id: string }).id;
+    const reply = await callTool(token, "save_saved_reply", { name: "Refunds", body: "We refund within 14 days." });
+    const savedReplyId = (reply.value as { id: string }).id;
+    const changed = await callTool(token, "save_saved_reply", { savedReplyId, name: "Refunds", body: "Within 30 days." });
+    expect(changed.value).toMatchObject({ id: savedReplyId, body: "Within 30 days." });
+    expect((await callTool(token, "list_saved_replies")).value).toMatchObject({ savedReplies: [{ id: savedReplyId }] });
+
+    const rule = await callTool(token, "save_automation_rule", {
+      name: "Tag invoices",
+      enabled: false,
+      trigger: "conversation_created",
+      conditions: [{ kind: "subjectContains", text: "invoice" }],
+      actions: [{ kind: "addTag", tagId }],
+    });
+    const ruleId = (rule.value as { id: string }).id;
+    expect((await callTool(token, "reorder_automation_rules", { ruleIds: [ruleId] })).value).toMatchObject({ rules: [{ id: ruleId, enabled: false }] });
+
+    for (const [kind, id] of [
+      ["automationRule", ruleId],
+      ["savedReply", savedReplyId],
+      ["tag", tagId],
+    ]) {
+      expect((await callTool(token, "move_to_trash", { kind, id })).value).toEqual({ movedToTrash: id });
+    }
+    expect((await callTool(token, "list_automation_rules")).value).toEqual({ rules: [] });
+    expect((await callTool(token, "list_saved_replies")).value).toEqual({ savedReplies: [] });
+    expect((await callTool(token, "get_workspace_reference")).value).toMatchObject({ tags: [] });
+  });
+
+  it("changes only the settings a call names", async () => {
+    const { workspaceId, cookie } = await signedInAs("admin");
+    const category = await addKbCategory(workspaceId);
+    const { access_token: token } = await connectApp(cookie);
+    const before = (await callTool(token, "get_workspace_settings")).value as Record<string, Record<string, unknown>>;
+
+    await callTool(token, "update_workspace", { brandColor: "#1d4ed8" });
+    await callTool(token, "update_business_hours", { days: { saturday: [{ start: "10:00", end: "14:00" }] } });
+    await callTool(token, "update_auto_close", { days: 14 });
+    await callTool(token, "update_satisfaction_settings", { delayHours: 4 });
+    await callTool(token, "update_help_centre_settings", { title: "Our help", publicCategoryIds: [category.id] });
+    await callTool(token, "update_widget_settings", { welcomeMessage: "Hello" });
+    await callTool(token, "update_ai_settings", { dailyCallLimit: 50 });
+
+    const after = (await callTool(token, "get_workspace_settings")).value;
+    const hoursBefore = before.businessHours as { days: Record<string, unknown> };
+    expect(after).toEqual({
+      workspace: { ...before.workspace, brandColor: "#1d4ed8" },
+      businessHours: { ...hoursBefore, days: { ...hoursBefore.days, saturday: [{ start: "10:00", end: "14:00" }] } },
+      autoClose: { ...before.autoClose, days: 14 },
+      satisfaction: { ...before.satisfaction, delayHours: 4 },
+      helpCentre: { ...before.helpCentre, title: "Our help", publicCategoryIds: [category.id] },
+      widget: { ...before.widget, welcomeMessage: "Hello" },
+      ai: { ...before.ai, dailyCallLimit: 50 },
+      setup: before.setup,
+    });
+    expect((await callTool(token, "update_widget_settings", {})).isError).toBe(true);
+    expect((await callTool(token, "update_auto_close", { days: 0 })).isError).toBe(true);
+  });
+
+  it("keeps settings, rules and other people's records from roles and workspaces that may not touch them", async () => {
+    const agent = await signedInAs("agent");
+    const admin = await signedInAs("admin");
+    const theirTag = await addTag(admin.workspaceId);
+    const ownTag = await addTag(agent.workspaceId);
+    const { access_token: agentToken } = await connectApp(agent.cookie);
+    const { access_token: adminToken } = await connectApp(admin.cookie);
+
+    const names = await toolNames(agentToken);
+    for (const name of await toolNames(adminToken)) {
+      if (name.startsWith("update_") && name !== "update_conversation" && name !== "update_kb_category") {
+        expect(names).not.toContain(name);
+      }
+    }
+    expect((await callTool(agentToken, "update_widget_settings", { enabled: false })).isError).toBe(true);
+    expect((await callTool(agentToken, "move_to_trash", { kind: "tag", id: ownTag })).isError).toBe(true);
+    expect((await callTool(adminToken, "move_to_trash", { kind: "tag", id: ownTag })).isError).toBe(true);
+    expect((await callTool(adminToken, "move_to_trash", { kind: "tag", id: theirTag })).isError).toBe(false);
+  });
+
+  it("lists articles without their bodies, and trashes drafts but not published ones", async () => {
+    const { workspaceId, cookie } = await signedInAs("admin");
+    const category = await addKbCategory(workspaceId);
+    const published = await addKbArticle(workspaceId, category.id, { title: "Live" });
+    const draft = await addKbArticle(workspaceId, category.id, { title: "Draft", status: "draft" });
+    const { access_token: token } = await connectApp(cookie);
+
+    expect((await callTool(token, "list_articles")).value).toMatchObject({ total: 2, shown: 2 });
+    const drafts = await callTool(token, "list_articles", { categoryId: category.id, status: "draft" });
+    expect(drafts.value).toMatchObject({ total: 1, articles: [{ id: draft.id, title: "Draft" }] });
+    expect(drafts.text).not.toContain('"body"');
+
+    expect((await callTool(token, "move_to_trash", { kind: "article", id: published.id })).isError).toBe(true);
+    expect((await callTool(token, "move_to_trash", { kind: "article", id: draft.id })).isError).toBe(false);
+    expect((await callTool(token, "list_articles")).value).toMatchObject({ total: 1, articles: [{ id: published.id }] });
+  });
+
+  it("changes a conversation's priority and snooze", async () => {
+    const { workspaceId, cookie } = await signedInAs("agent");
+    const ticketId = await addTicket(workspaceId);
+    const { access_token: token } = await connectApp(cookie);
+    const snoozedUntil = new Date(Date.now() + 86_400_000).toISOString();
+    const changed = await callTool(token, "update_conversation", { conversationId: ticketId, priority: "high", snoozedUntil });
+    expect(changed.value).toMatchObject({ priority: "high", snoozedUntil });
   });
 });
 
