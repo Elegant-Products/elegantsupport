@@ -2,6 +2,7 @@ import { and, desc, eq, inArray, sql } from "drizzle-orm";
 import { attachmentProblem } from "../../shared/attachments";
 import type { Id } from "../../shared/types";
 import { selectByIds, type Db } from "../db/client";
+import { inOpenWorkspace } from "../db/open-workspaces";
 import { attachments, emailMessages, mailboxes, messages, tickets } from "../db/schema";
 import { newId } from "../lib/ids";
 import { isoTime } from "../lib/time";
@@ -47,12 +48,12 @@ type MailboxRow = typeof mailboxes.$inferSelect;
  * that only claims the address.
  */
 export async function findMailbox(db: Db, recipient: string): Promise<MailboxRow | null> {
-  const byInbound = await db.query.mailboxes.findFirst({ where: eq(mailboxes.forwardingAddress, recipient) });
+  const byInbound = await db.query.mailboxes.findFirst({ where: and(eq(mailboxes.forwardingAddress, recipient), inOpenWorkspace(mailboxes.workspaceId)) });
   if (byInbound) {
     return byInbound;
   }
   const bySupport = await db.query.mailboxes.findFirst({
-    where: and(sql`lower(${mailboxes.supportAddress}) = ${recipient}`, eq(mailboxes.supportAddressConfirmed, true)),
+    where: and(sql`lower(${mailboxes.supportAddress}) = ${recipient}`, eq(mailboxes.supportAddressConfirmed, true), inOpenWorkspace(mailboxes.workspaceId)),
   });
   return bySupport ?? null;
 }

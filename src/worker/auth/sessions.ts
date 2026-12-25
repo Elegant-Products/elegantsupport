@@ -1,6 +1,7 @@
 import { and, eq, gt, isNull } from "drizzle-orm";
 import type { Id } from "../../shared/types";
 import type { Db } from "../db/client";
+import { inOpenWorkspace } from "../db/open-workspaces";
 import { agents, roles, sessions, users, workspaces } from "../db/schema";
 import type { SignedInMember } from "../env";
 import { newId } from "../lib/ids";
@@ -57,7 +58,15 @@ export async function findSignedInMember(db: Db, token: string, now: Date): Prom
     .innerJoin(workspaces, eq(workspaces.id, sessions.workspaceId))
     .innerJoin(agents, and(eq(agents.userId, sessions.userId), eq(agents.workspaceId, sessions.workspaceId)))
     .innerJoin(roles, and(eq(roles.workspaceId, agents.workspaceId), eq(roles.id, agents.roleId)))
-    .where(and(eq(sessions.tokenHash, await hashToken(token)), gt(sessions.expiresAt, isoTime(now)), eq(agents.status, "active"), isNull(agents.trashedAt)))
+    .where(
+      and(
+        eq(sessions.tokenHash, await hashToken(token)),
+        gt(sessions.expiresAt, isoTime(now)),
+        eq(agents.status, "active"),
+        isNull(agents.trashedAt),
+        inOpenWorkspace(sessions.workspaceId),
+      ),
+    )
     .limit(1);
   const row = rows[0];
   if (!row) {

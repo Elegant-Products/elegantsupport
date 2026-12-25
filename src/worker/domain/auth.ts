@@ -1,6 +1,7 @@
-import { asc, eq } from "drizzle-orm";
+import { and, asc, eq } from "drizzle-orm";
 import type { Id } from "../../shared/types";
 import type { Db } from "../db/client";
+import { inOpenWorkspace } from "../db/open-workspaces";
 import { agents, users } from "../db/schema";
 import { RequestError } from "../lib/errors";
 import { hashPassword, verifyPassword } from "../auth/passwords";
@@ -55,7 +56,11 @@ async function passwordMatches(password: string, storedHash: string | null): Pro
  * (null), so they can create a workspace; a self-hosted install refuses.
  */
 async function chooseMembership(db: Db, userId: Id): Promise<Membership | null> {
-  const memberships = await db.select().from(agents).where(eq(agents.userId, userId)).orderBy(asc(agents.createdAt));
+  const memberships = await db
+    .select()
+    .from(agents)
+    .where(and(eq(agents.userId, userId), inOpenWorkspace(agents.workspaceId)))
+    .orderBy(asc(agents.createdAt));
   for (const membership of memberships) {
     if (membership.status === "active" && membership.trashedAt === null) {
       return { agentId: membership.id, workspaceId: membership.workspaceId };

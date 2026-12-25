@@ -1,5 +1,6 @@
 import { and, eq, isNull, lt, or } from "drizzle-orm";
 import type { Db } from "../db/client";
+import { inOpenWorkspace } from "../db/open-workspaces";
 import { agents, apiKeys, roles, users, workspaces } from "../db/schema";
 import { toRole, toWorkspace } from "../domain/workspace";
 import type { SignedInMember } from "../env";
@@ -25,7 +26,7 @@ export async function findApiKeyMember(db: Db, key: string, now: Date): Promise<
     .innerJoin(users, eq(users.id, agents.userId))
     .innerJoin(workspaces, eq(workspaces.id, apiKeys.workspaceId))
     .innerJoin(roles, and(eq(roles.workspaceId, agents.workspaceId), eq(roles.id, agents.roleId)))
-    .where(and(eq(apiKeys.secretHash, await hashToken(key)), eq(agents.status, "active"), isNull(agents.trashedAt)))
+    .where(and(eq(apiKeys.secretHash, await hashToken(key)), eq(agents.status, "active"), isNull(agents.trashedAt), inOpenWorkspace(apiKeys.workspaceId)))
     .limit(1);
   if (!row) {
     return null;

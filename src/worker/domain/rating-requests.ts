@@ -2,6 +2,7 @@ import { and, eq, gt } from "drizzle-orm";
 import type { Id } from "../../shared/types";
 import { hashToken, randomToken } from "../auth/tokens";
 import type { Db } from "../db/client";
+import { inOpenWorkspace } from "../db/open-workspaces";
 import { customers, mailboxes, ratingRequests, tickets, workspaces } from "../db/schema";
 import { formatAddress, withPlusTag } from "../email/addresses";
 import { sendFromMailbox } from "../email/mailbox-sender";
@@ -137,7 +138,7 @@ export interface RatingRequest {
 /** The ticket a rating link is for, or null when the link is unknown or has expired. */
 export async function findRatingRequest(db: Db, token: string, now: Date): Promise<RatingRequest | null> {
   const row = await db.query.ratingRequests.findFirst({
-    where: and(eq(ratingRequests.tokenHash, await hashToken(token)), gt(ratingRequests.expiresAt, isoTime(now))),
+    where: and(eq(ratingRequests.tokenHash, await hashToken(token)), gt(ratingRequests.expiresAt, isoTime(now)), inOpenWorkspace(ratingRequests.workspaceId)),
   });
   if (!row) {
     return null;

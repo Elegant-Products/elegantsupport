@@ -1,8 +1,9 @@
-import { and, asc, eq, gt, sql } from "drizzle-orm";
+import { and, asc, eq, gt, not, sql } from "drizzle-orm";
 import { outboundStatusOf } from "../../shared/sender-domain";
 import type { Id, InboundEmailSetup, Mailbox, MailboxConfirmationLink, SenderDnsRecord, SenderDomain, Workspace } from "../../shared/types";
 import { hashToken } from "../auth/tokens";
 import { runTogether, type Db } from "../db/client";
+import { inOpenWorkspace } from "../db/open-workspaces";
 import { mailboxConfirmations, mailboxes, workspaces } from "../db/schema";
 import { domainOf } from "../email/addresses";
 import { findOrAddDomain, verifyDomain, type PostmarkDomain } from "../email/postmark";
@@ -79,9 +80,11 @@ function hasAddress(supportAddress: string) {
   return sql`lower(${mailboxes.supportAddress}) = ${supportAddress.toLowerCase()}`;
 }
 
-/** The mailbox, in any workspace, that has confirmed this address. There's one at most. */
+/** The mailbox, in any open workspace, that has confirmed this address. There's one at most. */
 async function findConfirmedMailbox(db: Db, supportAddress: string): Promise<MailboxRow | undefined> {
-  return db.query.mailboxes.findFirst({ where: and(hasAddress(supportAddress), eq(mailboxes.supportAddressConfirmed, true)) });
+  return db.query.mailboxes.findFirst({
+    where: and(hasAddress(supportAddress), eq(mailboxes.supportAddressConfirmed, true), inOpenWorkspace(mailboxes.workspaceId)),
+  });
 }
 
 const CONFIRMED_ELSEWHERE = "Another workspace has already confirmed this address. Use a different one.";
@@ -285,6 +288,11 @@ export async function confirmMailbox(db: Db, token: string, now: Date): Promise<
     throw new RequestError(409, CONFIRMED_ELSEWHERE);
   }
   await runTogether(db, [
+    // Only one mailbox can have it confirmed. A closed workspace's gives it up, and confirms it again if it's restored.
+    db
+      .update(mailboxes)
+      .set({ supportAddressConfirmed: false })
+      .where(and(hasAddress(row.mailbox.supportAddress), not(inOpenWorkspace(mailboxes.workspaceId)))),
     db.update(mailboxes).set({ supportAddressConfirmed: true }).where(eq(mailboxes.id, row.mailbox.id)),
     db.delete(mailboxConfirmations).where(eq(mailboxConfirmations.mailboxId, row.mailbox.id)),
   ]);

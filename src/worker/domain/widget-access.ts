@@ -2,6 +2,7 @@ import { and, eq, gt, sql } from "drizzle-orm";
 import type { Id, SatisfactionSettings, StoredWidgetSettings, Workspace } from "../../shared/types";
 import { hashToken, randomToken } from "../auth/tokens";
 import type { Db, Statement } from "../db/client";
+import { inOpenWorkspace } from "../db/open-workspaces";
 import { widgetChatSessions, workspaces, workspaceSettings } from "../db/schema";
 import { helpCentreTranslator } from "../help-centre/i18n";
 import { RequestError } from "../lib/errors";
@@ -32,7 +33,13 @@ export function selectWorkspaceByEmbedKey(db: Db, embedKey: string) {
   return db
     .select({ workspaceId: workspaceSettings.workspaceId })
     .from(workspaceSettings)
-    .where(and(eq(workspaceSettings.kind, "widget"), sql`json_extract(${workspaceSettings.value}, '$.embedKey') = ${embedKey}`))
+    .where(
+      and(
+        eq(workspaceSettings.kind, "widget"),
+        sql`json_extract(${workspaceSettings.value}, '$.embedKey') = ${embedKey}`,
+        inOpenWorkspace(workspaceSettings.workspaceId),
+      ),
+    )
     .limit(1);
 }
 
@@ -177,7 +184,11 @@ export async function createChatSession(db: Db, workspaceId: Id, ticketId: Id, n
 export async function findChatSession(db: Db, token: string, now: Date): Promise<ChatSession> {
   const row = await db.query.widgetChatSessions.findFirst({
     columns: { workspaceId: true, ticketId: true },
-    where: and(eq(widgetChatSessions.tokenHash, await hashToken(token)), gt(widgetChatSessions.expiresAt, isoTime(now))),
+    where: and(
+      eq(widgetChatSessions.tokenHash, await hashToken(token)),
+      gt(widgetChatSessions.expiresAt, isoTime(now)),
+      inOpenWorkspace(widgetChatSessions.workspaceId),
+    ),
   });
   if (!row) {
     throw new RequestError(401, "This chat has expired. Start a new one.");

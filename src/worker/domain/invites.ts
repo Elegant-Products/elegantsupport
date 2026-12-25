@@ -170,12 +170,12 @@ async function findInvite(db: Db, token: string) {
 
 type InviteRow = Awaited<ReturnType<typeof findInvite>>;
 
-/** A pending invite stops working when it runs out or its teammate is moved to Trash. */
+/** A pending invite stops working when it runs out, its teammate is moved to Trash or its workspace is closed. */
 function statusOf(row: InviteRow, now: Date): InviteStatus {
   if (row.invite.acceptedAt !== null) {
     return "accepted";
   }
-  if (row.invite.expiresAt <= isoTime(now) || row.agent.trashedAt !== null) {
+  if (row.invite.expiresAt <= isoTime(now) || row.agent.trashedAt !== null || row.workspace.closedAt !== null) {
     return "expired";
   }
   return "pending";

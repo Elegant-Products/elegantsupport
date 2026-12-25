@@ -2,6 +2,7 @@ import { and, asc, eq, isNull, lte, sql } from "drizzle-orm";
 import { z } from "zod";
 import type { AutoCloseSettings, Id } from "../../shared/types";
 import { runTogether, type Db, type Statement } from "../db/client";
+import { inOpenWorkspace } from "../db/open-workspaces";
 import { tickets, workspaceSettings } from "../db/schema";
 import { publishLiveEvent } from "../hooks/realtime";
 import { RequestError } from "../lib/errors";
@@ -79,12 +80,18 @@ async function queueStaleTickets(db: Db, workspaceId: Id, days: number, now: Dat
   await runTogether(db, statements);
 }
 
-/** The hourly sweep: every workspace that has auto-close on. One workspace failing is logged and doesn't stop the rest. */
+/** The hourly sweep: every open workspace that has auto-close on. One workspace failing is logged and doesn't stop the rest. */
 export async function closeStalePendingTicketsEverywhere(db: Db, now: Date): Promise<void> {
   const rows = await db
     .select({ workspaceId: workspaceSettings.workspaceId, value: workspaceSettings.value })
     .from(workspaceSettings)
-    .where(and(eq(workspaceSettings.kind, "autoClose"), sql`json_extract(${workspaceSettings.value}, '$.enabled') = 1`));
+    .where(
+      and(
+        eq(workspaceSettings.kind, "autoClose"),
+        sql`json_extract(${workspaceSettings.value}, '$.enabled') = 1`,
+        inOpenWorkspace(workspaceSettings.workspaceId),
+      ),
+    );
   for (const row of rows) {
     const settings = row.value as AutoCloseSettings;
     try {

@@ -2,7 +2,7 @@ import { env } from "cloudflare:workers";
 import { and, eq } from "drizzle-orm";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { InboundEmailSetup, Mailbox, MailboxConfirmationLink } from "../src/shared/types";
-import { mailboxes, outbox } from "../src/worker/db/schema";
+import { mailboxes, outbox, workspaces } from "../src/worker/db/schema";
 import { getSenderDomain, resendMailboxConfirmation, verifySenderDomain } from "../src/worker/domain/mailboxes";
 import { findMailbox } from "../src/worker/domain/inbound-email";
 import { jobHandlers } from "../src/worker/jobs/handlers";
@@ -217,6 +217,19 @@ describe("confirming a support address", () => {
 
     const third = await signedInAdmin();
     expect((await create(third.cookie, { name: "Support", supportAddress: supportAddress.toUpperCase() })).status).toBe(409);
+  });
+
+  it("lets an open workspace take an address over from a closed one", async () => {
+    const closed = await signedInAdmin();
+    const { mailboxId, supportAddress } = await addMailbox(closed.workspaceId);
+    await db.update(workspaces).set({ closedAt: new Date().toISOString() }).where(eq(workspaces.id, closed.workspaceId));
+
+    const { workspaceId, cookie } = await signedInAdmin();
+    expect((await create(cookie, { name: "Support", supportAddress })).status).toBe(201);
+    expect((await confirm(await linkSentTo(workspaceId, supportAddress))).status).toBe(204);
+    expect((await findMailbox(db, supportAddress))?.workspaceId).toBe(workspaceId);
+    const [old] = await db.select().from(mailboxes).where(eq(mailboxes.id, mailboxId));
+    expect(old.supportAddressConfirmed).toBe(false);
   });
 
   it("resends a fresh link at most once a minute, and not once it's confirmed", async () => {

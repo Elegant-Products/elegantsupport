@@ -56,6 +56,8 @@ export const workspaces = sqliteTable("workspaces", {
   /** The last ticket number given (domain/conversations.ts → takeTicketNumber); never goes down. */
   lastTicketNumber: integer("last_ticket_number").notNull().default(0),
   createdAt: text("created_at").notNull(),
+  /** Set while a host keeps the workspace closed: nothing reaches it (db/open-workspaces.ts). Null on every open one. */
+  closedAt: text("closed_at"),
 });
 
 /**

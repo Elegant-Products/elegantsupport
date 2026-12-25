@@ -6,6 +6,7 @@ import { hashPassword } from "../auth/passwords";
 import { clearSignInFailures } from "../auth/sign-in-limit";
 import { hashToken } from "../auth/tokens";
 import { runTogether, type Db } from "../db/client";
+import { inOpenWorkspace } from "../db/open-workspaces";
 import { agents, passwordResets, sessions, users } from "../db/schema";
 import { sendAccountEmail } from "../hooks/email";
 import { notFound, RequestError } from "../lib/errors";
@@ -66,9 +67,12 @@ export async function requestPasswordReset(env: Env, db: Db, email: string, now:
   await sendAccountEmail(env, { kind: "passwordReset", workspaceId, to: user.email, resetId });
 }
 
-/** An email goes out as a job, and every job belongs to a workspace: a reset email belongs to the account's first one. */
+/** An email goes out as a job, and every job belongs to a workspace: a reset email belongs to the account's first open one. */
 async function firstWorkspaceOf(db: Db, userId: string): Promise<string | null> {
-  const row = await db.query.agents.findFirst({ where: eq(agents.userId, userId), orderBy: (agent, { asc }) => [asc(agent.createdAt)] });
+  const row = await db.query.agents.findFirst({
+    where: and(eq(agents.userId, userId), inOpenWorkspace(agents.workspaceId)),
+    orderBy: (agent, { asc }) => [asc(agent.createdAt)],
+  });
   return row?.workspaceId ?? null;
 }
 

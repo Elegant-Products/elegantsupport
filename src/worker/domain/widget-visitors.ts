@@ -2,6 +2,7 @@ import { and, eq, gt } from "drizzle-orm";
 import type { Id, WidgetVisitorCodeRequest, WidgetVisitorCodeSent } from "../../shared/types";
 import { hashToken, randomToken } from "../auth/tokens";
 import type { Db } from "../db/client";
+import { inOpenWorkspace } from "../db/open-workspaces";
 import { mailboxes, widgetVisitors, workspaces } from "../db/schema";
 import { formatAddress } from "../email/addresses";
 import { sendFromMailbox } from "../email/mailbox-sender";
@@ -42,7 +43,7 @@ function expiryFrom(now: Date): string {
 
 async function visitorRow(db: Db, token: string, now: Date) {
   return db.query.widgetVisitors.findFirst({
-    where: and(eq(widgetVisitors.tokenHash, await hashToken(token)), gt(widgetVisitors.expiresAt, isoTime(now))),
+    where: and(eq(widgetVisitors.tokenHash, await hashToken(token)), gt(widgetVisitors.expiresAt, isoTime(now)), inOpenWorkspace(widgetVisitors.workspaceId)),
   });
 }
 

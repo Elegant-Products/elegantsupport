@@ -2,6 +2,7 @@ import { and, eq, gt, inArray, notExists, sql, type SQL } from "drizzle-orm";
 import type { AnySQLiteColumn } from "drizzle-orm/sqlite-core";
 import type { Id } from "../../shared/types";
 import { runTogether, type Db, type Statement } from "../db/client";
+import { inOpenWorkspace } from "../db/open-workspaces";
 import { jobs } from "../db/schema";
 import { newId } from "../lib/ids";
 import { isoTime, minutesFrom } from "../lib/time";
@@ -105,7 +106,8 @@ export function isLastAttempt(job: JobRow): boolean {
 
 /**
  * Due pending jobs, and running ones whose run died (the lease ended): the oldest first,
- * at most JOBS_PER_WORKSPACE_PER_RUN from each workspace.
+ * at most JOBS_PER_WORKSPACE_PER_RUN from each workspace. A closed workspace's jobs wait
+ * until it opens again.
  */
 async function claimDueJobs(db: Db, runId: string, now: Date): Promise<JobRow[]> {
   const nowText = isoTime(now);
@@ -114,8 +116,9 @@ async function claimDueJobs(db: Db, runId: string, now: Date): Promise<JobRow[]>
       SELECT ${jobs.id} AS id, ${jobs.runAt} AS run_at,
         ROW_NUMBER() OVER (PARTITION BY ${jobs.workspaceId} ORDER BY ${jobs.runAt}) AS place_in_workspace
       FROM ${jobs}
-      WHERE (${jobs.status} = 'pending' AND ${jobs.runAt} <= ${nowText})
-         OR (${jobs.status} = 'running' AND ${jobs.leaseUntil} <= ${nowText})
+      WHERE ((${jobs.status} = 'pending' AND ${jobs.runAt} <= ${nowText})
+         OR (${jobs.status} = 'running' AND ${jobs.leaseUntil} <= ${nowText}))
+        AND ${inOpenWorkspace(jobs.workspaceId)}
     )
     WHERE place_in_workspace <= ${JOBS_PER_WORKSPACE_PER_RUN}
     ORDER BY run_at
