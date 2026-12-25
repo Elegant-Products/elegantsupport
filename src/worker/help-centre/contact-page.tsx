@@ -25,14 +25,15 @@ export const TURNSTILE_FIELD = "cf-turnstile-response";
  * Cloudflare Turnstile, in the same frame as the widget's (routes/turnstile-frame.ts) on
  * the install's own address, since a site key only works on the hostnames it lists and a
  * host may serve the help centre on a customer's own domain. /help-centre/spam-check.js
- * loads the frame and puts each token it posts in TURNSTILE_FIELD. Without JavaScript
+ * loads the frame, puts each token it posts in TURNSTILE_FIELD, and gives the frame space
+ * in the form only while the reader has something to do in it. Without JavaScript
  * the frame stays empty and so does the field, and the form is refused.
  */
 function SpamCheck({ page, frameUrl }: { page: PageContext; frameUrl: string }) {
   return (
-    <div data-spam-check="" data-frame-url={frameUrl} data-message-kind={TURNSTILE_MESSAGE_KIND}>
+    <div data-spam-check="" data-frame-url={frameUrl} data-message-kind={TURNSTILE_MESSAGE_KIND} class="pointer-events-none absolute w-[300px] opacity-0">
       {/* Turnstile's flexible size: the form's full width (300px at least), 65px high. */}
-      <iframe title={page.t("widget:check.frameTitle")} class="block h-[65px] w-full border-0" />
+      <iframe title={page.t("widget:check.frameTitle")} tabindex={-1} class="block h-[65px] w-full border-0" />
       <input type="hidden" name={TURNSTILE_FIELD} value="" />
       <script src="/help-centre/spam-check.js" defer />
     </div>

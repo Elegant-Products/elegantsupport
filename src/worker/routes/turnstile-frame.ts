@@ -51,20 +51,26 @@ function scriptValue(value: unknown): string {
   return JSON.stringify(value).replaceAll("<", "\\u003c");
 }
 
-/** Renders Turnstile and posts every token (null when it expires or fails) to the page that holds the frame. */
+/**
+ * Renders Turnstile and posts every token (null when it expires or fails) to the page that
+ * holds the frame. Turnstile draws something only when the visitor has to do something
+ * ("interaction-only"); the page hears when, so it keeps no empty space for the frame.
+ */
 function frameScript(frame: TurnstileFrame, parentOrigin: string): string {
   return `
-function tell(token) {
-  window.parent.postMessage({ kind: ${scriptValue(TURNSTILE_MESSAGE_KIND)}, token: token }, ${scriptValue(parentOrigin)});
+function tell(token, visible) {
+  window.parent.postMessage({ kind: ${scriptValue(TURNSTILE_MESSAGE_KIND)}, token: token, visible: visible }, ${scriptValue(parentOrigin)});
 }
 window.onTurnstileLoad = function () {
   turnstile.render("#check", {
     sitekey: ${scriptValue(frame.siteKey)},
     theme: "light",
     size: "flexible",
-    callback: function (token) { tell(token); },
-    "expired-callback": function () { tell(null); },
-    "error-callback": function () { tell(null); }
+    appearance: "interaction-only",
+    callback: function (token) { tell(token, false); },
+    "expired-callback": function () { tell(null, false); },
+    "before-interactive-callback": function () { tell(null, true); },
+    "error-callback": function () { tell(null, true); }
   });
 };`;
 }

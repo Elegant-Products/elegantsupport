@@ -113,8 +113,11 @@ export function turnstileFrameUrl(apiUrl: string, embedKey: string, pageOrigin: 
 /** Marks the frame's messages, so the widget can tell them from anything else the page posts. */
 export const TURNSTILE_MESSAGE_KIND = "elegantsupport:turnstile";
 
-/** What the frame posts to the page: a fresh token, or null when the last one expired or the check failed. */
+/** What the frame posts to the page, whenever either changes. */
 export interface TurnstileFrameMessage {
   kind: typeof TURNSTILE_MESSAGE_KIND;
+  /** A fresh token, or null before the check passes, once the token expires, and when the check fails. */
   token: string | null;
+  /** The check has something to show: a box to tick, or an error. Otherwise the page gives the frame no space. */
+  visible: boolean;
 }

@@ -1,7 +1,8 @@
 /*
  * Contact us's spam check: Cloudflare Turnstile runs in a frame on the helpdesk's own
  * address (src/worker/routes/turnstile-frame.ts), which posts each token to this page.
- * This puts the newest token in the form's hidden field, taking messages only from that
+ * This puts the newest token in the form's hidden field, and shows the frame only while the
+ * reader has something to do in it, taking messages only from that
  * frame's window at its own origin. The Worker renders the empty frame with its address,
  * the field and the message kind (src/worker/help-centre/contact-page.tsx); the frame is
  * loaded here, once this listens, so no token can arrive before. Without JavaScript the
@@ -20,7 +21,19 @@
   var frameUrl = check.getAttribute("data-frame-url");
   var frameOrigin = new URL(frameUrl).origin;
 
-  /** { kind, token }: a fresh token, or null when the last one expired or the check failed. */
+  /** Out of sight, the frame takes no space in the form (the classes the page starts with). */
+  var hiddenClasses = check.className;
+  function setVisible(visible) {
+    if (visible) {
+      check.className = "";
+      frame.removeAttribute("tabindex");
+    } else {
+      check.className = hiddenClasses;
+      frame.setAttribute("tabindex", "-1");
+    }
+  }
+
+  /** { kind, token, visible }: a fresh token, or null when there is none, and whether the check has something to show. */
   function isTokenMessage(data) {
     if (typeof data !== "object" || data === null) {
       return false;
@@ -39,6 +52,7 @@
     } else {
       field.value = event.data.token;
     }
+    setVisible(event.data.visible === true);
   });
   frame.src = frameUrl;
 })();

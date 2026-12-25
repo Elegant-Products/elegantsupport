@@ -7,7 +7,8 @@ import { TURNSTILE_MESSAGE_KIND, type TurnstileFrameMessage } from "../../shared
  * chat starts. It runs in a frame on the helpdesk's own address, since the widget's
  * page is the customer's site and a Turnstile site key only works on the hostnames it
  * lists. The frame posts each token to this page's origin; this takes messages only
- * from that frame, at the helpdesk's origin.
+ * from that frame, at the helpdesk's origin. Most visitors pass without seeing it: the
+ * frame takes up space only while they have something to do in it.
  */
 
 export interface TurnstileToken {
@@ -37,19 +38,26 @@ function isFrameMessage(data: unknown): data is TurnstileFrameMessage {
     return false;
   }
   const message = data as Partial<TurnstileFrameMessage>;
-  return message.kind === TURNSTILE_MESSAGE_KIND && (typeof message.token === "string" || message.token === null);
+  const hasToken = typeof message.token === "string" || message.token === null;
+  return message.kind === TURNSTILE_MESSAGE_KIND && hasToken && typeof message.visible === "boolean";
 }
 
 interface TurnstileCheckProps {
   /** The frame's full address, from the widget API's turnstileFrameUrl. */
   frameUrl: string;
   check: TurnstileToken;
+  /** Where the check sits, while it shows. */
+  className?: string;
 }
 
-export function TurnstileCheck({ frameUrl, check }: TurnstileCheckProps) {
+export function TurnstileCheck({ frameUrl, check, className }: TurnstileCheckProps) {
   const { t } = useTranslation("widget");
   const frameRef = useRef<HTMLIFrameElement>(null);
-  const { setToken } = check;
+  const [visible, setVisible] = useState(false);
+  const { setToken, round } = check;
+
+  // A fresh check starts out of sight.
+  useEffect(() => setVisible(false), [round]);
 
   useEffect(() => {
     const frameOrigin = new URL(frameUrl).origin;
@@ -57,6 +65,7 @@ export function TurnstileCheck({ frameUrl, check }: TurnstileCheckProps) {
       const fromOurFrame = event.origin === frameOrigin && event.source === frameRef.current?.contentWindow;
       if (fromOurFrame && isFrameMessage(event.data)) {
         setToken(event.data.token);
+        setVisible(event.data.visible);
       }
     }
     window.addEventListener("message", receive);
@@ -64,5 +73,17 @@ export function TurnstileCheck({ frameUrl, check }: TurnstileCheckProps) {
   }, [frameUrl, setToken]);
 
   // Turnstile's flexible size: the form's full width (300px at least), 65px high.
-  return <iframe key={check.round} ref={frameRef} src={frameUrl} title={t("check.frameTitle")} className="block h-[65px] w-full border-0" />;
+  // Out of sight it keeps its size, since browsers slow down a frame without one, but takes no space in the form.
+  return (
+    <div className={visible ? className : "pointer-events-none absolute w-[300px] opacity-0"}>
+      <iframe
+        key={round}
+        ref={frameRef}
+        src={frameUrl}
+        title={t("check.frameTitle")}
+        tabIndex={visible ? undefined : -1}
+        className="block h-[65px] w-full border-0"
+      />
+    </div>
+  );
 }

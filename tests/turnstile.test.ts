@@ -244,7 +244,8 @@ describe("the spam check's frame", () => {
     expect(response.headers.get("Content-Security-Policy")).toContain("script-src 'nonce-");
     const html = await response.text();
     expect(html).toContain(`sitekey: "${SITE_KEY}"`);
-    expect(html).toContain(`window.parent.postMessage({ kind: "elegantsupport:turnstile", token: token }, "${SITE}")`);
+    expect(html).toContain(`appearance: "interaction-only"`);
+    expect(html).toContain(`window.parent.postMessage({ kind: "elegantsupport:turnstile", token: token, visible: visible }, "${SITE}")`);
     expect(html).toContain("https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit&onload=onTurnstileLoad");
   });
 
@@ -265,7 +266,7 @@ describe("the spam check's frame", () => {
     const response = await frame(embedKey, INSTALL);
     expect(response.status).toBe(200);
     expect(frameAncestorsOf(response)).toBe(INSTALL);
-    expect(await response.text()).toContain(`token: token }, "${INSTALL}")`);
+    expect(await response.text()).toContain(`token: token, visible: visible }, "${INSTALL}")`);
   });
 
   it("answers for a help centre a host serves on another hostname, posting only to it", async () => {
@@ -275,7 +276,7 @@ describe("the spam check's frame", () => {
     const response = await frame(embedKey, HOSTED_HELP_CENTRE);
     expect(response.status).toBe(200);
     expect(frameAncestorsOf(response)).toBe(`${HOSTED_HELP_CENTRE} ${INSTALL}`);
-    expect(await response.text()).toContain(`token: token }, "${HOSTED_HELP_CENTRE}")`);
+    expect(await response.text()).toContain(`token: token, visible: visible }, "${HOSTED_HELP_CENTRE}")`);
   });
 
   it("refuses another workspace's help centre, and a page that's neither a help centre nor an allowed website", async () => {
