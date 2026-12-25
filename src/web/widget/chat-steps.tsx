@@ -5,10 +5,18 @@ import { WidgetBackButton, WidgetButton, WidgetInput } from "./widget-ui";
 
 /** The chat's screens before the conversation itself: before it starts, and when nobody is online. */
 
+interface DetailsStepProps {
+  brandColor: string;
+  /** Filled in to start with; empty when we don't know it. */
+  knownEmail: string;
+  onBack: (() => void) | null;
+  onStart: (email: string) => void;
+}
+
 /** Asks for the customer's email before the chat starts, when the settings require it. */
-export function DetailsStep({ brandColor, onBack, onStart }: { brandColor: string; onBack: (() => void) | null; onStart: (email: string) => void }) {
+export function DetailsStep({ brandColor, knownEmail, onBack, onStart }: DetailsStepProps) {
   const { t } = useTranslation("widget");
-  const [email, setEmail] = useState("");
+  const [email, setEmail] = useState(knownEmail);
   const [error, setError] = useState<string | null>(null);
 
   function submit(event: FormEvent) {

@@ -16,7 +16,7 @@ import type { PickedFile } from "../lib/use-file-uploads";
 import { useLiveChat } from "./use-live-chat";
 import { useSimulatedChat } from "./use-simulated-chat";
 import { TurnstileCheck, useTurnstileToken, type TurnstileToken } from "./turnstile-check";
-import { readVisitorToken } from "./visitor-token";
+import { keepVisitorEmail, readVisitorToken } from "./visitor-memory";
 import type { LiveWidget, WidgetChatMode } from "./widget-source";
 import { WidgetBackButton, WidgetSpinner } from "./widget-ui";
 
@@ -34,6 +34,8 @@ interface WidgetChatProps {
   teamOnline: boolean;
   aiFirstResponder: boolean;
   emailRule: Exclude<WidgetFieldRule, "hidden">;
+  /** The email the visitor last typed, to start the details step with; empty when there's none. */
+  knownEmail: string;
   /** How the "Chat ended" screen asks for a rating; null when ratings are off. */
   rating: WidgetRatingSettings | null;
   mode: WidgetChatMode;
@@ -114,6 +116,9 @@ export function WidgetChat(props: WidgetChatProps) {
   }, [stage, mode, emailRule]);
 
   function start(givenEmail: string) {
+    if (mode.kind === "live") {
+      keepVisitorEmail(mode.embedKey, givenEmail);
+    }
     setEmail(givenEmail);
     setStage("chatting");
   }
@@ -131,7 +136,7 @@ export function WidgetChat(props: WidgetChatProps) {
     );
   }
   if (stage === "details") {
-    return <DetailsStep brandColor={brandColor} onBack={onBack} onStart={start} />;
+    return <DetailsStep brandColor={brandColor} knownEmail={props.knownEmail} onBack={onBack} onStart={start} />;
   }
   const ended = stage === "ended";
   const markEnded = () => setStage("ended");
@@ -169,11 +174,7 @@ function LiveConversation(props: ConversationProps & { live: Extract<WidgetChatM
   });
   let spamCheck: ReactNode = null;
   if (frameUrl && !conversation.started) {
-    spamCheck = (
-      <div className="px-3 pb-2">
-        <TurnstileCheck frameUrl={frameUrl} check={turnstile} />
-      </div>
-    );
+    spamCheck = <TurnstileCheck frameUrl={frameUrl} check={turnstile} className="px-3 pb-2" />;
   }
   return <ConversationView {...props} conversation={conversation} spamCheck={spamCheck} />;
 }

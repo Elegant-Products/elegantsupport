@@ -25,7 +25,7 @@ import { turnstileFrameUrl } from "../../shared/widget";
  * The widget's own calls to the Worker's public widget API. Not the dashboard's
  * ApiClient: no cookie (the embed key, then a chat's session token), and errors
  * stay in the widget. A returning visitor's calls send the visitor's token instead
- * (visitor-token.ts). widget.js points it at the helpdesk it was loaded from; the
+ * (visitor-memory.ts). widget.js points it at the helpdesk it was loaded from; the
  * dashboard's demo, which runs inside the helpdesk, at its own /api.
  */
 

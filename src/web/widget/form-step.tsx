@@ -12,6 +12,8 @@ interface FormStepProps {
   settings: WidgetCustomerSettings;
   brandColor: string;
   initialMessage: string;
+  /** The email the visitor last typed; empty when there's none. */
+  knownEmail: string;
   /** Show "Attach a file" when the settings allow files. */
   canAttachFiles: boolean;
   /** The spam check's frame, while spam protection is on; null shows no check. */
@@ -30,11 +32,11 @@ function focusFirstProblem(form: HTMLFormElement | null) {
 }
 
 /** The contact form: name and subject as the settings ask, then email and message. */
-export function FormStep({ settings, brandColor, initialMessage, canAttachFiles, turnstileFrameUrl, onSend, onBack, onSent }: FormStepProps) {
+export function FormStep({ settings, brandColor, initialMessage, knownEmail, canAttachFiles, turnstileFrameUrl, onSend, onBack, onSent }: FormStepProps) {
   const { t } = useTranslation("widget");
   const formRef = useRef<HTMLFormElement>(null);
   const [name, setName] = useState("");
-  const [email, setEmail] = useState("");
+  const [email, setEmail] = useState(knownEmail);
   const [subject, setSubject] = useState("");
   const [message, setMessage] = useState(initialMessage);
   const [website, setWebsite] = useState("");

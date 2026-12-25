@@ -1,6 +1,6 @@
 import type { WidgetApi } from "../widget-api";
 import type { WidgetSource } from "../widget-source";
-import { keepVisitorToken, readVisitorToken } from "../visitor-token";
+import { keepVisitorEmail, keepVisitorToken, readVisitorToken } from "../visitor-memory";
 
 /**
  * widget.js's source: the help centre's public articles, the AI teammate's answers
@@ -21,6 +21,7 @@ export function createRemoteSource(api: WidgetApi, embedKey: string, spamProtect
     sendMessage: async (form) => {
       const sent = await api.sendMessage({ ...form, embedKey, visitorToken: readVisitorToken(embedKey) });
       keepVisitorToken(embedKey, sent.visitorToken);
+      keepVisitorEmail(embedKey, form.email);
     },
     turnstileFrameUrl,
     canAttachFiles: false,

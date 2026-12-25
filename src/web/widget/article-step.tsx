@@ -28,7 +28,7 @@ export function ArticleStep({ article, source, brandColor, onBack, onStillNeedHe
       {result.state === "loaded" ? <PlainMarkdown text={result.data.body} /> : null}
       <div className="mt-2 flex flex-col gap-2 border-t border-widget-line pt-3">
         <p className="text-[13px] text-widget-muted">{t("article.stillNeedHelp")}</p>
-        <WidgetButton brandColor={brandColor} variant="plain" className="self-start px-0" onClick={onStillNeedHelp}>
+        <WidgetButton brandColor={brandColor} variant="link" className="self-start" onClick={onStillNeedHelp}>
           {t("article.contact")}
         </WidgetButton>
       </div>

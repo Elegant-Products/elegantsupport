@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 import type { Id, WidgetAttachment, WidgetChatSession, WidgetConversation } from "../../shared/types";
 import type { DownloadFile, UploadFile } from "./chat-conversation";
 import { attachmentIdsOf, entriesOf } from "./use-live-chat";
-import { readVisitorToken } from "./visitor-token";
+import { readVisitorToken } from "./visitor-memory";
 import { failureText } from "./widget-api";
 import { Composer, Transcript } from "./widget-chat";
 import type { LiveWidget } from "./widget-source";

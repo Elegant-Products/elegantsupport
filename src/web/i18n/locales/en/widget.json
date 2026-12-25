@@ -129,6 +129,8 @@
     "signOut": "Sign out",
     "confirmPrompt": "Don't see one? Confirm your email to see every conversation you've had with us.",
     "confirm": "Confirm your email",
+    "olderPrompt": "See your older conversations too. We'll send a code to {{email}}.",
+    "sendingCode": "Sending a code to {{email}}…",
     "signInTitle": "See your conversations",
     "signInBody": "Enter your email and we'll send you a code. Then you'll see every conversation you've had with us, by chat or email.",
     "sendCode": "Email me a code",

@@ -5,7 +5,7 @@ import type { SatisfactionScore, WidgetAttachment, WidgetChat, WidgetChatEvent, 
 import type { ChatConversation, ChatEntry, DownloadFile, ResumedChat, UploadFile } from "./chat-conversation";
 import { forgetChat, rememberChat } from "./chat-memory";
 import type { TurnstileToken } from "./turnstile-check";
-import { keepVisitorToken, readVisitorToken } from "./visitor-token";
+import { keepVisitorToken, readVisitorToken } from "./visitor-memory";
 import { failureText, type WidgetApi } from "./widget-api";
 
 /**

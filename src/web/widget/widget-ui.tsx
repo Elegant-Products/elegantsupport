@@ -66,14 +66,22 @@ export function WidgetTextarea({ label, error, required = false, ...rest }: Widg
   );
 }
 
+type WidgetButtonVariant = "solid" | "plain" | "link";
+
+const buttonVariantClasses: Record<WidgetButtonVariant, string> = {
+  solid: "h-10 px-4 text-[14px] text-white hover:opacity-90",
+  plain: "h-10 px-4 text-[14px] hover:bg-widget-sunken",
+  link: "h-8 text-[13px] hover:underline",
+};
+
 interface WidgetButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   brandColor: string;
-  variant?: "solid" | "plain";
+  variant?: WidgetButtonVariant;
   /** A spinner inside the button while its action runs; pressing it again does nothing. */
   loading?: boolean;
 }
 
-/** Solid buttons use the brand colour with white text; plain ones are text-only. */
+/** Solid buttons use the brand colour with white text; plain ones are text-only; links line up with the text around them. */
 export function WidgetButton({ brandColor, variant = "solid", loading = false, className, type = "button", onClick, children, ...rest }: WidgetButtonProps) {
   const solidStyle: CSSProperties = { backgroundColor: brandColor };
   const isSolid = variant === "solid";
@@ -83,11 +91,7 @@ export function WidgetButton({ brandColor, variant = "solid", loading = false, c
       style={isSolid ? solidStyle : { color: brandColor }}
       aria-busy={loading ? true : undefined}
       onClick={loading ? (event) => event.preventDefault() : onClick}
-      className={cx(
-        "inline-flex h-10 items-center justify-center gap-1.5 rounded-lg px-4 text-[14px] font-semibold transition-opacity hover:opacity-90",
-        isSolid ? "text-white" : "bg-transparent hover:bg-widget-sunken",
-        className,
-      )}
+      className={cx("inline-flex items-center justify-center gap-1.5 rounded-lg font-semibold transition-opacity", buttonVariantClasses[variant], className)}
       {...rest}
     >
       {loading ? <WidgetSpinner /> : null}
@@ -107,7 +111,7 @@ export function WidgetFailure({ message, brandColor, onRetry }: { message: strin
   return (
     <div role="alert" className="flex flex-col items-start gap-1">
       <p className="text-[14px] text-widget-muted">{message}</p>
-      <WidgetButton brandColor={brandColor} variant="plain" className="px-0" onClick={onRetry}>
+      <WidgetButton brandColor={brandColor} variant="link" onClick={onRetry}>
         {t("tryAgain")}
       </WidgetButton>
     </div>

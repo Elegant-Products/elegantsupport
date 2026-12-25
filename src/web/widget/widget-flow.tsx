@@ -13,6 +13,7 @@ import { HomeStep } from "./home-step";
 import { HelpTab, HomeTab, MessagesTab } from "./tab-screens";
 import type { HeldChat } from "./use-held-chat";
 import { useArticleSuggestions } from "./use-widget-content";
+import { readVisitorEmail } from "./visitor-memory";
 import { WidgetChat } from "./widget-chat";
 import type { WidgetBrand, WidgetFrame } from "./widget-header";
 import { SimpleLayout, TabsLayout, type WidgetTab } from "./widget-layouts";
@@ -58,6 +59,7 @@ export function WidgetFlow({ brand, frame, sideBySide, settings, rating, source,
   const firstScreen = useRef(true);
   const hasTabs = settings.layout === "tabs";
   const { brandColor } = brand;
+  const knownEmail = source.history ? readVisitorEmail(source.history.embedKey) : "";
 
   // A new screen replaces the one that had focus: start keyboard users at its first field or button.
   useEffect(() => {
@@ -154,6 +156,7 @@ export function WidgetFlow({ brand, frame, sideBySide, settings, rating, source,
           settings={settings}
           brandColor={brandColor}
           initialMessage={question}
+          knownEmail={knownEmail}
           canAttachFiles={source.canAttachFiles}
           turnstileFrameUrl={source.turnstileFrameUrl}
           onSend={source.sendMessage}
@@ -191,6 +194,7 @@ export function WidgetFlow({ brand, frame, sideBySide, settings, rating, source,
         teamOnline={teamOnline}
         aiFirstResponder={settings.aiFirstResponder}
         emailRule={settings.chatEmail}
+        knownEmail={knownEmail}
         rating={rating}
         mode={source.chat}
         filesAllowed={settings.attachments}

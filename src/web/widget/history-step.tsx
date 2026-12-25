@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
 import { ChevronRight } from "lucide-react";
@@ -7,7 +7,7 @@ import { cx } from "../lib/cx";
 import { formatDate } from "../lib/format";
 import { isValidEmail } from "../lib/validation";
 import { TurnstileCheck, useTurnstileToken } from "./turnstile-check";
-import { forgetVisitorToken, keepVisitorToken, readVisitorToken } from "./visitor-token";
+import { forgetVisitor, keepVisitorEmail, keepVisitorToken, readVisitorEmail, readVisitorToken } from "./visitor-memory";
 import { failureText, WidgetApiError } from "./widget-api";
 import type { HeldChat } from "./use-held-chat";
 import type { LiveWidget } from "./widget-source";
@@ -29,7 +29,8 @@ interface HistoryStepProps {
   onOpen: (conversationId: Id) => void;
 }
 
-type HistoryState = { kind: "loading" } | { kind: "failed"; message: string } | { kind: "signIn" } | { kind: "list"; history: WidgetVisitorHistory };
+type HistoryState =
+  { kind: "loading" } | { kind: "failed"; message: string } | { kind: "signIn"; firstStep: SignInStep } | { kind: "list"; history: WidgetVisitorHistory };
 
 /** A browser nobody has written from yet. */
 const NO_HISTORY: WidgetVisitorHistory = { verifiedEmail: null, conversations: [] };
@@ -44,8 +45,16 @@ export function HistoryStep({ live, brandColor, openChat, onBack, onOpen }: Hist
   const isTab = onBack === null;
   const [state, setState] = useState<HistoryState>({ kind: "loading" });
 
+  function signIn(firstStep: SignInStep) {
+    setState({ kind: "signIn", firstStep });
+  }
+
   function showSignedOut() {
-    setState(isTab ? { kind: "list", history: NO_HISTORY } : { kind: "signIn" });
+    if (isTab) {
+      setState({ kind: "list", history: NO_HISTORY });
+      return;
+    }
+    signIn({ kind: "email", email: readVisitorEmail(live.embedKey) });
   }
 
   function load() {
@@ -59,7 +68,7 @@ export function HistoryStep({ live, brandColor, openChat, onBack, onOpen }: Hist
       (history) => setState({ kind: "list", history }),
       (failure) => {
         if (isUnknownVisitor(failure)) {
-          forgetVisitorToken(live.embedKey);
+          forgetVisitor(live.embedKey);
           showSignedOut();
           return;
         }
@@ -72,7 +81,7 @@ export function HistoryStep({ live, brandColor, openChat, onBack, onOpen }: Hist
 
   function signOut() {
     const token = readVisitorToken(live.embedKey);
-    forgetVisitorToken(live.embedKey);
+    forgetVisitor(live.embedKey);
     if (token) {
       live.api.signOutVisitor(token).catch(() => undefined);
     }
@@ -94,7 +103,9 @@ export function HistoryStep({ live, brandColor, openChat, onBack, onOpen }: Hist
         </p>
       ) : null}
       {state.kind === "failed" ? <WidgetFailure message={state.message} brandColor={brandColor} onRetry={load} /> : null}
-      {state.kind === "signIn" ? <SignIn live={live} brandColor={brandColor} onSignedIn={(history) => setState({ kind: "list", history })} /> : null}
+      {state.kind === "signIn" ? (
+        <SignIn live={live} brandColor={brandColor} firstStep={state.firstStep} onSignedIn={(history) => setState({ kind: "list", history })} />
+      ) : null}
       {state.kind === "list" ? (
         <ConversationList
           history={state.history}
@@ -102,7 +113,8 @@ export function HistoryStep({ live, brandColor, openChat, onBack, onOpen }: Hist
           showTitle={!isTab}
           brandColor={brandColor}
           onOpen={onOpen}
-          onConfirmEmail={() => setState({ kind: "signIn" })}
+          knownEmail={readVisitorEmail(live.embedKey)}
+          onSignIn={signIn}
           onSignOut={signOut}
         />
       ) : null}
@@ -118,11 +130,13 @@ interface ConversationListProps {
   showTitle: boolean;
   brandColor: string;
   onOpen: (conversationId: Id) => void;
-  onConfirmEmail: () => void;
+  /** The email the visitor last typed; empty when there's none. */
+  knownEmail: string;
+  onSignIn: (firstStep: SignInStep) => void;
   onSignOut: () => void;
 }
 
-function ConversationList({ history, openChat, showTitle, brandColor, onOpen, onConfirmEmail, onSignOut }: ConversationListProps) {
+function ConversationList({ history, openChat, showTitle, brandColor, onOpen, knownEmail, onSignIn, onSignOut }: ConversationListProps) {
   const { t } = useTranslation("widget");
   const conversations = history.conversations.filter((conversation) => conversation.id !== openChat.conversationId);
   const isEmpty = conversations.length === 0 && !openChat.started;
@@ -138,19 +152,49 @@ function ConversationList({ history, openChat, showTitle, brandColor, onOpen, on
       {history.verifiedEmail ? (
         <p className="flex flex-wrap items-center gap-x-2 text-[13px] text-widget-muted">
           {t("history.signedInAs", { email: history.verifiedEmail })}
-          <WidgetButton brandColor={brandColor} variant="plain" className="px-0 text-[13px]" onClick={onSignOut}>
+          <WidgetButton brandColor={brandColor} variant="link" onClick={onSignOut}>
             {t("history.signOut")}
           </WidgetButton>
         </p>
       ) : (
-        <div className="flex flex-col items-start gap-1 rounded-xl bg-widget-sunken px-3 py-2.5">
-          <p className="text-[13px] text-widget-muted">{t("history.confirmPrompt")}</p>
-          <WidgetButton brandColor={brandColor} variant="plain" className="px-0 text-[13px]" onClick={onConfirmEmail}>
-            {t("history.confirm")}
-          </WidgetButton>
-        </div>
+        <ConfirmEmailCard brandColor={brandColor} knownEmail={knownEmail} onSignIn={onSignIn} />
       )}
     </>
+  );
+}
+
+interface ConfirmEmailCardProps {
+  brandColor: string;
+  knownEmail: string;
+  onSignIn: (firstStep: SignInStep) => void;
+}
+
+/** Offers the conversations from email and other devices: one press sends the code to the address we know, or asks for one. */
+function ConfirmEmailCard({ brandColor, knownEmail, onSignIn }: ConfirmEmailCardProps) {
+  const { t } = useTranslation("widget");
+  const askForEmail = () => onSignIn({ kind: "email", email: "" });
+  if (knownEmail === "") {
+    return (
+      <div className="flex flex-col items-start gap-1 rounded-xl bg-widget-sunken px-3 py-2.5">
+        <p className="text-[13px] text-widget-muted">{t("history.confirmPrompt")}</p>
+        <WidgetButton brandColor={brandColor} variant="link" onClick={askForEmail}>
+          {t("history.confirm")}
+        </WidgetButton>
+      </div>
+    );
+  }
+  return (
+    <div className="flex flex-col items-start gap-1 rounded-xl bg-widget-sunken px-3 py-2.5">
+      <p className="max-w-full text-[13px] break-words text-widget-muted">{t("history.olderPrompt", { email: knownEmail })}</p>
+      <div className="flex flex-wrap gap-x-4">
+        <WidgetButton brandColor={brandColor} variant="link" onClick={() => onSignIn({ kind: "sending", email: knownEmail })}>
+          {t("history.sendCode")}
+        </WidgetButton>
+        <button type="button" onClick={askForEmail} className="h-8 text-[13px] font-medium text-widget-muted hover:text-widget-text">
+          {t("history.otherEmail")}
+        </button>
+      </div>
+    </div>
   );
 }
 
@@ -186,51 +230,46 @@ function ConversationRow({ conversation, onOpen }: { conversation: WidgetConvers
 
 // ---------- Confirming an email with a code ----------
 
-function SignIn({ live, brandColor, onSignedIn }: { live: LiveWidget; brandColor: string; onSignedIn: (history: WidgetVisitorHistory) => void }) {
-  const [sentTo, setSentTo] = useState<string | null>(null);
-  if (sentTo === null) {
-    return <EmailForm live={live} brandColor={brandColor} onSent={setSentTo} />;
-  }
-  return <CodeForm live={live} brandColor={brandColor} email={sentTo} onSignedIn={onSignedIn} onOtherEmail={() => setSentTo(null)} />;
+/** Typing the address, sending it a code (straight away when the address is known), then typing the code. */
+type SignInStep = { kind: "email"; email: string } | { kind: "sending"; email: string } | { kind: "code"; email: string };
+
+interface SignInProps {
+  live: LiveWidget;
+  brandColor: string;
+  firstStep: SignInStep;
+  onSignedIn: (history: WidgetVisitorHistory) => void;
 }
 
-function EmailForm({ live, brandColor, onSent }: { live: LiveWidget; brandColor: string; onSent: (email: string) => void }) {
-  const { t } = useTranslation("widget");
-  const [email, setEmail] = useState("");
-  const [error, setError] = useState<string | null>(null);
-  const [sending, setSending] = useState(false);
-  const turnstile = useTurnstileToken();
-  const frameUrl = live.turnstileFrameUrl;
+function SignIn({ live, brandColor, firstStep, onSignedIn }: SignInProps) {
+  const [step, setStep] = useState<SignInStep>(firstStep);
+  const { email } = step;
+  const askForAnotherEmail = () => setStep({ kind: "email", email: "" });
 
-  async function submit(event: FormEvent) {
+  if (step.kind === "email") {
+    return <EmailForm brandColor={brandColor} knownEmail={email} onSubmit={(typed) => setStep({ kind: "sending", email: typed })} />;
+  }
+  if (step.kind === "sending") {
+    return <SendCode live={live} brandColor={brandColor} email={email} onSent={() => setStep({ kind: "code", email })} onOtherEmail={askForAnotherEmail} />;
+  }
+  return <CodeForm live={live} brandColor={brandColor} email={email} onSignedIn={onSignedIn} onOtherEmail={askForAnotherEmail} />;
+}
+
+function EmailForm({ brandColor, knownEmail, onSubmit }: { brandColor: string; knownEmail: string; onSubmit: (email: string) => void }) {
+  const { t } = useTranslation("widget");
+  const [email, setEmail] = useState(knownEmail);
+  const [error, setError] = useState<string | null>(null);
+
+  function submit(event: FormEvent) {
     event.preventDefault();
     if (!isValidEmail(email)) {
       setError(t("form.errors.email"));
       return;
     }
-    if (frameUrl && !turnstile.token) {
-      setError(t("check.waiting"));
-      return;
-    }
-    setError(null);
-    setSending(true);
-    try {
-      const visitorToken = readVisitorToken(live.embedKey);
-      const sent = await live.api.requestVisitorCode({ embedKey: live.embedKey, email: email.trim(), turnstileToken: turnstile.token, visitorToken });
-      keepVisitorToken(live.embedKey, sent.visitorToken);
-      onSent(email.trim());
-    } catch (failure) {
-      setError(failureText(failure, t("history.codeFailed")));
-      setSending(false);
-      // The token was spent on this try, or refused: the next try needs a fresh one.
-      if (frameUrl) {
-        turnstile.renew();
-      }
-    }
+    onSubmit(email.trim());
   }
 
   return (
-    <form noValidate onSubmit={(event) => void submit(event)} className="flex flex-col gap-3">
+    <form noValidate onSubmit={submit} className="flex flex-col gap-3">
       <p className="text-[18px] font-semibold">{t("history.signInTitle")}</p>
       <p className="text-[14px] text-widget-muted">{t("history.signInBody")}</p>
       <WidgetInput
@@ -242,11 +281,72 @@ function EmailForm({ live, brandColor, onSent }: { live: LiveWidget; brandColor:
         onChange={(event) => setEmail(event.target.value)}
         error={error}
       />
-      {frameUrl ? <TurnstileCheck frameUrl={frameUrl} check={turnstile} /> : null}
-      <WidgetButton type="submit" brandColor={brandColor} loading={sending}>
+      <WidgetButton type="submit" brandColor={brandColor}>
         {t("history.sendCode")}
       </WidgetButton>
     </form>
+  );
+}
+
+interface SendCodeProps {
+  live: LiveWidget;
+  brandColor: string;
+  email: string;
+  onSent: () => void;
+  onOtherEmail: () => void;
+}
+
+/** Sends the code by itself, as soon as the spam check passes. */
+function SendCode({ live, brandColor, email, onSent, onOtherEmail }: SendCodeProps) {
+  const { t } = useTranslation("widget");
+  const [error, setError] = useState<string | null>(null);
+  const sending = useRef(false);
+  const turnstile = useTurnstileToken();
+  const frameUrl = live.turnstileFrameUrl;
+  const checkPassed = frameUrl === null || turnstile.token !== null;
+
+  async function send() {
+    sending.current = true;
+    try {
+      const visitorToken = readVisitorToken(live.embedKey);
+      const sent = await live.api.requestVisitorCode({ embedKey: live.embedKey, email, turnstileToken: turnstile.token, visitorToken });
+      keepVisitorToken(live.embedKey, sent.visitorToken);
+      keepVisitorEmail(live.embedKey, email);
+      onSent();
+    } catch (failure) {
+      setError(failureText(failure, t("history.codeFailed")));
+    }
+  }
+
+  useEffect(() => {
+    if (checkPassed && error === null && !sending.current) {
+      void send();
+    }
+  }, [checkPassed, error]);
+
+  function tryAgain() {
+    // The token was spent on this try, or refused: the next try needs a fresh one.
+    turnstile.renew();
+    sending.current = false;
+    setError(null);
+  }
+
+  return (
+    <div className="flex flex-col items-start gap-3">
+      <p className="text-[18px] font-semibold">{t("history.signInTitle")}</p>
+      {error === null ? (
+        <p role="status" className="flex items-center gap-2 text-[14px] break-words text-widget-muted">
+          <WidgetSpinner />
+          {t("history.sendingCode", { email })}
+        </p>
+      ) : (
+        <WidgetFailure message={error} brandColor={brandColor} onRetry={tryAgain} />
+      )}
+      {frameUrl ? <TurnstileCheck frameUrl={frameUrl} check={turnstile} className="w-full" /> : null}
+      <WidgetButton brandColor={brandColor} variant="link" onClick={onOtherEmail}>
+        {t("history.otherEmail")}
+      </WidgetButton>
+    </div>
   );
 }
 
@@ -298,7 +398,7 @@ function CodeForm({ live, brandColor, email, onSignedIn, onOtherEmail }: CodeFor
       <WidgetButton type="submit" brandColor={brandColor} loading={checking}>
         {t("history.verify")}
       </WidgetButton>
-      <WidgetButton brandColor={brandColor} variant="plain" className="self-start px-0 text-[13px]" onClick={onOtherEmail}>
+      <WidgetButton brandColor={brandColor} variant="link" className="self-start" onClick={onOtherEmail}>
         {t("history.otherEmail")}
       </WidgetButton>
     </form>
