@@ -38,8 +38,8 @@ export function Launcher({ brandColor, label, open, unread, covered, onToggle, b
       tabIndex={covered ? -1 : undefined}
       style={{ backgroundColor: brandColor }}
       className={cx(
-        "relative inline-flex h-12 shrink-0 items-center justify-center gap-2 rounded-full text-sm font-medium text-white shadow-menu transition-transform hover:scale-[1.03]",
-        showsLabel ? "px-5" : "w-12",
+        "relative inline-flex h-[54px] shrink-0 items-center justify-center gap-2 rounded-full text-[14px] font-semibold text-white shadow-[0_6px_18px_rgb(20_28_60/0.25)] transition-transform hover:scale-[1.03]",
+        showsLabel ? "px-5" : "w-[54px]",
         covered && "opacity-0",
       )}
     >

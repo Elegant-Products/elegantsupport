@@ -85,10 +85,10 @@ export function HistoryStep({ live, brandColor, openChat, onBack, onOpen }: Hist
   }
 
   return (
-    <div className={cx("flex flex-col gap-3", !isTab && "p-4")}>
+    <div className={cx("flex flex-col gap-3", !isTab && "p-[18px]")}>
       {goBack ? <WidgetBackButton onBack={goBack} /> : null}
       {state.kind === "loading" ? (
-        <p className="flex items-center gap-2 text-[13px] text-widget-muted">
+        <p className="flex items-center gap-2 text-[14px] text-widget-muted">
           <WidgetSpinner />
           {t("history.loading")}
         </p>
@@ -128,24 +128,24 @@ function ConversationList({ history, openChat, showTitle, brandColor, onOpen, on
   const isEmpty = conversations.length === 0 && !openChat.started;
   return (
     <>
-      {showTitle ? <p className="text-[15px] font-semibold">{t("history.title")}</p> : null}
-      {isEmpty ? <p className="text-[13px] text-widget-muted">{t("history.empty")}</p> : null}
+      {showTitle ? <p className="text-[18px] font-semibold">{t("history.title")}</p> : null}
+      {isEmpty ? <p className="text-[14px] text-widget-muted">{t("history.empty")}</p> : null}
       <div className="flex flex-col gap-1.5">
         {conversations.map((conversation) => (
           <ConversationRow key={conversation.id} conversation={conversation} onOpen={onOpen} />
         ))}
       </div>
       {history.verifiedEmail ? (
-        <p className="flex flex-wrap items-center gap-x-2 text-xs text-widget-muted">
+        <p className="flex flex-wrap items-center gap-x-2 text-[13px] text-widget-muted">
           {t("history.signedInAs", { email: history.verifiedEmail })}
-          <WidgetButton brandColor={brandColor} variant="plain" className="px-0 text-xs" onClick={onSignOut}>
+          <WidgetButton brandColor={brandColor} variant="plain" className="px-0 text-[13px]" onClick={onSignOut}>
             {t("history.signOut")}
           </WidgetButton>
         </p>
       ) : (
         <div className="flex flex-col items-start gap-1 rounded-xl bg-widget-sunken px-3 py-2.5">
-          <p className="text-xs text-widget-muted">{t("history.confirmPrompt")}</p>
-          <WidgetButton brandColor={brandColor} variant="plain" className="px-0 text-xs" onClick={onConfirmEmail}>
+          <p className="text-[13px] text-widget-muted">{t("history.confirmPrompt")}</p>
+          <WidgetButton brandColor={brandColor} variant="plain" className="px-0 text-[13px]" onClick={onConfirmEmail}>
             {t("history.confirm")}
           </WidgetButton>
         </div>
@@ -172,12 +172,12 @@ function ConversationRow({ conversation, onOpen }: { conversation: WidgetConvers
     <button
       type="button"
       onClick={() => onOpen(conversation.id)}
-      className="flex items-center gap-2 rounded-xl border border-widget-line px-3 py-2.5 text-left text-[13px] hover:bg-widget-sunken"
+      className="flex items-center gap-2 rounded-xl border border-widget-line px-3 py-2.5 text-left text-[14px] hover:bg-widget-sunken"
     >
       <span className="flex min-w-0 flex-1 flex-col gap-0.5">
         <span className="truncate font-medium">{conversation.subject}</span>
-        <span className="truncate text-xs text-widget-muted">{conversation.preview}</span>
-        <span className="text-[11px] text-widget-muted">{rowDetails(conversation, t)}</span>
+        <span className="truncate text-[13px] text-widget-muted">{conversation.preview}</span>
+        <span className="text-xs text-widget-muted">{rowDetails(conversation, t)}</span>
       </span>
       <ChevronRight className="size-4 shrink-0 text-widget-muted" aria-hidden="true" />
     </button>
@@ -231,8 +231,8 @@ function EmailForm({ live, brandColor, onSent }: { live: LiveWidget; brandColor:
 
   return (
     <form noValidate onSubmit={(event) => void submit(event)} className="flex flex-col gap-3">
-      <p className="text-[15px] font-semibold">{t("history.signInTitle")}</p>
-      <p className="text-[13px] text-widget-muted">{t("history.signInBody")}</p>
+      <p className="text-[18px] font-semibold">{t("history.signInTitle")}</p>
+      <p className="text-[14px] text-widget-muted">{t("history.signInBody")}</p>
       <WidgetInput
         label={t("form.email")}
         type="email"
@@ -283,8 +283,8 @@ function CodeForm({ live, brandColor, email, onSignedIn, onOtherEmail }: CodeFor
 
   return (
     <form noValidate onSubmit={(event) => void submit(event)} className="flex flex-col gap-3">
-      <p className="text-[15px] font-semibold">{t("history.codeTitle")}</p>
-      <p className="text-[13px] text-widget-muted">{t("history.codeBody", { email })}</p>
+      <p className="text-[18px] font-semibold">{t("history.codeTitle")}</p>
+      <p className="text-[14px] text-widget-muted">{t("history.codeBody", { email })}</p>
       <WidgetInput
         label={t("history.codeLabel")}
         required
@@ -298,7 +298,7 @@ function CodeForm({ live, brandColor, email, onSignedIn, onOtherEmail }: CodeFor
       <WidgetButton type="submit" brandColor={brandColor} loading={checking}>
         {t("history.verify")}
       </WidgetButton>
-      <WidgetButton brandColor={brandColor} variant="plain" className="self-start px-0 text-xs" onClick={onOtherEmail}>
+      <WidgetButton brandColor={brandColor} variant="plain" className="self-start px-0 text-[13px]" onClick={onOtherEmail}>
         {t("history.otherEmail")}
       </WidgetButton>
     </form>

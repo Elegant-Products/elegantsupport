@@ -154,6 +154,7 @@
   --es-widget-text: #1f2329;
   --es-widget-muted: #6b7280;
   --es-widget-line: #e5e7eb;
+  --es-widget-field: #c9cdd7; /* around a box to write in */
   --es-widget-sunken: #f4f5f7;
   --es-widget-page: #eef0f3; /* the pretend website behind the preview */
 

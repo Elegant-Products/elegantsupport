@@ -16,18 +16,18 @@ import type { LiveWidget } from "./widget-source";
 export function HomeTab({ actions, brand, frame }: { actions: HomeActions; brand: WidgetBrand; frame: WidgetFrame | null }) {
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <div className="shrink-0 px-4 pt-4 pb-14 text-white" style={{ backgroundColor: brand.brandColor }}>
+      <div className="shrink-0 px-5 pt-5 pb-[52px] text-white" style={{ backgroundColor: brand.brandColor }}>
         <div className="flex items-start justify-between gap-3">
-          <WorkspaceLogo name={brand.workspaceName} logoUrl={brand.logoUrl} brandColor={brand.brandColor} />
+          <WorkspaceLogo size="large" name={brand.workspaceName} logoUrl={brand.logoUrl} brandColor={brand.brandColor} />
           {frame ? <HeaderButtons frame={frame} onBrand /> : null}
         </div>
-        <p className="pt-4 text-xl leading-snug font-semibold">{brand.welcome || brand.helpCentreName || brand.workspaceName}</p>
+        <p className="pt-3.5 text-2xl leading-tight font-semibold">{brand.welcome || brand.helpCentreName || brand.workspaceName}</p>
         {brand.awayUntil ? <AwayNotice opensAt={brand.awayUntil} /> : null}
       </div>
-      <div className="relative -mt-9 shrink-0 px-4">
+      <div className="relative -mt-[34px] shrink-0 px-[18px]">
         <MainCard actions={actions} />
       </div>
-      <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto p-4">
+      <div className="flex min-h-0 flex-1 flex-col gap-3.5 overflow-y-auto p-[18px]">
         <SuggestedArticles actions={actions} />
         {actions.liveChat ? <EmailLink actions={actions} /> : null}
       </div>
@@ -73,11 +73,11 @@ function StartCard({ icon: Icon, brandColor, title, body, teamOnline, onStart }:
     <button
       type="button"
       onClick={onStart}
-      className="flex w-full items-center justify-between gap-3 rounded-xl border border-widget-line bg-widget-bg px-4 py-3 text-left text-[13px] text-widget-text shadow-menu hover:bg-widget-sunken"
+      className="flex w-full items-center justify-between gap-3 rounded-xl bg-widget-bg p-4 text-left text-[14px] text-widget-text shadow-[0_4px_16px_rgb(20_28_60/0.14)] hover:bg-widget-sunken"
     >
       <span className="flex flex-col gap-0.5">
         <span className="font-semibold">{title}</span>
-        <span className="flex items-start gap-1.5 text-xs text-widget-muted">
+        <span className="flex items-start gap-1.5 text-[13px] text-widget-muted">
           {teamOnline !== undefined ? <TeamDot teamOnline={teamOnline} /> : null}
           {body}
         </span>
@@ -90,11 +90,11 @@ function StartCard({ icon: Icon, brandColor, title, body, teamOnline, onStart }:
 function EmailLink({ actions }: { actions: HomeActions }) {
   const { t } = useTranslation("widget");
   return (
-    <button type="button" onClick={actions.onContact} className="flex items-center gap-2.5 rounded-lg px-1.5 py-2 text-left text-[13px] hover:bg-widget-sunken">
-      <Mail className="size-4 shrink-0 text-widget-muted" aria-hidden="true" />
+    <button type="button" onClick={actions.onContact} className="flex items-center gap-3 rounded-lg px-2 py-2.5 text-left text-[14px] hover:bg-widget-sunken">
+      <Mail className="size-[18px] shrink-0 text-widget-muted" aria-hidden="true" />
       <span className="flex flex-col">
         <span>{t("home.contactTitle")}</span>
-        <span className="text-xs text-widget-muted">{t("home.contactBody")}</span>
+        <span className="text-[13px] text-widget-muted">{t("home.contactBody")}</span>
       </span>
     </button>
   );
@@ -113,10 +113,10 @@ export function MessagesTab({ actions, history, onOpenConversation }: MessagesTa
   const { chat, brandColor } = actions;
   const showsNone = history === null && !chat.started;
   return (
-    <div className="flex flex-col gap-3 p-4">
+    <div className="flex flex-col gap-3.5 p-[18px]">
       {chat.started ? <OpenChatCard chat={chat} brandColor={brandColor} /> : null}
       {history ? <HistoryStep live={history} brandColor={brandColor} openChat={chat} onBack={null} onOpen={onOpenConversation} /> : null}
-      {showsNone ? <p className="text-[13px] text-widget-muted">{t("history.empty")}</p> : null}
+      {showsNone ? <p className="text-[14px] text-widget-muted">{t("history.empty")}</p> : null}
       <ContactButtons actions={actions} />
     </div>
   );
@@ -125,7 +125,7 @@ export function MessagesTab({ actions, history, onOpenConversation }: MessagesTa
 /** Help: ask a question and read articles. */
 export function HelpTab({ actions }: { actions: HomeActions }) {
   return (
-    <div className="flex flex-col gap-4 p-4">
+    <div className="flex flex-col gap-3.5 p-[18px]">
       <QuestionForm actions={actions} />
       <SuggestedArticles actions={actions} />
     </div>

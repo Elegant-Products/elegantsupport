@@ -14,14 +14,14 @@ interface HomeStepProps {
 export function HomeStep({ actions, onHistory }: HomeStepProps) {
   const { t } = useTranslation("widget");
   return (
-    <div className="flex flex-col gap-4 p-4">
+    <div className="flex flex-col gap-3.5 p-[18px]">
       {actions.chat.started ? <OpenChatCard chat={actions.chat} brandColor={actions.brandColor} /> : null}
       <QuestionForm actions={actions} />
       <SuggestedArticles actions={actions} />
       <ContactButtons actions={actions} />
       {onHistory ? (
-        <button type="button" onClick={onHistory} className="flex items-center gap-2.5 rounded-lg px-1.5 py-2 text-left text-[13px] hover:bg-widget-sunken">
-          <History className="size-4 shrink-0 text-widget-muted" aria-hidden="true" />
+        <button type="button" onClick={onHistory} className="flex items-center gap-3 rounded-lg px-2 py-2.5 text-left text-[14px] hover:bg-widget-sunken">
+          <History className="size-[18px] shrink-0 text-widget-muted" aria-hidden="true" />
           <span className="min-w-0 flex-1 truncate">{t("home.historyTitle")}</span>
           <ChevronRight className="size-4 shrink-0 text-widget-muted" aria-hidden="true" />
         </button>

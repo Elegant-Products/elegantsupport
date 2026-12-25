@@ -13,10 +13,7 @@ export function UnreadBadge({ count, className }: { count: number; className?: s
   const shown = count > MOST_SHOWN ? `${MOST_SHOWN}+` : String(count);
   return (
     <span
-      className={cx(
-        "flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full bg-[var(--es-red)] px-1 text-[11px] font-semibold text-white",
-        className,
-      )}
+      className={cx("flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full bg-[var(--es-red)] px-1.5 text-xs font-bold text-white", className)}
     >
       <span aria-hidden="true">{shown}</span>
       <span className="sr-only">{t("unread", { count })}</span>

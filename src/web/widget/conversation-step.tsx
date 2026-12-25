@@ -85,10 +85,10 @@ export function ConversationStep({ live, conversationId, brandColor, onBack, onC
 
   if (state.kind !== "ready") {
     return (
-      <div className="flex flex-col gap-3 p-4">
+      <div className="flex flex-col gap-3 p-[18px]">
         <WidgetBackButton onBack={onBack} />
         {state.kind === "loading" ? (
-          <p className="flex items-center gap-2 text-[13px] text-widget-muted">
+          <p className="flex items-center gap-2 text-[14px] text-widget-muted">
             <WidgetSpinner />
             {t("history.loading")}
           </p>
@@ -113,24 +113,24 @@ export function ConversationStep({ live, conversationId, brandColor, onBack, onC
     <div className="flex h-full flex-col">
       <div className="flex flex-col gap-1 border-b border-widget-line px-3 py-2">
         <WidgetBackButton onBack={onBack} />
-        <p className="truncate text-[13px] font-semibold">{summary.subject}</p>
+        <p className="truncate text-[14px] font-semibold">{summary.subject}</p>
       </div>
       <Transcript entries={entriesOf(lines, t)} brandColor={brandColor} typingAuthor={null} downloadFile={downloadFile} />
       {error ? (
-        <p role="alert" className="px-3 pb-1 text-xs text-[var(--es-red)]">
+        <p role="alert" className="px-3 pb-1 text-[13px] text-[var(--es-red)]">
           {error}
         </p>
       ) : null}
       {summary.chatOpen ? (
         <div className="flex flex-col gap-2 border-t border-widget-line px-3 py-3">
-          <p className="text-xs text-widget-muted">{t("history.chatOpenNote")}</p>
+          <p className="text-[13px] text-widget-muted">{t("history.chatOpenNote")}</p>
           <WidgetButton brandColor={brandColor} loading={resuming} onClick={() => void continueChat()}>
             {t("history.continueChat")}
           </WidgetButton>
         </div>
       ) : (
         <>
-          {summary.closed ? <p className="px-3 pb-1 text-xs text-widget-muted">{t("history.closedNote")}</p> : null}
+          {summary.closed ? <p className="px-3 pb-1 text-[13px] text-widget-muted">{t("history.closedNote")}</p> : null}
           <Composer brandColor={brandColor} uploadFile={uploadFile} onSend={reply} onTypingChange={ignoreTyping} />
         </>
       )}

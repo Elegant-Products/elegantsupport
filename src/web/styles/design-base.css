@@ -49,6 +49,7 @@
   --color-widget-text: var(--es-widget-text);
   --color-widget-muted: var(--es-widget-muted);
   --color-widget-line: var(--es-widget-line);
+  --color-widget-field: var(--es-widget-field);
   --color-widget-sunken: var(--es-widget-sunken);
   --color-widget-page: var(--es-widget-page);
 

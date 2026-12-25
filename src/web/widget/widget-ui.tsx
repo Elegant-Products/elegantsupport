@@ -11,7 +11,7 @@ import { cx } from "../lib/cx";
  */
 
 const fieldClasses =
-  "w-full rounded-lg border border-widget-line bg-widget-bg px-3 text-[13px] text-widget-text placeholder:text-widget-muted focus:border-widget-muted focus:outline-none focus-visible:shadow-none";
+  "w-full rounded-[10px] border border-widget-field bg-widget-bg px-3 text-[14px] text-widget-text placeholder:text-widget-muted focus:border-widget-muted focus:outline-none focus-visible:shadow-none";
 
 interface WidgetFieldShellProps {
   id: string;
@@ -24,13 +24,13 @@ interface WidgetFieldShellProps {
 function WidgetFieldShell({ id, label, required, error, children }: WidgetFieldShellProps) {
   return (
     <div className="flex flex-col gap-1">
-      <label htmlFor={id} className="text-xs font-medium text-widget-text">
+      <label htmlFor={id} className="text-[13px] font-medium text-widget-text">
         {label}
         {required ? <span aria-hidden="true"> *</span> : null}
       </label>
       {children}
       {error ? (
-        <p role="alert" className="text-xs text-[var(--es-red)]">
+        <p role="alert" className="text-[13px] text-[var(--es-red)]">
           {error}
         </p>
       ) : null}
@@ -47,7 +47,7 @@ export function WidgetInput({ label, error, required = false, ...rest }: WidgetI
   const id = useId();
   return (
     <WidgetFieldShell id={id} label={label} required={required} error={error}>
-      <input id={id} required={required} aria-invalid={error ? true : undefined} className={cx(fieldClasses, "h-9")} {...rest} />
+      <input id={id} required={required} aria-invalid={error ? true : undefined} className={cx(fieldClasses, "h-[42px]")} {...rest} />
     </WidgetFieldShell>
   );
 }
@@ -84,7 +84,7 @@ export function WidgetButton({ brandColor, variant = "solid", loading = false, c
       aria-busy={loading ? true : undefined}
       onClick={loading ? (event) => event.preventDefault() : onClick}
       className={cx(
-        "inline-flex h-9 items-center justify-center gap-1.5 rounded-lg px-3.5 text-[13px] font-medium transition-opacity hover:opacity-90",
+        "inline-flex h-10 items-center justify-center gap-1.5 rounded-lg px-4 text-[14px] font-semibold transition-opacity hover:opacity-90",
         isSolid ? "text-white" : "bg-transparent hover:bg-widget-sunken",
         className,
       )}
@@ -106,7 +106,7 @@ export function WidgetFailure({ message, brandColor, onRetry }: { message: strin
   const { t } = useTranslation("widget");
   return (
     <div role="alert" className="flex flex-col items-start gap-1">
-      <p className="text-[13px] text-widget-muted">{message}</p>
+      <p className="text-[14px] text-widget-muted">{message}</p>
       <WidgetButton brandColor={brandColor} variant="plain" className="px-0" onClick={onRetry}>
         {t("tryAgain")}
       </WidgetButton>
@@ -118,8 +118,12 @@ export function WidgetFailure({ message, brandColor, onRetry }: { message: strin
 export function WidgetBackButton({ onBack }: { onBack: () => void }) {
   const { t } = useTranslation("widget");
   return (
-    <button type="button" onClick={onBack} className="inline-flex w-fit items-center gap-1 text-xs font-medium text-widget-muted hover:text-widget-text">
-      <ArrowLeft className="size-3.5" aria-hidden="true" />
+    <button
+      type="button"
+      onClick={onBack}
+      className="inline-flex w-fit items-center gap-1.5 text-[14px] font-semibold text-widget-muted hover:text-widget-text"
+    >
+      <ArrowLeft className="size-4" aria-hidden="true" />
       {t("back")}
     </button>
   );

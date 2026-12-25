@@ -114,10 +114,7 @@ function TabBar({ current, onTab, unread, brandColor }: TabBarProps) {
             onClick={() => onTab(tab)}
             aria-current={isCurrent ? "page" : undefined}
             style={isCurrent ? { color: brandColor } : undefined}
-            className={cx(
-              "flex flex-1 flex-col items-center gap-1 py-2.5 text-xs font-medium hover:bg-widget-sunken",
-              isCurrent ? "font-semibold" : "text-widget-muted",
-            )}
+            className={cx("flex flex-1 flex-col items-center gap-1 py-2.5 text-xs font-semibold hover:bg-widget-sunken", !isCurrent && "text-widget-muted")}
           >
             <span className="relative">
               <Icon className="size-5" aria-hidden="true" />
@@ -136,11 +133,11 @@ function ChatHeader({ brand, frame, chat, teamOnline }: { brand: WidgetBrand; fr
   const { t } = useTranslation("widget");
   const reply = chat.started ? chat.latestReply : null;
   return (
-    <div className="flex shrink-0 items-center gap-2.5 border-b border-widget-line px-4 py-3">
+    <div className="flex shrink-0 items-center gap-2.5 border-b border-widget-line py-3 pr-3 pl-[18px]">
       {reply ? <AuthorMark name={reply.author} ai={reply.ai} brandColor={brand.brandColor} /> : null}
       <div className="flex min-w-0 flex-1 flex-col">
         <p className="truncate text-[14px] font-semibold">{reply?.author ?? t("home.chatTitle")}</p>
-        <p className="flex items-start gap-1.5 text-xs text-widget-muted">
+        <p className="flex items-start gap-1.5 text-[13px] text-widget-muted">
           <TeamDot teamOnline={teamOnline} />
           {teamOnline ? t("home.chatOnline") : t("home.chatAway")}
         </p>

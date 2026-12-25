@@ -19,18 +19,18 @@ export function OpenChatCard({ chat, brandColor, raised = false }: { chat: HeldC
       type="button"
       onClick={chat.show}
       className={cx(
-        "flex w-full items-center gap-2.5 rounded-xl border border-widget-line bg-widget-bg px-3 py-3 text-left text-[13px] text-widget-text hover:bg-widget-sunken",
-        raised && "shadow-menu",
+        "flex w-full items-center gap-3 rounded-xl border bg-widget-bg text-left text-[14px] text-widget-text hover:bg-widget-sunken",
+        raised ? "border-transparent p-4 shadow-[0_4px_16px_rgb(20_28_60/0.14)]" : "border-widget-line p-3",
       )}
     >
       {latestReply ? (
-        <AuthorMark name={latestReply.author} ai={latestReply.ai} brandColor={brandColor} />
+        <AuthorMark size="large" name={latestReply.author} ai={latestReply.ai} brandColor={brandColor} />
       ) : (
         <MessagesSquare className="size-5 shrink-0" style={{ color: brandColor }} aria-hidden="true" />
       )}
       <span className="flex min-w-0 flex-1 flex-col">
         <span className="truncate font-semibold">{latestReply?.author ?? t("chat.yours")}</span>
-        {latest ? <span className={cx("truncate", hasUnread ? "font-medium" : "text-widget-muted")}>{messagePreview(latest)}</span> : null}
+        {latest ? <span className={cx("truncate", hasUnread ? "font-semibold" : "text-widget-muted")}>{messagePreview(latest)}</span> : null}
       </span>
       {hasUnread ? <UnreadBadge count={unread} /> : <ChevronRight className="size-4 shrink-0 text-widget-muted" aria-hidden="true" />}
     </button>

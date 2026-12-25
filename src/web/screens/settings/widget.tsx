@@ -120,7 +120,7 @@ function WidgetForm({ saved }: { saved: WidgetSettings }) {
   const snippet = installSnippet(saved);
 
   return (
-    <div className="grid grid-cols-1 items-start gap-6 @3xl:grid-cols-[minmax(0,1fr)_380px]">
+    <div className="grid grid-cols-1 items-start gap-6 @3xl:grid-cols-[minmax(0,1fr)_398px]">
       <form noValidate onSubmit={submit} className="flex min-w-0 flex-col gap-6">
         <Panel title={t("widget.install.title")} description={t("widget.install.description")}>
           <Switch
@@ -323,7 +323,7 @@ function LivePreview({ settings }: { settings: EditableSettings }) {
           />
         ) : null}
       </div>
-      <div className="flex justify-center rounded-panel border border-line bg-widget-page p-4">
+      <div className="flex justify-center rounded-panel border border-line bg-widget-page p-2">
         {workspace.data && satisfaction.data ? (
           <WidgetPreview
             key={`${settings.layout}-${settings.liveChat}-${settings.aiFirstResponder}-${settings.chatEmail}-${teamOnline}`}

@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { readableShade } from "../lib/color";
+import { cx } from "../lib/cx";
 import { initials } from "../lib/format";
 
 interface WorkspaceLogoProps {
@@ -8,6 +9,8 @@ interface WorkspaceLogoProps {
   logoUrl: string | null;
   /** The workspace's brand colour; the initials are a readable shade of it. */
   brandColor: string;
+  /** Large in the widget's headers. */
+  size?: "small" | "large";
 }
 
 /**
@@ -16,19 +19,22 @@ interface WorkspaceLogoProps {
  * makes the tile wider), otherwise its initials. Decoration: the name always
  * sits beside it.
  */
-export function WorkspaceLogo({ name, logoUrl, brandColor }: WorkspaceLogoProps) {
+export function WorkspaceLogo({ name, logoUrl, brandColor, size = "small" }: WorkspaceLogoProps) {
   // The address that failed to load, so a new logo gets its own try.
   const [failedLogoUrl, setFailedLogoUrl] = useState<string | null>(null);
   if (logoUrl && logoUrl !== failedLogoUrl) {
     return (
-      <span className="flex h-8 max-w-32 shrink-0 items-center rounded-control bg-white p-1" aria-hidden="true">
+      <span className={cx("flex max-w-32 shrink-0 items-center rounded-control bg-white p-1", size === "large" ? "h-9" : "h-8")} aria-hidden="true">
         <img src={logoUrl} alt="" onError={() => setFailedLogoUrl(logoUrl)} className="h-full w-auto max-w-full object-contain" />
       </span>
     );
   }
   return (
     <span
-      className="flex size-8 shrink-0 items-center justify-center rounded-control bg-white text-[13px] font-bold"
+      className={cx(
+        "flex shrink-0 items-center justify-center rounded-control bg-white font-bold",
+        size === "large" ? "size-9 text-[14px]" : "size-8 text-[13px]",
+      )}
       style={{ color: readableShade(brandColor) }}
       aria-hidden="true"
     >

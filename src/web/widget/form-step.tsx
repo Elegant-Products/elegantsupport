@@ -80,9 +80,9 @@ export function FormStep({ settings, brandColor, initialMessage, canAttachFiles,
   }
 
   return (
-    <form ref={formRef} noValidate onSubmit={(event) => void submit(event)} className="flex flex-col gap-3 p-4">
+    <form ref={formRef} noValidate onSubmit={(event) => void submit(event)} className="flex flex-col gap-3 p-[18px]">
       <WidgetBackButton onBack={onBack} />
-      <p className="text-[15px] font-semibold">{t("form.title")}</p>
+      <p className="text-[18px] font-semibold">{t("form.title")}</p>
       {settings.nameField !== "hidden" ? (
         <WidgetInput
           label={t("form.name")}
@@ -124,20 +124,20 @@ export function FormStep({ settings, brandColor, initialMessage, canAttachFiles,
         onChange={(event) => setWebsite(event.target.value)}
       />
       {settings.attachments && canAttachFiles ? (
-        <button type="button" className="inline-flex w-fit items-center gap-1.5 text-xs font-medium text-widget-muted hover:text-widget-text">
+        <button type="button" className="inline-flex w-fit items-center gap-1.5 text-[13px] font-medium text-widget-muted hover:text-widget-text">
           <Paperclip className="size-3.5" aria-hidden="true" />
           {t("form.attach")}
         </button>
       ) : null}
       {turnstileFrameUrl ? <TurnstileCheck frameUrl={turnstileFrameUrl} check={turnstile} /> : null}
       {settings.spamProtection ? (
-        <p className="inline-flex items-center gap-1.5 text-[11px] text-widget-muted">
+        <p className="inline-flex items-center gap-1.5 text-xs text-widget-muted">
           <ShieldCheck className="size-3.5" aria-hidden="true" />
           {t("form.protected")}
         </p>
       ) : null}
       {sendError ? (
-        <p role="alert" className="text-xs text-[var(--es-red)]">
+        <p role="alert" className="text-[13px] text-[var(--es-red)]">
           {sendError}
         </p>
       ) : null}

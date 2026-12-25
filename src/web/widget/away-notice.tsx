@@ -35,7 +35,7 @@ function awayText(opensAt: Date, t: TFunction): string {
 export function AwayNotice({ opensAt }: { opensAt: Date }) {
   const { t } = useTranslation("widget");
   return (
-    <p className="mt-1 inline-flex items-center gap-1.5 text-xs opacity-90">
+    <p className="mt-1 inline-flex items-center gap-1.5 text-[13px] opacity-90">
       <Moon className="size-3.5 shrink-0" aria-hidden="true" />
       {awayText(opensAt, t)}
     </p>

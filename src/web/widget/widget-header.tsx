@@ -32,16 +32,16 @@ export function HeaderButtons({ frame, onBrand }: { frame: WidgetFrame; onBrand:
   const { t } = useTranslation("widget");
   const SizeIcon = frame.enlarged ? Minimize2 : Maximize2;
   const buttonClass = cx(
-    "flex size-7 shrink-0 items-center justify-center rounded-md",
+    "flex size-[34px] shrink-0 items-center justify-center rounded-lg",
     onBrand ? "hover:bg-white/15" : "text-widget-muted hover:bg-widget-sunken",
   );
   return (
-    <div className="flex shrink-0 items-center gap-1">
+    <div className="flex shrink-0 items-center gap-0.5">
       <button type="button" onClick={frame.onToggleSize} aria-label={frame.enlarged ? t("shrink") : t("enlarge")} className={cx(buttonClass, "max-sm:hidden")}>
-        <SizeIcon className="size-4" aria-hidden="true" />
+        <SizeIcon className="size-[18px]" aria-hidden="true" />
       </button>
       <button type="button" onClick={frame.onClose} aria-label={t("close")} className={buttonClass}>
-        <X className="size-4" aria-hidden="true" />
+        <X className="size-[18px]" aria-hidden="true" />
       </button>
     </div>
   );
@@ -58,8 +58,8 @@ interface CompactHeaderProps {
 /** One row in the brand's colour: the logo, a line of text and the buttons. */
 export function CompactHeader({ brand, title, frame }: CompactHeaderProps) {
   return (
-    <div className="flex shrink-0 items-center gap-2.5 px-4 py-3.5 text-white" style={{ backgroundColor: brand.brandColor }}>
-      <WorkspaceLogo name={brand.workspaceName} logoUrl={brand.logoUrl} brandColor={brand.brandColor} />
+    <div className="flex shrink-0 items-center gap-3 py-4 pr-3 pl-[18px] text-white" style={{ backgroundColor: brand.brandColor }}>
+      <WorkspaceLogo size="large" name={brand.workspaceName} logoUrl={brand.logoUrl} brandColor={brand.brandColor} />
       <div className="flex min-w-0 flex-1 flex-col">
         <p className="line-clamp-2 text-[14px] leading-snug font-semibold">{title}</p>
         {brand.awayUntil ? <AwayNotice opensAt={brand.awayUntil} /> : null}

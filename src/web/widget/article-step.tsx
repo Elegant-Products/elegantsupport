@@ -20,14 +20,14 @@ export function ArticleStep({ article, source, brandColor, onBack, onStillNeedHe
   const { result, retry } = useLoad(() => source.getArticle(article.id));
 
   return (
-    <div className="flex flex-col gap-3 p-4">
+    <div className="flex flex-col gap-3 p-[18px]">
       <WidgetBackButton onBack={onBack} />
-      <h3 className="text-[15px] font-semibold text-widget-text">{article.title}</h3>
+      <h3 className="text-[18px] font-semibold text-widget-text">{article.title}</h3>
       {result.state === "loading" ? <ArticleSkeleton /> : null}
       {result.state === "failed" ? <WidgetFailure message={failureText(result.error, t("article.failed"))} brandColor={brandColor} onRetry={retry} /> : null}
       {result.state === "loaded" ? <PlainMarkdown text={result.data.body} /> : null}
       <div className="mt-2 flex flex-col gap-2 border-t border-widget-line pt-3">
-        <p className="text-xs text-widget-muted">{t("article.stillNeedHelp")}</p>
+        <p className="text-[13px] text-widget-muted">{t("article.stillNeedHelp")}</p>
         <WidgetButton brandColor={brandColor} variant="plain" className="self-start px-0" onClick={onStillNeedHelp}>
           {t("article.contact")}
         </WidgetButton>
@@ -53,7 +53,7 @@ function PlainMarkdown({ text }: { text: string }) {
     .split(/\n{2,}/)
     .filter((paragraph) => paragraph.trim() !== "");
   return (
-    <div className="flex flex-col gap-2 text-[13px] leading-relaxed text-widget-text">
+    <div className="flex flex-col gap-2 text-[14px] leading-relaxed text-widget-text">
       {paragraphs.map((paragraph, index) => (
         <p key={index} className="whitespace-pre-line">
           {paragraph}

@@ -124,7 +124,7 @@ export function WidgetChat(props: WidgetChatProps) {
   }
   if (stage === "checking") {
     return (
-      <p className="flex items-center gap-2 p-4 text-[13px] text-widget-muted">
+      <p className="flex items-center gap-2 p-4 text-[14px] text-widget-muted">
         <WidgetSpinner />
         {t("chat.checking")}
       </p>
@@ -217,15 +217,15 @@ function ConversationView({ brandColor, rating, ended, onEnd, onBack, onFinish, 
 
   return (
     <div className="flex h-full flex-col">
-      <div className="flex items-center justify-between gap-2 border-b border-widget-line px-3 py-2">
+      <div className="flex items-center justify-between gap-2.5 border-b border-widget-line px-[18px] py-3">
         {onBack ? <WidgetBackButton onBack={onBack} /> : null}
-        <button type="button" onClick={end} className="ml-auto text-xs font-medium text-widget-muted hover:text-widget-text">
+        <button type="button" onClick={end} className="ml-auto text-[14px] font-semibold text-widget-muted hover:text-widget-text">
           {t("chat.end")}
         </button>
       </div>
       <Transcript entries={entries} brandColor={brandColor} typingAuthor={conversation.typingAuthor} downloadFile={conversation.downloadFile} />
       {conversation.error ? (
-        <p role="alert" className="px-3 pb-1 text-xs text-[var(--es-red)]">
+        <p role="alert" className="px-3 pb-1 text-[13px] text-[var(--es-red)]">
           {conversation.error}
         </p>
       ) : null}
@@ -269,18 +269,18 @@ export function Transcript({ entries, brandColor, typingAuthor, downloadFile }: 
   }, []);
 
   return (
-    <div ref={listRef} className="flex min-h-0 flex-1 flex-col gap-2.5 overflow-y-auto px-3 py-3" aria-live="polite">
+    <div ref={listRef} className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto p-[18px]" aria-live="polite">
       {entries.map((entry) => (
         <ChatLine key={entry.id} entry={entry} brandColor={brandColor} downloadFile={downloadFile} />
       ))}
-      {typingAuthor ? <p className="text-xs text-widget-muted">{t("chat.typing", { name: typingAuthor })}</p> : null}
+      {typingAuthor ? <p className="text-[13px] text-widget-muted">{t("chat.typing", { name: typingAuthor })}</p> : null}
     </div>
   );
 }
 
 function ChatLine({ entry, brandColor, downloadFile }: { entry: ChatEntry; brandColor: string; downloadFile: DownloadFile | null }) {
   if (entry.kind === "event") {
-    return <p className="text-center text-[11px] text-widget-muted">{entry.text}</p>;
+    return <p className="text-center text-xs text-widget-muted">{entry.text}</p>;
   }
   // A message can be files alone, like an email with only an attachment.
   const hasText = entry.text.trim() !== "";
@@ -289,7 +289,7 @@ function ChatLine({ entry, brandColor, downloadFile }: { entry: ChatEntry; brand
       <div className="flex max-w-[80%] flex-col items-end gap-1 self-end">
         {hasText ? (
           <div
-            className="rounded-2xl rounded-br-md px-3 py-2 text-[13px] leading-relaxed break-words whitespace-pre-wrap text-white"
+            className="rounded-2xl rounded-br-md px-3.5 py-2.5 text-[14px] leading-[1.45] break-words whitespace-pre-wrap text-white"
             style={{ backgroundColor: brandColor }}
           >
             {entry.text}
@@ -303,9 +303,9 @@ function ChatLine({ entry, brandColor, downloadFile }: { entry: ChatEntry; brand
     <div className="flex max-w-[85%] items-end gap-2 self-start">
       <AuthorMark name={entry.author} ai={entry.ai} brandColor={brandColor} />
       <div className="flex flex-col gap-0.5">
-        <span className="text-[11px] text-widget-muted">{entry.author}</span>
+        <span className="text-xs text-widget-muted">{entry.author}</span>
         {hasText ? (
-          <div className="rounded-2xl rounded-bl-md bg-widget-sunken px-3 py-2 text-[13px] leading-relaxed break-words whitespace-pre-wrap text-widget-text">
+          <div className="rounded-2xl rounded-bl-md bg-widget-sunken px-3.5 py-2.5 text-[14px] leading-[1.45] break-words whitespace-pre-wrap text-widget-text">
             {entry.text}
           </div>
         ) : null}
@@ -383,9 +383,12 @@ export function Composer({ brandColor, uploadFile, onSend, onTypingChange }: Com
   }
 
   return (
-    <form onSubmit={(event) => void submit(event)} className="flex flex-col border-t border-widget-line">
+    <form
+      onSubmit={(event) => void submit(event)}
+      className="mx-3.5 mb-3.5 flex shrink-0 flex-col rounded-xl border border-widget-field focus-within:border-widget-muted"
+    >
       <PickedFiles files={uploads.files} refusals={uploads.refusals} onRemove={uploads.remove} />
-      <div className="flex items-end gap-1.5 px-2.5 py-2">
+      <div className="flex items-end gap-1.5 p-[5px]">
         {uploadFile ? (
           <>
             <input ref={fileInput} type="file" multiple className="hidden" onChange={pickFiles} />
@@ -393,7 +396,7 @@ export function Composer({ brandColor, uploadFile, onSend, onTypingChange }: Com
               type="button"
               aria-label={t("form.attach")}
               onClick={() => fileInput.current?.click()}
-              className="flex size-8 shrink-0 items-center justify-center rounded-md text-widget-muted hover:bg-widget-sunken"
+              className="flex size-9 shrink-0 items-center justify-center rounded-md text-widget-muted hover:bg-widget-sunken"
             >
               <Paperclip className="size-4" aria-hidden="true" />
             </button>
@@ -409,13 +412,13 @@ export function Composer({ brandColor, uploadFile, onSend, onTypingChange }: Com
           onChange={(event) => change(event.target.value)}
           onKeyDown={onKeyDown}
           placeholder={t("chat.inputPlaceholder")}
-          className="max-h-24 min-h-8 flex-1 resize-none bg-transparent py-1.5 text-[13px] text-widget-text placeholder:text-widget-muted focus:outline-none focus-visible:shadow-none"
+          className="max-h-24 min-h-9 flex-1 resize-none bg-transparent px-1.5 py-[7px] text-[14px] text-widget-text placeholder:text-widget-muted focus:outline-none focus-visible:shadow-none"
         />
         <button
           type="submit"
           aria-label={t("chat.send")}
           disabled={!canSend}
-          className={cx("flex size-8 shrink-0 items-center justify-center rounded-full text-white transition-opacity", !canSend && "opacity-40")}
+          className={cx("flex size-9 shrink-0 items-center justify-center rounded-[9px] text-white transition-opacity", !canSend && "opacity-40")}
           style={{ backgroundColor: brandColor }}
         >
           <SendHorizontal className="size-4" aria-hidden="true" />
@@ -441,7 +444,7 @@ function PickedFiles({ files, refusals, onRemove }: PickedFilesProps) {
     <div className="flex flex-col gap-1 px-3 pt-2">
       {files.map((picked) => (
         <div key={picked.key} className="flex flex-col gap-0.5">
-          <span className="inline-flex max-w-full items-center gap-1.5 self-start rounded-lg border border-widget-line px-2 py-1 text-xs">
+          <span className="inline-flex max-w-full items-center gap-1.5 self-start rounded-lg border border-widget-line px-2 py-1 text-[13px]">
             {picked.status === "uploading" ? <WidgetSpinner /> : <Paperclip className="size-3.5 shrink-0 text-widget-muted" aria-hidden="true" />}
             <span className="min-w-0 truncate">{picked.fileName}</span>
             <span className="shrink-0 text-widget-muted">{formatBytes(picked.sizeBytes)}</span>
@@ -455,14 +458,14 @@ function PickedFiles({ files, refusals, onRemove }: PickedFilesProps) {
             </button>
           </span>
           {picked.error ? (
-            <span role="alert" className="text-[11px] text-[var(--es-red)]">
+            <span role="alert" className="text-xs text-[var(--es-red)]">
               {picked.error}
             </span>
           ) : null}
         </div>
       ))}
       {refusals.map((refusal) => (
-        <span key={refusal} role="alert" className="text-[11px] text-[var(--es-red)]">
+        <span key={refusal} role="alert" className="text-xs text-[var(--es-red)]">
           {refusal}
         </span>
       ))}

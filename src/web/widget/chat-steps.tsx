@@ -21,10 +21,10 @@ export function DetailsStep({ brandColor, onBack, onStart }: { brandColor: strin
   }
 
   return (
-    <form noValidate onSubmit={submit} className="flex flex-col gap-3 p-4">
+    <form noValidate onSubmit={submit} className="flex flex-col gap-3 p-[18px]">
       {onBack ? <WidgetBackButton onBack={onBack} /> : null}
-      <p className="text-[15px] font-semibold">{t("chat.detailsTitle")}</p>
-      <p className="text-[13px] text-widget-muted">{t("chat.detailsBody")}</p>
+      <p className="text-[18px] font-semibold">{t("chat.detailsTitle")}</p>
+      <p className="text-[14px] text-widget-muted">{t("chat.detailsBody")}</p>
       <WidgetInput label={t("form.email")} type="email" required value={email} onChange={(event) => setEmail(event.target.value)} error={error} />
       <WidgetButton type="submit" brandColor={brandColor}>
         {t("chat.start")}
@@ -37,10 +37,10 @@ export function DetailsStep({ brandColor, onBack, onStart }: { brandColor: strin
 export function AwayState({ brandColor, onBack, onLeaveMessage }: { brandColor: string; onBack: (() => void) | null; onLeaveMessage: () => void }) {
   const { t } = useTranslation("widget");
   return (
-    <div className="flex flex-col gap-3 p-4">
+    <div className="flex flex-col gap-3 p-[18px]">
       {onBack ? <WidgetBackButton onBack={onBack} /> : null}
-      <p className="text-[15px] font-semibold">{t("chat.awayTitle")}</p>
-      <p className="text-[13px] text-widget-muted">{t("chat.awayBody")}</p>
+      <p className="text-[18px] font-semibold">{t("chat.awayTitle")}</p>
+      <p className="text-[14px] text-widget-muted">{t("chat.awayBody")}</p>
       <WidgetButton brandColor={brandColor} onClick={onLeaveMessage} className="self-start">
         {t("chat.leaveMessage")}
       </WidgetButton>

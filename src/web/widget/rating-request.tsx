@@ -48,22 +48,22 @@ export function RatingRequest({ brandColor, settings, onRate }: RatingRequestPro
   if (sent) {
     return (
       <div role="status" className="flex flex-col gap-1">
-        <p className="text-[13px] font-semibold">{t("rating.thanksTitle")}</p>
-        <p className="text-[13px] text-widget-muted">{t("rating.thanksBody")}</p>
+        <p className="text-[14px] font-semibold">{t("rating.thanksTitle")}</p>
+        <p className="text-[14px] text-widget-muted">{t("rating.thanksBody")}</p>
       </div>
     );
   }
 
   return (
     <div className="flex w-full flex-col items-center gap-3">
-      <p className="text-[13px] font-medium">{settings.question}</p>
+      <p className="text-[14px] font-medium">{settings.question}</p>
       <div role="group" aria-label={t("rating.choices")} className="flex gap-2">
         {SATISFACTION_SCORES.map((option) => (
           <ScoreButton key={option} score={option} chosen={score === option} brandColor={brandColor} onChoose={() => choose(option)} />
         ))}
       </div>
       {error ? (
-        <p role="alert" className="text-xs text-[var(--es-red)]">
+        <p role="alert" className="text-[13px] text-[var(--es-red)]">
           {error}
         </p>
       ) : null}
@@ -100,7 +100,7 @@ function ScoreButton({ score, chosen, brandColor, onChoose }: ScoreButtonProps) 
       aria-pressed={chosen}
       onClick={onChoose}
       style={chosenStyle}
-      className="flex w-20 flex-col items-center gap-1 rounded-lg border border-widget-line py-2 text-xs font-medium hover:bg-widget-sunken"
+      className="flex w-20 flex-col items-center gap-1 rounded-lg border border-widget-line py-2 text-[13px] font-medium hover:bg-widget-sunken"
     >
       <Icon className="size-6" aria-hidden="true" />
       {t(`rating.scores.${score}`)}

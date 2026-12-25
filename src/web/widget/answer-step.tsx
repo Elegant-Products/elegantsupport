@@ -31,11 +31,11 @@ export function AnswerStep({ question, answer, brandColor, onSolved, onStillNeed
   const offerContactForm = result.state !== "loading" && !answered;
 
   return (
-    <div className="flex flex-col gap-3 p-4">
+    <div className="flex flex-col gap-3 p-[18px]">
       <WidgetBackButton onBack={onBack} />
-      <div className="self-end rounded-2xl rounded-br-md bg-widget-sunken px-3 py-2 text-[13px]">{question}</div>
-      <div aria-live="polite" className="flex flex-col gap-2 rounded-2xl rounded-bl-md border border-widget-line px-3 py-2.5 text-[13px] leading-relaxed">
-        <span className="inline-flex items-center gap-1.5 text-xs font-medium" style={{ color: brandColor }}>
+      <div className="self-end rounded-2xl rounded-br-md bg-widget-sunken px-3 py-2 text-[14px]">{question}</div>
+      <div aria-live="polite" className="flex flex-col gap-2 rounded-2xl rounded-bl-md border border-widget-line px-3 py-2.5 text-[14px] leading-relaxed">
+        <span className="inline-flex items-center gap-1.5 text-[13px] font-medium" style={{ color: brandColor }}>
           <Sparkles className="size-3.5" aria-hidden="true" />
           {t("answer.from")}
         </span>
@@ -43,7 +43,7 @@ export function AnswerStep({ question, answer, brandColor, onSolved, onStillNeed
       </div>
       {answered ? (
         <>
-          <p className="text-xs text-widget-muted">{t("answer.helpful")}</p>
+          <p className="text-[13px] text-widget-muted">{t("answer.helpful")}</p>
           <div className="flex gap-2">
             <WidgetButton brandColor={brandColor} onClick={onSolved}>
               {t("answer.yes")}
@@ -84,7 +84,7 @@ function AnswerBody({ result, brandColor }: { result: Loading<WidgetAnswer>; bra
       <p className="whitespace-pre-line">{result.data.answer}</p>
       {result.data.sources.length > 0 ? (
         <div className="flex flex-col gap-1 border-t border-widget-line pt-2">
-          <span className="text-xs text-widget-muted">{t("answer.sources")}</span>
+          <span className="text-[13px] text-widget-muted">{t("answer.sources")}</span>
           {result.data.sources.map((source) => (
             <Source key={source.id} source={source} brandColor={brandColor} />
           ))}
@@ -99,14 +99,20 @@ function Source({ source, brandColor }: { source: AnswerSource; brandColor: stri
   const icon = <BookOpen className="size-3.5 shrink-0" aria-hidden="true" />;
   if (source.url === null) {
     return (
-      <span className="inline-flex items-center gap-1.5 text-xs" style={{ color: brandColor }}>
+      <span className="inline-flex items-center gap-1.5 text-[13px]" style={{ color: brandColor }}>
         {icon}
         {source.title}
       </span>
     );
   }
   return (
-    <a href={source.url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 text-xs hover:underline" style={{ color: brandColor }}>
+    <a
+      href={source.url}
+      target="_blank"
+      rel="noreferrer"
+      className="inline-flex items-center gap-1.5 text-[13px] hover:underline"
+      style={{ color: brandColor }}
+    >
       {icon}
       {source.title}
     </a>

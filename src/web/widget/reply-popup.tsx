@@ -15,12 +15,15 @@ interface ReplyPopupProps {
 export function ReplyPopup({ reply, brandColor, onOpen, onDismiss }: ReplyPopupProps) {
   const { t } = useTranslation("widget");
   return (
-    <div role="status" className="flex w-[300px] max-w-full items-start rounded-2xl border border-widget-line bg-widget-bg text-widget-text shadow-menu">
-      <button type="button" onClick={onOpen} className="flex min-w-0 flex-1 items-start gap-2.5 rounded-2xl py-3 pl-3 text-left">
-        <AuthorMark name={reply.author} ai={reply.ai} brandColor={brandColor} />
+    <div
+      role="status"
+      className="flex w-[320px] max-w-full items-start rounded-2xl bg-widget-bg font-medium text-widget-text shadow-[0_10px_32px_rgb(20_28_60/0.2)]"
+    >
+      <button type="button" onClick={onOpen} className="flex min-w-0 flex-1 items-center gap-3 rounded-2xl py-3.5 pl-3.5 text-left">
+        <AuthorMark size="large" name={reply.author} ai={reply.ai} brandColor={brandColor} />
         <span className="flex min-w-0 flex-col gap-0.5">
-          <span className="truncate text-[13px] font-semibold">{reply.author}</span>
-          <span className="line-clamp-2 text-[13px] break-words">{messagePreview(reply)}</span>
+          <span className="truncate text-[14px] font-semibold">{reply.author}</span>
+          <span className="line-clamp-2 text-[14px] break-words">{messagePreview(reply)}</span>
         </span>
       </button>
       <button

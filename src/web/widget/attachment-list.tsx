@@ -70,14 +70,14 @@ function AttachmentButton({ attachment, downloadFile }: { attachment: WidgetAtta
         type="button"
         onClick={() => void download()}
         disabled={downloading}
-        className="inline-flex max-w-[240px] items-center gap-1.5 rounded-lg border border-widget-line bg-widget-bg px-2.5 py-1.5 text-left text-xs text-widget-text hover:bg-widget-sunken"
+        className="inline-flex max-w-[240px] items-center gap-1.5 rounded-lg border border-widget-line bg-widget-bg px-2.5 py-1.5 text-left text-[13px] text-widget-text hover:bg-widget-sunken"
       >
         {downloading ? <WidgetSpinner /> : <Paperclip className="size-3.5 shrink-0 text-widget-muted" aria-hidden="true" />}
         <span className="min-w-0 truncate font-medium">{attachment.fileName}</span>
         <span className="shrink-0 text-widget-muted">{formatBytes(attachment.sizeBytes)}</span>
       </button>
       {failed ? (
-        <span role="alert" className="text-[11px] text-[var(--es-red)]">
+        <span role="alert" className="text-xs text-[var(--es-red)]">
           {t("chat.downloadFailed")}
         </span>
       ) : null}

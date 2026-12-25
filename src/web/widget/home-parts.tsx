@@ -31,14 +31,14 @@ export function QuestionForm({ actions }: { actions: HomeActions }) {
       <label htmlFor="widget-question" className="sr-only">
         {t("home.questionLabel")}
       </label>
-      <div className="flex items-center gap-2 rounded-xl border border-widget-line px-3">
+      <div className="flex items-center gap-2.5 rounded-[10px] border border-widget-field px-3 focus-within:border-widget-muted">
         <Search className="size-4 shrink-0 text-widget-muted" aria-hidden="true" />
         <input
           id="widget-question"
           value={actions.question}
           onChange={(event) => actions.onQuestionChange(event.target.value)}
           placeholder={t("home.questionPlaceholder")}
-          className="h-10 w-full bg-transparent text-[13px] placeholder:text-widget-muted focus:outline-none focus-visible:shadow-none"
+          className="h-[42px] w-full bg-transparent text-[14px] placeholder:text-widget-muted focus:outline-none focus-visible:shadow-none"
         />
       </div>
       {canAsk ? (
@@ -56,22 +56,22 @@ export function SuggestedArticles({ actions }: { actions: HomeActions }) {
   const { t } = useTranslation("widget");
   const { articles, failed } = actions.suggestions;
   if (failed) {
-    return <p className="px-1 text-xs text-widget-muted">{t("home.articlesFailed")}</p>;
+    return <p className="px-1 text-[13px] text-widget-muted">{t("home.articlesFailed")}</p>;
   }
   if (articles.length === 0) {
     return null;
   }
   return (
-    <div className="flex flex-col gap-0.5">
-      <p className="px-1 pb-1 text-xs font-medium text-widget-muted">{isQuestion(actions.question) ? t("home.matching") : t("home.popular")}</p>
+    <div className="flex flex-col">
+      <p className="px-2 pb-1 text-[13px] font-medium text-widget-muted">{isQuestion(actions.question) ? t("home.matching") : t("home.popular")}</p>
       {articles.map((article) => (
         <button
           key={article.id}
           type="button"
           onClick={() => actions.onOpenArticle(article)}
-          className="flex items-center gap-2.5 rounded-lg px-1.5 py-2 text-left text-[13px] hover:bg-widget-sunken"
+          className="flex items-center gap-3 rounded-lg px-2 py-2.5 text-left text-[14px] hover:bg-widget-sunken"
         >
-          <BookOpen className="size-4 shrink-0 text-widget-muted" aria-hidden="true" />
+          <BookOpen className="size-[18px] shrink-0 text-widget-muted" aria-hidden="true" />
           <span className="min-w-0 flex-1 truncate">{article.title}</span>
           <ChevronRight className="size-4 shrink-0 text-widget-muted" aria-hidden="true" />
         </button>
@@ -85,18 +85,18 @@ export function ContactButtons({ actions }: { actions: HomeActions }) {
   const { t } = useTranslation("widget");
   const offersChat = actions.liveChat && !actions.chat.started;
   const buttonClass =
-    "flex flex-1 items-center justify-center gap-2 rounded-xl border border-widget-line px-3 py-2.5 text-[13px] font-medium hover:bg-widget-sunken";
+    "flex flex-1 items-center justify-center gap-2 rounded-[10px] border border-widget-line p-3 text-[14px] font-semibold hover:bg-widget-sunken";
   return (
     <div className="flex flex-col gap-2">
-      <div className="flex gap-2">
+      <div className="flex gap-2.5">
         {offersChat ? (
           <button type="button" onClick={actions.chat.show} className={buttonClass}>
-            <MessagesSquare className="size-4 shrink-0" style={{ color: actions.brandColor }} aria-hidden="true" />
+            <MessagesSquare className="size-[18px] shrink-0" style={{ color: actions.brandColor }} aria-hidden="true" />
             {t("home.chatTitle")}
           </button>
         ) : null}
         <button type="button" onClick={actions.onContact} className={buttonClass}>
-          <Mail className="size-4 shrink-0" style={{ color: actions.brandColor }} aria-hidden="true" />
+          <Mail className="size-[18px] shrink-0" style={{ color: actions.brandColor }} aria-hidden="true" />
           {t("home.emailUs")}
         </button>
       </div>
@@ -108,7 +108,7 @@ export function ContactButtons({ actions }: { actions: HomeActions }) {
 function TeamStatus({ teamOnline }: { teamOnline: boolean }) {
   const { t } = useTranslation("widget");
   return (
-    <p className="flex items-start gap-1.5 px-1 text-xs text-widget-muted">
+    <p className="flex items-start gap-1.5 px-1 text-[13px] text-widget-muted">
       <TeamDot teamOnline={teamOnline} />
       {teamOnline ? t("home.chatOnline") : t("home.chatAway")}
     </p>
@@ -117,5 +117,5 @@ function TeamStatus({ teamOnline }: { teamOnline: boolean }) {
 
 /** Green while someone who answers chats is online. The words beside it say the same. */
 export function TeamDot({ teamOnline }: { teamOnline: boolean }) {
-  return <span className={cx("mt-1 size-2 shrink-0 rounded-full", teamOnline ? "bg-[var(--es-green)]" : "bg-widget-muted")} aria-hidden="true" />;
+  return <span className={cx("mt-1.5 size-2 shrink-0 rounded-full", teamOnline ? "bg-[var(--es-green)]" : "bg-widget-muted")} aria-hidden="true" />;
 }

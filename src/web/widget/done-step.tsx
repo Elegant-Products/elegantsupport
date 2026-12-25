@@ -20,8 +20,8 @@ export function DoneStep({ brandColor, title, body, onBack, showTick = true, chi
   return (
     <div className="flex flex-col items-center gap-3 px-6 py-12 text-center">
       {showTick ? <CheckCircle2 className="size-10" style={{ color: brandColor }} aria-hidden="true" /> : null}
-      <p className="text-[15px] font-semibold">{title}</p>
-      <p className="text-[13px] text-widget-muted">{body}</p>
+      <p className="text-[18px] font-semibold">{title}</p>
+      <p className="text-[14px] text-widget-muted">{body}</p>
       {children}
       <WidgetButton brandColor={brandColor} variant="plain" onClick={onBack}>
         {t("done.back")}
