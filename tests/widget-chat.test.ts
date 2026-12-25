@@ -1,5 +1,5 @@
 import { eq } from "drizzle-orm";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import type { Ticket, WidgetChat, WidgetChatSession } from "../src/shared/types";
 import { AI_AUTHOR_ID, AI_AUTHOR_NAME } from "../src/worker/ai/author";
 import { hashToken } from "../src/worker/auth/tokens";
@@ -219,6 +219,25 @@ describe("the open chat", () => {
     expect((await stream.next("chat")).data).toEqual({ type: "changed" });
     await stream.close();
     await dashboard.close();
+  });
+
+  it("keeps the customer online while another page of the website has the chat open", async () => {
+    const { cookie, embedKey } = await widgetWorkspace();
+    const { token } = await startChat(embedKey);
+    const ticketId = await chatTicketId(token);
+    const isOnline = async () => (await ticketAsAgent(cookie, ticketId)).chat?.customerOnline;
+    const openPage = async () => {
+      const events = await callWidget("/widget/chat/events", "GET", undefined, { token });
+      return new EventStreamReader(events.body!.getReader());
+    };
+
+    const firstPage = await openPage();
+    const nextPage = await openPage();
+    await firstPage.close();
+    expect(await isOnline()).toBe(true);
+
+    await nextPage.close();
+    await vi.waitFor(async () => expect(await isOnline()).toBe(false));
   });
 
   it("ends the chat and then takes a rating once", async () => {

@@ -24,7 +24,7 @@ import { PING, PONG, sseMessage, SSE_EVENTS } from "./frames";
 const REPLAY_LIMIT = 500;
 
 /** Who is on the other end of a socket, kept on the socket so it survives hibernation. */
-type Connection = { kind: "agent"; agentId: Id } | { kind: "chat"; ticketId: Id };
+type Connection = { kind: "agent"; agentId: Id } | { kind: "chat"; ticketId: Id; streamId: string };
 
 interface EventRow extends Record<string, SqlStorageValue> {
   seq: number;
@@ -75,7 +75,7 @@ export class WorkspaceRealtime extends DurableObject<Env> {
 
   /**
    * A new stream from the Worker: /agent?agentId=…&after=… for a dashboard, or
-   * /chat?ticketId=… for the widget's open chat. Only the Worker can reach this
+   * /chat?ticketId=…&streamId=… for the widget's open chat. Only the Worker can reach this
    * object, and it has already checked who is asking.
    */
   async fetch(request: Request): Promise<Response> {
@@ -190,6 +190,20 @@ export class WorkspaceRealtime extends DurableObject<Env> {
     }
   }
 
+  /**
+   * The customer has this chat open in another stream than `streamId`: the next page of the
+   * website, or a second tab. The stream that just closed may still be in the list.
+   */
+  isChatOpenElsewhere(ticketId: Id, streamId: string): boolean {
+    for (const socket of this.ctx.getWebSockets(chatTag(ticketId))) {
+      const connection = socket.deserializeAttachment() as Connection;
+      if (connection.kind === "chat" && connection.streamId !== streamId) {
+        return true;
+      }
+    }
+    return false;
+  }
+
   // ---------- Presence ----------
 
   /**
@@ -293,8 +307,9 @@ function connectionFrom(url: URL): Connection | null {
     return { kind: "agent", agentId };
   }
   const ticketId = url.searchParams.get("ticketId");
-  if (url.pathname === "/chat" && ticketId) {
-    return { kind: "chat", ticketId };
+  const streamId = url.searchParams.get("streamId");
+  if (url.pathname === "/chat" && ticketId && streamId) {
+    return { kind: "chat", ticketId, streamId };
   }
   return null;
 }

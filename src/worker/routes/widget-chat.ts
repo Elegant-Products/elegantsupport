@@ -122,11 +122,21 @@ chat.post("/rating", jsonBody(ratingSchema), async (context) => {
 chat.get("/events", async (context) => {
   const { env, executionCtx } = context;
   const { db, chatSession } = context.var;
+  const realtime = env.REALTIME.getByName(chatSession.workspaceId);
+  const streamId = crypto.randomUUID();
   await setCustomerOnline(env, db, chatSession, true);
   const connect = new URL("https://realtime/chat");
   connect.searchParams.set("ticketId", chatSession.ticketId);
-  const goOffline = () => executionCtx.waitUntil(setCustomerOnline(env, db, chatSession, false));
-  return relayAsEventStream(env.REALTIME.getByName(chatSession.workspaceId), connect.toString(), goOffline);
+  connect.searchParams.set("streamId", streamId);
+
+  // Going to the website's next page opens a new stream before this one is known to have closed.
+  async function goOffline(): Promise<void> {
+    if (await realtime.isChatOpenElsewhere(chatSession.ticketId, streamId)) {
+      return;
+    }
+    await setCustomerOnline(env, db, chatSession, false);
+  }
+  return relayAsEventStream(realtime, connect.toString(), () => executionCtx.waitUntil(goOffline()));
 });
 
 widgetChatRoutes.route("/widget/chat", chat);
