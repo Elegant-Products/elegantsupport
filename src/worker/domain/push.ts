@@ -3,6 +3,7 @@ import type { Id, PushDevice, PushDeviceInput, PushTestMessage } from "../../sha
 import type { Db } from "../db/client";
 import { pushDevices, pushKeys } from "../db/schema";
 import type { SignedInMember } from "../env";
+import { isAppPushToken, sendAppPush } from "../lib/app-push";
 import { appOrigin } from "../lib/app-url";
 import { notFound, RequestError } from "../lib/errors";
 import { newId } from "../lib/ids";
@@ -61,10 +62,18 @@ export async function listPushDevices(db: Db, member: SignedInMember): Promise<P
   return rows.map(toPushDevice);
 }
 
-/** Turns push on for the browser that asks. Asking again from the same browser refreshes its keys and label. */
+/** A browser gives an https address with its keys; the mobile app gives its push token alone. */
+function isPushAddress(input: PushDeviceInput): boolean {
+  if (isAppPushToken(input.endpoint)) {
+    return true;
+  }
+  return URL.canParse(input.endpoint) && input.endpoint.startsWith("https://") && input.p256dh !== null && input.auth !== null;
+}
+
+/** Turns push on for the browser or app that asks. Asking again from the same one refreshes its keys and label. */
 export async function registerPushDevice(db: Db, member: SignedInMember, input: PushDeviceInput, now: Date): Promise<PushDevice> {
-  if (!input.endpoint.startsWith("https://")) {
-    throw new RequestError(422, "That push address isn't one a browser would give.");
+  if (!isPushAddress(input)) {
+    throw new RequestError(422, "That push address isn't one a browser or the mobile app would give.");
   }
   const time = isoTime(now);
   const [row] = await db
@@ -104,7 +113,7 @@ async function loadSigner(env: Env, db: Db): Promise<VapidSigner> {
   return { publicKey: keys.publicKey, privateKey: await importVapidPrivateKey(privateKeyJwk), subject: appOrigin(env) };
 }
 
-/** What the service worker (public/sw.js) gets: enough to show the notification and open the ticket. A test has no ticket. */
+/** What the service worker (public/sw.js) and the mobile app get: enough to show the notification and open the ticket. A test has no ticket. */
 export interface PushMessage {
   title: string;
   body: string;
@@ -133,13 +142,24 @@ export async function pushToAgent(env: Env, db: Db, workspaceId: Id, agentId: Id
   }
 }
 
+/** Web push to a browser; Expo's push service to the mobile app, which has no keys. */
+async function sendToDevice(device: PushDeviceRow, message: PushMessage, signer: VapidSigner, now: Date): Promise<PushResult> {
+  if (device.p256dh === null || device.auth === null) {
+    return sendAppPush(device.endpoint, message);
+  }
+  return sendPush({ endpoint: device.endpoint, p256dh: device.p256dh, auth: device.auth }, message, signer, now);
+}
+
 async function pushToDevice(db: Db, device: PushDeviceRow, message: PushMessage, signer: VapidSigner, now: Date): Promise<PushResult> {
-  const result = await sendPush(device, message, signer, now);
+  const result = await sendToDevice(device, message, signer, now);
   if (result === "gone") {
     await db.delete(pushDevices).where(eq(pushDevices.id, device.id));
   }
   if (result === "sent") {
-    await db.update(pushDevices).set({ lastUsedAt: isoTime(now) }).where(eq(pushDevices.id, device.id));
+    await db
+      .update(pushDevices)
+      .set({ lastUsedAt: isoTime(now) })
+      .where(eq(pushDevices.id, device.id));
   }
   return result;
 }

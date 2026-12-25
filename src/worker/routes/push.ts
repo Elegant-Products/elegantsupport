@@ -7,14 +7,14 @@ import { jsonBody } from "../lib/validation";
 
 /**
  * The signed-in agent's push devices: Settings → You → Notifications. Only a
- * dashboard session turns push on for its own browser, so an API key can't.
+ * dashboard session turns push on for its own browser or app, so an API key can't.
  */
 export const pushRoutes = new Hono<AppEnv>();
 
 const deviceSchema = z.object({
-  endpoint: z.url().max(2000),
-  p256dh: z.string().min(1).max(200),
-  auth: z.string().min(1).max(100),
+  endpoint: z.string().min(1).max(2000),
+  p256dh: z.string().min(1).max(200).nullable(),
+  auth: z.string().min(1).max(100).nullable(),
   label: z.string().trim().min(1).max(80),
 });
 

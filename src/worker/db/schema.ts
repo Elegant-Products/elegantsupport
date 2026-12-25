@@ -196,11 +196,11 @@ export const pushDevices = sqliteTable(
     agentId: text("agent_id")
       .notNull()
       .references(() => agents.id, { onDelete: "cascade" }),
-    /** The browser's push service address for this device. */
+    /** The browser's push service address for this device, or the mobile app's Expo push token. */
     endpoint: text("endpoint").notNull(),
-    /** The browser's public key and auth secret, base64url: push messages are encrypted to them. */
-    p256dh: text("p256dh").notNull(),
-    auth: text("auth").notNull(),
+    /** The browser's public key and auth secret, base64url: push messages are encrypted to them. Null for the mobile app. */
+    p256dh: text("p256dh"),
+    auth: text("auth"),
     /** Which browser and system, like "Chrome on macOS", so the agent can tell devices apart. */
     label: text("label").notNull(),
     createdAt: text("created_at").notNull(),

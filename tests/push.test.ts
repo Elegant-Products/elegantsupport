@@ -56,6 +56,15 @@ describe("push devices", () => {
     expect(await listDevices(cookie)).toEqual([]);
   });
 
+  it("takes the mobile app's push token, and refuses a browser's address without its keys", async () => {
+    const workspaceId = await addWorkspace();
+    const cookie = await signInAs(await addAgent(workspaceId));
+    const phone = await register(cookie, { endpoint: "ExponentPushToken[abc123]", p256dh: null, auth: null, label: "iPhone app" });
+    expect(await listDevices(cookie)).toEqual([phone]);
+    const browserWithoutKeys = { endpoint: "https://push.example.com/send/abc", p256dh: null, auth: null, label: "Chrome on macOS" };
+    expect((await callApi("/push/devices", jsonRequest("POST", browserWithoutKeys, cookie))).status).toBe(422);
+  });
+
   it("refuses an address that isn't a browser's push address", async () => {
     const workspaceId = await addWorkspace();
     const cookie = await signInAs(await addAgent(workspaceId));
@@ -95,6 +104,37 @@ describe("notifyAgent with push", () => {
     await notifyAgent(env, db, workspaceId, notification);
     expect(pushes.length).toBe(2);
     expect(await db.select().from(pushDevices).where(eq(pushDevices.id, device.id))).toEqual([]);
+  });
+});
+
+describe("push to the mobile app", () => {
+  it("goes through Expo's push service, and a phone without the app any more is forgotten", async () => {
+    const workspaceId = await addWorkspace();
+    const me = await addAgent(workspaceId);
+    await db.update(agents).set({ availability: "online" }).where(eq(agents.id, me.agentId));
+    const cookie = await signInAs(me);
+    const phone = await register(cookie, { endpoint: "ExponentPushToken[abc123]", p256dh: null, auth: null, label: "iPhone app" });
+    const ticketId = await addTicket(workspaceId);
+
+    const sent: unknown[] = [];
+    let answer: unknown = { data: { status: "ok", id: "1" } };
+    const realFetch = globalThis.fetch;
+    vi.spyOn(globalThis, "fetch").mockImplementation(async (input, init) => {
+      const request = new Request(input, init);
+      if (request.url !== "https://exp.host/--/api/v2/push/send") {
+        return realFetch(input, init);
+      }
+      sent.push(await request.json());
+      return Response.json(answer);
+    });
+
+    const notification = { agentId: me.agentId, kind: "customer_message" as const, ticketId, title: "Marco replied", body: "Thanks!" };
+    await notifyAgent(env, db, workspaceId, notification);
+    expect(sent).toEqual([expect.objectContaining({ to: phone.endpoint, title: "Marco replied", body: "Thanks!", data: { ticketId } })]);
+
+    answer = { data: { status: "error", message: "not registered", details: { error: "DeviceNotRegistered" } } };
+    await notifyAgent(env, db, workspaceId, notification);
+    expect(await listDevices(cookie)).toEqual([]);
   });
 });
 

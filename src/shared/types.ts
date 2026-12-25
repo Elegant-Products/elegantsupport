@@ -476,7 +476,7 @@ export interface NotificationPreferences {
 export interface NotificationDelivery {
   /** It was added to the bell's list. */
   inApp: boolean;
-  /** Sent as a push notification to the agent's devices. The server sends it; the dashboard leaves it alone. */
+  /** Sent as a push notification to the agent's devices. The server sends it; the dashboard shows it only in the desktop app, which gets no push. */
   push: boolean;
   /** Play the notification sound. */
   sound: boolean;
@@ -485,19 +485,21 @@ export interface NotificationDelivery {
 /** A device the signed-in agent turned push notifications on for. */
 export interface PushDevice {
   id: Id;
-  /** Which browser and system, like "Chrome on macOS". */
+  /** Which browser and system, like "Chrome on macOS", or "iPhone app". */
   label: string;
-  /** The browser's push address: the dashboard compares it with its own to show "This device". */
+  /** The device's push address: the dashboard compares it with its own to show "This device". */
   endpoint: string;
   createdAt: string;
   lastUsedAt: string;
 }
 
-/** What a browser sends to turn push on for itself: its push subscription, and a label. */
+/** What a browser or the mobile app sends to turn push on for itself. */
 export interface PushDeviceInput {
+  /** A browser's push address, or the mobile app's Expo push token. */
   endpoint: string;
-  p256dh: string;
-  auth: string;
+  /** The browser's keys, which its messages are encrypted to. Null for the mobile app. */
+  p256dh: string | null;
+  auth: string | null;
   label: string;
 }
 
