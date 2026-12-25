@@ -217,7 +217,15 @@ export function entriesOf(lines: WidgetChatLine[], t: TFunction<"widget">): Chat
     if (line.kind === "customer") {
       entries.push({ kind: "customer", id: line.id, text: line.body, attachments: line.attachments });
     } else if (line.kind === "reply") {
-      entries.push({ kind: "agent", id: line.id, text: line.body, author: line.authorName, ai: line.ai, attachments: line.attachments });
+      entries.push({
+        kind: "agent",
+        id: line.id,
+        text: line.body,
+        author: line.authorName,
+        ai: line.ai,
+        photoUrl: line.authorPhotoUrl,
+        attachments: line.attachments,
+      });
     } else {
       entries.push({ kind: "event", id: line.id, text: eventText(line, t) });
     }

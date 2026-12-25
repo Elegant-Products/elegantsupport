@@ -1,6 +1,6 @@
 import type { ReactNode, Ref } from "react";
 import { useTranslation } from "react-i18next";
-import { BookOpen, House, MessagesSquare, type LucideIcon } from "lucide-react";
+import { ArrowLeft, BookOpen, House, MessageCircle, type LucideIcon } from "lucide-react";
 import { cx } from "../lib/cx";
 import { AuthorMark } from "./author-mark";
 import { TeamDot } from "./home-parts";
@@ -55,31 +55,26 @@ interface TabsLayoutProps extends LayoutProps {
 /** Home, Messages and Help along the bottom. The chat takes the whole panel, or the right side of it when enlarged. */
 export function TabsLayout(props: TabsLayoutProps) {
   const { brand, frame, chat, screen, chatScreen, screenRef, chatRef, currentTab, onTab, sideBySide, teamOnline } = props;
-  const { t } = useTranslation("widget");
-  // Side by side, the chat's header has the buttons.
-  const screenFrame = sideBySide ? null : frame;
-  let title = brandName(brand);
-  if (currentTab === "messages" || currentTab === "help") {
-    title = t(`tabs.${currentTab}`);
-  }
+  const isHome = currentTab === "home";
   // A window made narrow while the widget is enlarged has room for the chat only.
   const screenSize = sideBySide ? "w-[340px] shrink-0 border-r border-widget-line max-sm:hidden" : "flex-1";
 
   return (
     <div className="flex min-h-0 flex-1">
-      <div hidden={chat.shown && !sideBySide} className={cx("flex min-w-0 flex-col", screenSize)}>
-        {currentTab === "home" ? null : <CompactHeader brand={brand} title={title} frame={screenFrame} />}
+      <div hidden={chat.shown && !sideBySide} className={cx("relative flex min-w-0 flex-col", screenSize)}>
         <div ref={screenRef} className="flex min-h-0 flex-1 flex-col overflow-y-auto">
           {screen}
         </div>
-        {currentTab !== null || sideBySide ? <TabBar current={currentTab} onTab={onTab} unread={chat.unread} brandColor={brand.brandColor} /> : null}
+        {/* After the screen, so the keyboard reaches what it shows first. Side by side, the chat's header has the buttons. */}
+        {sideBySide ? null : (
+          <div className={cx("absolute top-3 right-3 rounded-lg", isHome ? "text-white" : "bg-widget-bg")}>
+            <HeaderButtons frame={frame} onBrand={isHome} />
+          </div>
+        )}
+        <TabBar current={currentTab} onTab={onTab} unread={chat.unread} brandColor={brand.brandColor} />
       </div>
       <div hidden={!chat.shown && !sideBySide} className="flex min-w-0 flex-1 flex-col">
-        {sideBySide ? (
-          <ChatHeader brand={brand} frame={frame} chat={chat} teamOnline={teamOnline} />
-        ) : (
-          <CompactHeader brand={brand} title={brandName(brand)} frame={frame} />
-        )}
+        <ChatHeader brand={brand} frame={frame} chat={chat} teamOnline={teamOnline} onBack={sideBySide ? null : chat.leave} />
         <div ref={chatRef} className="min-h-0 flex-1 overflow-y-auto">
           {chatScreen}
         </div>
@@ -90,7 +85,7 @@ export function TabsLayout(props: TabsLayoutProps) {
 
 const TABS: { tab: WidgetTab; icon: LucideIcon }[] = [
   { tab: "home", icon: House },
-  { tab: "messages", icon: MessagesSquare },
+  { tab: "messages", icon: MessageCircle },
   { tab: "help", icon: BookOpen },
 ];
 
@@ -128,20 +123,44 @@ function TabBar({ current, onTab, unread, brandColor }: TabBarProps) {
   );
 }
 
-/** Over the chat beside the tabs: who answered last, or the team before anyone has. */
-function ChatHeader({ brand, frame, chat, teamOnline }: { brand: WidgetBrand; frame: WidgetFrame; chat: HeldChat; teamOnline: boolean }) {
+interface ChatHeaderProps {
+  brand: WidgetBrand;
+  frame: WidgetFrame;
+  chat: HeldChat;
+  teamOnline: boolean;
+  /** Null beside the tabs, where there is nothing to go back to. */
+  onBack: (() => void) | null;
+}
+
+/** Over the chat: who answered last, or the team before anyone has, and ending it. */
+function ChatHeader({ brand, frame, chat, teamOnline, onBack }: ChatHeaderProps) {
   const { t } = useTranslation("widget");
   const reply = chat.started ? chat.latestReply : null;
   return (
-    <div className="flex shrink-0 items-center gap-2.5 border-b border-widget-line py-3 pr-3 pl-[18px]">
-      {reply ? <AuthorMark name={reply.author} ai={reply.ai} brandColor={brand.brandColor} /> : null}
-      <div className="flex min-w-0 flex-1 flex-col">
-        <p className="truncate text-[14px] font-semibold">{reply?.author ?? t("home.chatTitle")}</p>
-        <p className="flex items-start gap-1.5 text-[13px] text-widget-muted">
+    <div className={cx("flex shrink-0 items-center gap-2.5 border-b border-widget-line py-[11px] pr-3", onBack ? "pl-3" : "pl-[18px]")}>
+      {onBack ? (
+        <button
+          type="button"
+          onClick={onBack}
+          aria-label={t("back")}
+          className="flex size-[34px] shrink-0 items-center justify-center rounded-lg text-widget-muted hover:bg-widget-sunken"
+        >
+          <ArrowLeft className="size-[18px]" aria-hidden="true" />
+        </button>
+      ) : null}
+      {reply ? <AuthorMark size="medium" name={reply.author} ai={reply.ai} photoUrl={reply.photoUrl} brandColor={brand.brandColor} /> : null}
+      <div className="flex min-w-0 flex-1 flex-col leading-[1.35]">
+        <p className="truncate text-[14px] font-bold">{reply?.author ?? t("home.chatTitle")}</p>
+        <p className="flex items-center gap-1.5 text-[13px] text-widget-muted">
           <TeamDot teamOnline={teamOnline} />
-          {teamOnline ? t("home.chatOnline") : t("home.chatAway")}
+          {teamOnline ? t("chat.online") : t("chat.away")}
         </p>
       </div>
+      {chat.end ? (
+        <button type="button" onClick={chat.end} className="shrink-0 text-[13px] font-semibold text-widget-muted hover:text-widget-text">
+          {t("chat.end")}
+        </button>
+      ) : null}
       <HeaderButtons frame={frame} onBrand={false} />
     </div>
   );

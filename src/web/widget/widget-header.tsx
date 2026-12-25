@@ -51,11 +51,10 @@ interface CompactHeaderProps {
   brand: WidgetBrand;
   /** The line beside the logo. */
   title: string;
-  /** Null where another header beside this one has the buttons. */
-  frame: WidgetFrame | null;
+  frame: WidgetFrame;
 }
 
-/** One row in the brand's colour: the logo, a line of text and the buttons. */
+/** The simple layout's header, one row in the brand's colour: the logo, a line of text and the buttons. */
 export function CompactHeader({ brand, title, frame }: CompactHeaderProps) {
   return (
     <div className="flex shrink-0 items-center gap-3 py-4 pr-3 pl-[18px] text-white" style={{ backgroundColor: brand.brandColor }}>
@@ -64,7 +63,7 @@ export function CompactHeader({ brand, title, frame }: CompactHeaderProps) {
         <p className="line-clamp-2 text-[14px] leading-snug font-semibold">{title}</p>
         {brand.awayUntil ? <AwayNotice opensAt={brand.awayUntil} /> : null}
       </div>
-      {frame ? <HeaderButtons frame={frame} onBrand /> : null}
+      <HeaderButtons frame={frame} onBrand />
     </div>
   );
 }

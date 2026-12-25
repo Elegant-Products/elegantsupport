@@ -1,5 +1,5 @@
 import { useTranslation } from "react-i18next";
-import { ChevronRight, MessagesSquare } from "lucide-react";
+import { ChevronRight, MessageCircle } from "lucide-react";
 import { cx } from "../lib/cx";
 import { AuthorMark } from "./author-mark";
 import { messagePreview } from "./reply-text";
@@ -24,9 +24,9 @@ export function OpenChatCard({ chat, brandColor, raised = false }: { chat: HeldC
       )}
     >
       {latestReply ? (
-        <AuthorMark size="large" name={latestReply.author} ai={latestReply.ai} brandColor={brandColor} />
+        <AuthorMark size="large" name={latestReply.author} ai={latestReply.ai} photoUrl={latestReply.photoUrl} brandColor={brandColor} />
       ) : (
-        <MessagesSquare className="size-5 shrink-0" style={{ color: brandColor }} aria-hidden="true" />
+        <MessageCircle className="size-5 shrink-0" style={{ color: brandColor }} aria-hidden="true" />
       )}
       <span className="flex min-w-0 flex-1 flex-col">
         <span className="truncate font-semibold">{latestReply?.author ?? t("chat.yours")}</span>

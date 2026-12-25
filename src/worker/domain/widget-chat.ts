@@ -2,7 +2,7 @@ import { and, asc, eq, inArray, isNull } from "drizzle-orm";
 import { AI_AUTHOR_ID } from "../ai/author";
 import type { Id, WidgetAttachment, WidgetChat, WidgetChatLine, WidgetChatRating, WidgetMessageInput } from "../../shared/types";
 import { runTogether, type Db } from "../db/client";
-import { attachments, customers, messages, tickets } from "../db/schema";
+import { agents, attachments, customers, messages, tickets, users } from "../db/schema";
 import { publishLiveEvent } from "../hooks/realtime";
 import { RequestError } from "../lib/errors";
 import { addCustomerMessage } from "./customer-messages";
@@ -69,7 +69,7 @@ type MessageRow = typeof messages.$inferSelect;
 const CUSTOMER_VISIBLE_KINDS = ["customer", "reply"] as const;
 
 /** Customer messages, replies, and the "joined" and "ended" lines. Notes and every other event stay in the dashboard. */
-function toChatLine(row: MessageRow, files: WidgetAttachment[]): WidgetChatLine | null {
+function toChatLine(row: MessageRow, authorPhotoUrl: string | null, files: WidgetAttachment[]): WidgetChatLine | null {
   if (row.kind === "customer" || row.kind === "reply") {
     return {
       id: row.id,
@@ -79,11 +79,22 @@ function toChatLine(row: MessageRow, files: WidgetAttachment[]): WidgetChatLine 
       body: row.body,
       createdAt: row.createdAt,
       ai: row.authorId === AI_AUTHOR_ID,
+      authorPhotoUrl,
       attachments: files,
     };
   }
   if (row.kind === "event" && (row.event === "joined" || row.event === "ended")) {
-    return { id: row.id, kind: "event", event: row.event, authorName: row.authorName, body: "", createdAt: row.createdAt, ai: false, attachments: [] };
+    return {
+      id: row.id,
+      kind: "event",
+      event: row.event,
+      authorName: row.authorName,
+      body: "",
+      createdAt: row.createdAt,
+      ai: false,
+      authorPhotoUrl: null,
+      attachments: [],
+    };
   }
   return null;
 }
@@ -123,20 +134,23 @@ export interface WidgetThread {
 
 /** A ticket's thread as the widget shows it, in the live chat and in the visitor's old conversations alike. */
 export async function readWidgetThread(db: Db, workspaceId: Id, ticketId: Id): Promise<WidgetThread> {
+  // Only a teammate's message finds an agent, so only their replies have a photo.
   const rows = await db
-    .select()
+    .select({ message: messages, authorPhotoUrl: users.avatarUrl })
     .from(messages)
+    .leftJoin(agents, eq(agents.id, messages.authorId))
+    .leftJoin(users, eq(users.id, agents.userId))
     .where(and(eq(messages.workspaceId, workspaceId), eq(messages.ticketId, ticketId)))
     .orderBy(asc(messages.createdAt), asc(messages.id));
   const files = await filesByMessage(db, workspaceId, ticketId);
   const lines: WidgetChatLine[] = [];
   let rated = false;
-  for (const row of rows) {
-    const line = toChatLine(row, files.get(row.id) ?? []);
+  for (const { message, authorPhotoUrl } of rows) {
+    const line = toChatLine(message, authorPhotoUrl, files.get(message.id) ?? []);
     if (line) {
       lines.push(line);
     }
-    if (row.event === "rated") {
+    if (message.event === "rated") {
       rated = true;
     }
   }

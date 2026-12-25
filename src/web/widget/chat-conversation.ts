@@ -8,7 +8,7 @@ import type { Id, SatisfactionScore, WidgetAttachment, WidgetChatSession } from 
 
 export type ChatEntry =
   | { kind: "customer"; id: string; text: string; attachments: WidgetAttachment[] }
-  | { kind: "agent"; id: string; text: string; author: string; ai: boolean; attachments: WidgetAttachment[] }
+  | { kind: "agent"; id: string; text: string; author: string; ai: boolean; photoUrl: string | null; attachments: WidgetAttachment[] }
   | { kind: "event"; id: string; text: string };
 
 /** Uploads a file the customer picked, before the message that carries it. */

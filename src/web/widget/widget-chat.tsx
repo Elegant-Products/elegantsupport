@@ -1,6 +1,6 @@
-import { useEffect, useRef, useState, type ChangeEvent, type FormEvent, type KeyboardEvent, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, type ChangeEvent, type FormEvent, type KeyboardEvent, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import { Paperclip, SendHorizontal, X } from "lucide-react";
+import { Paperclip, Send, X } from "lucide-react";
 import type { WidgetAttachment, WidgetFieldRule, WidgetRatingSettings } from "../../shared/types";
 import { cx } from "../lib/cx";
 import { formatBytes } from "../lib/format";
@@ -10,7 +10,7 @@ import { DoneStep } from "./done-step";
 import { RatingRequest } from "./rating-request";
 import { AttachmentList } from "./attachment-list";
 import type { ChatConversation, ChatEntry, DownloadFile, ResumedChat, UploadFile } from "./chat-conversation";
-import type { ChatProgress } from "./use-held-chat";
+import type { ChatProgress, ChatReply } from "./use-held-chat";
 import { useWidgetUploads } from "./use-widget-uploads";
 import type { PickedFile } from "../lib/use-file-uploads";
 import { useLiveChat } from "./use-live-chat";
@@ -41,7 +41,7 @@ interface WidgetChatProps {
   mode: WidgetChatMode;
   /** The widget's "Let customers attach files" setting. */
   filesAllowed: boolean;
-  /** Leaves the chat's screen; a chat that has started carries on. Null where there is nothing to go back to. */
+  /** Leaves the chat's screen; a chat that has started carries on. Null where the header above has Back and End chat. */
   onBack: (() => void) | null;
   /** The chat has ended and the customer is done with it. */
   onFinish: () => void;
@@ -190,7 +190,17 @@ function ConversationView({ brandColor, rating, ended, onEnd, onBack, onFinish, 
   const { t } = useTranslation("widget");
   const { entries, conversationId } = conversation;
 
-  useEffect(() => onProgress({ entries, conversationId }), [entries, conversationId, onProgress]);
+  function end() {
+    conversation.end();
+    onEnd();
+  }
+  // The header above ends the chat with this too, so it stays one function whatever this render's `end` is.
+  const latestEnd = useRef(end);
+  latestEnd.current = end;
+  const endChat = useCallback(() => latestEnd.current(), []);
+  const isOver = ended || conversation.endedByTeam;
+
+  useEffect(() => onProgress({ entries, conversationId, end: isOver ? null : endChat }), [entries, conversationId, isOver, endChat, onProgress]);
   useEffect(() => () => onProgress(null), [onProgress]);
 
   const chatEnded = (
@@ -211,19 +221,16 @@ function ConversationView({ brandColor, rating, ended, onEnd, onBack, onFinish, 
     );
   }
 
-  function end() {
-    conversation.end();
-    onEnd();
-  }
-
   return (
     <div className="flex h-full flex-col">
-      <div className="flex items-center justify-between gap-2.5 border-b border-widget-line px-[18px] py-3">
-        {onBack ? <WidgetBackButton onBack={onBack} /> : null}
-        <button type="button" onClick={end} className="ml-auto text-[14px] font-semibold text-widget-muted hover:text-widget-text">
-          {t("chat.end")}
-        </button>
-      </div>
+      {onBack ? (
+        <div className="flex items-center justify-between gap-2.5 border-b border-widget-line px-[18px] py-3">
+          <WidgetBackButton onBack={onBack} />
+          <button type="button" onClick={endChat} className="text-[14px] font-semibold text-widget-muted hover:text-widget-text">
+            {t("chat.end")}
+          </button>
+        </div>
+      ) : null}
       <Transcript entries={entries} brandColor={brandColor} typingAuthor={conversation.typingAuthor} downloadFile={conversation.downloadFile} />
       {conversation.error ? (
         <p role="alert" className="px-3 pb-1 text-[13px] text-[var(--es-red)]">
@@ -248,8 +255,8 @@ interface TranscriptProps {
 }
 
 export function Transcript({ entries, brandColor, typingAuthor, downloadFile }: TranscriptProps) {
-  const { t } = useTranslation("widget");
   const listRef = useRef<HTMLDivElement>(null);
+  const namesAuthors = hasSeveralAuthors(entries);
 
   // Follow the newest message.
   useEffect(() => {
@@ -272,14 +279,50 @@ export function Transcript({ entries, brandColor, typingAuthor, downloadFile }: 
   return (
     <div ref={listRef} className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto p-[18px]" aria-live="polite">
       {entries.map((entry) => (
-        <ChatLine key={entry.id} entry={entry} brandColor={brandColor} downloadFile={downloadFile} />
+        <ChatLine key={entry.id} entry={entry} namesAuthor={namesAuthors} brandColor={brandColor} downloadFile={downloadFile} />
       ))}
-      {typingAuthor ? <p className="text-[13px] text-widget-muted">{t("chat.typing", { name: typingAuthor })}</p> : null}
+      {typingAuthor ? <TypingLine author={typingAuthor} entries={entries} brandColor={brandColor} /> : null}
     </div>
   );
 }
 
-function ChatLine({ entry, brandColor, downloadFile }: { entry: ChatEntry; brandColor: string; downloadFile: DownloadFile | null }) {
+/** One person's replies need no name over each; with more of them, or the AI too, they do. */
+function hasSeveralAuthors(entries: ChatEntry[]): boolean {
+  const authors = new Set<string>();
+  for (const entry of entries) {
+    if (entry.kind === "agent") {
+      authors.add(entry.author);
+    }
+  }
+  return authors.size > 1;
+}
+
+/** Three moving dots where the reply will be. */
+function TypingLine({ author, entries, brandColor }: { author: string; entries: ChatEntry[]; brandColor: string }) {
+  const { t } = useTranslation("widget");
+  const isTypist = (entry: ChatEntry): entry is ChatReply => entry.kind === "agent" && entry.author === author;
+  const earlierReply = entries.find(isTypist);
+  return (
+    <div className="flex items-end gap-2 self-start">
+      <AuthorMark name={author} ai={earlierReply?.ai ?? false} photoUrl={earlierReply?.photoUrl ?? null} brandColor={brandColor} />
+      <span className="sr-only">{t("chat.typing", { name: author })}</span>
+      <div className="flex gap-1 rounded-2xl rounded-bl-md bg-widget-sunken px-3.5 py-[15px]" aria-hidden="true">
+        <span className="es-typing-dot size-1.5 rounded-full bg-widget-muted" />
+        <span className="es-typing-dot size-1.5 rounded-full bg-widget-muted" />
+        <span className="es-typing-dot size-1.5 rounded-full bg-widget-muted" />
+      </div>
+    </div>
+  );
+}
+
+interface ChatLineProps {
+  entry: ChatEntry;
+  namesAuthor: boolean;
+  brandColor: string;
+  downloadFile: DownloadFile | null;
+}
+
+function ChatLine({ entry, namesAuthor, brandColor, downloadFile }: ChatLineProps) {
   if (entry.kind === "event") {
     return <p className="text-center text-xs text-widget-muted">{entry.text}</p>;
   }
@@ -302,9 +345,9 @@ function ChatLine({ entry, brandColor, downloadFile }: { entry: ChatEntry; brand
   }
   return (
     <div className="flex max-w-[85%] items-end gap-2 self-start">
-      <AuthorMark name={entry.author} ai={entry.ai} brandColor={brandColor} />
+      <AuthorMark name={entry.author} ai={entry.ai} photoUrl={entry.photoUrl} brandColor={brandColor} />
       <div className="flex flex-col gap-0.5">
-        <span className="text-xs text-widget-muted">{entry.author}</span>
+        {namesAuthor ? <span className="text-xs text-widget-muted">{entry.author}</span> : <span className="sr-only">{entry.author}</span>}
         {hasText ? (
           <div className="rounded-2xl rounded-bl-md bg-widget-sunken px-3.5 py-2.5 text-[14px] leading-[1.45] break-words whitespace-pre-wrap text-widget-text">
             {entry.text}
@@ -422,7 +465,7 @@ export function Composer({ brandColor, uploadFile, onSend, onTypingChange }: Com
           className={cx("flex size-9 shrink-0 items-center justify-center rounded-[9px] text-white transition-opacity", !canSend && "opacity-40")}
           style={{ backgroundColor: brandColor }}
         >
-          <SendHorizontal className="size-4" aria-hidden="true" />
+          <Send className="size-4" aria-hidden="true" />
         </button>
       </div>
     </form>

@@ -1,6 +1,6 @@
 import type { FormEvent } from "react";
 import { useTranslation } from "react-i18next";
-import { BookOpen, ChevronRight, Mail, MessagesSquare, Search, Sparkles } from "lucide-react";
+import { BookOpen, ChevronRight, Mail, MessageCircle, Search, Sparkles } from "lucide-react";
 import { cx } from "../lib/cx";
 import type { HomeActions } from "./home-actions";
 import { WidgetButton } from "./widget-ui";
@@ -51,7 +51,7 @@ export function QuestionForm({ actions }: { actions: HomeActions }) {
   );
 }
 
-/** Articles for the question so far, or the most read ones before there is one. */
+/** Articles for the question so far, or the most read ones, which need no heading, before there is one. */
 export function SuggestedArticles({ actions }: { actions: HomeActions }) {
   const { t } = useTranslation("widget");
   const { articles, failed } = actions.suggestions;
@@ -63,7 +63,7 @@ export function SuggestedArticles({ actions }: { actions: HomeActions }) {
   }
   return (
     <div className="flex flex-col">
-      <p className="px-2 pb-1 text-[13px] font-medium text-widget-muted">{isQuestion(actions.question) ? t("home.matching") : t("home.popular")}</p>
+      {isQuestion(actions.question) ? <p className="px-2 pb-1 text-[13px] font-medium text-widget-muted">{t("home.matching")}</p> : null}
       {articles.map((article) => (
         <button
           key={article.id}
@@ -91,7 +91,7 @@ export function ContactButtons({ actions }: { actions: HomeActions }) {
       <div className="flex gap-2.5">
         {offersChat ? (
           <button type="button" onClick={actions.chat.show} className={buttonClass}>
-            <MessagesSquare className="size-[18px] shrink-0" style={{ color: actions.brandColor }} aria-hidden="true" />
+            <MessageCircle className="size-[18px] shrink-0" style={{ color: actions.brandColor }} aria-hidden="true" />
             {t("home.chatTitle")}
           </button>
         ) : null}
@@ -109,7 +109,9 @@ function TeamStatus({ teamOnline }: { teamOnline: boolean }) {
   const { t } = useTranslation("widget");
   return (
     <p className="flex items-start gap-1.5 px-1 text-[13px] text-widget-muted">
-      <TeamDot teamOnline={teamOnline} />
+      <span className="flex h-[1lh] items-center">
+        <TeamDot teamOnline={teamOnline} />
+      </span>
       {teamOnline ? t("home.chatOnline") : t("home.chatAway")}
     </p>
   );
@@ -117,5 +119,5 @@ function TeamStatus({ teamOnline }: { teamOnline: boolean }) {
 
 /** Green while someone who answers chats is online. The words beside it say the same. */
 export function TeamDot({ teamOnline }: { teamOnline: boolean }) {
-  return <span className={cx("mt-1.5 size-2 shrink-0 rounded-full", teamOnline ? "bg-[var(--es-green)]" : "bg-widget-muted")} aria-hidden="true" />;
+  return <span className={cx("size-2 shrink-0 rounded-full", teamOnline ? "bg-[var(--es-green)]" : "bg-widget-muted")} aria-hidden="true" />;
 }

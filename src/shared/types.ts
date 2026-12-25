@@ -1228,6 +1228,8 @@ export interface WidgetChatLine {
   createdAt: string;
   /** Written by the AI teammate. */
   ai: boolean;
+  /** The photo of the teammate who replied; null without one, and on every other kind. */
+  authorPhotoUrl: string | null;
   /** The files on the message; always empty on an event. */
   attachments: WidgetAttachment[];
 }

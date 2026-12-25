@@ -19,6 +19,8 @@ export interface ChatProgress {
   entries: ChatEntry[];
   /** Null until a live chat starts, and in the preview's simulated one. */
   conversationId: Id | null;
+  /** Ends the chat; null once it is over. */
+  end: (() => void) | null;
 }
 
 interface ChatScreen {
@@ -50,6 +52,8 @@ export interface HeldChat {
   /** The chat is over and the customer is done with it. */
   finish: () => void;
   dismissPopUp: () => void;
+  /** Ends the chat, for the header's button; null while there is none to end. */
+  end: (() => void) | null;
   onProgress: (progress: ChatProgress | null) => void;
 }
 
@@ -185,6 +189,7 @@ export function useHeldChat({ mode, widgetOpen, sideBySide }: HeldChatOptions): 
     leave: () => setShown(false),
     finish,
     dismissPopUp,
+    end: started ? (progress?.end ?? null) : null,
     onProgress: setProgress,
   };
 }

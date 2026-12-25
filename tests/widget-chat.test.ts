@@ -4,7 +4,7 @@ import type { Ticket, WidgetChat, WidgetChatSession } from "../src/shared/types"
 import { AI_AUTHOR_ID, AI_AUTHOR_NAME } from "../src/worker/ai/author";
 import { hashToken } from "../src/worker/auth/tokens";
 import { runTogether } from "../src/worker/db/client";
-import { agents, widgetChatSessions } from "../src/worker/db/schema";
+import { agents, users, widgetChatSessions } from "../src/worker/db/schema";
 import { addThreadMessage } from "../src/worker/domain/thread";
 import { EventStreamReader, openLiveStream } from "./support/event-stream";
 import { addSatisfaction, addWidget, callWidget } from "./support/widget-world";
@@ -194,6 +194,19 @@ describe("the open chat", () => {
     const response = await callWidget("/widget/chat", "GET", undefined, { token });
     const chat = (await response.json()) as WidgetChat;
     expect(chat.lines.map((line) => line.ai)).toEqual([false, true]);
+  });
+
+  it("carries the photo of the teammate who replied, and none for the customer", async () => {
+    const { me, cookie, embedKey } = await widgetWorkspace();
+    await db.update(users).set({ avatarUrl: "/photo.png" }).where(eq(users.id, me.userId));
+    const { token } = await startChat(embedKey);
+    const ticketId = await chatTicketId(token);
+    const reply = { kind: "reply", body: "Looking into it.", attachmentIds: [] };
+    expect((await callApi(`/tickets/${ticketId}/messages`, jsonRequest("POST", reply, cookie))).ok).toBe(true);
+    const response = await callWidget("/widget/chat", "GET", undefined, { token });
+    const chat = (await response.json()) as WidgetChat;
+    const photos = chat.lines.filter((line) => line.kind !== "event").map((line) => line.authorPhotoUrl);
+    expect(photos).toEqual([null, "/photo.png"]);
   });
 
   it("shows the customer typing in the dashboard, and online while the widget listens", async () => {

@@ -37,7 +37,7 @@ export function useSimulatedChat({ aiFirstResponder, teammateName, filesAllowed 
 
   function openingEntries(): ChatEntry[] {
     if (aiFirstResponder) {
-      return [{ kind: "agent", id: "1", text: t("chat.aiGreeting"), author: t("chat.aiName"), ai: true, attachments: [] }];
+      return [{ kind: "agent", id: "1", text: t("chat.aiGreeting"), author: t("chat.aiName"), ai: true, photoUrl: null, attachments: [] }];
     }
     return [{ kind: "event", id: "1", text: t("chat.waiting") }];
   }
@@ -65,7 +65,7 @@ export function useSimulatedChat({ aiFirstResponder, teammateName, filesAllowed 
     setTypingAuthor(author);
     later(() => {
       setTypingAuthor(null);
-      setEntries((current) => [...current, { kind: "agent", id: newId(), text, author, ai, attachments: [] }]);
+      setEntries((current) => [...current, { kind: "agent", id: newId(), text, author, ai, photoUrl: null, attachments: [] }]);
     }, delay);
   }
 

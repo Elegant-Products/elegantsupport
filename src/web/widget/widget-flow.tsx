@@ -132,7 +132,7 @@ export function WidgetFlow({ brand, frame, sideBySide, settings, rating, source,
     if (tab === "help") {
       return <HelpTab actions={actions} />;
     }
-    return <HomeTab actions={actions} brand={brand} frame={sideBySide ? null : frame} />;
+    return <HomeTab actions={actions} brand={brand} />;
   }
 
   const screen = (
@@ -198,8 +198,8 @@ export function WidgetFlow({ brand, frame, sideBySide, settings, rating, source,
         rating={rating}
         mode={source.chat}
         filesAllowed={settings.attachments}
-        // Beside the other screens there is nothing to go back to.
-        onBack={sideBySide ? null : chat.leave}
+        // The tabs layout's header over the chat has Back.
+        onBack={hasTabs ? null : chat.leave}
         onFinish={chat.finish}
         onLeaveMessage={showForm}
         resume={chat.screen.resume}
