@@ -74,31 +74,3 @@ export function FormattedText({ markdown, className }: { markdown: string; class
   }
   return <div className={cx("flex flex-col gap-2", className)}>{paragraphs}</div>;
 }
-
-function textOfParagraph(paragraph: JSONContent): string[] {
-  const lines: string[] = [];
-  let line = "";
-  for (const child of paragraph.content ?? []) {
-    if (child.type === "hardBreak") {
-      lines.push(line);
-      line = "";
-    } else {
-      line += child.text ?? "";
-    }
-  }
-  lines.push(line);
-  return lines;
-}
-
-/** The text on one line, its lines joined with " · ", for a one-line preview. */
-export function plainTextOf(markdown: string): string {
-  const lines: string[] = [];
-  for (const paragraph of parse(markdown).content ?? []) {
-    for (const line of textOfParagraph(paragraph)) {
-      if (line.trim() !== "") {
-        lines.push(line.trim());
-      }
-    }
-  }
-  return lines.join(" · ");
-}

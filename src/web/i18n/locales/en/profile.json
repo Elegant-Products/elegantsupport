@@ -77,7 +77,6 @@
       }
     },
     "composer": {
-      "line": "Signature: {{signature}}",
       "edit": "Edit",
       "none": "No email signature.",
       "add": "Add one",
