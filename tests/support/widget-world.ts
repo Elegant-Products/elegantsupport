@@ -28,7 +28,6 @@ export async function addWidget(workspaceId: Id, changes: Partial<StoredWidgetSe
     spamProtection: false,
     liveChat: true,
     aiFirstResponder: false,
-    chatEmail: "required",
     ...changes,
   };
   await db.insert(workspaceSettings).values({ workspaceId, kind: "widget", value: settings, updatedAt: NOW });

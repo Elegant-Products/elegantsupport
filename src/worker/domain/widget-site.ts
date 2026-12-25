@@ -11,19 +11,20 @@ import type {
   WidgetRatingSettings,
   Workspace,
 } from "../../shared/types";
-import { contactFormProblems, matchArticles, type ContactFormValues } from "../../shared/widget";
+import { matchArticles } from "../../shared/widget";
 import type { Db } from "../db/client";
-import { helpCentreTranslator, widgetStrings } from "../help-centre/i18n";
+import { widgetStrings } from "../help-centre/i18n";
 import { notFound, RequestError } from "../lib/errors";
 import { isoTime } from "../lib/time";
 import { formsTurnstileKey } from "../lib/turnstile";
 import { readAiSettings } from "./ai-settings";
 import { getBusinessHours } from "./business-hours";
-import { receiveContactForm } from "./contact-form";
+import { someoneIsOnline } from "./chat-team";
+import { checkedFormValues, receiveContactForm } from "./contact-form";
+import { firstSupportAddress } from "./customer-conversations";
 import { countArticleView, loadPublicHelpCentre } from "./help-centre-site";
 import { helpCentreAddress, readHelpCentreSettings } from "./help-centre-settings";
 import { checkHuman, checkOrigin, findOpenWidget, findSatisfactionSettings, findWidgetByEmbedKey, type WidgetCaller, type WidgetOwner } from "./widget-access";
-import { someoneIsOnline } from "./widget-chat-start";
 import { visitorForBrowser } from "./widget-visitors";
 import { getWorkspaceById } from "./workspace";
 
@@ -57,7 +58,6 @@ function customerSettings(env: Env, settings: StoredWidgetSettings, aiTeammateOn
     spamProtection: formsTurnstileKey(env, settings) !== null,
     liveChat: settings.liveChat,
     aiFirstResponder: settings.aiFirstResponder,
-    chatEmail: settings.chatEmail,
   };
 }
 
@@ -72,7 +72,7 @@ async function ratingSettings(db: Db, workspaceId: Id): Promise<WidgetRatingSett
 
 /**
  * When the team opens again while it is outside business hours; null while it is open,
- * and while a teammate who answers chats is online, since the widget then offers a live chat.
+ * and while a teammate who answers chats is online, since they can reply right away.
  */
 async function awayUntil(db: Db, workspace: Workspace, teamOnline: boolean, now: Date): Promise<string | null> {
   if (teamOnline) {
@@ -85,7 +85,7 @@ async function awayUntil(db: Db, workspace: Workspace, teamOnline: boolean, now:
   return isoTime(opensAt);
 }
 
-/** Only meaningful with live chat on: otherwise the widget never offers a chat. */
+/** Only meaningful with live chat on: otherwise every reply goes by email. */
 async function isTeamOnline(db: Db, workspaceId: Id, settings: StoredWidgetSettings): Promise<boolean> {
   if (!settings.liveChat) {
     return false;
@@ -110,6 +110,7 @@ export async function getWidgetConfig(env: Env, db: Db, caller: WidgetCaller, no
     rating: await ratingSettings(db, workspace.id),
     teamOnline,
     awayUntil: await awayUntil(db, workspace, teamOnline, now),
+    supportEmail: await firstSupportAddress(db, workspace.id),
   };
 }
 
@@ -189,21 +190,8 @@ export async function getTurnstileFrame(env: Env, db: Db, caller: WidgetCaller, 
 
 // ---------- The contact form ----------
 
-/** What the form asked for, trimmed. A field the settings hide is left empty, whatever was sent. */
-function formValues(message: WidgetContactMessage, settings: StoredWidgetSettings): ContactFormValues {
-  let name = message.name.trim();
-  if (settings.nameField === "hidden") {
-    name = "";
-  }
-  let subject = message.subject.trim();
-  if (settings.subjectField === "hidden") {
-    subject = "";
-  }
-  return { name, email: message.email.trim(), subject, message: message.message.trim() };
-}
-
 /**
- * The widget's contact form: a new conversation, through the same receiveContactForm
+ * The widget's form while live chat is off: a new conversation, through the same receiveContactForm
  * as the help centre's Contact us. A message with the hidden honeypot field filled in
  * gets the usual answer and is quietly dropped. With spam protection on, Turnstile's
  * token is checked last, so a form with a mistake in it doesn't spend the token. The
@@ -215,12 +203,7 @@ export async function sendWidgetContactMessage(env: Env, db: Db, caller: WidgetC
   if (message.website.trim() !== "") {
     return { visitorToken: null };
   }
-  const values = formValues(message, settings);
-  const problems = contactFormProblems(values, settings);
-  if (problems.length > 0) {
-    const t = helpCentreTranslator(workspace.defaultLanguage);
-    throw new RequestError(400, t(`widget:form.errors.${problems[0]}`));
-  }
+  const values = checkedFormValues(message, settings, workspace.defaultLanguage);
   const turnstilePassed = await checkHuman(env, db, { workspaceId: workspace.id, settings }, { turnstileToken: message.turnstileToken, ip: caller.ip });
   const { visitor, token } = await visitorForBrowser(db, workspace.id, message.visitorToken, now);
   await receiveContactForm(env, db, workspace.id, values, turnstilePassed, visitor.id, now);

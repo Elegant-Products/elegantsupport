@@ -1,11 +1,11 @@
 import type { FormEvent } from "react";
 import { useTranslation } from "react-i18next";
-import { BookOpen, ChevronRight, Mail, MessageCircle, Search, Sparkles } from "lucide-react";
+import { BookOpen, ChevronRight, MessageCircle, Search, Sparkles } from "lucide-react";
 import { cx } from "../lib/cx";
 import type { HomeActions } from "./home-actions";
 import { WidgetButton } from "./widget-ui";
 
-/** The pieces both layouts' first screens are made of: the question box, the articles, and starting a chat or a message. */
+/** The pieces both layouts' first screens are made of: the question box, the articles, and writing to the team. */
 
 /** A question shorter than this can't be asked yet. */
 const MIN_QUESTION_LENGTH = 3;
@@ -14,7 +14,7 @@ function isQuestion(text: string): boolean {
   return text.trim().length >= MIN_QUESTION_LENGTH;
 }
 
-/** Type a question: matching articles show below it, and asking gets an AI answer or the contact form. */
+/** Type a question: matching articles show below it, and asking gets an AI answer or the form. */
 export function QuestionForm({ actions }: { actions: HomeActions }) {
   const { t } = useTranslation("widget");
   const canAsk = isQuestion(actions.question);
@@ -56,7 +56,7 @@ export function SuggestedArticles({ actions }: { actions: HomeActions }) {
   const { t } = useTranslation("widget");
   const { articles, failed } = actions.suggestions;
   if (failed) {
-    return <p className="px-1 text-[13px] text-widget-muted">{t("home.articlesFailed")}</p>;
+    return <p className="text-[13px] text-widget-muted">{t("home.articlesFailed")}</p>;
   }
   if (articles.length === 0) {
     return null;
@@ -80,39 +80,39 @@ export function SuggestedArticles({ actions }: { actions: HomeActions }) {
   );
 }
 
-/** "Chat" and "Email" side by side; only "Email", as wide as the widget, without live chat. An open chat has its own card, so "Chat" goes. */
-export function ContactButtons({ actions }: { actions: HomeActions }) {
+/** The one way to reach the team. An open chat has its own card, so the button goes. */
+export function ContactButton({ actions }: { actions: HomeActions }) {
   const { t } = useTranslation("widget");
-  const offersChat = actions.liveChat && !actions.chat.started;
-  const buttonClass =
-    "flex flex-1 items-center justify-center gap-2 rounded-[10px] border border-widget-line p-3 text-[14px] font-semibold hover:bg-widget-sunken";
+  if (actions.chat.started) {
+    return null;
+  }
   return (
     <div className="flex flex-col gap-2">
-      <div className="flex gap-2.5">
-        {offersChat ? (
-          <button type="button" onClick={actions.chat.show} className={buttonClass}>
-            <MessageCircle className="size-[18px] shrink-0" style={{ color: actions.brandColor }} aria-hidden="true" />
-            {t("home.chatTitle")}
-          </button>
-        ) : null}
-        <button type="button" onClick={actions.onContact} className={buttonClass}>
-          <Mail className="size-[18px] shrink-0" style={{ color: actions.brandColor }} aria-hidden="true" />
-          {t("home.emailUs")}
-        </button>
-      </div>
-      {offersChat ? <TeamStatus teamOnline={actions.teamOnline} /> : null}
+      <button
+        type="button"
+        onClick={actions.onContact}
+        className="flex items-center justify-center gap-2 rounded-[10px] border border-widget-line p-3 text-[14px] font-semibold hover:bg-widget-sunken"
+      >
+        <MessageCircle className="size-[18px] shrink-0" style={{ color: actions.brandColor }} aria-hidden="true" />
+        {t("home.contactTitle")}
+      </button>
+      <ReplyTime liveChat={actions.liveChat} teamOnline={actions.teamOnline} />
     </div>
   );
 }
 
-function TeamStatus({ teamOnline }: { teamOnline: boolean }) {
+/** When and where the reply comes: here within minutes, or by email. */
+export function ReplyTime({ liveChat, teamOnline }: { liveChat: boolean; teamOnline: boolean }) {
   const { t } = useTranslation("widget");
+  if (!liveChat) {
+    return <p className="text-[13px] text-widget-muted">{t("home.contactBody")}</p>;
+  }
   return (
-    <p className="flex items-start gap-1.5 px-1 text-[13px] text-widget-muted">
+    <p className="flex items-start gap-1.5 text-[13px] text-widget-muted">
       <span className="flex h-[1lh] items-center">
         <TeamDot teamOnline={teamOnline} />
       </span>
-      {teamOnline ? t("home.chatOnline") : t("home.chatAway")}
+      {teamOnline ? t("home.online") : t("home.away")}
     </p>
   );
 }

@@ -1,198 +1,78 @@
-import { useCallback, useEffect, useRef, useState, type ChangeEvent, type FormEvent, type KeyboardEvent, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, type ChangeEvent, type FormEvent, type KeyboardEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { Paperclip, Send, X } from "lucide-react";
-import type { WidgetAttachment, WidgetFieldRule, WidgetRatingSettings } from "../../shared/types";
+import type { WidgetAttachment, WidgetRatingSettings } from "../../shared/types";
 import { cx } from "../lib/cx";
 import { formatBytes } from "../lib/format";
 import { AuthorMark } from "./author-mark";
-import { AwayState, DetailsStep } from "./chat-steps";
 import { DoneStep } from "./done-step";
 import { RatingRequest } from "./rating-request";
 import { AttachmentList } from "./attachment-list";
-import type { ChatConversation, ChatEntry, DownloadFile, ResumedChat, UploadFile } from "./chat-conversation";
+import type { ChatConversation, ChatEntry, ChatOpening, DownloadFile, ResumedChat, UploadFile } from "./chat-conversation";
 import type { ChatProgress, ChatReply } from "./use-held-chat";
 import { useWidgetUploads } from "./use-widget-uploads";
 import type { PickedFile } from "../lib/use-file-uploads";
 import { useLiveChat } from "./use-live-chat";
 import { useSimulatedChat } from "./use-simulated-chat";
-import { TurnstileCheck, useTurnstileToken, type TurnstileToken } from "./turnstile-check";
-import { keepVisitorEmail, readVisitorToken } from "./visitor-memory";
-import type { LiveWidget, WidgetChatMode } from "./widget-source";
+import type { LiveWidget } from "./widget-source";
 import { WidgetBackButton, WidgetSpinner } from "./widget-ui";
 
 /**
- * Live chat inside the widget, customer side. In the settings preview, and in the
- * demo on mock data, the replies are simulated (useSimulatedChat); widget.js and the
- * demo against the Worker talk to the real chat API (useLiveChat).
+ * Live chat inside the widget, customer side, once the form has started it. In the settings
+ * preview, and in the demo on mock data, the replies are simulated (useSimulatedChat);
+ * widget.js and the demo against the Worker talk to the real chat API (useLiveChat).
  */
 
-/** "checking": asking the server whether this returning visitor confirmed their email, before asking for it. */
-type ChatStage = "checking" | "details" | "chatting" | "ended";
-
 interface WidgetChatProps {
+  opening: ChatOpening;
   brandColor: string;
   teamOnline: boolean;
   aiFirstResponder: boolean;
-  emailRule: Exclude<WidgetFieldRule, "hidden">;
-  /** The email the visitor last typed, to start the details step with; empty when there's none. */
-  knownEmail: string;
   /** How the "Chat ended" screen asks for a rating; null when ratings are off. */
   rating: WidgetRatingSettings | null;
-  mode: WidgetChatMode;
   /** The widget's "Let customers attach files" setting. */
   filesAllowed: boolean;
-  /** Leaves the chat's screen; a chat that has started carries on. Null where the header above has Back and End chat. */
+  /** Leaves the chat's screen; the chat carries on. Null where the header above has Back and End chat. */
   onBack: (() => void) | null;
   /** The chat has ended and the customer is done with it. */
   onFinish: () => void;
-  /** When the team is away, the chat becomes a message we answer by email. */
-  onLeaveMessage: () => void;
-  /** A chat still open, picked up again; null for a new chat. */
-  resume: ResumedChat | null;
-  /** The customer has written in this chat. */
-  started: boolean;
   /** Hears what is in the conversation whenever it changes, and null when the chat goes. */
   onProgress: (progress: ChatProgress | null) => void;
 }
 
-/** Where a chat starts when the visitor's email isn't known: the details step only when the settings require an email. */
-function stageWithoutEmail(emailRule: Exclude<WidgetFieldRule, "hidden">): ChatStage {
-  if (emailRule === "required") {
-    return "details";
-  }
-  return "chatting";
-}
-
-function firstStage(props: WidgetChatProps): ChatStage {
-  if (props.resume !== null) {
-    return "chatting";
-  }
-  // A returning visitor may have confirmed their email in their conversations: then it isn't asked again.
-  if (props.mode.kind === "live" && readVisitorToken(props.mode.embedKey) !== null) {
-    return "checking";
-  }
-  return stageWithoutEmail(props.emailRule);
-}
-
-/** The email this browser's visitor confirmed with a code; null when there's none, or it can't be read. */
-async function readConfirmedEmail(live: LiveWidget): Promise<string | null> {
-  const visitorToken = readVisitorToken(live.embedKey);
-  if (visitorToken === null) {
-    return null;
-  }
-  try {
-    const history = await live.api.listConversations(visitorToken);
-    return history.verifiedEmail;
-  } catch {
-    return null;
-  }
-}
-
 export function WidgetChat(props: WidgetChatProps) {
-  const { t } = useTranslation("widget");
-  const [stage, setStage] = useState<ChatStage>(() => firstStage(props));
-  const [email, setEmail] = useState("");
-  const { brandColor, onBack, mode, emailRule } = props;
-
-  useEffect(() => {
-    if (stage !== "checking" || mode.kind !== "live") {
-      return;
-    }
-    let current = true;
-    void readConfirmedEmail(mode).then((confirmedEmail) => {
-      if (!current) {
-        return;
-      }
-      if (confirmedEmail !== null) {
-        setEmail(confirmedEmail);
-        setStage("chatting");
-        return;
-      }
-      setStage(stageWithoutEmail(emailRule));
-    });
-    return () => {
-      current = false;
-    };
-  }, [stage, mode, emailRule]);
-
-  function start(givenEmail: string) {
-    if (mode.kind === "live") {
-      keepVisitorEmail(mode.embedKey, givenEmail);
-    }
-    setEmail(givenEmail);
-    setStage("chatting");
+  const { opening } = props;
+  if (opening.kind === "live") {
+    return <LiveConversation {...props} live={opening.live} opened={opening.chat} />;
   }
-
-  // A chat that has started carries on even if everyone has gone offline since.
-  if (!props.teamOnline && !props.started) {
-    return <AwayState brandColor={brandColor} onBack={onBack} onLeaveMessage={props.onLeaveMessage} />;
-  }
-  if (stage === "checking") {
-    return (
-      <p className="flex items-center gap-2 p-4 text-[14px] text-widget-muted">
-        <WidgetSpinner />
-        {t("chat.checking")}
-      </p>
-    );
-  }
-  if (stage === "details") {
-    return <DetailsStep brandColor={brandColor} knownEmail={props.knownEmail} onBack={onBack} onStart={start} />;
-  }
-  const ended = stage === "ended";
-  const markEnded = () => setStage("ended");
-  if (props.mode.kind === "live") {
-    return <LiveConversation {...props} live={props.mode} email={email} ended={ended} onEnd={markEnded} />;
-  }
-  return <SimulatedConversation {...props} teammateName={props.mode.teammateName} ended={ended} onEnd={markEnded} />;
+  return <SimulatedConversation {...props} teammateName={opening.teammateName} firstMessage={opening.message} />;
 }
 
-interface ConversationProps extends WidgetChatProps {
-  ended: boolean;
-  onEnd: () => void;
+function SimulatedConversation(props: WidgetChatProps & { teammateName: string; firstMessage: string }) {
+  const { teammateName, firstMessage, aiFirstResponder, filesAllowed, teamOnline } = props;
+  const conversation = useSimulatedChat({ teammateName, firstMessage, aiFirstResponder, filesAllowed, teamOnline });
+  return <ConversationView {...props} conversation={conversation} />;
 }
 
-function SimulatedConversation(props: ConversationProps & { teammateName: string }) {
-  const conversation = useSimulatedChat({ aiFirstResponder: props.aiFirstResponder, teammateName: props.teammateName, filesAllowed: props.filesAllowed });
-  return <ConversationView {...props} conversation={conversation} spamCheck={null} />;
+function LiveConversation(props: WidgetChatProps & { live: LiveWidget; opened: ResumedChat }) {
+  const { live, opened, filesAllowed, teamOnline } = props;
+  const conversation = useLiveChat({ live, opened, filesAllowed, teamOnline });
+  return <ConversationView {...props} conversation={conversation} />;
 }
 
-/** With spam protection on, the spam check sits above the composer until the first message starts the chat. */
-function LiveConversation(props: ConversationProps & { live: Extract<WidgetChatMode, { kind: "live" }>; email: string }) {
-  const turnstile = useTurnstileToken();
-  const frameUrl = props.live.turnstileFrameUrl;
-  let checkToken: TurnstileToken | null = null;
-  if (frameUrl) {
-    checkToken = turnstile;
-  }
-  const conversation = useLiveChat({
-    api: props.live.api,
-    embedKey: props.live.embedKey,
-    email: props.email,
-    turnstile: checkToken,
-    resume: props.resume,
-    filesAllowed: props.filesAllowed,
-  });
-  let spamCheck: ReactNode = null;
-  if (frameUrl && !conversation.started) {
-    spamCheck = <TurnstileCheck frameUrl={frameUrl} check={turnstile} className="px-3 pb-2" />;
-  }
-  return <ConversationView {...props} conversation={conversation} spamCheck={spamCheck} />;
-}
-
-interface ConversationViewProps extends ConversationProps {
+interface ConversationViewProps extends WidgetChatProps {
   conversation: ChatConversation;
-  /** Shown above the composer: the spam check before a live chat starts. */
-  spamCheck: ReactNode;
 }
 
 /** The transcript and composer, then "Chat ended" with the rating question once either side ends it. */
-function ConversationView({ brandColor, rating, ended, onEnd, onBack, onFinish, onProgress, conversation, spamCheck }: ConversationViewProps) {
+function ConversationView({ brandColor, rating, onBack, onFinish, onProgress, conversation }: ConversationViewProps) {
   const { t } = useTranslation("widget");
+  const [ended, setEnded] = useState(false);
   const { entries, conversationId } = conversation;
 
   function end() {
     conversation.end();
-    onEnd();
+    setEnded(true);
   }
   // The header above ends the chat with this too, so it stays one function whatever this render's `end` is.
   const latestEnd = useRef(end);
@@ -237,7 +117,6 @@ function ConversationView({ brandColor, rating, ended, onEnd, onBack, onFinish, 
           {conversation.error}
         </p>
       ) : null}
-      {spamCheck}
       <Composer brandColor={brandColor} uploadFile={conversation.uploadFile} onSend={conversation.send} onTypingChange={conversation.setTyping} />
     </div>
   );
@@ -361,7 +240,7 @@ function ChatLine({ entry, namesAuthor, brandColor, downloadFile }: ChatLineProp
 
 interface ComposerProps {
   brandColor: string;
-  /** Uploads a picked file; null hides the paperclip (files are off, or the chat hasn't started yet). */
+  /** Uploads a picked file; null hides the paperclip (files are off). */
   uploadFile: UploadFile | null;
   /** Resolves false when the message couldn't be sent. */
   onSend: (text: string, attachments: WidgetAttachment[]) => Promise<boolean>;

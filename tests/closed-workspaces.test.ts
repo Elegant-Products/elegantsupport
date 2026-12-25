@@ -61,7 +61,8 @@ describe("a closed workspace", () => {
     const workspaceId = await addWorkspace();
     await addAgent(workspaceId);
     const embedKey = await addWidget(workspaceId);
-    const start = { embedKey, name: "Marco", email: "marco@example.com", message: "Checkout is broken.", turnstileToken: null, visitorToken: null };
+    const form = { name: "Marco", email: "marco@example.com", subject: "", message: "Checkout is broken.", website: "", turnstileToken: null };
+    const start = { ...form, embedKey, visitorToken: null };
     const chat = (await (await callWidget("/widget/chats", "POST", start)).json()) as WidgetChatSession;
     const visitorToken = chat.visitorToken;
     expect((await callWidget("/widget/visitor/conversations", "GET", undefined, { token: visitorToken })).status).toBe(200);

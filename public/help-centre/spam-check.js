@@ -33,7 +33,7 @@
     }
   }
 
-  /** { kind, token, visible }: a fresh token, or null when there is none, and whether the check has something to show. */
+  /** { kind, token, visible, errorCode }: a fresh token, or null when there is none, and whether the check has something to show. */
   function isTokenMessage(data) {
     if (typeof data !== "object" || data === null) {
       return false;

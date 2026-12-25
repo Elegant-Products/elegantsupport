@@ -1,13 +1,11 @@
-import { Hono, type Context } from "hono";
+import { Hono } from "hono";
 import { z } from "zod";
-import type { WidgetContactMessage } from "../../shared/types";
 import { contactSendAllowed } from "../domain/contact-form";
-import type { WidgetCaller } from "../domain/widget-access";
+import { widgetCaller } from "../lib/widget-caller";
 import { getWidgetArticle, getWidgetConfig, sendWidgetContactMessage, suggestWidgetArticles } from "../domain/widget-site";
 import type { AppEnv } from "../env";
 import { tooManyAtOnce } from "../lib/errors";
-import { requestOrigin } from "../lib/app-url";
-import { turnstileTokenSchema, visitorTokenSchema } from "../lib/schemas";
+import { widgetContactSchema } from "../lib/schemas";
 import { jsonBody, queryParams } from "../lib/validation";
 
 /**
@@ -22,40 +20,25 @@ export const widgetSiteRoutes = new Hono<AppEnv>();
 const keySchema = z.object({ key: z.string().min(1).max(100) });
 const suggestionsSchema = keySchema.extend({ q: z.string().max(200).default("") });
 
-const contactSchema = z.object({
-  embedKey: z.string().min(1).max(100),
-  name: z.string().max(200),
-  email: z.string().max(320),
-  subject: z.string().max(200),
-  message: z.string().max(20_000),
-  website: z.string().max(200),
-  turnstileToken: turnstileTokenSchema,
-  visitorToken: visitorTokenSchema,
-}) satisfies z.ZodType<WidgetContactMessage>;
-
-function callerOf(context: Context, embedKey: string): WidgetCaller {
-  return { embedKey, origin: context.req.header("Origin"), appOrigin: requestOrigin(context), ip: context.req.header("CF-Connecting-IP") };
-}
-
 widgetSiteRoutes.get("/widget/config", queryParams(keySchema), async (context) => {
   const { key } = context.req.valid("query");
-  return context.json(await getWidgetConfig(context.env, context.var.db, callerOf(context, key), new Date()));
+  return context.json(await getWidgetConfig(context.env, context.var.db, widgetCaller(context, key), new Date()));
 });
 
 widgetSiteRoutes.get("/widget/articles", queryParams(suggestionsSchema), async (context) => {
   const { key, q } = context.req.valid("query");
-  return context.json(await suggestWidgetArticles(context.var.db, callerOf(context, key), q, new Date()));
+  return context.json(await suggestWidgetArticles(context.var.db, widgetCaller(context, key), q, new Date()));
 });
 
 widgetSiteRoutes.get("/widget/articles/:id", queryParams(keySchema), async (context) => {
   const { key } = context.req.valid("query");
-  return context.json(await getWidgetArticle(context.var.db, callerOf(context, key), context.req.param("id"), new Date()));
+  return context.json(await getWidgetArticle(context.var.db, widgetCaller(context, key), context.req.param("id"), new Date()));
 });
 
-widgetSiteRoutes.post("/widget/conversations", jsonBody(contactSchema), async (context) => {
+widgetSiteRoutes.post("/widget/conversations", jsonBody(widgetContactSchema), async (context) => {
   if (!(await contactSendAllowed(context.env, context.req.header("CF-Connecting-IP")))) {
     throw tooManyAtOnce("messages");
   }
   const message = context.req.valid("json");
-  return context.json(await sendWidgetContactMessage(context.env, context.var.db, callerOf(context, message.embedKey), message, new Date()));
+  return context.json(await sendWidgetContactMessage(context.env, context.var.db, widgetCaller(context, message.embedKey), message, new Date()));
 });

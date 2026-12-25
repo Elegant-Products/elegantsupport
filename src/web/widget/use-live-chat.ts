@@ -2,17 +2,15 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
 import type { SatisfactionScore, WidgetAttachment, WidgetChat, WidgetChatEvent, WidgetChatLine } from "../../shared/types";
-import type { ChatConversation, ChatEntry, DownloadFile, ResumedChat, UploadFile } from "./chat-conversation";
+import type { ChatConversation, ChatEntry, ResumedChat, UploadFile } from "./chat-conversation";
 import { forgetChat, rememberChat } from "./chat-memory";
-import type { TurnstileToken } from "./turnstile-check";
-import { keepVisitorToken, readVisitorToken } from "./visitor-memory";
-import { failureText, type WidgetApi } from "./widget-api";
+import { failureText } from "./widget-api";
+import type { LiveWidget } from "./widget-source";
 
 /**
- * A real chat through the Worker's public widget API. The first message starts the
- * chat (with the email from the details step); after that the widget listens to the
- * chat's event stream and fetches the chat again whenever it changes. A chat picked up
- * again starts with its token and lines.
+ * A real chat through the Worker's public widget API, from its token and the lines it has
+ * so far: just started by the form, or picked up again. The widget listens to the chat's
+ * event stream and fetches the chat again whenever it changes.
  */
 
 /** A message on its way: shown in the transcript until the chat comes back with it. */
@@ -33,31 +31,23 @@ export function attachmentIdsOf(attachments: WidgetAttachment[]): string[] {
 const TYPING_REPEAT_MS = 3_000;
 
 interface LiveChatOptions {
-  api: WidgetApi;
-  embedKey: string;
-  /** From the details step; empty when the widget doesn't ask. */
-  email: string;
-  /** The spam check's token, while spam protection is on: starting the chat needs one. Null when there's no check. */
-  turnstile: TurnstileToken | null;
-  /** A chat picked up again; null starts a new one with the first message. */
-  resume: ResumedChat | null;
-  /** The widget's "Let customers attach files" setting. Files can be attached once the first message started the chat. */
+  live: LiveWidget;
+  opened: ResumedChat;
+  /** The widget's "Let customers attach files" setting. */
   filesAllowed: boolean;
+  /** Decides what the first line tells the customer to expect. */
+  teamOnline: boolean;
 }
 
-/** A live chat, and whether it has started (the spam check then goes away). */
-export interface LiveChat extends ChatConversation {
-  started: boolean;
-}
-
-export function useLiveChat({ api, embedKey, email, turnstile, resume, filesAllowed }: LiveChatOptions): LiveChat {
+export function useLiveChat({ live, opened, filesAllowed, teamOnline }: LiveChatOptions): ChatConversation {
   const { t } = useTranslation("widget");
-  const [chat, setChat] = useState<WidgetChat | null>(resume?.chat ?? null);
+  const { api, embedKey } = live;
+  const { token } = opened;
+  const [chat, setChat] = useState<WidgetChat>(opened.chat);
   const [pending, setPending] = useState<PendingMessage[]>([]);
   const [typingAuthor, setTypingAuthor] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [endedByMe, setEndedByMe] = useState(false);
-  const [token, setToken] = useState<string | null>(resume?.token ?? null);
   const typingSentAt = useRef(0);
 
   function describe(failure: unknown): string {
@@ -65,11 +55,8 @@ export function useLiveChat({ api, embedKey, email, turnstile, resume, filesAllo
   }
 
   // The website's next page picks the chat up again, until it ends.
-  const ended = endedByMe || chat?.status === "ended";
+  const ended = endedByMe || chat.status === "ended";
   useEffect(() => {
-    if (!token) {
-      return;
-    }
     if (ended) {
       forgetChat(embedKey);
       return;
@@ -79,14 +66,10 @@ export function useLiveChat({ api, embedKey, email, turnstile, resume, filesAllo
 
   // Listen while the chat is on the page, shown or not; leaving the page closes the stream, which shows the customer offline.
   useEffect(() => {
-    if (!token) {
-      return;
-    }
-    const chatToken = token;
     const stop = new AbortController();
     // A failed fetch is left alone: the next change fetches again.
     function fetchChat() {
-      api.getChat(chatToken).then(setChat, () => undefined);
+      api.getChat(token).then(setChat, () => undefined);
     }
     function onEvent(event: WidgetChatEvent) {
       if (event.type === "agent_typing") {
@@ -95,61 +78,27 @@ export function useLiveChat({ api, embedKey, email, turnstile, resume, filesAllo
       }
       fetchChat();
     }
-    void api.listenToChat(chatToken, onEvent, fetchChat, stop.signal);
+    void api.listenToChat(token, onEvent, fetchChat, stop.signal);
     return () => stop.abort();
   }, [api, token]);
 
-  function showResult(next: WidgetChat) {
-    setChat(next);
-    setPending([]);
-    setError(null);
-  }
-
-  /** The first message starts the chat; later ones go to it. */
-  function deliver(text: string, attachments: WidgetAttachment[]): Promise<WidgetChat> {
-    if (token) {
-      return api.sendChatMessage(token, { body: text, attachmentIds: attachmentIdsOf(attachments) });
-    }
-    const turnstileToken = turnstile?.token ?? null;
-    const visitorToken = readVisitorToken(embedKey);
-    return api.startChat({ embedKey, name: "", email, message: text, turnstileToken, visitorToken }).then((session) => {
-      keepVisitorToken(embedKey, session.visitorToken);
-      setToken(session.token);
-      return session.chat;
-    });
-  }
-
-  /** Before the chat starts, the spam check must have passed. */
-  function waitingForCheck(): boolean {
-    return token === null && turnstile !== null && turnstile.token === null;
-  }
-
   async function send(text: string, attachments: WidgetAttachment[]): Promise<boolean> {
-    if (waitingForCheck()) {
-      setError(t("check.waiting"));
-      return false;
-    }
     setPending((current) => [...current, { text, attachments }]);
     typingSentAt.current = 0;
     try {
-      showResult(await deliver(text, attachments));
+      setChat(await api.sendChatMessage(token, { body: text, attachmentIds: attachmentIdsOf(attachments) }));
+      setPending([]);
+      setError(null);
       return true;
     } catch (failure) {
       setPending([]);
       setError(describe(failure));
-      // A failed start spent its token, or had it refused: the next try needs a fresh one.
-      if (token === null) {
-        turnstile?.renew();
-      }
       return false;
     }
   }
 
   /** Best effort: a lost typing signal only means the dashboard shows it a moment late. */
   function setTyping(typing: boolean) {
-    if (!token) {
-      return;
-    }
     const now = Date.now();
     if (typing && now - typingSentAt.current < TYPING_REPEAT_MS) {
       return;
@@ -160,15 +109,10 @@ export function useLiveChat({ api, embedKey, email, turnstile, resume, filesAllo
 
   function end() {
     setEndedByMe(true);
-    if (token) {
-      api.endChat(token).catch(() => undefined);
-    }
+    api.endChat(token).catch(() => undefined);
   }
 
   async function rate(score: SatisfactionScore, comment: string): Promise<void> {
-    if (!token) {
-      return;
-    }
     try {
       await api.rateChat(token, { score, comment });
     } catch (failure) {
@@ -176,30 +120,24 @@ export function useLiveChat({ api, embedKey, email, turnstile, resume, filesAllo
     }
   }
 
-  const entries = useMemo(() => entriesFor(chat, pending, t), [chat, pending, t]);
-  const endedByTeam = chat !== null && chat.status === "ended" && !endedByMe;
-  let downloadFile: DownloadFile | null = null;
+  const firstLine = teamOnline ? t("chat.waiting") : t("chat.waitingAway");
+  const entries = useMemo(() => entriesFor(firstLine, chat, pending, t), [firstLine, chat, pending, t]);
   let uploadFile: UploadFile | null = null;
-  if (token) {
-    const chatToken = token;
-    downloadFile = (attachment) => api.downloadChatAttachment(chatToken, attachment.id);
-    if (filesAllowed) {
-      uploadFile = (file) => api.uploadChatFile(chatToken, file);
-    }
+  if (filesAllowed) {
+    uploadFile = (file) => api.uploadChatFile(token, file);
   }
   return {
-    conversationId: chat?.conversationId ?? null,
+    conversationId: chat.conversationId,
     entries,
     typingAuthor,
     error,
-    endedByTeam,
+    endedByTeam: chat.status === "ended" && !endedByMe,
     send,
     setTyping,
     end,
     rate,
-    downloadFile,
+    downloadFile: (attachment) => api.downloadChatAttachment(token, attachment.id),
     uploadFile,
-    started: token !== null,
   };
 }
 
@@ -233,10 +171,10 @@ export function entriesOf(lines: WidgetChatLine[], t: TFunction<"widget">): Chat
   return entries;
 }
 
-/** The chat as the transcript shows it: "someone will be with you" first, then the chat, then messages still on their way. */
-function entriesFor(chat: WidgetChat | null, pending: PendingMessage[], t: TFunction<"widget">): ChatEntry[] {
-  const entries: ChatEntry[] = [{ kind: "event", id: "waiting", text: t("chat.waiting") }];
-  entries.push(...entriesOf(chat?.lines ?? [], t));
+/** The chat as the transcript shows it: what to expect first, then the chat, then messages still on their way. */
+function entriesFor(firstLine: string, chat: WidgetChat, pending: PendingMessage[], t: TFunction<"widget">): ChatEntry[] {
+  const entries: ChatEntry[] = [{ kind: "event", id: "waiting", text: firstLine }];
+  entries.push(...entriesOf(chat.lines, t));
   for (let index = 0; index < pending.length; index += 1) {
     entries.push({ kind: "customer", id: `pending-${index}`, text: pending[index].text, attachments: pending[index].attachments });
   }

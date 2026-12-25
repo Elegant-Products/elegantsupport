@@ -6,7 +6,7 @@ import type { Id, WidgetConversationSummary, WidgetVisitorHistory } from "../../
 import { cx } from "../lib/cx";
 import { formatDate } from "../lib/format";
 import { isValidEmail } from "../lib/validation";
-import { TurnstileCheck, useTurnstileToken } from "./turnstile-check";
+import { TurnstileCheck, useSpamCheck } from "./turnstile-check";
 import { forgetVisitor, keepVisitorEmail, keepVisitorToken, readVisitorEmail, readVisitorToken } from "./visitor-memory";
 import { failureText, WidgetApiError } from "./widget-api";
 import type { HeldChat } from "./use-held-chat";
@@ -301,15 +301,14 @@ function SendCode({ live, brandColor, email, onSent, onOtherEmail }: SendCodePro
   const { t } = useTranslation("widget");
   const [error, setError] = useState<string | null>(null);
   const sending = useRef(false);
-  const turnstile = useTurnstileToken();
-  const frameUrl = live.turnstileFrameUrl;
-  const checkPassed = frameUrl === null || turnstile.token !== null;
+  const check = useSpamCheck(live.turnstileFrameUrl);
+  const problem = check.failed ? t("check.failed") : error;
 
   async function send() {
     sending.current = true;
     try {
       const visitorToken = readVisitorToken(live.embedKey);
-      const sent = await live.api.requestVisitorCode({ embedKey: live.embedKey, email, turnstileToken: turnstile.token, visitorToken });
+      const sent = await live.api.requestVisitorCode({ embedKey: live.embedKey, email, turnstileToken: check.token, visitorToken });
       keepVisitorToken(live.embedKey, sent.visitorToken);
       keepVisitorEmail(live.embedKey, email);
       onSent();
@@ -319,14 +318,14 @@ function SendCode({ live, brandColor, email, onSent, onOtherEmail }: SendCodePro
   }
 
   useEffect(() => {
-    if (checkPassed && error === null && !sending.current) {
+    if (check.ready && error === null && !sending.current) {
       void send();
     }
-  }, [checkPassed, error]);
+  }, [check.ready, error]);
 
   function tryAgain() {
     // The token was spent on this try, or refused: the next try needs a fresh one.
-    turnstile.renew();
+    check.restart();
     sending.current = false;
     setError(null);
   }
@@ -334,15 +333,15 @@ function SendCode({ live, brandColor, email, onSent, onOtherEmail }: SendCodePro
   return (
     <div className="flex flex-col items-start gap-3">
       <p className="text-[18px] font-semibold">{t("history.signInTitle")}</p>
-      {error === null ? (
+      {problem === null ? (
         <p role="status" className="flex items-center gap-2 text-[14px] break-words text-widget-muted">
           <WidgetSpinner />
           {t("history.sendingCode", { email })}
         </p>
       ) : (
-        <WidgetFailure message={error} brandColor={brandColor} onRetry={tryAgain} />
+        <WidgetFailure message={problem} brandColor={brandColor} onRetry={tryAgain} />
       )}
-      {frameUrl ? <TurnstileCheck frameUrl={frameUrl} check={turnstile} className="w-full" /> : null}
+      <TurnstileCheck check={check} className="w-full" />
       <WidgetButton brandColor={brandColor} variant="link" onClick={onOtherEmail}>
         {t("history.otherEmail")}
       </WidgetButton>

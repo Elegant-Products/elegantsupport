@@ -21,7 +21,7 @@ interface LayoutProps {
   frame: WidgetFrame;
   chat: HeldChat;
   screen: ReactNode;
-  /** Null while there is no chat. */
+  /** The chat, or the form where one would sit beside the tabs; null when there is neither. */
   chatScreen: ReactNode;
   /** For moving the keyboard's focus to what just showed. */
   screenRef: Ref<HTMLDivElement>;
@@ -47,7 +47,7 @@ interface TabsLayoutProps extends LayoutProps {
   /** The tab on screen; null on a screen opened from one, like an article, which has its own Back. */
   currentTab: WidgetTab | null;
   onTab: (tab: WidgetTab) => void;
-  /** Enlarged: the tabs on the left and the chat on the right. */
+  /** Enlarged: the tabs on the left, and the chat or the form on the right. */
   sideBySide: boolean;
   teamOnline: boolean;
 }
@@ -132,10 +132,11 @@ interface ChatHeaderProps {
   onBack: (() => void) | null;
 }
 
-/** Over the chat: who answered last, or the team before anyone has, and ending it. */
+/** Over the chat: who answered last, and ending it. Over the form, beside the tabs, its title. */
 function ChatHeader({ brand, frame, chat, teamOnline, onBack }: ChatHeaderProps) {
   const { t } = useTranslation("widget");
   const reply = chat.started ? chat.latestReply : null;
+  const title = chat.started ? t("chat.yours") : t("home.contactTitle");
   return (
     <div className={cx("flex shrink-0 items-center gap-2.5 border-b border-widget-line py-[11px] pr-3", onBack ? "pl-3" : "pl-[18px]")}>
       {onBack ? (
@@ -150,7 +151,7 @@ function ChatHeader({ brand, frame, chat, teamOnline, onBack }: ChatHeaderProps)
       ) : null}
       {reply ? <AuthorMark size="medium" name={reply.author} ai={reply.ai} photoUrl={reply.photoUrl} brandColor={brand.brandColor} /> : null}
       <div className="flex min-w-0 flex-1 flex-col leading-[1.35]">
-        <p className="truncate text-[14px] font-bold">{reply?.author ?? t("home.chatTitle")}</p>
+        <p className="truncate text-[14px] font-bold">{reply?.author ?? title}</p>
         <p className="flex items-center gap-1.5 text-[13px] text-widget-muted">
           <TeamDot teamOnline={teamOnline} />
           {teamOnline ? t("chat.online") : t("chat.away")}

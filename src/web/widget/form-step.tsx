@@ -1,9 +1,11 @@
-import { useRef, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
-import { Paperclip, ShieldCheck } from "lucide-react";
+import { ShieldCheck } from "lucide-react";
 import type { WidgetCustomerSettings } from "../../shared/types";
-import { contactFormProblems, type ContactFormField } from "../../shared/widget";
-import { TurnstileCheck, useTurnstileToken } from "./turnstile-check";
+import { contactFormProblems, type ContactFormField, type ContactFormValues } from "../../shared/widget";
+import { ReplyTime } from "./home-parts";
+import { TurnstileCheck, useSpamCheck } from "./turnstile-check";
+import type { ContactDraft } from "./use-contact-draft";
 import { failureText } from "./widget-api";
 import type { WidgetContactForm } from "./widget-source";
 import { WidgetBackButton, WidgetButton, WidgetInput, WidgetTextarea } from "./widget-ui";
@@ -11,17 +13,16 @@ import { WidgetBackButton, WidgetButton, WidgetInput, WidgetTextarea } from "./w
 interface FormStepProps {
   settings: WidgetCustomerSettings;
   brandColor: string;
-  initialMessage: string;
-  /** The email the visitor last typed; empty when there's none. */
-  knownEmail: string;
-  /** Show "Attach a file" when the settings allow files. */
-  canAttachFiles: boolean;
+  teamOnline: boolean;
+  draft: ContactDraft;
   /** The spam check's frame, while spam protection is on; null shows no check. */
   turnstileFrameUrl: string | null;
-  /** Sends the message; rejects with what went wrong. */
+  /** Offered when the form won't send; null when there's no address to offer. */
+  supportEmail: string | null;
+  /** Sends the message and moves on to what comes next; rejects with what went wrong. */
   onSend: (form: WidgetContactForm) => Promise<void>;
-  onBack: () => void;
-  onSent: (email: string) => void;
+  /** Null beside the tabs, where the header above has the title and there is nothing to go back to. */
+  onBack: (() => void) | null;
 }
 
 type FormErrors = Partial<Record<ContactFormField, string>>;
@@ -31,67 +32,95 @@ function focusFirstProblem(form: HTMLFormElement | null) {
   requestAnimationFrame(() => form?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus());
 }
 
-/** The contact form: name and subject as the settings ask, then email and message. */
-export function FormStep({ settings, brandColor, initialMessage, knownEmail, canAttachFiles, turnstileFrameUrl, onSend, onBack, onSent }: FormStepProps) {
+/** The widget's one form: name and subject as the settings ask, then email and message. */
+export function FormStep({ settings, brandColor, teamOnline, draft, turnstileFrameUrl, supportEmail, onSend, onBack }: FormStepProps) {
   const { t } = useTranslation("widget");
   const formRef = useRef<HTMLFormElement>(null);
-  const [name, setName] = useState("");
-  const [email, setEmail] = useState(knownEmail);
-  const [subject, setSubject] = useState("");
-  const [message, setMessage] = useState(initialMessage);
   const [website, setWebsite] = useState("");
   const [errors, setErrors] = useState<FormErrors>({});
+  /** The customer pressed Send and the spam check hasn't passed yet: the message goes as soon as it does. */
+  const [held, setHeld] = useState(false);
   const [sending, setSending] = useState(false);
   const [sendError, setSendError] = useState<string | null>(null);
-  const turnstile = useTurnstileToken();
+  const check = useSpamCheck(turnstileFrameUrl);
+  const { values } = draft;
+  const waitingForCheck = held && !check.ready;
+  const checkFailed = waitingForCheck && check.failed;
 
-  function check(): FormErrors {
+  function findErrors(): FormErrors {
     const found: FormErrors = {};
-    for (const field of contactFormProblems({ name, email, subject, message }, settings)) {
+    for (const field of contactFormProblems(values, settings)) {
       found[field] = t(`form.errors.${field}`);
     }
     return found;
   }
 
-  async function submit(event: FormEvent) {
-    event.preventDefault();
-    const found = check();
-    setErrors(found);
-    setSendError(null);
-    if (Object.keys(found).length > 0) {
-      focusFirstProblem(formRef.current);
-      return;
-    }
-    if (turnstileFrameUrl && !turnstile.token) {
-      setSendError(t("check.waiting"));
-      return;
-    }
+  async function send() {
     setSending(true);
     try {
-      const form = { name: name.trim(), email: email.trim(), subject: subject.trim(), message: message.trim(), website, turnstileToken: turnstile.token };
-      await onSend(form);
-      onSent(email.trim());
+      await onSend({
+        name: values.name.trim(),
+        email: values.email.trim(),
+        subject: values.subject.trim(),
+        message: values.message.trim(),
+        website,
+        turnstileToken: check.token,
+      });
     } catch (failure) {
       setSendError(failureText(failure, t("form.failed")));
       setSending(false);
       // The token was spent on this try, or refused: the next try needs a fresh one.
-      if (turnstileFrameUrl) {
-        turnstile.renew();
-      }
+      check.restart();
     }
   }
 
+  function submit(event: FormEvent) {
+    event.preventDefault();
+    if (sending) {
+      return;
+    }
+    const found = findErrors();
+    setErrors(found);
+    setSendError(null);
+    if (Object.keys(found).length > 0) {
+      setHeld(false);
+      focusFirstProblem(formRef.current);
+      return;
+    }
+    if (check.failed) {
+      check.restart();
+    }
+    setHeld(true);
+  }
+
+  useEffect(() => {
+    if (held && check.ready) {
+      setHeld(false);
+      void send();
+    }
+  }, [held, check.ready]);
+
+  let problem = sendError;
+  if (checkFailed) {
+    problem = t("check.stopped");
+  }
+
   return (
-    <form ref={formRef} noValidate onSubmit={(event) => void submit(event)} className="flex flex-col gap-3 p-[18px]">
-      <WidgetBackButton onBack={onBack} />
-      <p className="text-[18px] font-semibold">{t("form.title")}</p>
+    <form ref={formRef} noValidate onSubmit={submit} className="flex flex-col gap-3 p-[18px]">
+      {onBack ? (
+        <>
+          <WidgetBackButton onBack={onBack} />
+          <p className="text-[18px] font-semibold">{t("form.title")}</p>
+        </>
+      ) : null}
+      <ReplyTime liveChat={settings.liveChat} teamOnline={teamOnline} />
       {settings.nameField !== "hidden" ? (
         <WidgetInput
           label={t("form.name")}
           required={settings.nameField === "required"}
           autoComplete="name"
-          value={name}
-          onChange={(event) => setName(event.target.value)}
+          value={values.name}
+          onChange={(event) => draft.change("name", event.target.value)}
           error={errors.name}
         />
       ) : null}
@@ -100,21 +129,27 @@ export function FormStep({ settings, brandColor, initialMessage, knownEmail, can
         type="email"
         required
         autoComplete="email"
-        value={email}
-        onChange={(event) => setEmail(event.target.value)}
+        value={values.email}
+        onChange={(event) => draft.change("email", event.target.value)}
         error={errors.email}
       />
       {settings.subjectField !== "hidden" ? (
         <WidgetInput
           label={t("form.subject")}
           required={settings.subjectField === "required"}
-          value={subject}
-          onChange={(event) => setSubject(event.target.value)}
+          value={values.subject}
+          onChange={(event) => draft.change("subject", event.target.value)}
           error={errors.subject}
         />
       ) : null}
-      <WidgetTextarea label={t("form.message")} required value={message} onChange={(event) => setMessage(event.target.value)} error={errors.message} />
-      {/* People never see this field; bots fill it in, and the message is then quietly dropped. */}
+      <WidgetTextarea
+        label={t("form.message")}
+        required
+        value={values.message}
+        onChange={(event) => draft.change("message", event.target.value)}
+        error={errors.message}
+      />
+      {/* People never see this field; bots fill it in, and the message is then dropped. */}
       <input
         type="text"
         name="website"
@@ -125,27 +160,51 @@ export function FormStep({ settings, brandColor, initialMessage, knownEmail, can
         value={website}
         onChange={(event) => setWebsite(event.target.value)}
       />
-      {settings.attachments && canAttachFiles ? (
-        <button type="button" className="inline-flex w-fit items-center gap-1.5 text-[13px] font-medium text-widget-muted hover:text-widget-text">
-          <Paperclip className="size-3.5" aria-hidden="true" />
-          {t("form.attach")}
-        </button>
-      ) : null}
-      {turnstileFrameUrl ? <TurnstileCheck frameUrl={turnstileFrameUrl} check={turnstile} /> : null}
+      <TurnstileCheck check={check} />
       {settings.spamProtection ? (
         <p className="inline-flex items-center gap-1.5 text-xs text-widget-muted">
           <ShieldCheck className="size-3.5" aria-hidden="true" />
           {t("form.protected")}
         </p>
       ) : null}
-      {sendError ? (
-        <p role="alert" className="text-[13px] text-[var(--es-red)]">
-          {sendError}
+      {problem ? <SendProblem text={problem} values={values} supportEmail={supportEmail} brandColor={brandColor} /> : null}
+      {waitingForCheck && !checkFailed ? (
+        <p role="status" className="text-[13px] text-widget-muted">
+          {t("check.waiting")}
         </p>
       ) : null}
-      <WidgetButton type="submit" brandColor={brandColor} loading={sending}>
-        {t("form.send")}
+      <WidgetButton type="submit" brandColor={brandColor} loading={sending || (waitingForCheck && !checkFailed)}>
+        {checkFailed ? t("tryAgain") : t("form.send")}
       </WidgetButton>
     </form>
+  );
+}
+
+/** The customer's own email app, with what they wrote already in it. */
+function emailLink(supportEmail: string, values: ContactFormValues): string {
+  const subject = encodeURIComponent(values.subject);
+  const body = encodeURIComponent(values.message);
+  return `mailto:${supportEmail}?subject=${subject}&body=${body}`;
+}
+
+interface SendProblemProps {
+  text: string;
+  values: ContactFormValues;
+  supportEmail: string | null;
+  brandColor: string;
+}
+
+/** Why the message didn't go, and a way to reach the team without the form. */
+function SendProblem({ text, values, supportEmail, brandColor }: SendProblemProps) {
+  const { t } = useTranslation("widget");
+  return (
+    <div role="alert" className="flex flex-col items-start gap-1 text-[13px]">
+      <p className="text-[var(--es-red)]">{text}</p>
+      {supportEmail ? (
+        <a href={emailLink(supportEmail, values)} className="font-semibold hover:underline" style={{ color: brandColor }}>
+          {t("form.emailInstead")}
+        </a>
+      ) : null}
+    </div>
   );
 }

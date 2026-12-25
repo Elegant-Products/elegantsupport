@@ -3,7 +3,7 @@ import { and, eq } from "drizzle-orm";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { Id, Message } from "../src/shared/types";
 import { answerNewConversation, FIRST_ANSWER_JOB } from "../src/worker/ai/first-answer";
-import { aiFirstAnswers, aiUsage, jobs, outbox } from "../src/worker/db/schema";
+import { agents, aiFirstAnswers, aiUsage, jobs, outbox } from "../src/worker/db/schema";
 import { readAiSettings } from "../src/worker/domain/ai-settings";
 import { createCustomerConversation } from "../src/worker/domain/customer-conversations";
 import { getFullTicket } from "../src/worker/domain/ticket-records";
@@ -264,12 +264,17 @@ describe("staying out", () => {
     expect(outcome?.outcome).toBe("handed_off");
   });
 
-  it("leaves live chats alone", async () => {
+  it("answers a live chat only while nobody is online", async () => {
     const { workspaceId, article } = await resolvingWorkspace();
+    await addAgent(workspaceId);
     const calls = stubProvider(modelAnswer("Clear your caches.", [article.id], "high"));
     const chatId = await addTicket(workspaceId, { chat: "waiting", body: QUESTION });
     await answerNewConversation(env, db, workspaceId, chatId, new Date());
     expect(calls).toHaveLength(0);
+
+    await db.update(agents).set({ availability: "away" }).where(eq(agents.workspaceId, workspaceId));
+    await answerNewConversation(env, db, workspaceId, chatId, new Date());
+    expect(calls).toHaveLength(1);
   });
 
   it("does nothing once the mode is back to drafting", async () => {

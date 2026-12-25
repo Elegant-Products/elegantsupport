@@ -1,4 +1,5 @@
 import type { Id, SatisfactionScore, WidgetAttachment, WidgetChatSession } from "../../shared/types";
+import type { LiveWidget } from "./widget-source";
 
 /**
  * What the widget's chat screen needs from a conversation, whether its replies are
@@ -17,11 +18,14 @@ export type UploadFile = (file: File) => Promise<WidgetAttachment>;
 /** Fetches one of the conversation's files with the token that may open it. */
 export type DownloadFile = (attachment: WidgetAttachment) => Promise<Blob>;
 
-/** A chat picked up again: from the visitor's conversations, or from the website's previous page. */
+/** A chat on the server and the token that opens it: just started, or picked up again. */
 export type ResumedChat = Pick<WidgetChatSession, "token" | "chat">;
 
+/** What a chat's screen starts from: a real chat on the server, or the settings preview's first message, answered by a made-up teammate. */
+export type ChatOpening = { kind: "live"; live: LiveWidget; chat: ResumedChat } | { kind: "simulated"; teammateName: string; message: string };
+
 export interface ChatConversation {
-  /** The conversation's id once a live chat has started; null before, and in a simulated one. */
+  /** The conversation's id; null in a simulated chat. */
   conversationId: Id | null;
   entries: ChatEntry[];
   /** Who is writing a reply right now, or null. */
@@ -37,8 +41,7 @@ export interface ChatConversation {
   end: () => void;
   /** Resolves once the rating is saved; rejects with what to tell the customer. */
   rate: (score: SatisfactionScore, comment: string) => Promise<void>;
-  /** Null while there's nothing to download from: a live chat not started yet. */
-  downloadFile: DownloadFile | null;
-  /** Null while files are off, and in a live chat until its first message starts it. */
+  downloadFile: DownloadFile;
+  /** Null while files are off. */
   uploadFile: UploadFile | null;
 }

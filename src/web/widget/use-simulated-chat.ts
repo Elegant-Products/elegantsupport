@@ -14,10 +14,13 @@ const AI_REPLY_DELAY_MS = 1200;
 const TEAMMATE_JOINS_DELAY_MS = 600;
 const TEAMMATE_REPLY_DELAY_MS = 2200;
 const ASKS_FOR_A_PERSON = /\b(human|person|agent|someone|real|staff)\b/i;
-/** The opening entry has id 1; later entries count up from here. */
+/** The opening entries have ids 1 and 2; later entries count up from here. */
 const FIRST_ENTRY_ID = 100;
 
 interface SimulatedChatOptions {
+  /** What the customer wrote in the form. */
+  firstMessage: string;
+  teamOnline: boolean;
   aiFirstResponder: boolean;
   /** The teammate who joins. */
   teammateName: string;
@@ -25,7 +28,7 @@ interface SimulatedChatOptions {
   filesAllowed: boolean;
 }
 
-export function useSimulatedChat({ aiFirstResponder, teammateName, filesAllowed }: SimulatedChatOptions): ChatConversation {
+export function useSimulatedChat({ firstMessage, teamOnline, aiFirstResponder, teammateName, filesAllowed }: SimulatedChatOptions): ChatConversation {
   const { t } = useTranslation("widget");
   const [entries, setEntries] = useState<ChatEntry[]>(() => openingEntries());
   const [typingAuthor, setTypingAuthor] = useState<string | null>(null);
@@ -36,14 +39,15 @@ export function useSimulatedChat({ aiFirstResponder, teammateName, filesAllowed 
   const pickedFiles = useRef(new Map<string, File>());
 
   function openingEntries(): ChatEntry[] {
-    if (aiFirstResponder) {
-      return [{ kind: "agent", id: "1", text: t("chat.aiGreeting"), author: t("chat.aiName"), ai: true, photoUrl: null, attachments: [] }];
-    }
-    return [{ kind: "event", id: "1", text: t("chat.waiting") }];
+    return [
+      { kind: "event", id: "1", text: teamOnline ? t("chat.waiting") : t("chat.waitingAway") },
+      { kind: "customer", id: "2", text: firstMessage, attachments: [] },
+    ];
   }
 
-  // Stop pending simulated replies when the chat closes.
+  // Answer the form's message, and stop pending simulated replies when the chat closes.
   useEffect(() => {
+    answer(ASKS_FOR_A_PERSON.test(firstMessage));
     const pending = timers.current;
     return () => {
       for (const timer of pending) {
@@ -75,21 +79,25 @@ export function useSimulatedChat({ aiFirstResponder, teammateName, filesAllowed 
     replyAs(teammateName, false, t("chat.teammateReply", { name: firstName(teammateName) }), TEAMMATE_REPLY_DELAY_MS);
   }
 
-  /** Adds the customer's message, then the simulated answer. Nothing to send, so it never fails. */
-  async function send(text: string, attachments: WidgetAttachment[]): Promise<boolean> {
-    const hasWrittenBefore = entries.some((entry) => entry.kind === "customer");
-    setEntries((current) => [...current, { kind: "customer", id: newId(), text, attachments }]);
-
+  function answer(wantsPerson: boolean) {
     if (teammateJoined) {
       replyAs(teammateName, false, t("chat.teammateFollowUp"), TEAMMATE_REPLY_DELAY_MS);
-      return true;
+      return;
     }
-    const wantsPerson = ASKS_FOR_A_PERSON.test(text) || hasWrittenBefore;
-    if (wantsPerson || !aiFirstResponder) {
+    if (aiFirstResponder && !wantsPerson) {
+      replyAs(t("chat.aiName"), true, t("chat.aiReply"), AI_REPLY_DELAY_MS);
+      return;
+    }
+    // With everyone away, nobody joins: the reply comes later.
+    if (teamOnline) {
       later(bringInTeammate, TEAMMATE_JOINS_DELAY_MS);
-      return true;
     }
-    replyAs(t("chat.aiName"), true, t("chat.aiReply"), AI_REPLY_DELAY_MS);
+  }
+
+  /** Adds the customer's message, then the simulated answer. A second message always brings in a person. Nothing to send, so it never fails. */
+  async function send(text: string, attachments: WidgetAttachment[]): Promise<boolean> {
+    setEntries((current) => [...current, { kind: "customer", id: newId(), text, attachments }]);
+    answer(true);
     return true;
   }
 

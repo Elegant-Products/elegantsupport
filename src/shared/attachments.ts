@@ -87,7 +87,7 @@ function tooLargeForOneEmail(files: { sizeBytes: number }[]): boolean {
 
 /**
  * A reply that goes by email can carry only so much in files, all together; a note or
- * a live chat reply can carry more. The Worker (domain/replies.ts) and the mock both ask.
+ * a reply the customer reads in the live chat can carry more. The Worker (domain/replies.ts) and the mock both ask.
  */
 export function tooLargeForItsEmail(kind: NewMessageInput["kind"], chat: LiveChat | null, files: { sizeBytes: number }[]): boolean {
   if (kind !== "reply" || !replyGoesByEmail(chat)) {

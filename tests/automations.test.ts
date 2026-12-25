@@ -325,15 +325,24 @@ describe("the automation engine", () => {
     expect(savedReply?.usageCount).toBe(1);
   });
 
-  it("sends no out-of-hours reply while open, or to a live chat", async () => {
+  it("sends the out-of-hours reply to a live chat only while nobody is online", async () => {
+    const { workspaceId } = await workspaceWithAdmin();
+    await useHours(workspaceId, nineToFive());
+    const chat = await addTicket(workspaceId, { chat: "waiting" });
+    await runAutomationRules(env, db, workspaceId, "conversation_created", chat, AFTER_HOURS);
+    expect((await ticketOf(workspaceId, chat)).messageCount).toBe(1);
+
+    await db.update(agents).set({ availability: "away" }).where(eq(agents.workspaceId, workspaceId));
+    await runAutomationRules(env, db, workspaceId, "conversation_created", chat, AFTER_HOURS);
+    expect((await ticketOf(workspaceId, chat)).messageCount).toBe(2);
+  });
+
+  it("sends no out-of-hours reply while open", async () => {
     const { workspaceId } = await workspaceWithAdmin();
     await useHours(workspaceId, nineToFive());
     const email = await addTicket(workspaceId);
-    const chat = await addTicket(workspaceId, { chat: "waiting" });
     await runAutomationRules(env, db, workspaceId, "conversation_created", email, DURING_HOURS);
-    await runAutomationRules(env, db, workspaceId, "conversation_created", chat, AFTER_HOURS);
     expect((await ticketOf(workspaceId, email)).messageCount).toBe(1);
-    expect((await ticketOf(workspaceId, chat)).messageCount).toBe(1);
   });
 
   it("refuses a ticket's fourth automatic reply in 24 hours, so two auto-responders can't loop", async () => {

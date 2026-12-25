@@ -1,12 +1,12 @@
-import { useCallback, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import type { Id } from "../../shared/types";
-import type { ChatEntry, ResumedChat } from "./chat-conversation";
+import type { ChatEntry, ChatOpening } from "./chat-conversation";
 import { updateChatMemory } from "./chat-memory";
 import { findOpenChat } from "./open-chat";
-import type { WidgetChatMode } from "./widget-source";
+import type { LiveWidget } from "./widget-source";
 
 /**
- * The customer's one chat, kept going whatever the widget shows. Leaving the chat's screen
+ * The customer's one chat, started by the form and kept going whatever the widget shows. Leaving the chat's screen
  * or closing the widget only hides it, so its connection stays open, replies keep arriving
  * and the ones not seen yet are counted. On the website's next page it is picked up again
  * (open-chat.ts).
@@ -17,7 +17,7 @@ export type ChatReply = Extract<ChatEntry, { kind: "agent" }>;
 /** What the chat's screen reports about the conversation in it. */
 export interface ChatProgress {
   entries: ChatEntry[];
-  /** Null until a live chat starts, and in the preview's simulated one. */
+  /** Null in the preview's simulated chat. */
   conversationId: Id | null;
   /** Ends the chat; null once it is over. */
   end: (() => void) | null;
@@ -26,7 +26,7 @@ export interface ChatProgress {
 interface ChatScreen {
   /** A new number for every chat, so each one starts with a fresh screen. */
   key: number;
-  resume: ResumedChat | null;
+  opening: ChatOpening;
 }
 
 export interface HeldChat {
@@ -34,7 +34,7 @@ export interface HeldChat {
   screen: ChatScreen | null;
   /** The customer is on the chat's screen, rather than on another one. */
   shown: boolean;
-  /** The customer has written: there is a conversation to come back to. */
+  /** There is a chat to come back to. */
   started: boolean;
   entries: ChatEntry[];
   conversationId: Id | null;
@@ -43,11 +43,11 @@ export interface HeldChat {
   unread: number;
   /** The reply to pop up while the widget is closed; null when there's none, or its pop-up was closed. */
   replyToPopUp: ChatReply | null;
-  /** Goes to the open chat, or to a new one. */
+  /** Goes to the open chat. */
   show: () => void;
-  /** Goes to a chat picked up from the visitor's conversations, in place of the one here. */
-  showResumed: (chat: ResumedChat) => void;
-  /** Leaves the chat's screen. A chat that has started carries on. */
+  /** Goes to a chat that just started, or one picked up from the visitor's conversations, in place of the one here. */
+  open: (opening: ChatOpening) => void;
+  /** Leaves the chat's screen. The chat carries on. */
   leave: () => void;
   /** The chat is over and the customer is done with it. */
   finish: () => void;
@@ -74,60 +74,43 @@ function countUnread(replies: ChatReply[], seenReplyId: string | null): number {
 }
 
 interface HeldChatOptions {
-  mode: WidgetChatMode;
+  /** The Worker's API, where an open chat may be found again; null in the settings preview. */
+  live: LiveWidget | null;
   widgetOpen: boolean;
-  /** The chat sits beside the other screens, so it is always there. */
+  /** The chat sits beside the other screens, so it is always in sight. */
   sideBySide: boolean;
 }
 
-export function useHeldChat({ mode, widgetOpen, sideBySide }: HeldChatOptions): HeldChat {
-  const embedKey = mode.kind === "live" ? mode.embedKey : null;
+export function useHeldChat({ live, widgetOpen, sideBySide }: HeldChatOptions): HeldChat {
+  const embedKey = live?.embedKey ?? null;
   const [screen, setScreen] = useState<ChatScreen | null>(null);
   const [shown, setShown] = useState(false);
   const [progress, setProgress] = useState<ChatProgress | null>(null);
   const [seenReplyId, setSeenReplyId] = useState<string | null>(null);
   const [dismissedReplyId, setDismissedReplyId] = useState<string | null>(null);
 
-  /** A new chat's screen, unless there is a chat already. */
-  const ensureScreen = useCallback(() => {
-    setScreen((current) => current ?? { key: 1, resume: null });
-  }, []);
-
   // The chat from an earlier page or visit, if it is still open.
   useEffect(() => {
-    if (mode.kind !== "live") {
+    if (live === null) {
       return;
     }
     let current = true;
-    void findOpenChat(mode).then((found) => {
+    void findOpenChat(live).then((found) => {
       if (!found || !current) {
         return;
       }
       setSeenReplyId(found.seenReplyId);
       setDismissedReplyId(found.dismissedReplyId);
       // The customer may have started another chat while this one loaded.
-      setScreen((existing) => existing ?? { key: 1, resume: found.resume });
+      setScreen((existing) => existing ?? { key: 1, opening: { kind: "live", live, chat: found.resume } });
     });
     return () => {
       current = false;
     };
-  }, [mode]);
+  }, [live]);
 
   const entries = progress?.entries ?? [];
-  const isResumed = screen !== null && screen.resume !== null;
-  const started = isResumed || entries.some((entry) => entry.kind === "customer");
-  const wanted = shown || sideBySide || started;
-
-  // A chat nobody wrote in goes when the customer leaves it; side by side, there is always one.
-  useEffect(() => {
-    if (wanted) {
-      ensureScreen();
-    }
-    if (!wanted && screen !== null) {
-      setScreen(null);
-    }
-  }, [wanted, screen, ensureScreen]);
-
+  const started = screen !== null;
   const replies = repliesIn(entries);
   const latestReply = replies[replies.length - 1] ?? null;
   const latestReplyId = latestReply?.id ?? null;
@@ -159,13 +142,8 @@ export function useHeldChat({ mode, widgetOpen, sideBySide }: HeldChatOptions): 
     }
   }
 
-  function show() {
-    ensureScreen();
-    setShown(true);
-  }
-
-  function showResumed(chat: ResumedChat) {
-    setScreen((current) => ({ key: (current?.key ?? 0) + 1, resume: chat }));
+  function open(opening: ChatOpening) {
+    setScreen((current) => ({ key: (current?.key ?? 0) + 1, opening }));
     setShown(true);
   }
 
@@ -184,12 +162,12 @@ export function useHeldChat({ mode, widgetOpen, sideBySide }: HeldChatOptions): 
     latestReply,
     unread,
     replyToPopUp,
-    show,
-    showResumed,
+    show: () => setShown(true),
+    open,
     leave: () => setShown(false),
     finish,
     dismissPopUp,
-    end: started ? (progress?.end ?? null) : null,
+    end: progress?.end ?? null,
     onProgress: setProgress,
   };
 }

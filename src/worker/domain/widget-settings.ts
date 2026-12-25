@@ -39,7 +39,6 @@ function defaultSettings(): StoredWidgetSettings {
     spamProtection: true,
     liveChat: false,
     aiFirstResponder: false,
-    chatEmail: "required",
   };
 }
 
@@ -73,7 +72,6 @@ export async function saveWidgetSettings(db: Db, workspaceId: Id, input: WidgetS
     spamProtection: input.spamProtection,
     liveChat: input.liveChat,
     aiFirstResponder: input.aiFirstResponder,
-    chatEmail: input.chatEmail,
   };
   await writeSettingsDocument(db, workspaceId, "widget", settings, now);
   return settings;

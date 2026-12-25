@@ -1,6 +1,8 @@
-import type { Id } from "../../shared/types";
-import type { ContactFormValues } from "../../shared/widget";
+import type { Id, StoredWidgetSettings, WidgetContactMessage } from "../../shared/types";
+import { contactFormProblems, type ContactFormValues } from "../../shared/widget";
 import type { Db } from "../db/client";
+import { helpCentreTranslator } from "../help-centre/i18n";
+import { RequestError } from "../lib/errors";
 import { createCustomerConversation, type CustomerConversation } from "./customer-conversations";
 
 /**
@@ -46,4 +48,30 @@ export async function receiveContactForm(
     },
     now,
   );
+}
+
+// ---------- The widget's form ----------
+
+/** What the form asked for, trimmed. A field the settings hide is left empty, whatever was sent. */
+function formValues(message: WidgetContactMessage, settings: StoredWidgetSettings): ContactFormValues {
+  let name = message.name.trim();
+  if (settings.nameField === "hidden") {
+    name = "";
+  }
+  let subject = message.subject.trim();
+  if (settings.subjectField === "hidden") {
+    subject = "";
+  }
+  return { name, email: message.email.trim(), subject, message: message.message.trim() };
+}
+
+/** The widget's form, ready to use, whether it starts a chat or sends a message. Refused, in the workspace's language, when something is missing. */
+export function checkedFormValues(message: WidgetContactMessage, settings: StoredWidgetSettings, language: string): ContactFormValues {
+  const values = formValues(message, settings);
+  const problems = contactFormProblems(values, settings);
+  if (problems.length > 0) {
+    const t = helpCentreTranslator(language);
+    throw new RequestError(400, t(`widget:form.errors.${problems[0]}`));
+  }
+  return values;
 }

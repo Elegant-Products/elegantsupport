@@ -1,7 +1,7 @@
 import { useTranslation } from "react-i18next";
 import { ChevronRight, History } from "lucide-react";
 import type { HomeActions } from "./home-actions";
-import { ContactButtons, QuestionForm, SuggestedArticles } from "./home-parts";
+import { ContactButton, QuestionForm, SuggestedArticles } from "./home-parts";
 import { OpenChatCard } from "./open-chat-card";
 
 interface HomeStepProps {
@@ -10,7 +10,7 @@ interface HomeStepProps {
   onHistory: (() => void) | null;
 }
 
-/** The simple layout's first screen: the open chat on top, then a question with its articles, chat or email, and past conversations. */
+/** The simple layout's first screen: the open chat on top, then a question with its articles, the form, and past conversations. */
 export function HomeStep({ actions, onHistory }: HomeStepProps) {
   const { t } = useTranslation("widget");
   return (
@@ -18,7 +18,7 @@ export function HomeStep({ actions, onHistory }: HomeStepProps) {
       {actions.chat.started ? <OpenChatCard chat={actions.chat} brandColor={actions.brandColor} /> : null}
       <QuestionForm actions={actions} />
       <SuggestedArticles actions={actions} />
-      <ContactButtons actions={actions} />
+      <ContactButton actions={actions} />
       {onHistory ? (
         <button type="button" onClick={onHistory} className="flex items-center gap-3 rounded-lg px-2 py-2.5 text-left text-[14px] hover:bg-widget-sunken">
           <History className="size-[18px] shrink-0 text-widget-muted" aria-hidden="true" />

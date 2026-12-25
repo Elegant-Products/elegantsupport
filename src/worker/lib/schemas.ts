@@ -16,6 +16,7 @@ import type {
   TagColor,
   TicketPatch,
   TimeRange,
+  WidgetContactMessage,
   WidgetMessageInput,
   WidgetSettingsInput,
   WorkspacePatch,
@@ -48,6 +49,18 @@ export const turnstileTokenSchema = z.string().max(2048).nullable();
  * Missing counts as null too: a page opened before the widget kept visitors still sends its form.
  */
 export const visitorTokenSchema = z.string().max(128).nullable().default(null);
+
+/** The widget's form, whether it starts a chat (routes/widget-chat.ts) or sends a message (routes/widget-site.ts). */
+export const widgetContactSchema = z.object({
+  embedKey: z.string().min(1).max(100),
+  name: z.string().max(200),
+  email: z.string().max(320),
+  subject: z.string().max(200),
+  message: z.string().max(20_000),
+  website: z.string().max(200),
+  turnstileToken: turnstileTokenSchema,
+  visitorToken: visitorTokenSchema,
+}) satisfies z.ZodType<WidgetContactMessage>;
 
 /** A website visitor attaches fewer files to one message than an agent may (MAX_FILES_PER_MESSAGE). */
 const MAX_WIDGET_FILES_PER_MESSAGE = 10;
@@ -245,7 +258,6 @@ export const widgetSettingsSchema = z.object({
   spamProtection: z.boolean(),
   liveChat: z.boolean(),
   aiFirstResponder: z.boolean(),
-  chatEmail: z.enum(["required", "optional"]),
 }) satisfies z.ZodType<WidgetSettingsInput>;
 
 const API_KEY_MAX_LENGTH = 500;

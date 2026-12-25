@@ -71,13 +71,23 @@ async function givenMailbox(db: Db, workspaceId: Id, mailboxId: Id): Promise<Id>
   return mailbox.id;
 }
 
+function findFirstMailbox(db: Db, workspaceId: Id) {
+  return db.query.mailboxes.findFirst({ where: eq(mailboxes.workspaceId, workspaceId), orderBy: [asc(mailboxes.createdAt), asc(mailboxes.id)] });
+}
+
 /** The workspace's first mailbox. A workspace without one can't take messages yet. */
 export async function firstMailbox(db: Db, workspaceId: Id): Promise<Id> {
-  const mailbox = await db.query.mailboxes.findFirst({ where: eq(mailboxes.workspaceId, workspaceId), orderBy: [asc(mailboxes.createdAt), asc(mailboxes.id)] });
+  const mailbox = await findFirstMailbox(db, workspaceId);
   if (!mailbox) {
     throw new RequestError(409, "This workspace has no mailbox yet, so it can't take messages.");
   }
   return mailbox.id;
+}
+
+/** The first mailbox's support address, for a customer to email directly; null without a mailbox. */
+export async function firstSupportAddress(db: Db, workspaceId: Id): Promise<string | null> {
+  const mailbox = await findFirstMailbox(db, workspaceId);
+  return mailbox?.supportAddress ?? null;
 }
 
 async function mailboxFor(db: Db, workspaceId: Id, mailboxId: Id | undefined): Promise<Id> {

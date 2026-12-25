@@ -26,6 +26,8 @@ function uploadFile(path: string, token: string, fileName: string): Promise<Resp
 
 async function startChat(embedKey: string, visitorToken: string | null, email = "marco@example.com"): Promise<WidgetChatSession> {
   const response = await callWidget("/widget/chats", "POST", {
+    subject: "",
+    website: "",
     embedKey,
     name: "Marco",
     email,

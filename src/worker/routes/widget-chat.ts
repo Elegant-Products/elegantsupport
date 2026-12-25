@@ -1,7 +1,7 @@
 import { Hono } from "hono";
 import { createMiddleware } from "hono/factory";
 import { z } from "zod";
-import type { WidgetChatRating, WidgetChatStart } from "../../shared/types";
+import type { WidgetChatRating } from "../../shared/types";
 import { checkOrigin, findChatSession, type ChatSession } from "../domain/widget-access";
 import { readWidgetSettings } from "../domain/widget-settings";
 import {
@@ -20,8 +20,9 @@ import type { AppEnv } from "../env";
 import { readBearerToken } from "../auth/tokens";
 import { RequestError, tooManyAtOnce } from "../lib/errors";
 import { requestOrigin } from "../lib/app-url";
-import { turnstileTokenSchema, visitorTokenSchema, widgetMessageSchema } from "../lib/schemas";
+import { widgetContactSchema, widgetMessageSchema } from "../lib/schemas";
 import { jsonBody } from "../lib/validation";
+import { widgetCaller } from "../lib/widget-caller";
 import { relayAsEventStream } from "../realtime/event-stream";
 
 /**
@@ -55,24 +56,14 @@ const requireChatSession = createMiddleware<WidgetEnv>(async (context, next) => 
 
 // ---------- Starting ----------
 
-const startSchema = z.object({
-  embedKey: z.string().min(1).max(100),
-  name: z.string().max(200),
-  email: z.string().max(320),
-  message: z.string().max(20_000),
-  turnstileToken: turnstileTokenSchema,
-  visitorToken: visitorTokenSchema,
-}) satisfies z.ZodType<WidgetChatStart>;
-
-widgetChatRoutes.post("/widget/chats", jsonBody(startSchema), async (context) => {
+widgetChatRoutes.post("/widget/chats", jsonBody(widgetContactSchema), async (context) => {
   const address = context.req.header("CF-Connecting-IP") ?? "unknown";
   const { success } = await context.env.WIDGET_CHAT_STARTS.limit({ key: address });
   if (!success) {
     throw tooManyAtOnce("messages");
   }
-  const input = context.req.valid("json");
-  const caller = { origin: context.req.header("Origin"), appOrigin: requestOrigin(context), ip: context.req.header("CF-Connecting-IP") };
-  const session = await startWidgetChat(context.env, context.var.db, input, caller, new Date());
+  const message = context.req.valid("json");
+  const session = await startWidgetChat(context.env, context.var.db, widgetCaller(context, message.embedKey), message, new Date());
   return context.json(session, 201);
 });
 

@@ -27,7 +27,7 @@ interface WidgetWindowProps {
 /** The whole widget: the panel, a reply popping up while it is closed, and the launcher. The dashboard's preview and widget.js both show exactly this. */
 export function WidgetWindow({ view, brand, settings, rating, source, teamOnline, onOpen, onClose, launcherRef }: WidgetWindowProps) {
   const sideBySide = view.enlarged && settings.layout === "tabs" && settings.liveChat;
-  const chat = useHeldChat({ mode: source.chat, widgetOpen: view.open, sideBySide });
+  const chat = useHeldChat({ live: source.history, widgetOpen: view.open, sideBySide });
   const reply = chat.replyToPopUp;
 
   function openChat() {

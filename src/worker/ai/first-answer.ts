@@ -1,10 +1,10 @@
 import { eq } from "drizzle-orm";
-import { replyGoesByEmail } from "../../shared/signature";
 import type { Id, Ticket } from "../../shared/types";
 import { runTogether, type Db, type Statement } from "../db/client";
 import { aiFirstAnswers } from "../db/schema";
 import { readAiSettings, type StoredAiSettings } from "../domain/ai-settings";
 import { mayReplyAutomatically } from "../domain/automatic-replies";
+import { someoneIsOnline } from "../domain/chat-team";
 import { addThreadMessage } from "../domain/thread";
 import type { TicketChanger } from "../domain/ticket-effects";
 import { getFullTicket } from "../domain/ticket-records";
@@ -31,7 +31,7 @@ import { findWorkspaceName, runAiTask } from "./teammate";
  * - Anything else is handed off: the handoff message goes to the customer (when there is
  *   one), the ticket stays in Unassigned, and a note says why.
  * - It stays out altogether when someone is already on the conversation (a teammate or a
- *   rule replied, noted or assigned it), for live chats, for closed, merged or trashed
+ *   rule replied, noted or assigned it), for live chats while someone is online, for closed, merged or trashed
  *   tickets, and where mayReplyAutomatically (domain/automatic-replies.ts) says no, which
  *   covers addresses nobody reads, like no-reply@. (Mail that says it is automatic never
  *   becomes a ticket at all: email/receive-email.ts → isAutomaticEmail.) When the no is
@@ -87,15 +87,15 @@ function someoneIsOnIt(ticket: Ticket): boolean {
   return false;
 }
 
-function staysOut(ticket: Ticket): boolean {
+async function staysOut(db: Db, workspaceId: Id, ticket: Ticket): Promise<boolean> {
   if (ticket.trashedAt !== null || ticket.mergedInto !== null || ticket.status === "closed") {
     return true;
   }
-  // A live chat waits for a teammate in the Chats view; the widget's AI first responder is a separate setting.
-  if (ticket.chat !== null) {
+  if (someoneIsOnIt(ticket)) {
     return true;
   }
-  return someoneIsOnIt(ticket);
+  // A live chat is the team's while someone is online to answer it.
+  return ticket.chat !== null && (await someoneIsOnline(db, workspaceId));
 }
 
 // ---------- Deciding ----------
@@ -159,7 +159,12 @@ async function decide(env: Env, db: Db, workspaceId: Id, settings: StoredAiSetti
 // ---------- Writing it down ----------
 
 function aiMessage(db: Db, workspaceId: Id, ticketId: Id, kind: "reply" | "note", body: string, now: Date) {
-  return addThreadMessage(db, workspaceId, { ticketId, kind, authorId: AI_AUTHOR_ID, authorName: AI_AUTHOR_NAME, body, signature: null, senderEmail: null, files: [] }, now);
+  return addThreadMessage(
+    db,
+    workspaceId,
+    { ticketId, kind, authorId: AI_AUTHOR_ID, authorName: AI_AUTHOR_NAME, body, signature: null, senderEmail: null, files: [] },
+    now,
+  );
 }
 
 function outcomeRow(db: Db, workspaceId: Id, ticketId: Id, outcome: "answered" | "handed_off", reason: string, now: Date): Statement {
@@ -212,9 +217,7 @@ async function sendAnswer(env: Env, db: Db, workspaceId: Id, ticket: Ticket, ans
     return;
   }
   await changeTicket(env, db, aiChanger(workspaceId), ticket.id, { status: "pending", assignee: { kind: "ai" } }, now);
-  if (replyGoesByEmail(ticket.chat)) {
-    await sendReplyEmail(env, db, workspaceId, ticket.id, reply.messageId);
-  }
+  await sendReplyEmail(env, db, workspaceId, ticket.id, reply.messageId);
 }
 
 function handOffNote(db: Db, workspaceId: Id, ticketId: Id, reason: string, now: Date): Statement[] {
@@ -234,7 +237,7 @@ async function handTicketOff(env: Env, db: Db, workspaceId: Id, ticket: Ticket, 
   if (!(await landOnce(db, ticket.id, statements))) {
     return;
   }
-  if (replyId !== null && replyGoesByEmail(ticket.chat)) {
+  if (replyId !== null) {
     await sendReplyEmail(env, db, workspaceId, ticket.id, replyId);
   }
   await publishLiveEvent(env, workspaceId, { type: "ticket_changed", ticketId: ticket.id });
@@ -273,7 +276,7 @@ export async function answerNewConversation(env: Env, db: Db, workspaceId: Id, t
     return;
   }
   const ticket = await findTicket(db, workspaceId, ticketId);
-  if (ticket === null || staysOut(ticket)) {
+  if (ticket === null || (await staysOut(db, workspaceId, ticket))) {
     return;
   }
   const verdict = await mayReplyAutomatically(db, workspaceId, ticket, now);

@@ -305,7 +305,6 @@ describe("contact us", () => {
       spamProtection: true,
       liveChat: false,
       aiFirstResponder: false,
-      chatEmail: "required",
       ...change,
     };
     await writeSettingsDocument(db, workspaceId, "widget", settings, new Date());

@@ -83,7 +83,6 @@ const widgetInput = {
   spamProtection: true,
   liveChat: true,
   aiFirstResponder: false,
-  chatEmail: "optional",
 };
 
 describe("widget settings", () => {

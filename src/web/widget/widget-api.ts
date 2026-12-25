@@ -8,7 +8,6 @@ import type {
   WidgetChatEvent,
   WidgetChatRating,
   WidgetChatSession,
-  WidgetChatStart,
   WidgetConfig,
   WidgetContactMessage,
   WidgetContactSent,
@@ -115,7 +114,7 @@ export function createWidgetApi(apiBase: string) {
     sendMessage: (message: WidgetContactMessage) => call<WidgetContactSent>("POST", "/widget/conversations", null, message),
     askAi: (input: WidgetAiQuestion) => call<WidgetAiAnswer>("POST", "/widget/answers", null, input),
 
-    startChat: (input: WidgetChatStart) => call<WidgetChatSession>("POST", "/widget/chats", null, input),
+    startChat: (message: WidgetContactMessage) => call<WidgetChatSession>("POST", "/widget/chats", null, message),
     getChat: (token: string) => call<WidgetChat>("GET", "/widget/chat", token),
     sendChatMessage: (token: string, message: WidgetMessageInput) => call<WidgetChat>("POST", "/widget/chat/messages", token, message),
     uploadChatFile: (token: string, file: File) => call<WidgetAttachment>("POST", "/widget/chat/attachments", token, fileForm(file)),

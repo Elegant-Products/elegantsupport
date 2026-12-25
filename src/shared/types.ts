@@ -1103,17 +1103,15 @@ export interface WidgetSettings {
   subjectField: WidgetFieldRule;
   attachments: boolean;
   /**
-   * Cloudflare Turnstile on the contact form and on starting a chat, in the widget and on the
+   * Cloudflare Turnstile on the contact form, in the widget and on the
    * help centre's Contact us. It works only on an install with Turnstile's keys: without them
    * the widget's config says false and nothing is checked.
    */
   spamProtection: boolean;
-  /** Live chat in the widget. When nobody is online, chats become messages answered by email. */
+  /** The widget's form opens a chat. While nobody is online, or once the customer leaves, they get the replies by email. Off, every reply goes by email. */
   liveChat: boolean;
   /** The AI teammate answers a new chat first and brings in a person when needed. */
   aiFirstResponder: boolean;
-  /** Ask for the customer's email before a chat starts. */
-  chatEmail: Exclude<WidgetFieldRule, "hidden">;
   /** Where this install serves the widget's script, for the install snippet: APP_URL's /widget.js. Not a setting. */
   scriptUrl: string;
 }
@@ -1150,6 +1148,8 @@ export interface WidgetConfig {
   teamOnline: boolean;
   /** While the team is outside business hours, when it opens again (ISO); null while it is open. */
   awayUntil: string | null;
+  /** Where customers can email when the form won't send; null while the workspace has no mailbox. */
+  supportEmail: string | null;
 }
 
 /** How the widget asks for a rating when a chat ends: the satisfaction settings' question, and whether a comment follows. */
@@ -1166,7 +1166,7 @@ export interface WidgetArticle extends WidgetArticleSummary {
   body: string;
 }
 
-/** The widget's contact form, as POST /api/widget/conversations takes it. Empty name or subject when the form doesn't ask. */
+/** The widget's form, as POST /api/widget/chats takes it with live chat on, and POST /api/widget/conversations with it off. Empty name or subject when the form doesn't ask. */
 export interface WidgetContactMessage {
   embedKey: string;
   name: string;
@@ -1189,18 +1189,6 @@ export interface WidgetContactSent {
 // ---------- Website widget: live chat (public API) ----------
 // The widget runs on the customer's website, so it calls the Worker without a
 // cookie: starting a chat returns a session token it sends with every later call.
-
-/** What the widget sends to start a chat. Name and email may be empty; the email is required when the widget's chatEmail says so. */
-export interface WidgetChatStart {
-  embedKey: string;
-  name: string;
-  email: string;
-  message: string;
-  /** Cloudflare Turnstile's token while the widget's spam protection is on; null when the chat showed no check. */
-  turnstileToken: string | null;
-  /** The returning visitor's token the widget keeps in this browser; null on a first visit. */
-  visitorToken: string | null;
-}
 
 /** One line of the chat as the customer sees it. Internal notes and most events never reach the widget. */
 /** A file on a message the widget shows. The widget downloads it with the chat's or the visitor's token. */

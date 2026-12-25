@@ -422,7 +422,12 @@ const ticketSeeds: TicketSeed[] = [
     trashedMsAgo: null,
     createdMsAgo: 7 * MINUTE,
     thread: [
-      ["customer", "cu_kwame", "One voice note in our client project has no Transcribe button under it. The other notes in the same thread have one.", 7 * MINUTE],
+      [
+        "customer",
+        "cu_kwame",
+        "One voice note in our client project has no Transcribe button under it. The other notes in the same thread have one.",
+        7 * MINUTE,
+      ],
       ["event", "ag_asad", "joined", 6 * MINUTE],
       ["reply", "ag_asad", "Hi Kwame. Was that note recorded with Basecamp's own mic, or added to the comment another way?", 5 * MINUTE],
       ["customer", "cu_kwame", "I'm not sure, a teammate added it. I'll ask them and get back to you.", 3 * MINUTE],
@@ -792,7 +797,12 @@ const ticketSeeds: TicketSeed[] = [
     trashedMsAgo: null,
     createdMsAgo: 13 * DAY,
     thread: [
-      ["customer", "cu_ava", "Since our team moved to smaller laptops, the columns on our Kanban board look squashed together. Is that a known issue?", 13 * DAY],
+      [
+        "customer",
+        "cu_ava",
+        "Since our team moved to smaller laptops, the columns on our Kanban board look squashed together. Is that a known issue?",
+        13 * DAY,
+      ],
       [
         "reply",
         "ag_asad",
@@ -1411,7 +1421,6 @@ export const widgetSettings: StoredWidgetSettings = {
   spamProtection: true,
   liveChat: true,
   aiFirstResponder: true,
-  chatEmail: "required",
 };
 
 /** The help centre's address isn't seeded: the mock works it out (see help-centre.ts). */

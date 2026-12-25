@@ -96,7 +96,7 @@ export function contactFormProblems(values: ContactFormValues, rules: ContactFor
 // hostnames it lists. So the challenge runs in a small frame on the helpdesk's own
 // address (routes/turnstile-frame.ts), which posts its token to the widget's page.
 
-/** The frame's address under the API, with ?key=<embed key>&origin=<the page's origin>. */
+/** The frame's address under the API, with ?key=<embed key>&origin=<the page's origin>, and &after=<error code> when a check failed just before. */
 export const TURNSTILE_FRAME_PATH = "/widget/turnstile-frame";
 
 /**
@@ -110,14 +110,23 @@ export function turnstileFrameUrl(apiUrl: string, embedKey: string, pageOrigin: 
   return url.toString();
 }
 
+/** The frame's address for the check after one that failed, so the server hears what went wrong. */
+export function turnstileRetryUrl(frameUrl: string, errorCode: string): string {
+  const url = new URL(frameUrl);
+  url.searchParams.set("after", errorCode);
+  return url.toString();
+}
+
 /** Marks the frame's messages, so the widget can tell them from anything else the page posts. */
 export const TURNSTILE_MESSAGE_KIND = "elegantsupport:turnstile";
 
-/** What the frame posts to the page, whenever either changes. */
+/** What the frame posts to the page, whenever any of it changes. */
 export interface TurnstileFrameMessage {
   kind: typeof TURNSTILE_MESSAGE_KIND;
   /** A fresh token, or null before the check passes, once the token expires, and when the check fails. */
   token: string | null;
   /** The check has something to show: a box to tick, or an error. Otherwise the page gives the frame no space. */
   visible: boolean;
+  /** Why the check failed: Turnstile's own code, like "300030", or one of ours, like "script-blocked". Null while it hasn't. */
+  errorCode: string | null;
 }

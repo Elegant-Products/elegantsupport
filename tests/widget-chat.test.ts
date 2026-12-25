@@ -1,11 +1,15 @@
+import { env } from "cloudflare:workers";
 import { eq } from "drizzle-orm";
 import { describe, expect, it, vi } from "vitest";
-import type { Ticket, WidgetChat, WidgetChatSession } from "../src/shared/types";
+import type { Ticket, WidgetChat, WidgetChatSession, WidgetConfig } from "../src/shared/types";
 import { AI_AUTHOR_ID, AI_AUTHOR_NAME } from "../src/worker/ai/author";
 import { hashToken } from "../src/worker/auth/tokens";
 import { runTogether } from "../src/worker/db/client";
-import { agents, users, widgetChatSessions } from "../src/worker/db/schema";
+import { agents, outbox, users, widgetChatSessions } from "../src/worker/db/schema";
 import { addThreadMessage } from "../src/worker/domain/thread";
+import { getFullTicket } from "../src/worker/domain/ticket-records";
+import { jobHandlers } from "../src/worker/jobs/handlers";
+import { runDueJobs } from "../src/worker/jobs/run-jobs";
 import { EventStreamReader, openLiveStream } from "./support/event-stream";
 import { addSatisfaction, addWidget, callWidget } from "./support/widget-world";
 import { addAgent, addWorkspace, callApi, db, jsonRequest, signInAs, withCookie } from "./support/world";
@@ -20,7 +24,15 @@ async function widgetWorkspace() {
 }
 
 function startInput(embedKey: string) {
-  return { embedKey, name: "Marco Rossi", email: "Marco@Example.com", message: "Hi! The contact form stopped sending emails.", turnstileToken: null };
+  return {
+    embedKey,
+    name: "Marco Rossi",
+    email: "Marco@Example.com",
+    subject: "",
+    message: "Hi! The contact form stopped sending emails.",
+    website: "",
+    turnstileToken: null,
+  };
 }
 
 async function startChat(embedKey: string): Promise<WidgetChatSession> {
@@ -81,35 +93,49 @@ describe("starting a chat from the widget", () => {
     expect(response.status).toBe(404);
   });
 
-  it("asks for an email when the widget requires one, and a message", async () => {
-    const { embedKey } = await widgetWorkspace();
-    const noEmail = await callWidget("/widget/chats", "POST", { ...startInput(embedKey), email: "" });
-    expect(noEmail.status).toBe(400);
-    expect(await noEmail.json()).toEqual({ message: "Enter your email address so we can reply if you leave." });
-    const noMessage = await callWidget("/widget/chats", "POST", { ...startInput(embedKey), message: "  " });
-    expect(noMessage.status).toBe(400);
-    const notJson = await callWidget("/widget/chats", "POST", { embedKey });
-    expect(notJson.status).toBe(400);
-  });
-
-  it("takes a chat without an email when the widget allows that", async () => {
+  it("asks for what the form's settings require, always an email and a message", async () => {
     const workspaceId = await addWorkspace();
-    await addAgent(workspaceId);
-    const embedKey = await addWidget(workspaceId, { chatEmail: "optional" });
-    const response = await callWidget("/widget/chats", "POST", { ...startInput(embedKey), name: "", email: "" });
-    expect(response.status).toBe(201);
+    const embedKey = await addWidget(workspaceId, { nameField: "required", subjectField: "required" });
+    const complete = { ...startInput(embedKey), subject: "Contact form" };
+    const problemWith = async (changes: object) => {
+      const response = await callWidget("/widget/chats", "POST", { ...complete, ...changes });
+      expect(response.status).toBe(400);
+      return ((await response.json()) as { message: string }).message;
+    };
+    expect(await problemWith({ name: " " })).toBe("Enter your name.");
+    expect(await problemWith({ email: "" })).toBe("Enter an email address like name@company.com.");
+    expect(await problemWith({ subject: "" })).toBe("Enter a subject.");
+    expect(await problemWith({ message: "  " })).toBe("Write your message.");
+    expect((await callWidget("/widget/chats", "POST", { embedKey })).status).toBe(400);
+
+    const session = await callWidget("/widget/chats", "POST", complete);
+    const { chat } = (await session.json()) as WidgetChatSession;
+    expect((await getFullTicket(db, workspaceId, chat.conversationId)).subject).toBe("Contact form");
   });
 
-  it("offers a message instead when nobody is online or live chat is off", async () => {
-    const { me, embedKey } = await widgetWorkspace();
+  it("starts while everyone is away, and names a customer who gave no name after their address", async () => {
+    const { workspaceId, me, embedKey } = await widgetWorkspace();
     await db.update(agents).set({ availability: "away" }).where(eq(agents.id, me.agentId));
-    const away = await callWidget("/widget/chats", "POST", startInput(embedKey));
-    expect(away.status).toBe(409);
+    const response = await callWidget("/widget/chats", "POST", { ...startInput(embedKey), name: "" });
+    expect(response.status).toBe(201);
+    const { chat } = (await response.json()) as WidgetChatSession;
+    const ticket = await getFullTicket(db, workspaceId, chat.conversationId);
+    expect(ticket.messages[0].authorName).toBe("marco");
+  });
 
+  it("refuses a chat while live chat is off, and one with the hidden field filled in", async () => {
     const workspaceId = await addWorkspace();
-    await addAgent(workspaceId);
     const off = await callWidget("/widget/chats", "POST", startInput(await addWidget(workspaceId, { liveChat: false })));
     expect(off.status).toBe(409);
+    const { embedKey } = await widgetWorkspace();
+    const bot = await callWidget("/widget/chats", "POST", { ...startInput(embedKey), website: "https://spam.example" });
+    expect(bot.status).toBe(403);
+  });
+
+  it("tells the widget where to email instead", async () => {
+    const { embedKey } = await widgetWorkspace();
+    const response = await callWidget(`/widget/config?key=${embedKey}`, "GET", undefined);
+    expect(((await response.json()) as WidgetConfig).supportEmail).toBe("support@example.com");
   });
 
   it("limits how many chats one address can start", async () => {
@@ -251,6 +277,36 @@ describe("the open chat", () => {
 
     await nextPage.close();
     await vi.waitFor(async () => expect(await isOnline()).toBe(false));
+  });
+
+  it("emails a reply only to a customer who has left the website by the time it goes out", async () => {
+    const { workspaceId, cookie, embedKey } = await widgetWorkspace();
+    const email = `${crypto.randomUUID()}@example.com`;
+    const started = await callWidget("/widget/chats", "POST", { ...startInput(embedKey), email });
+    const { token, chat } = (await started.json()) as WidgetChatSession;
+    const reply = async (body: string) => {
+      const sent = await callApi(`/tickets/${chat.conversationId}/messages`, jsonRequest("POST", { kind: "reply", body, attachmentIds: [] }, cookie));
+      expect(sent.status).toBeLessThan(300);
+    };
+    const emailed = async () => {
+      await runDueJobs(db, env, jobHandlers, new Date());
+      const rows = await db.select().from(outbox).where(eq(outbox.toAddress, email));
+      return rows.map((row) => row.textBody);
+    };
+
+    const events = await callWidget("/widget/chat/events", "GET", undefined, { token });
+    const page = new EventStreamReader(events.body!.getReader());
+    await reply("Seen in the widget.");
+    expect(await emailed()).toEqual([]);
+
+    // Written while they were there, but they left before it went out.
+    await reply("Just missed.");
+    await page.close();
+    await vi.waitFor(async () => expect((await getFullTicket(db, workspaceId, chat.conversationId)).chat?.customerOnline).toBe(false));
+    expect(await emailed()).toEqual([expect.stringContaining("Just missed.")]);
+
+    await reply("Sent to their inbox.");
+    expect(await emailed()).toHaveLength(2);
   });
 
   it("ends the chat and then takes a rating once", async () => {

@@ -1,7 +1,7 @@
 import { exports } from "cloudflare:workers";
 import { eq } from "drizzle-orm";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
-import type { StoredWidgetSettings, WidgetChatStart, WidgetConfig, WidgetContactMessage } from "../src/shared/types";
+import type { StoredWidgetSettings, WidgetConfig, WidgetContactMessage } from "../src/shared/types";
 import { customers, tickets, widgetChatSessions } from "../src/worker/db/schema";
 import { writeSettingsDocument } from "../src/worker/domain/workspace-settings";
 import { getHelpCentreHosting, setHelpCentreHosting, type HelpCentreHosting } from "../src/worker/extensions";
@@ -86,16 +86,12 @@ function contactMessage(embedKey: string, turnstileToken: string | null): Widget
   };
 }
 
-function chatStart(embedKey: string, turnstileToken: string | null): WidgetChatStart {
-  return { embedKey, name: "", email: "marco@example.com", message: "Hi! Checkout is broken.", turnstileToken, visitorToken: null };
-}
-
 function sendContactForm(embedKey: string, turnstileToken: string | null, ip = freshIp()): Promise<Response> {
   return callWidget("/widget/conversations", "POST", contactMessage(embedKey, turnstileToken), { ip });
 }
 
 function startChat(embedKey: string, turnstileToken: string | null, ip = freshIp()): Promise<Response> {
-  return callWidget("/widget/chats", "POST", chatStart(embedKey, turnstileToken), { ip });
+  return callWidget("/widget/chats", "POST", contactMessage(embedKey, turnstileToken), { ip });
 }
 
 async function ticketsIn(workspaceId: string) {
@@ -245,8 +241,17 @@ describe("the spam check's frame", () => {
     const html = await response.text();
     expect(html).toContain(`sitekey: "${SITE_KEY}"`);
     expect(html).toContain(`appearance: "interaction-only"`);
-    expect(html).toContain(`window.parent.postMessage({ kind: "elegantsupport:turnstile", token: token, visible: visible }, "${SITE}")`);
+    expect(html).toContain(`window.parent.postMessage({ kind: "elegantsupport:turnstile", token: token, visible: visible, errorCode: errorCode }, "${SITE}")`);
     expect(html).toContain("https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit&onload=onTurnstileLoad");
+  });
+
+  it("logs why the check before it failed, and refuses anything that isn't a code", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    const { embedKey } = await protectedWidget();
+    const path = `/widget/turnstile-frame?key=${embedKey}&origin=${encodeURIComponent(SITE)}`;
+    expect((await callApi(`${path}&after=300030`)).status).toBe(200);
+    expect(warn).toHaveBeenCalledWith("Turnstile failed in the browser", expect.objectContaining({ errorCode: "300030", embedKey }));
+    expect((await callApi(`${path}&after=${encodeURIComponent("<b>hi</b>")}`)).status).toBe(400);
   });
 
   it("refuses a page that isn't one of the widget's websites, or isn't an origin", async () => {
@@ -266,7 +271,7 @@ describe("the spam check's frame", () => {
     const response = await frame(embedKey, INSTALL);
     expect(response.status).toBe(200);
     expect(frameAncestorsOf(response)).toBe(INSTALL);
-    expect(await response.text()).toContain(`token: token, visible: visible }, "${INSTALL}")`);
+    expect(await response.text()).toContain(`token: token, visible: visible, errorCode: errorCode }, "${INSTALL}")`);
   });
 
   it("answers for a help centre a host serves on another hostname, posting only to it", async () => {
@@ -276,7 +281,7 @@ describe("the spam check's frame", () => {
     const response = await frame(embedKey, HOSTED_HELP_CENTRE);
     expect(response.status).toBe(200);
     expect(frameAncestorsOf(response)).toBe(`${HOSTED_HELP_CENTRE} ${INSTALL}`);
-    expect(await response.text()).toContain(`token: token, visible: visible }, "${HOSTED_HELP_CENTRE}")`);
+    expect(await response.text()).toContain(`token: token, visible: visible, errorCode: errorCode }, "${HOSTED_HELP_CENTRE}")`);
   });
 
   it("refuses another workspace's help centre, and a page that's neither a help centre nor an allowed website", async () => {

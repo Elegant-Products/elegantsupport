@@ -34,7 +34,7 @@ type EditableSettings = WidgetSettingsInput;
 
 /**
  * Settings → Website widget: install it on your site, choose what customers
- * see (article suggestions, AI answers, live chat, the contact form), with a
+ * see (article suggestions, AI answers, the form, live chat), with a
  * working preview on the right.
  */
 export function WidgetSettingsPage() {
@@ -83,7 +83,6 @@ function editableFrom(settings: WidgetSettings): EditableSettings {
     spamProtection: settings.spamProtection,
     liveChat: settings.liveChat,
     aiFirstResponder: settings.aiFirstResponder,
-    chatEmail: settings.chatEmail,
   };
 }
 
@@ -177,8 +176,8 @@ function WidgetForm({ saved }: { saved: WidgetSettings }) {
         </Panel>
 
         <AnswersPanel settings={settings} onChange={change} />
-        <ChatPanel settings={settings} onChange={change} />
         <ContactFormPanel settings={settings} onChange={change} />
+        <ChatPanel settings={settings} onChange={change} />
 
         <FormFooter error={saveError} unsaved={isDirty}>
           <Button type="submit" variant="primary" loading={saveWidget.isPending}>
@@ -229,10 +228,6 @@ function AnswersPanel({ settings, onChange }: { settings: EditableSettings; onCh
 
 function ChatPanel({ settings, onChange }: { settings: EditableSettings; onChange: ChangeSetting }) {
   const { t } = useTranslation("settings");
-  const emailOptions: SelectOption<"required" | "optional">[] = [
-    { value: "required", label: t("widget.fieldRules.required") },
-    { value: "optional", label: t("widget.fieldRules.optional") },
-  ];
 
   return (
     <Panel title={t("widget.chat.title")} description={t("widget.chat.description")}>
@@ -243,22 +238,12 @@ function ChatPanel({ settings, onChange }: { settings: EditableSettings; onChang
         description={t("widget.chat.enabledHint")}
       />
       {settings.liveChat ? (
-        <>
-          <Switch
-            checked={settings.aiFirstResponder}
-            onChange={(value) => onChange("aiFirstResponder", value)}
-            label={t("widget.chat.aiFirst")}
-            description={t("widget.chat.aiFirstHint")}
-          />
-          <Select
-            label={t("widget.chat.email")}
-            hint={t("widget.chat.emailHint")}
-            options={emailOptions}
-            value={settings.chatEmail}
-            onChange={(value) => onChange("chatEmail", value)}
-            fieldClassName="max-w-xs"
-          />
-        </>
+        <Switch
+          checked={settings.aiFirstResponder}
+          onChange={(value) => onChange("aiFirstResponder", value)}
+          label={t("widget.chat.aiFirst")}
+          description={t("widget.chat.aiFirstHint")}
+        />
       ) : null}
     </Panel>
   );
@@ -326,7 +311,7 @@ function LivePreview({ settings }: { settings: EditableSettings }) {
       <div className="flex justify-center rounded-panel border border-line bg-widget-page p-2">
         {workspace.data && satisfaction.data ? (
           <WidgetPreview
-            key={`${settings.layout}-${settings.liveChat}-${settings.aiFirstResponder}-${settings.chatEmail}-${teamOnline}`}
+            key={`${settings.layout}-${settings.liveChat}-${settings.aiFirstResponder}-${teamOnline}`}
             settings={settings}
             satisfaction={satisfaction.data}
             brandColor={workspace.data.brandColor}

@@ -1,11 +1,13 @@
 import type { Id, KbArticle, WidgetArticle, WidgetArticleSummary } from "../../shared/types";
 import { stripMarkdown } from "../../shared/markdown";
 import { matchArticles } from "../../shared/widget";
-import type { AnswerSource, LiveWidget, WidgetAnswer, WidgetChatMode, WidgetSource } from "./widget-source";
+import type { ChatOpening } from "./chat-conversation";
+import { startLiveChat } from "./start-live-chat";
+import type { AnswerSource, LiveWidget, WidgetAnswer, WidgetContactForm, WidgetSource } from "./widget-source";
 
 /**
  * The dashboard's preview of the widget: articles from the knowledge base the
- * dashboard already loaded, and a contact form that sends nothing. The AI answer
+ * dashboard already loaded, and a form that sends nothing. The AI answer
  * and the chat are simulated, except on the demo page against the Worker, which
  * passes `live` and uses the real ones.
  */
@@ -59,11 +61,12 @@ interface PreviewSourceOptions {
   teammateName: string;
 }
 
-function chatModeFor({ live, teammateName }: PreviewSourceOptions): WidgetChatMode {
+/** The form starts a chat with a made-up teammate, or a real one on the demo page against the Worker. */
+function startChat({ live, teammateName }: PreviewSourceOptions, form: WidgetContactForm): Promise<ChatOpening> {
   if (live) {
-    return { kind: "live", ...live };
+    return startLiveChat(live, form);
   }
-  return { kind: "simulated", teammateName };
+  return Promise.resolve({ kind: "simulated", teammateName, message: form.message });
 }
 
 export function createPreviewSource(articles: KbArticle[], options: PreviewSourceOptions): WidgetSource {
@@ -77,10 +80,10 @@ export function createPreviewSource(articles: KbArticle[], options: PreviewSourc
     suggestArticles: (question) => Promise.resolve(summariesOf(matchArticles(published, question))),
     getArticle: (articleId) => findArticle(published, articleId),
     answer,
+    startChat: (form) => startChat(options, form),
     sendMessage: () => Promise.resolve(),
-    turnstileFrameUrl: null,
-    canAttachFiles: true,
-    chat: chatModeFor(options),
+    turnstileFrameUrl: live?.turnstileFrameUrl ?? null,
+    supportEmail: null,
     history: live,
   };
 }

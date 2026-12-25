@@ -19,12 +19,10 @@
     "getAnswer": "Get an answer",
     "continue": "Continue",
     "matching": "Articles that might help",
-    "emailUs": "Email us",
     "contactTitle": "Send us a message",
     "contactBody": "We'll reply by email.",
-    "chatTitle": "Chat with us",
-    "chatOnline": "We're online and usually reply in a few minutes.",
-    "chatAway": "We're away right now. Leave a message and we'll email you.",
+    "online": "We're online and usually reply in a few minutes.",
+    "away": "We're away right now. Leave a message and we'll email you.",
     "articlesFailed": "Articles couldn't load. Keep typing to try again.",
     "historyTitle": "Your conversations"
   },
@@ -58,7 +56,8 @@
       "subject": "Enter a subject.",
       "message": "Write your message."
     },
-    "failed": "Your message wasn't sent. Check your connection and try again."
+    "failed": "Your message wasn't sent. Check your connection and try again.",
+    "emailInstead": "Email us instead"
   },
   "sent": {
     "title": "We got your message",
@@ -87,9 +86,9 @@
     "aiName": "AI teammate",
     "yours": "Your chat",
     "dismissReply": "Close this message",
-    "aiGreeting": "Hi! I'm the AI teammate. Ask me anything and I'll answer from the help centre, or bring in a person.",
     "aiReply": "Here's what usually fixes that: update to the latest version, then clear your site's cache. If it still happens, tell me and I'll bring in someone from the team.",
-    "waiting": "Someone from the team will be with you shortly.",
+    "waiting": "Someone from the team will be with you shortly. If you leave, we'll reply by email.",
+    "waitingAway": "We're away right now. We'll reply here, and by email if you leave.",
     "joined": "{{name}} joined the chat",
     "teammateReply": "Hi, {{name}} here. I've read the conversation and I'm looking into it now.",
     "teammateFollowUp": "Thanks, that helps. Give me a moment to check.",
@@ -100,17 +99,10 @@
     "end": "End chat",
     "online": "Online",
     "away": "Away",
-    "detailsTitle": "Before we start",
-    "detailsBody": "Your email lets us follow up if the chat gets cut off.",
-    "start": "Start chat",
-    "awayTitle": "We're away right now",
-    "awayBody": "Leave a message and we'll reply by email as soon as we're back.",
-    "leaveMessage": "Leave a message",
     "endedTitle": "Chat ended",
     "endedBody": "We've emailed you a copy of the conversation.",
     "failed": "That didn't go through. Check your connection and try again.",
-    "downloadFailed": "That file couldn't download. Try again.",
-    "checking": "Getting your chat ready…"
+    "downloadFailed": "That file couldn't download. Try again."
   },
   "away": {
     "today": "We're away. We reply from {{time}}.",
@@ -118,8 +110,9 @@
   },
   "check": {
     "frameTitle": "Spam check by Cloudflare Turnstile",
-    "waiting": "Wait for the spam check to finish, then try again.",
-    "failed": "We couldn't confirm you're human. Try again."
+    "waiting": "Checking for spam. Your message sends by itself in a moment.",
+    "failed": "We couldn't confirm you're human. Try again.",
+    "stopped": "The spam check didn't finish, so your message hasn't been sent."
   },
   "history": {
     "title": "Your conversations",

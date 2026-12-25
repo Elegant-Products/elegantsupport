@@ -30,6 +30,10 @@ const TURNSTILE_SCRIPT = "https://challenges.cloudflare.com/turnstile/v0/api.js?
 const frameSchema = z.object({
   key: z.string().min(1).max(100),
   origin: z.string().min(1).max(300),
+  after: z
+    .string()
+    .regex(/^[\w-]{1,40}$/)
+    .optional(),
 });
 
 /** The page's origin exactly as a browser writes it ("https://elegantproducts.ai"), since it goes into a header. */
@@ -55,22 +59,27 @@ function scriptValue(value: unknown): string {
  * Renders Turnstile and posts every token (null when it expires or fails) to the page that
  * holds the frame. Turnstile draws something only when the visitor has to do something
  * ("interaction-only"); the page hears when, so it keeps no empty space for the frame.
+ * A browser Turnstile doesn't support, or one that blocks its script, counts as failed too.
  */
 function frameScript(frame: TurnstileFrame, parentOrigin: string): string {
   return `
-function tell(token, visible) {
-  window.parent.postMessage({ kind: ${scriptValue(TURNSTILE_MESSAGE_KIND)}, token: token, visible: visible }, ${scriptValue(parentOrigin)});
+function tell(token, visible, errorCode) {
+  window.parent.postMessage({ kind: ${scriptValue(TURNSTILE_MESSAGE_KIND)}, token: token, visible: visible, errorCode: errorCode }, ${scriptValue(parentOrigin)});
 }
+window.addEventListener("error", function (event) {
+  if (event.target instanceof HTMLScriptElement) { tell(null, false, "script-blocked"); }
+}, true);
 window.onTurnstileLoad = function () {
   turnstile.render("#check", {
     sitekey: ${scriptValue(frame.siteKey)},
     theme: "light",
     size: "flexible",
     appearance: "interaction-only",
-    callback: function (token) { tell(token, false); },
-    "expired-callback": function () { tell(null, false); },
-    "before-interactive-callback": function () { tell(null, true); },
-    "error-callback": function () { tell(null, true); }
+    callback: function (token) { tell(token, false, null); },
+    "expired-callback": function () { tell(null, false, null); },
+    "before-interactive-callback": function () { tell(null, true, null); },
+    "unsupported-callback": function () { tell(null, true, "unsupported-browser"); },
+    "error-callback": function (errorCode) { tell(null, true, String(errorCode)); }
   });
 };`;
 }
@@ -113,11 +122,14 @@ function contentSecurityPolicy(nonce: string, parentOrigin: string, appOrigin: s
 }
 
 turnstileFrameRoutes.get(TURNSTILE_FRAME_PATH, queryParams(frameSchema), async (context) => {
-  const { key, origin } = context.req.valid("query");
+  const { key, origin, after } = context.req.valid("query");
   const parentOrigin = pageOrigin(origin);
   const appOrigin = requestOrigin(context);
   const caller = { embedKey: key, origin: parentOrigin, appOrigin, ip: context.req.header("CF-Connecting-IP") };
   const frame = await getTurnstileFrame(context.env, context.var.db, caller, new Date());
+  if (after !== undefined) {
+    console.warn("Turnstile failed in the browser", { errorCode: after, embedKey: key, userAgent: context.req.header("User-Agent") });
+  }
   const nonce = randomToken();
   context.header("Content-Security-Policy", contentSecurityPolicy(nonce, parentOrigin, appOrigin));
   context.header("Cache-Control", "no-store");

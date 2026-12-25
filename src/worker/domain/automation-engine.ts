@@ -20,6 +20,7 @@ import { isoTime } from "../lib/time";
 import { findAvailableAgent, findLiveSavedReply, isLiveTag, toAutomationRule } from "./automation-records";
 import { mayReplyAutomatically } from "./automatic-replies";
 import { getBusinessHours } from "./business-hours";
+import { someoneIsOnline } from "./chat-team";
 import { takeNextTurn, type TeamMember } from "./round-robin";
 import { addEvent, addThreadMessage } from "./thread";
 import type { TicketChanger } from "./ticket-effects";
@@ -190,7 +191,11 @@ async function countRun(run: Run, rule: AutomationRule): Promise<void> {
 
 async function sendAwayReply(run: Run): Promise<void> {
   const awayReply = run.hours.awayReply;
-  if (!awayReply.enabled || run.ticket.channel === "chat" || isOpenAt(run.hours, run.now)) {
+  if (!awayReply.enabled || isOpenAt(run.hours, run.now)) {
+    return;
+  }
+  // Someone is there to answer the chat, whatever the hours say.
+  if (run.ticket.channel === "chat" && (await someoneIsOnline(run.db, run.workspaceId))) {
     return;
   }
   await sendWorkspaceReply(run, AUTOMATION_AUTHOR_ID, awayReply.body, []);

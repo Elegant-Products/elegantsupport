@@ -1,19 +1,19 @@
 import { useTranslation } from "react-i18next";
-import { Mail, MessageCircle, type LucideIcon } from "lucide-react";
+import { MessageCircle } from "lucide-react";
 import { WorkspaceLogo } from "../components/workspace-logo";
 import type { Id } from "../../shared/types";
 import { AuthorMark } from "./author-mark";
 import { AwayNotice } from "./away-notice";
 import { HistoryStep } from "./history-step";
 import type { HomeActions } from "./home-actions";
-import { ContactButtons, QuestionForm, SuggestedArticles } from "./home-parts";
+import { ContactButton, QuestionForm, SuggestedArticles } from "./home-parts";
 import { OpenChatCard } from "./open-chat-card";
 import { brandName, type WidgetBrand } from "./widget-header";
 import type { LiveWidget } from "./widget-source";
 
 /** The tabs layout's three tabs. */
 
-/** Home: a tall header with the welcome, a card over its edge that goes to the chat, and the most read articles. Email is on the Messages tab. */
+/** Home: a tall header with the welcome, a card over its edge that goes to the form or the open chat, and the most read articles. */
 export function HomeTab({ actions, brand }: { actions: HomeActions; brand: WidgetBrand }) {
   return (
     <div className="flex min-h-0 flex-1 flex-col">
@@ -41,7 +41,7 @@ function GreetingMark({ actions, brand }: { actions: HomeActions; brand: WidgetB
   return <WorkspaceLogo size="large" name={brand.workspaceName} logoUrl={brand.logoUrl} brandColor={brand.brandColor} />;
 }
 
-/** Under the welcome: when the team is back, or whether someone is there to chat. */
+/** Under the welcome: when the team is back, or how soon to expect a reply. */
 function HomeStatus({ actions, brand }: { actions: HomeActions; brand: WidgetBrand }) {
   const { t } = useTranslation("widget");
   if (brand.awayUntil) {
@@ -50,41 +50,26 @@ function HomeStatus({ actions, brand }: { actions: HomeActions; brand: WidgetBra
   if (!actions.liveChat) {
     return null;
   }
-  return <p className="mt-1">{actions.teamOnline ? t("home.chatOnline") : t("home.chatAway")}</p>;
+  return <p className="mt-1">{actions.teamOnline ? t("home.online") : t("home.away")}</p>;
 }
 
-/** The one thing to do first: back to the open chat, a new one, or a message where there is no live chat. */
+/** The one thing to do first: back to the open chat, or write to the team. */
 function MainCard({ actions }: { actions: HomeActions }) {
   const { t } = useTranslation("widget");
   if (actions.chat.started) {
     return <OpenChatCard chat={actions.chat} brandColor={actions.brandColor} raised />;
   }
-  if (!actions.liveChat) {
-    return <StartCard icon={Mail} brandColor={actions.brandColor} title={t("home.contactTitle")} body={t("home.contactBody")} onStart={actions.onContact} />;
-  }
-  return <StartCard icon={MessageCircle} brandColor={actions.brandColor} title={t("home.chatTitle")} onStart={actions.chat.show} />;
-}
-
-interface StartCardProps {
-  icon: LucideIcon;
-  brandColor: string;
-  title: string;
-  body?: string;
-  onStart: () => void;
-}
-
-function StartCard({ icon: Icon, brandColor, title, body, onStart }: StartCardProps) {
   return (
     <button
       type="button"
-      onClick={onStart}
+      onClick={actions.onContact}
       className="flex w-full items-center justify-between gap-3 rounded-xl bg-widget-bg p-4 text-left text-[14px] text-widget-text shadow-[0_4px_16px_rgb(20_28_60/0.14)] hover:bg-widget-sunken"
     >
       <span className="flex flex-col gap-0.5">
-        <span className="font-semibold">{title}</span>
-        {body ? <span className="text-[13px] text-widget-muted">{body}</span> : null}
+        <span className="font-semibold">{t("home.contactTitle")}</span>
+        {actions.liveChat ? null : <span className="text-[13px] text-widget-muted">{t("home.contactBody")}</span>}
       </span>
-      <Icon className="size-5 shrink-0" style={{ color: brandColor }} aria-hidden="true" />
+      <MessageCircle className="size-5 shrink-0" style={{ color: actions.brandColor }} aria-hidden="true" />
     </button>
   );
 }
@@ -111,7 +96,7 @@ export function MessagesTab({ actions, history, onOpenConversation }: MessagesTa
       {chat.started ? <OpenChatCard chat={chat} brandColor={brandColor} /> : null}
       {history ? <HistoryStep live={history} brandColor={brandColor} openChat={chat} onBack={null} onOpen={onOpenConversation} /> : null}
       {showsNone ? <p className="text-[14px] text-widget-muted">{t("history.empty")}</p> : null}
-      <ContactButtons actions={actions} />
+      <ContactButton actions={actions} />
     </div>
   );
 }
