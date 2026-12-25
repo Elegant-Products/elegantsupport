@@ -1,15 +1,15 @@
 import { useCallback, useEffect, useState } from "react";
 import type { Id } from "../../shared/types";
 import type { ChatEntry, ResumedChat } from "./chat-conversation";
-import { forgetChat, readChatMemory, updateChatMemory } from "./chat-memory";
-import { WidgetApiError } from "./widget-api";
+import { updateChatMemory } from "./chat-memory";
+import { findOpenChat } from "./open-chat";
 import type { WidgetChatMode } from "./widget-source";
 
 /**
  * The customer's one chat, kept going whatever the widget shows. Leaving the chat's screen
  * or closing the widget only hides it, so its connection stays open, replies keep arriving
  * and the ones not seen yet are counted. On the website's next page it is picked up again
- * from the browser's memory (chat-memory.ts).
+ * (open-chat.ts).
  */
 
 export type ChatReply = Extract<ChatEntry, { kind: "agent" }>;
@@ -69,11 +69,6 @@ function countUnread(replies: ChatReply[], seenReplyId: string | null): number {
   return replies.length - (seenIndex + 1);
 }
 
-/** The server no longer has the chat, or its token expired. */
-function isGone(failure: unknown): boolean {
-  return failure instanceof WidgetApiError && (failure.status === 401 || failure.status === 404);
-}
-
 interface HeldChatOptions {
   mode: WidgetChatMode;
   widgetOpen: boolean;
@@ -94,36 +89,21 @@ export function useHeldChat({ mode, widgetOpen, sideBySide }: HeldChatOptions): 
     setScreen((current) => current ?? { key: 1, resume: null });
   }, []);
 
-  // The chat from the website's previous page, if it is still open.
+  // The chat from an earlier page or visit, if it is still open.
   useEffect(() => {
     if (mode.kind !== "live") {
       return;
     }
-    const memory = readChatMemory(mode.embedKey);
-    if (!memory) {
-      return;
-    }
     let current = true;
-    mode.api.getChat(memory.token).then(
-      (chat) => {
-        if (chat.status === "ended") {
-          forgetChat(mode.embedKey);
-          return;
-        }
-        if (!current) {
-          return;
-        }
-        setSeenReplyId(memory.seenReplyId);
-        setDismissedReplyId(memory.dismissedReplyId);
-        // The customer may have started another chat while this one loaded.
-        setScreen((existing) => existing ?? { key: 1, resume: { token: memory.token, chat } });
-      },
-      (failure) => {
-        if (isGone(failure)) {
-          forgetChat(mode.embedKey);
-        }
-      },
-    );
+    void findOpenChat(mode).then((found) => {
+      if (!found || !current) {
+        return;
+      }
+      setSeenReplyId(found.seenReplyId);
+      setDismissedReplyId(found.dismissedReplyId);
+      // The customer may have started another chat while this one loaded.
+      setScreen((existing) => existing ?? { key: 1, resume: found.resume });
+    });
     return () => {
       current = false;
     };
