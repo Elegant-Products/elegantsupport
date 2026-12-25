@@ -221,7 +221,7 @@ export async function setWidgetTyping(env: Env, db: Db, session: ChatSession, ty
     .update(tickets)
     .set({ chatCustomerTyping: typing })
     .where(and(eq(tickets.workspaceId, session.workspaceId), eq(tickets.id, ticket.id)));
-  await publishLiveEvent(env, session.workspaceId, { type: "ticket_changed", ticketId: ticket.id });
+  await publishLiveEvent(env, session.workspaceId, { type: "customer_typing", ticketId: ticket.id, typing });
 }
 
 /** The widget opened or closed its live connection: the dashboard shows whether the customer is still there. */

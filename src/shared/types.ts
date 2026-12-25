@@ -428,6 +428,8 @@ export interface TicketPresence {
 /** Pushed to the dashboard as things happen, over the Worker's event stream (Server-Sent Events). */
 export type LiveEvent =
   | { type: "ticket_changed"; ticketId: Id }
+  /** The customer started or stopped typing in a live chat. It carries the answer, so nothing is fetched again. */
+  | { type: "customer_typing"; ticketId: Id; typing: boolean }
   | { type: "chat_arrived"; ticketId: Id; customerName: string }
   | { type: "notification_created"; notification: Notification; delivery: NotificationDelivery }
   /** A list other than the tickets changed: tags, saved replies, or what is in Trash. */

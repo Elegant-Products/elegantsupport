@@ -122,7 +122,7 @@ export function simulateCustomerReply(ticket: Ticket): void {
   setTimeout(() => {
     if (ticket.chat && customerCanReply(ticket)) {
       ticket.chat.customerTyping = true;
-      publishChange(ticket);
+      publish({ type: "customer_typing", ticketId: ticket.id, typing: true });
     }
   }, TYPING_STARTS_MS);
 

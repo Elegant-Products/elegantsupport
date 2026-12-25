@@ -489,6 +489,16 @@ function keyForRecords(records: LiveRecords): QueryKey {
   return ["trash"];
 }
 
+/** Shows or hides "Marco is typing" in the open chat. Only the conversation shows it, so the lists and counts stay as they are. */
+function showCustomerTyping(queryClient: QueryClient, ticketId: Id, typing: boolean): void {
+  queryClient.setQueryData<Ticket>(keys.ticket(ticketId), (ticket) => {
+    if (!ticket?.chat) {
+      return ticket;
+    }
+    return { ...ticket, chat: { ...ticket.chat, customerTyping: typing } };
+  });
+}
+
 /**
  * Keeps tickets, inbox counts, notifications, tags, saved replies and Trash
  * current as live events arrive (a chat message, a customer typing, a new
@@ -515,6 +525,8 @@ export function useLiveEvents(onEvent: (event: LiveEvent) => void) {
         }
       } else if (event.type === "records_changed") {
         void queryClient.invalidateQueries({ queryKey: keyForRecords(event.records) });
+      } else if (event.type === "customer_typing") {
+        showCustomerTyping(queryClient, event.ticketId, event.typing);
       } else {
         void queryClient.invalidateQueries({ queryKey: keys.tickets });
         void queryClient.invalidateQueries({ queryKey: keys.inboxCounts });
