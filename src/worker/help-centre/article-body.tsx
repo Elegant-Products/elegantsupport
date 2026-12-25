@@ -1,8 +1,7 @@
 import type { Child } from "hono/jsx";
 import type { TFunction } from "i18next";
-import { MarkdownManager } from "@tiptap/markdown";
 import type { JSONContent } from "@tiptap/react";
-import { articleExtensions } from "../../web/components/rich-text-extensions";
+import { parseArticleMarkdown } from "../../web/components/parse-article";
 import { firstFreeSlug, slugFrom } from "../../shared/slugs";
 
 /**
@@ -22,16 +21,6 @@ export interface ArticleHeading {
 export interface ParsedArticle {
   doc: JSONContent;
   headings: ArticleHeading[];
-}
-
-let markdownManager: MarkdownManager | null = null;
-
-/** Made on first use: a Worker can't do this work at module scope. */
-function manager(): MarkdownManager {
-  if (!markdownManager) {
-    markdownManager = new MarkdownManager({ extensions: articleExtensions() });
-  }
-  return markdownManager;
 }
 
 function textOf(node: JSONContent): string {
@@ -54,7 +43,7 @@ function uniqueId(text: string, used: Set<string>): string {
 
 /** Parses the Markdown and gives every top-level heading an id. */
 export function parseArticle(markdown: string): ParsedArticle {
-  const doc = manager().parse(markdown);
+  const doc = parseArticleMarkdown(markdown);
   const headings: ArticleHeading[] = [];
   const used = new Set<string>();
   for (const node of doc.content ?? []) {

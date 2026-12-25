@@ -1161,9 +1161,18 @@ export interface WidgetArticleSummary {
   title: string;
 }
 
-/** An article opened in the widget, as Markdown. */
+/** A piece of an article's parsed text: a paragraph, a list, an image, or text with its marks (bold, a link…). */
+export interface ArticleNode {
+  type?: string;
+  text?: string;
+  attrs?: Record<string, unknown>;
+  marks?: { type: string; attrs?: Record<string, unknown> }[];
+  content?: ArticleNode[];
+}
+
+/** An article opened in the widget, parsed, since widget.js is too small to carry a Markdown parser. */
 export interface WidgetArticle extends WidgetArticleSummary {
-  body: string;
+  body: ArticleNode;
 }
 
 /** The widget's form, as POST /api/widget/chats takes it with live chat on, and POST /api/widget/conversations with it off. Empty name or subject when the form doesn't ask. */

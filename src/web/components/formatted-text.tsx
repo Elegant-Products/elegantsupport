@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { resolveExtensions, type JSONContent } from "@tiptap/react";
 import { MarkdownManager } from "@tiptap/markdown";
+import { isWebOrEmailLink } from "../../shared/links";
 import { cx } from "../lib/cx";
 import { compactExtensions } from "./rich-text-extensions";
 
@@ -21,8 +22,6 @@ function parse(markdown: string): JSONContent {
   return parser.parse(markdown);
 }
 
-const SAFE_LINK = /^(https?:|mailto:)/i;
-
 function withMark(content: ReactNode, mark: { type: string; attrs?: Record<string, unknown> }, key: number): ReactNode {
   if (mark.type === "bold") {
     return <strong key={key}>{content}</strong>;
@@ -34,7 +33,7 @@ function withMark(content: ReactNode, mark: { type: string; attrs?: Record<strin
     return <s key={key}>{content}</s>;
   }
   const href = String(mark.attrs?.href ?? "");
-  if (mark.type === "link" && SAFE_LINK.test(href)) {
+  if (mark.type === "link" && isWebOrEmailLink(href)) {
     return (
       <a key={key} href={href} target="_blank" rel="noreferrer noopener" className="text-brand-ink underline">
         {content}

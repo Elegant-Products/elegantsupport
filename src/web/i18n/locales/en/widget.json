@@ -29,7 +29,9 @@
   "article": {
     "stillNeedHelp": "Didn't answer your question?",
     "contact": "Send us a message",
-    "failed": "This article couldn't load. Check your connection and try again."
+    "failed": "This article couldn't load. Check your connection and try again.",
+    "openImage": "Open image: {{alt}}",
+    "openUntitledImage": "Open image"
   },
   "answer": {
     "from": "Answer from the help centre",

@@ -12,6 +12,7 @@ import type {
   Workspace,
 } from "../../shared/types";
 import { matchArticles } from "../../shared/widget";
+import { parseArticleMarkdown } from "../../web/components/parse-article";
 import type { Db } from "../db/client";
 import { widgetStrings } from "../help-centre/i18n";
 import { notFound, RequestError } from "../lib/errors";
@@ -139,7 +140,7 @@ export async function getWidgetArticle(db: Db, caller: WidgetCaller, articleId: 
     throw notFound("article");
   }
   await countArticleView(db, workspace.id, article.id);
-  return { id: article.id, title: article.title, body: article.body };
+  return { id: article.id, title: article.title, body: parseArticleMarkdown(article.body) };
 }
 
 // ---------- The spam check ----------

@@ -166,7 +166,14 @@ describe("articles in the widget", () => {
     const { embedKey, emails, draft } = await workspaceWithArticles();
     const response = await callWidget(`/widget/articles/${emails.id}?key=${embedKey}`, "GET", undefined);
     expect(response.status).toBe(200);
-    expect((await response.json()) as WidgetArticle).toEqual({ id: emails.id, title: "Notification emails aren't arriving", body: "Check your SMTP plugin." });
+    expect((await response.json()) as WidgetArticle).toEqual({
+      id: emails.id,
+      title: "Notification emails aren't arriving",
+      body: {
+        type: "doc",
+        content: [{ type: "paragraph", content: [{ type: "text", text: "Check your SMTP plugin." }] }],
+      },
+    });
     const row = await db.query.kbArticles.findFirst({ where: eq(kbArticles.id, emails.id) });
     expect(row?.views).toBe(41);
     expect((await callWidget(`/widget/articles/${draft.id}?key=${embedKey}`, "GET", undefined)).status).toBe(404);

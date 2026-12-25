@@ -15,6 +15,7 @@ export * from "./help-centre";
 export * from "./images";
 export * from "./inbound-address";
 export * from "./inbox-views";
+export * from "./links";
 export * from "./markdown";
 export * from "./message-preview";
 export * from "./names";

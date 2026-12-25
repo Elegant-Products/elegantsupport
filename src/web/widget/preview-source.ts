@@ -1,6 +1,7 @@
 import type { Id, KbArticle, WidgetArticle, WidgetArticleSummary } from "../../shared/types";
 import { stripMarkdown } from "../../shared/markdown";
 import { matchArticles } from "../../shared/widget";
+import { parseArticleMarkdown } from "../components/parse-article";
 import type { ChatOpening } from "./chat-conversation";
 import { startLiveChat } from "./start-live-chat";
 import type { AnswerSource, LiveWidget, WidgetAnswer, WidgetContactForm, WidgetSource } from "./widget-source";
@@ -51,7 +52,7 @@ function findArticle(articles: KbArticle[], articleId: Id): Promise<WidgetArticl
   if (!article) {
     return Promise.reject(new Error("That article isn't published."));
   }
-  return Promise.resolve({ id: article.id, title: article.title, body: article.body });
+  return Promise.resolve({ id: article.id, title: article.title, body: parseArticleMarkdown(article.body) });
 }
 
 interface PreviewSourceOptions {

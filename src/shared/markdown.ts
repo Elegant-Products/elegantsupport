@@ -1,6 +1,6 @@
 /**
  * Article text without the Markdown plain text can't show: images are dropped, links keep only
- * their text, and the symbols for bold, code and headings go. The widget's previews and the help
+ * their text, and the symbols for bold, code and headings go. The widget preview's answers and the help
  * centre's excerpts use it; web and Worker share it.
  */
 

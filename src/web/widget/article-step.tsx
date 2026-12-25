@@ -1,6 +1,6 @@
 import { useTranslation } from "react-i18next";
 import type { WidgetArticleSummary } from "../../shared/types";
-import { stripMarkdown } from "../../shared/markdown";
+import { ArticleBody } from "./article-body";
 import { failureText } from "./widget-api";
 import type { WidgetSource } from "./widget-source";
 import { useLoad } from "./use-widget-content";
@@ -20,12 +20,15 @@ export function ArticleStep({ article, source, brandColor, onBack, onStillNeedHe
   const { result, retry } = useLoad(() => source.getArticle(article.id));
 
   return (
-    <div className="flex flex-col gap-3 p-[18px]">
-      <WidgetBackButton onBack={onBack} />
-      <h3 className="text-[18px] font-semibold text-widget-text">{article.title}</h3>
+    <div className="flex flex-col gap-3 px-[18px] pb-[18px]">
+      {/* Stays in sight in a long article, and keeps the text from running under the window's buttons. */}
+      <div className="sticky top-0 -mx-[18px] bg-widget-bg px-[18px] pt-[18px] pb-2">
+        <WidgetBackButton onBack={onBack} />
+      </div>
+      <h3 className="text-[21px] leading-tight font-semibold text-widget-text">{article.title}</h3>
       {result.state === "loading" ? <ArticleSkeleton /> : null}
       {result.state === "failed" ? <WidgetFailure message={failureText(result.error, t("article.failed"))} brandColor={brandColor} onRetry={retry} /> : null}
-      {result.state === "loaded" ? <PlainMarkdown text={result.data.body} /> : null}
+      {result.state === "loaded" ? <ArticleBody body={result.data.body} brandColor={brandColor} /> : null}
       <div className="mt-2 flex flex-col gap-2 border-t border-widget-line pt-3">
         <p className="text-[13px] text-widget-muted">{t("article.stillNeedHelp")}</p>
         <WidgetButton brandColor={brandColor} variant="link" className="self-start" onClick={onStillNeedHelp}>
@@ -43,22 +46,6 @@ function ArticleSkeleton() {
       <span className="h-3 w-full rounded bg-widget-sunken" />
       <span className="h-3 w-11/12 rounded bg-widget-sunken" />
       <span className="h-3 w-4/5 rounded bg-widget-sunken" />
-    </div>
-  );
-}
-
-/** Article text without Markdown symbols, for the small panel. */
-function PlainMarkdown({ text }: { text: string }) {
-  const paragraphs = stripMarkdown(text)
-    .split(/\n{2,}/)
-    .filter((paragraph) => paragraph.trim() !== "");
-  return (
-    <div className="flex flex-col gap-2 text-[14px] leading-relaxed text-widget-text">
-      {paragraphs.map((paragraph, index) => (
-        <p key={index} className="whitespace-pre-line">
-          {paragraph}
-        </p>
-      ))}
     </div>
   );
 }
