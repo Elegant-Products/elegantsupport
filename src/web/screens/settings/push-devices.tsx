@@ -169,9 +169,14 @@ function TestResult({ device, answer, onAnswer }: { device: PushDevice; answer: 
       </Callout>
     );
   }
+  return <DidItShow question={t("push.didItShow", { device: device.label })} onAnswer={onAnswer} />;
+}
+
+function DidItShow({ question, onAnswer }: { question: string; onAnswer: (answer: TestAnswer) => void }) {
+  const { t } = useTranslation("notification-settings");
   return (
     <div className="flex flex-wrap items-center gap-2">
-      <span className="text-[13px] text-ink">{t("push.didItShow", { device: device.label })}</span>
+      <span className="text-[13px] text-ink">{question}</span>
       <Button size="small" onClick={() => onAnswer("works")}>
         {t("push.yes")}
       </Button>
@@ -242,17 +247,41 @@ function PushHereNote({ here }: { here: PushHere }) {
 /** The desktop app shows notifications without push. The test shows one the same way a real one does. */
 function DesktopAppNote() {
   const { t } = useTranslation("notification-settings");
+  const [answer, setAnswer] = useState<TestAnswer | null>(null);
 
   function sendTest() {
     desktopApp?.showNotification({ title: t("push.testTitle"), body: t("push.desktopTestBody"), ticketId: null });
+    setAnswer("asking");
   }
 
   return (
-    <Callout tone="info" title={t("push.desktopTitle")}>
-      <p>{t("push.desktopBody")}</p>
-      <Button size="small" className="mt-2 self-start" onClick={sendTest}>
-        {t("push.test")}
-      </Button>
-    </Callout>
+    <>
+      <Callout tone="info" title={t("push.desktopTitle")}>
+        <p>{t("push.desktopBody")}</p>
+        <Button size="small" className="mt-2 self-start" onClick={sendTest}>
+          {t("push.test")}
+        </Button>
+      </Callout>
+      {answer !== null ? <DesktopTestResult answer={answer} onAnswer={setAnswer} /> : null}
+    </>
   );
+}
+
+/** The computer can block the app's notifications without the app knowing, so the agent says whether the test showed up. */
+function DesktopTestResult({ answer, onAnswer }: { answer: TestAnswer; onAnswer: (answer: TestAnswer) => void }) {
+  const { t } = useTranslation("notification-settings");
+  if (answer === "works") {
+    return <InlineMessage tone="success">{t("push.desktopWorks")}</InlineMessage>;
+  }
+  if (answer === "hidden") {
+    return (
+      <Callout tone="warn" title={t("push.desktopHiddenTitle")}>
+        <p>{t("push.desktopHiddenBody")}</p>
+        <Button size="small" className="mt-2 self-start" onClick={() => desktopApp?.openNotificationSettings()}>
+          {t("push.openSettings")}
+        </Button>
+      </Callout>
+    );
+  }
+  return <DidItShow question={t("push.desktopDidItShow")} onAnswer={onAnswer} />;
 }

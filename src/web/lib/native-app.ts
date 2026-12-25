@@ -22,6 +22,8 @@ interface AnyApp {
 export interface DesktopApp extends AnyApp {
   kind: "desktop";
   showNotification: (message: AppNotification) => void;
+  /** Opens the computer's own notification settings, where this app can be allowed. */
+  openNotificationSettings: () => void;
 }
 
 export interface MobilePush {
