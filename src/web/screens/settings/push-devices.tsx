@@ -267,6 +267,14 @@ function DesktopAppNote() {
   );
 }
 
+/** Where to allow the app's notifications. The desktop app runs on macOS and Windows only. */
+function desktopFix() {
+  if (thisBrowser().system === "macOS") {
+    return "push.desktopFix.macOS" as const;
+  }
+  return "push.desktopFix.windows" as const;
+}
+
 /** The computer can block the app's notifications without the app knowing, so the agent says whether the test showed up. */
 function DesktopTestResult({ answer, onAnswer }: { answer: TestAnswer; onAnswer: (answer: TestAnswer) => void }) {
   const { t } = useTranslation("notification-settings");
@@ -276,7 +284,7 @@ function DesktopTestResult({ answer, onAnswer }: { answer: TestAnswer; onAnswer:
   if (answer === "hidden") {
     return (
       <Callout tone="warn" title={t("push.desktopHiddenTitle")}>
-        <p>{t("push.desktopHiddenBody")}</p>
+        <p>{t(desktopFix())}</p>
         <Button size="small" className="mt-2 self-start" onClick={() => desktopApp?.openNotificationSettings()}>
           {t("push.openSettings")}
         </Button>

@@ -69,7 +69,7 @@
     "hiddenTitle": "{{device}} is hiding the notification",
     "hiddenLead": "Elegant Support sent it, so a setting on that device is hiding it.",
     "fix": {
-      "macOS": "Open System Settings, then Notifications. Choose your browser (Google Chrome, Safari, Microsoft Edge or Firefox), turn on Allow notifications and pick Banners. Also check that a Focus like Do Not Disturb isn't on.",
+      "macOS": "Open System Settings, then Notifications. Choose your browser (Google Chrome, Safari, Microsoft Edge or Firefox), turn on Allow notifications and tick Desktop. Also check that a Focus like Do Not Disturb isn't on.",
       "windows": "Open Settings, then System, then Notifications. Turn notifications on, and turn them on for your browser. Also check that Do not disturb is off.",
       "android": "Open Settings, then Apps, then your browser, then Notifications, and allow them. Also check that Do Not Disturb is off.",
       "androidApp": "Open Settings, then Apps, then Elegant Support, then Notifications, and allow them. Also check that Do Not Disturb is off.",
@@ -85,7 +85,10 @@
     "desktopDidItShow": "Did a notification show up?",
     "desktopWorks": "Notifications work on this computer.",
     "desktopHiddenTitle": "Your computer is hiding the notification",
-    "desktopHiddenBody": "Open notification settings, choose Elegant Support and turn its notifications on. On a Mac, also pick Banners. Then check that Do Not Disturb is off, and send another test.",
+    "desktopFix": {
+      "macOS": "Open notification settings, turn on Allow notifications and tick Desktop. Also check that a Focus like Do Not Disturb isn't on. Then send another test.",
+      "windows": "Open notification settings, check that Notifications is on at the top, then turn on Elegant Support in the list of apps. Also check that Do not disturb is off. Then send another test."
+    },
     "openSettings": "Open notification settings",
     "appDeniedTitle": "Your phone blocks notifications from this app",
     "appDeniedBody": "Open your phone's Settings, find Elegant Support and allow notifications. Then come back and turn push on.",
