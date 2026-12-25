@@ -167,9 +167,9 @@ describe("changing categories", () => {
 
   it("deletes only an empty category, an article in Trash counting, and takes it off the help centre", async () => {
     const { workspaceId, cookie } = await signedInWorkspace();
-    const kept = await addKbCategory(workspaceId, { name: "Kept" });
-    const empty = await addKbCategory(workspaceId, { name: "Empty" });
-    const withTrash = await addKbCategory(workspaceId, { name: "With Trash" });
+    const kept = await addKbCategory(workspaceId, { name: "Kept", position: 0 });
+    const empty = await addKbCategory(workspaceId, { name: "Empty", position: 1 });
+    const withTrash = await addKbCategory(workspaceId, { name: "With Trash", position: 2 });
     await addKbArticle(workspaceId, withTrash.id, { trashed: true });
     const publicIds = [kept.id, empty.id];
     const helpCentre = { enabled: true, title: "Help", intro: "", publicCategoryIds: publicIds, contactUs: true };
