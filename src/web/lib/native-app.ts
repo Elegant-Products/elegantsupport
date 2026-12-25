@@ -32,6 +32,14 @@ export interface MobilePush {
   token: string | null;
 }
 
+/** How the open menu looks, for the strips above and below the dashboard. Colours are rgb() or rgba(). */
+export interface OpenMenu {
+  color: string;
+  width: number;
+  /** What the page beside the menu is dimmed with. */
+  backdrop: string;
+}
+
 export interface MobileApp extends AnyApp {
   kind: "mobile";
   /** Whether notifications are allowed on this phone. Never asks. */
@@ -42,6 +50,8 @@ export interface MobileApp extends AnyApp {
   shareFile: (file: { fileName: string; contentType: string; base64: string }) => void;
   /** Colours the strip behind the phone's clock to match the dashboard. */
   setScheme: (scheme: "light" | "dark") => void;
+  /** Carries the open menu into the strips above and below the dashboard. Null when it closes. */
+  setOpenMenu: (menu: OpenMenu | null) => void;
 }
 
 declare global {

@@ -1,9 +1,10 @@
-import { useEffect } from "react";
+import { useEffect, type RefObject } from "react";
 import { useLocation } from "react-router";
 import { useTranslation } from "react-i18next";
 import { MenuIcon, X } from "lucide-react";
 import { IconButton } from "../components/button";
 import { useModalDialog } from "../components/modal";
+import { mobileApp } from "../lib/native-app";
 import { createOpenState } from "../lib/open-state";
 import { SidebarContent } from "./sidebar";
 
@@ -26,6 +27,7 @@ export function NavDrawer() {
   const dialogProps = useModalDialog(isOpen, navDrawer.close);
   useCloseOnNavigation();
   useCloseWhenSidebarShows();
+  useMenuInMobileApp(isOpen, dialogProps.ref);
 
   return (
     <dialog
@@ -65,6 +67,33 @@ function useCloseOnNavigation() {
   useEffect(() => {
     navDrawer.close();
   }, [location.key]);
+}
+
+/** The mobile app draws the strips behind the phone's clock and home bar, so it needs to know how the open drawer looks. */
+function useMenuInMobileApp(isOpen: boolean, drawer: RefObject<HTMLDialogElement | null>) {
+  useEffect(() => {
+    if (!isOpen || !drawer.current) {
+      mobileApp?.setOpenMenu(null);
+      return;
+    }
+    mobileApp?.setOpenMenu({
+      color: asRgb(getComputedStyle(drawer.current).backgroundColor),
+      width: drawer.current.offsetWidth,
+      backdrop: getComputedStyle(drawer.current, "::backdrop").backgroundColor,
+    });
+  }, [isOpen, drawer]);
+}
+
+/** The drawer's colour is mixed in oklab, which the app can't read. Painting one pixel gives it as rgb. */
+function asRgb(color: string): string {
+  const context = document.createElement("canvas").getContext("2d");
+  if (!context) {
+    return color;
+  }
+  context.fillStyle = color;
+  context.fillRect(0, 0, 1, 1);
+  const [red, green, blue] = context.getImageData(0, 0, 1, 1).data;
+  return `rgb(${red}, ${green}, ${blue})`;
 }
 
 function useCloseWhenSidebarShows() {
