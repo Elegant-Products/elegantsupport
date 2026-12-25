@@ -1,28 +1,17 @@
 import { Hono } from "hono";
 import { z } from "zod";
-import type { AgentPreferences, NotificationKind, WorkspacePatch } from "../../shared/types";
+import type { AgentPreferences, NotificationKind } from "../../shared/types";
 import { requirePermission } from "../auth/middleware";
 import { getAgent } from "../domain/agents";
 import { getPreferences, savePreferences, setAvailability } from "../domain/my-settings";
 import { getSetupChecklist, setSetupChecklistDismissed } from "../domain/setup-checklist";
 import { updateWorkspace } from "../domain/workspace";
 import type { AppEnv } from "../env";
-import { imageUrlSchema, timezoneSchema } from "../lib/schemas";
+import { workspacePatchSchema } from "../lib/schemas";
 import { jsonBody } from "../lib/validation";
 
 /** The signed-in agent's workspace, and the agent themselves ("me"): availability, preferences and the setup checklist. */
 export const workspaceRoutes = new Hono<AppEnv>();
-
-const workspacePatchSchema = z.object({
-  name: z.string().trim().min(1).max(100).optional(),
-  defaultLanguage: z.string().min(2).max(10).optional(),
-  timezone: timezoneSchema.optional(),
-  brandColor: z
-    .string()
-    .regex(/^#[0-9a-f]{6}$/i)
-    .optional(),
-  logoUrl: imageUrlSchema.nullable().optional(),
-}) satisfies z.ZodType<WorkspacePatch>;
 
 const availabilitySchema = z.object({ availability: z.enum(["online", "away"]) });
 

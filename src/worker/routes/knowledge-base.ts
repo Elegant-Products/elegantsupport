@@ -1,7 +1,6 @@
 import { Hono } from "hono";
 import { z } from "zod";
-import { HELP_CENTRE_INTRO_MAX_LENGTH, HELP_CENTRE_TITLE_MAX_LENGTH } from "../../shared/help-centre";
-import type { HelpCentreSettingsInput, KbArticleInput } from "../../shared/types";
+import type { KbArticleInput } from "../../shared/types";
 import { requirePermission } from "../auth/middleware";
 import { createHelpCentrePreview } from "../domain/help-centre-preview";
 import { getHelpCentreSettings, helpCentreAddress, saveHelpCentreSettings } from "../domain/help-centre-settings";
@@ -17,7 +16,7 @@ import {
 } from "../domain/knowledge-base";
 import type { AppEnv } from "../env";
 import { RequestError } from "../lib/errors";
-import { articleInputSchema, categoryInputSchema } from "../lib/schemas";
+import { articleInputSchema, categoryInputSchema, categoryOrderSchema, helpCentreSettingsSchema } from "../lib/schemas";
 import { jsonBody, queryParams } from "../lib/validation";
 
 /**
@@ -26,21 +25,6 @@ import { jsonBody, queryParams } from "../lib/validation";
  * centre manageSettings.
  */
 export const knowledgeBaseRoutes = new Hono<AppEnv>();
-
-/** More collections than a help centre has; the domain looks them up in chunks either way. */
-const MAX_PUBLIC_CATEGORIES = 500;
-
-const helpCentreSettingsSchema = z.object({
-  enabled: z.boolean(),
-  title: z.string().trim().min(1).max(HELP_CENTRE_TITLE_MAX_LENGTH),
-  intro: z.string().trim().max(HELP_CENTRE_INTRO_MAX_LENGTH),
-  publicCategoryIds: z.array(z.string().min(1)).max(MAX_PUBLIC_CATEGORIES),
-  contactUs: z.boolean(),
-}) satisfies z.ZodType<HelpCentreSettingsInput>;
-
-const categoryOrderSchema = z.object({
-  categoryIds: z.array(z.string().min(1)).max(MAX_PUBLIC_CATEGORIES),
-});
 
 const articleListSchema = z.object({
   categoryId: z.string().optional(),

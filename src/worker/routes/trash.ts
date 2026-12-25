@@ -1,9 +1,7 @@
 import { Hono } from "hono";
-import type { Id, LiveRecords } from "../../shared/types";
 import { deleteForever, listTrash, moveToTrash, restoreAllFromTrash, restoreFromTrash, type TrashedRecord, type TrashKindRules } from "../domain/trash";
-import { findTrashKind } from "../domain/trash-kinds";
+import { announceTrashChange, findTrashKind } from "../domain/trash-kinds";
 import type { AppEnv } from "../env";
-import { publishLiveEvent } from "../hooks/realtime";
 import { RequestError } from "../lib/errors";
 
 /**
@@ -18,24 +16,6 @@ function rulesFor(kind: string): TrashKindRules<TrashedRecord> {
     throw new RequestError(404, "This kind of item can't go to Trash here.");
   }
   return rules;
-}
-
-/** The lists a Trash action changes: Trash itself, and the kind's own list when a dashboard keeps one. */
-function listsChangedBy(kind: string): LiveRecords[] {
-  if (kind === "tag") {
-    return ["trash", "tags"];
-  }
-  if (kind === "savedReply") {
-    return ["trash", "savedReplies"];
-  }
-  return ["trash"];
-}
-
-/** Other open dashboards refresh what the Trash action changed. */
-async function announceTrashChange(env: Env, workspaceId: Id, kind: string): Promise<void> {
-  for (const records of listsChangedBy(kind)) {
-    await publishLiveEvent(env, workspaceId, { type: "records_changed", records });
-  }
 }
 
 trashRoutes.get("/trash/:kind", async (context) => {

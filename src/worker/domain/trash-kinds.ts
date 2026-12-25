@@ -1,6 +1,6 @@
 import { and, eq, isNotNull, type SQL } from "drizzle-orm";
 import { OWNER_ROLE_ID } from "../../shared/roles";
-import type { Id, TrashRecords } from "../../shared/types";
+import type { Id, LiveRecords, TrashRecords } from "../../shared/types";
 import type { Db, Statement } from "../db/client";
 import {
   agents,
@@ -233,4 +233,22 @@ export function findTrashKind(kind: string): TrashKindRules<TrashedRecord> | nul
 /** Every kind, the open app's and a host's, for the daily purge. */
 export function allTrashKinds(): TrashKindRules<TrashedRecord>[] {
   return [...Object.values(trashKinds), ...getHostTrashKinds()];
+}
+
+/** The lists a Trash action changes: Trash itself, and the kind's own list when a dashboard keeps one. */
+function listsChangedBy(kind: string): LiveRecords[] {
+  if (kind === "tag") {
+    return ["trash", "tags"];
+  }
+  if (kind === "savedReply") {
+    return ["trash", "savedReplies"];
+  }
+  return ["trash"];
+}
+
+/** Other open dashboards refresh what the Trash action changed. */
+export async function announceTrashChange(env: Env, workspaceId: Id, kind: string): Promise<void> {
+  for (const records of listsChangedBy(kind)) {
+    await publishLiveEvent(env, workspaceId, { type: "records_changed", records });
+  }
 }

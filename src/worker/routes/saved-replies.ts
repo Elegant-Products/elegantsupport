@@ -1,22 +1,15 @@
 import { Hono } from "hono";
-import { z } from "zod";
 import { requirePermission } from "../auth/middleware";
 import { listSavedReplies, saveSavedReply } from "../domain/saved-replies";
 import type { AppEnv } from "../env";
 import { publishLiveEvent } from "../hooks/realtime";
+import { savedReplySchema } from "../lib/schemas";
 import { jsonBody } from "../lib/validation";
 
 /** Saved replies the team shares. They go to Trash through /trash. */
 export const savedReplyRoutes = new Hono<AppEnv>();
 
 const canWorkTickets = requirePermission("workTickets");
-
-const SAVED_REPLY_NAME_MAX_LENGTH = 60;
-
-const savedReplySchema = z.object({
-  name: z.string().trim().min(1).max(SAVED_REPLY_NAME_MAX_LENGTH),
-  body: z.string().trim().min(1),
-});
 
 savedReplyRoutes.get("/saved-replies", canWorkTickets, async (context) => {
   return context.json(await listSavedReplies(context.var.db, context.var.member.workspace.id));

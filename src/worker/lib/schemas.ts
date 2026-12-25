@@ -1,6 +1,26 @@
 import { z } from "zod";
 import { ARTICLE_TITLE_MAX_LENGTH, CATEGORY_DESCRIPTION_MAX_LENGTH, CATEGORY_NAME_MAX_LENGTH, KB_CATEGORY_ICONS } from "../../shared/knowledge-base";
-import type { InboxView, KbArticleInput, KbCategoryInput, NewMessageInput, TicketPatch, WidgetMessageInput } from "../../shared/types";
+import { AI_DAILY_CALL_LIMIT_MAX } from "../../shared/ai";
+import { HELP_CENTRE_INTRO_MAX_LENGTH, HELP_CENTRE_TITLE_MAX_LENGTH } from "../../shared/help-centre";
+import type {
+  AiSettingsInput,
+  AutoCloseSettings,
+  AutomationRuleInput,
+  BusinessHours,
+  HelpCentreSettingsInput,
+  InboxView,
+  KbArticleInput,
+  KbCategoryInput,
+  NewMessageInput,
+  SatisfactionSettings,
+  TagColor,
+  TicketPatch,
+  TimeRange,
+  WidgetMessageInput,
+  WidgetSettingsInput,
+  WorkspacePatch,
+} from "../../shared/types";
+import { isWebsiteHostname, WIDGET_LAUNCHER_LABEL_MAX_LENGTH, WIDGET_WELCOME_MAX_LENGTH } from "../../shared/widget";
 
 /**
  * zod pieces more than one route checks requests with, and the MCP server's tools
@@ -100,3 +120,143 @@ export const categoryInputSchema = z.object({
   description: z.string().trim().max(CATEGORY_DESCRIPTION_MAX_LENGTH),
   icon: categoryIconSchema,
 }) satisfies z.ZodType<KbCategoryInput>;
+
+// ---------- Tags and saved replies: the REST routes and the MCP tools ----------
+
+const TAG_NAME_MAX_LENGTH = 30;
+
+const tagColorSchema = z.enum(["claret", "amber", "green", "blue", "slate", "violet"]) satisfies z.ZodType<TagColor>;
+
+export const newTagSchema = z.object({
+  name: z.string().trim().min(1).max(TAG_NAME_MAX_LENGTH),
+  color: tagColorSchema,
+});
+
+const SAVED_REPLY_NAME_MAX_LENGTH = 60;
+
+export const savedReplySchema = z.object({
+  name: z.string().trim().min(1).max(SAVED_REPLY_NAME_MAX_LENGTH),
+  body: z.string().trim().min(1),
+});
+
+// ---------- Business hours, automation rules and auto-close: the REST routes and the MCP tools ----------
+
+const timeRangeSchema = z.object({ start: z.string(), end: z.string() }) satisfies z.ZodType<TimeRange>;
+
+export const businessHoursSchema = z.object({
+  timezone: z.string().min(1),
+  days: z.object({
+    monday: z.array(timeRangeSchema),
+    tuesday: z.array(timeRangeSchema),
+    wednesday: z.array(timeRangeSchema),
+    thursday: z.array(timeRangeSchema),
+    friday: z.array(timeRangeSchema),
+    saturday: z.array(timeRangeSchema),
+    sunday: z.array(timeRangeSchema),
+  }),
+  holidays: z.array(z.object({ date: z.string(), name: z.string() })),
+  awayReply: z.object({ enabled: z.boolean(), body: z.string() }),
+}) satisfies z.ZodType<BusinessHours>;
+
+const automationConditionSchema = z.discriminatedUnion("kind", [
+  z.object({ kind: z.literal("mailbox"), mailboxId: z.string().min(1) }),
+  z.object({ kind: z.literal("channel"), channel: z.enum(["email", "widget", "chat"]) }),
+  z.object({ kind: z.literal("tag"), tagId: z.string().min(1) }),
+  z.object({ kind: z.literal("subjectContains"), text: z.string() }),
+  z.object({ kind: z.literal("emailDomain"), domain: z.string() }),
+  z.object({ kind: z.literal("businessHours"), open: z.boolean() }),
+]);
+
+const automationAssigneeSchema = z.discriminatedUnion("kind", [
+  z.object({ kind: z.literal("agent"), agentId: z.string().min(1) }),
+  z.object({ kind: z.literal("team"), teamId: z.string().min(1) }),
+]);
+
+const automationActionSchema = z.discriminatedUnion("kind", [
+  z.object({ kind: z.literal("assign"), to: automationAssigneeSchema }),
+  z.object({ kind: z.literal("addTag"), tagId: z.string().min(1) }),
+  z.object({ kind: z.literal("setPriority"), priority: z.enum(["low", "normal", "high", "urgent"]) }),
+  z.object({ kind: z.literal("setStatus"), status: z.enum(["open", "pending", "closed"]) }),
+  z.object({ kind: z.literal("sendSavedReply"), savedReplyId: z.string().min(1) }),
+]);
+
+export const automationRuleInputSchema = z.object({
+  id: z.string().min(1).optional(),
+  name: z.string(),
+  enabled: z.boolean(),
+  trigger: z.enum(["conversation_created", "customer_replied", "status_changed"]),
+  conditions: z.array(automationConditionSchema),
+  actions: z.array(automationActionSchema),
+}) satisfies z.ZodType<AutomationRuleInput>;
+
+export const automationRuleOrderSchema = z.object({ ruleIds: z.array(z.string().min(1)) });
+
+export const autoCloseSchema = z.object({ enabled: z.boolean(), days: z.number() }) satisfies z.ZodType<AutoCloseSettings>;
+
+// ---------- Workspace settings: the REST routes and the MCP tools ----------
+
+export const workspacePatchSchema = z.object({
+  name: z.string().trim().min(1).max(100).optional(),
+  defaultLanguage: z.string().min(2).max(10).optional(),
+  timezone: timezoneSchema.optional(),
+  brandColor: z
+    .string()
+    .regex(/^#[0-9a-f]{6}$/i)
+    .optional(),
+  logoUrl: imageUrlSchema.nullable().optional(),
+}) satisfies z.ZodType<WorkspacePatch>;
+
+export const satisfactionSchema = z.object({
+  enabled: z.boolean(),
+  question: z.string(),
+  askForComment: z.boolean(),
+  delayHours: z.number(),
+}) satisfies z.ZodType<SatisfactionSettings>;
+
+/** More collections than a help centre has; the domain looks them up in chunks either way. */
+const MAX_PUBLIC_CATEGORIES = 500;
+
+export const helpCentreSettingsSchema = z.object({
+  enabled: z.boolean(),
+  title: z.string().trim().min(1).max(HELP_CENTRE_TITLE_MAX_LENGTH),
+  intro: z.string().trim().max(HELP_CENTRE_INTRO_MAX_LENGTH),
+  publicCategoryIds: z.array(z.string().min(1)).max(MAX_PUBLIC_CATEGORIES),
+  contactUs: z.boolean(),
+}) satisfies z.ZodType<HelpCentreSettingsInput>;
+
+export const categoryOrderSchema = z.object({
+  categoryIds: z.array(z.string().min(1)).max(MAX_PUBLIC_CATEGORIES),
+});
+
+const widgetFieldRuleSchema = z.enum(["required", "optional", "hidden"]);
+
+export const widgetSettingsSchema = z.object({
+  enabled: z.boolean(),
+  allowedDomains: z.array(z.string().trim().toLowerCase().refine(isWebsiteHostname, "enter a website address like elegantproducts.ai")),
+  position: z.enum(["left", "right"]),
+  launcherLabel: z.string().trim().max(WIDGET_LAUNCHER_LABEL_MAX_LENGTH),
+  welcomeMessage: z.string().trim().max(WIDGET_WELCOME_MAX_LENGTH),
+  articleSuggestions: z.boolean(),
+  aiAnswers: z.boolean(),
+  nameField: widgetFieldRuleSchema,
+  subjectField: widgetFieldRuleSchema,
+  attachments: z.boolean(),
+  spamProtection: z.boolean(),
+  liveChat: z.boolean(),
+  aiFirstResponder: z.boolean(),
+  chatEmail: z.enum(["required", "optional"]),
+}) satisfies z.ZodType<WidgetSettingsInput>;
+
+const API_KEY_MAX_LENGTH = 500;
+
+export const aiSettingsSchema = z.object({
+  enabled: z.boolean(),
+  provider: z.enum(["openai", "anthropic"]),
+  model: z.string().trim().min(1).max(100),
+  mode: z.enum(["draft_only", "resolve_simple"]),
+  useKnowledgeBase: z.boolean(),
+  handoffMessage: z.string().trim().max(500),
+  dailyCallLimit: z.number().int().min(1).max(AI_DAILY_CALL_LIMIT_MAX),
+  apiKey: z.string().trim().min(1).max(API_KEY_MAX_LENGTH).optional(),
+  removeApiKey: z.boolean(),
+}) satisfies z.ZodType<AiSettingsInput>;
