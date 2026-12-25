@@ -2,7 +2,7 @@ import { env } from "cloudflare:workers";
 import { and, desc, eq } from "drizzle-orm";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { Id, Message } from "../src/shared/types";
-import { attachments, automationRules, emailMessages, jobs, mailboxes, messages, outbox, tickets } from "../src/worker/db/schema";
+import { attachments, automationRules, emailMessages, jobs, mailboxes, messages, outbox } from "../src/worker/db/schema";
 import { getFullTicket } from "../src/worker/domain/ticket-records";
 import { addressPart } from "../src/worker/email/addresses";
 import { sendReplyEmail, sendSystemEmail } from "../src/worker/hooks/email";
@@ -152,14 +152,10 @@ describe("sendReplyEmail without a Postmark token", () => {
     expect((await ticketRow(conversation.workspaceId, conversation.ticketId)).messageCount).toBe(2);
   });
 
-  it("sends no note, and no reply in a chat that is still live", async () => {
+  it("sends no note", async () => {
     const conversation = await emailConversation();
     const note = await addReply(conversation, { kind: "note" });
     await sendReplyEmail(env, db, conversation.workspaceId, conversation.ticketId, note);
-    await runJobs();
-    await db.update(tickets).set({ chatStatus: "active" }).where(eq(tickets.id, conversation.ticketId));
-    const chatReply = await addReply(conversation);
-    await sendReplyEmail(env, db, conversation.workspaceId, conversation.ticketId, chatReply);
     await runJobs();
     expect(await outboxFor(conversation.customerEmail)).toHaveLength(0);
   });
@@ -245,7 +241,8 @@ describe("sendReplyEmail through Postmark", () => {
     vi.spyOn(console, "warn").mockImplementation(() => {});
     const conversation = await emailConversation();
     const messageId = await addReply(conversation);
-    const unverified = () => Response.json({ ErrorCode: 400, Message: "The 'From' address you supplied is not a Sender Signature on your account." }, { status: 422 });
+    const unverified = () =>
+      Response.json({ ErrorCode: 400, Message: "The 'From' address you supplied is not a Sender Signature on your account." }, { status: 422 });
     const fetchSpy = vi
       .spyOn(globalThis, "fetch")
       .mockResolvedValueOnce(unverified())

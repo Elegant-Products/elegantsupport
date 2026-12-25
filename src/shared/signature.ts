@@ -55,10 +55,13 @@ export function fillSignature(signature: string, source: SignatureSource): strin
 }
 
 /**
- * A reply goes to the customer by email unless the ticket is a live chat
- * that is still going; once a chat ends, replies go by email too. Only email
+ * A reply goes to the customer by email unless they are in the live chat to read it
+ * there; once they leave the website or the chat ends, replies go by email. Only email
  * replies carry the signature, and internal notes never do.
  */
 export function replyGoesByEmail(chat: LiveChat | null): boolean {
-  return chat === null || chat.status === "ended";
+  if (chat === null || chat.status === "ended") {
+    return true;
+  }
+  return !chat.customerOnline;
 }

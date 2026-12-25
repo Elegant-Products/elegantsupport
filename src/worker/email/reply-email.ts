@@ -1,11 +1,11 @@
 import { and, asc, eq, inArray, lte, ne } from "drizzle-orm";
-import { replyGoesByEmail } from "../../shared/signature";
 import type { Id, TicketSummary } from "../../shared/types";
 import type { Db } from "../db/client";
 import { attachments, customers, emailMessages, mailboxes, messages, workspaces } from "../db/schema";
-import { isAutomationAuthor } from "../domain/automatic-replies";
+import { isAutomationAuthor, mayEmailAutomatically } from "../domain/automatic-replies";
 import { recordReplySent } from "../domain/email-delivery";
 import { getTicketSummary } from "../domain/ticket-records";
+import { isCustomerInChat } from "../hooks/realtime";
 import { newId } from "../lib/ids";
 import { isoTime } from "../lib/time";
 import { domainOf, formatAddress, withPlusTag } from "./addresses";
@@ -14,7 +14,7 @@ import { sendFromMailbox } from "./mailbox-sender";
 import type { EmailFile } from "./send";
 
 /**
- * An agent's reply on an email ticket, as the email the customer gets:
+ * A reply, as the email the customer gets (in a live chat, once they have left it):
  * - From: the author's name at the mailbox's best sender address (email/mailbox-sender.ts:
  *   the confirmed support address, else the mailbox's inbound address, else the
  *   install's own). A reply an automation or the AI teammate wrote comes from the
@@ -49,8 +49,20 @@ async function alreadySent(db: Db, workspaceId: Id, messageId: Id): Promise<bool
   return sent !== undefined;
 }
 
-/** Everything the email needs, or null when this message doesn't go by email: a note, a reply in a live chat, or one already sent. */
-async function loadReply(db: Db, workspaceId: Id, ticketId: Id, messageId: Id): Promise<ReplyContext | null> {
+/** The customer sees the reply in the widget, so it needs no email. */
+async function readsItInTheChat(env: Env, workspaceId: Id, ticket: TicketSummary): Promise<boolean> {
+  if (ticket.chat === null || ticket.chat.status === "ended") {
+    return false;
+  }
+  return isCustomerInChat(env, workspaceId, ticket.id);
+}
+
+/**
+ * Everything the email needs, or null when this message doesn't go by email: a note, a
+ * reply the customer reads in the live chat, one already sent, or an automatic one to an
+ * address that may not get those.
+ */
+async function loadReply(env: Env, db: Db, workspaceId: Id, ticketId: Id, messageId: Id): Promise<ReplyContext | null> {
   const message = await db.query.messages.findFirst({
     where: and(eq(messages.workspaceId, workspaceId), eq(messages.ticketId, ticketId), eq(messages.id, messageId)),
   });
@@ -58,7 +70,11 @@ async function loadReply(db: Db, workspaceId: Id, ticketId: Id, messageId: Id): 
     return null;
   }
   const ticket = await getTicketSummary(db, workspaceId, ticketId);
-  if (!replyGoesByEmail(ticket.chat) || (await alreadySent(db, workspaceId, messageId))) {
+  if ((await readsItInTheChat(env, workspaceId, ticket)) || (await alreadySent(db, workspaceId, messageId))) {
+    return null;
+  }
+  const writtenByAutomation = await isAutomationAuthor(db, workspaceId, message.authorId);
+  if (writtenByAutomation && (await mayEmailAutomatically(db, workspaceId, ticket)) !== "yes") {
     return null;
   }
   const mailbox = await db.query.mailboxes.findFirst({ where: and(eq(mailboxes.workspaceId, workspaceId), eq(mailboxes.id, ticket.mailboxId)) });
@@ -73,7 +89,7 @@ async function loadReply(db: Db, workspaceId: Id, ticketId: Id, messageId: Id): 
     mailbox,
     customerEmail: customer.email,
     workspaceName: workspace.name,
-    writtenByAutomation: await isAutomationAuthor(db, workspaceId, message.authorId),
+    writtenByAutomation,
   };
 }
 
@@ -166,7 +182,7 @@ function bodyParts(message: MessageRow): string[] {
  * Throws when the send fails; sendReplyEmail (hooks/email.ts) decides whether to retry.
  */
 export async function deliverReplyEmail(env: Env, db: Db, workspaceId: Id, ticketId: Id, messageId: Id, now: Date): Promise<void> {
-  const reply = await loadReply(db, workspaceId, ticketId, messageId);
+  const reply = await loadReply(env, db, workspaceId, ticketId, messageId);
   if (!reply) {
     return;
   }

@@ -25,9 +25,11 @@ interface ReplyEmailJob {
 }
 
 /**
- * Queues an agent's reply on an email ticket: their name, the mailbox's address, the
+ * Queues a reply to the customer: the author's name, the mailbox's address, the
  * signature, threading headers and attachments. Call it after the reply is saved, for
- * any reply: a note, or a reply in a chat that is still live, isn't sent.
+ * any reply. The job decides whether it goes (email/reply-email.ts), so a customer who
+ * leaves the live chat before it runs still gets the reply, and one who is in it doesn't
+ * get it twice.
  */
 export async function sendReplyEmail(_env: Env, db: Db, workspaceId: Id, ticketId: Id, messageId: Id): Promise<void> {
   const job: ReplyEmailJob = { ticketId, messageId };

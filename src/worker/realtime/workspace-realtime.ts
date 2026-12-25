@@ -190,6 +190,11 @@ export class WorkspaceRealtime extends DurableObject<Env> {
     }
   }
 
+  /** The customer has this chat open on some page of the website. */
+  isChatOpen(ticketId: Id): boolean {
+    return this.ctx.getWebSockets(chatTag(ticketId)).length > 0;
+  }
+
   /**
    * The customer has this chat open in another stream than `streamId`: the next page of the
    * website, or a second tab. The stream that just closed may still be in the list.

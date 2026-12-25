@@ -23,8 +23,8 @@ export function checkHasContent(body: string, attachmentIds: Id[]): void {
 }
 
 /**
- * The signature an agent's message carries: only replies that go by email (not a
- * live chat, not a note), and only when the agent has one. Its variables are filled
+ * The signature an agent's message carries: only replies that go by email (not to a
+ * customer who is in the live chat, not a note), and only when the agent has one. Its variables are filled
  * in now, so the thread shows what the customer got.
  */
 export async function signatureFor(db: Db, member: SignedInMember, chat: LiveChat | null, kind: NewMessageInput["kind"]): Promise<string | null> {
@@ -59,8 +59,8 @@ async function findMessage(db: Db, workspaceId: Id, ticketId: Id, messageId: Id)
 
 /**
  * Adds a reply or a note. A reply on a closed ticket waits for the customer again, so
- * the ticket goes to Pending; a note leaves the status alone. A reply that goes by
- * email is sent to the customer.
+ * the ticket goes to Pending; a note leaves the status alone. Every reply is queued as an
+ * email, which goes unless the customer is in the live chat to read it there.
  */
 export async function addAgentMessage(env: Env, db: Db, member: SignedInMember, ticketId: Id, input: NewMessageInput, now: Date): Promise<Message> {
   const workspaceId = member.workspace.id;
@@ -93,7 +93,7 @@ export async function addAgentMessage(env: Env, db: Db, member: SignedInMember, 
   if (input.kind === "reply") {
     await emitConversationEvent(env, db, workspaceId, "conversation.agent_replied", after, { messageId: added.messageId });
   }
-  if (input.kind === "reply" && replyGoesByEmail(before.chat)) {
+  if (input.kind === "reply") {
     await sendReplyEmail(env, db, workspaceId, ticketId, added.messageId);
   }
   await afterTicketChange(env, db, agentChanger(member), before, after, now);

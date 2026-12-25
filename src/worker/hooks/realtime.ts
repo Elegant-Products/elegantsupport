@@ -26,6 +26,11 @@ export async function publishLiveEvent(env: Env, workspaceId: Id, event: LiveEve
   await realtimeOf(env, workspaceId).publish(event, null);
 }
 
+/** The customer has this live chat open on the website right now, so they see a reply there. */
+export async function isCustomerInChat(env: Env, workspaceId: Id, ticketId: Id): Promise<boolean> {
+  return realtimeOf(env, workspaceId).isChatOpen(ticketId);
+}
+
 export interface AgentNotification {
   agentId: Id;
   kind: NotificationKind;

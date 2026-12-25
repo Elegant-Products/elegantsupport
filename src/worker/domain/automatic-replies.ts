@@ -27,15 +27,23 @@ export type AutomaticReplyVerdict = "yes" | "unreadAddress" | "dailyLimit" | "un
  * two auto-responders answering each other send at most that many before a person steps in.
  */
 export async function mayReplyAutomatically(db: Db, workspaceId: Id, ticket: TicketSummary, now: Date): Promise<AutomaticReplyVerdict> {
-  // A reply in a chat that is still going appears in the chat, not in an inbox.
+  // A reply to a customer who is in the chat appears there, not in an inbox.
   if (!replyGoesByEmail(ticket.chat)) {
     return "yes";
   }
-  if (isUnreadAddress(await customerEmailOf(db, workspaceId, ticket.customerId))) {
-    return "unreadAddress";
-  }
   if (await hasReachedDailyLimit(db, workspaceId, ticket.id, now)) {
     return "dailyLimit";
+  }
+  return mayEmailAutomatically(db, workspaceId, ticket);
+}
+
+/**
+ * Whether an automatic reply may go to the customer's address. Asked again as the email
+ * goes: a customer who was in the chat when the reply was written may have left since.
+ */
+export async function mayEmailAutomatically(db: Db, workspaceId: Id, ticket: TicketSummary): Promise<Exclude<AutomaticReplyVerdict, "dailyLimit">> {
+  if (isUnreadAddress(await customerEmailOf(db, workspaceId, ticket.customerId))) {
+    return "unreadAddress";
   }
   if (ticket.channel === "email") {
     return "yes";
@@ -87,12 +95,7 @@ async function hasWrittenInByEmail(db: Db, workspaceId: Id, customerId: Id): Pro
     .from(emailMessages)
     .innerJoin(messages, eq(messages.id, emailMessages.messageId))
     .where(
-      and(
-        eq(emailMessages.workspaceId, workspaceId),
-        eq(emailMessages.direction, "inbound"),
-        eq(messages.authorId, customerId),
-        isNull(messages.senderEmail),
-      ),
+      and(eq(emailMessages.workspaceId, workspaceId), eq(emailMessages.direction, "inbound"), eq(messages.authorId, customerId), isNull(messages.senderEmail)),
     )
     .limit(1);
   return found.length > 0;
