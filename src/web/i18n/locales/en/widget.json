@@ -102,7 +102,6 @@
     "online": "Online",
     "away": "Away",
     "endedTitle": "Chat ended",
-    "endedBody": "We've emailed you a copy of the conversation.",
     "failed": "That didn't go through. Check your connection and try again.",
     "downloadFailed": "That file couldn't download. Try again."
   },

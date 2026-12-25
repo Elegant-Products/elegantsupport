@@ -84,7 +84,7 @@ function ConversationView({ brandColor, rating, onBack, onFinish, onProgress, co
   useEffect(() => () => onProgress(null), [onProgress]);
 
   const chatEnded = (
-    <DoneStep brandColor={brandColor} title={t("chat.endedTitle")} body={t("chat.endedBody")} onBack={onFinish} showTick={false}>
+    <DoneStep brandColor={brandColor} title={t("chat.endedTitle")} onBack={onFinish} showTick={false}>
       {rating ? <RatingRequest brandColor={brandColor} settings={rating} onRate={conversation.rate} /> : null}
     </DoneStep>
   );
