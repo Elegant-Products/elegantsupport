@@ -1,6 +1,5 @@
 import { Hono } from "hono";
 import { z } from "zod";
-import type { KbArticleInput } from "../../shared/types";
 import { requirePermission } from "../auth/middleware";
 import { createHelpCentrePreview } from "../domain/help-centre-preview";
 import { getHelpCentreSettings, helpCentreAddress, saveHelpCentreSettings } from "../domain/help-centre-settings";
@@ -15,7 +14,6 @@ import {
   updateKbCategory,
 } from "../domain/knowledge-base";
 import type { AppEnv } from "../env";
-import { RequestError } from "../lib/errors";
 import { articleInputSchema, categoryInputSchema, categoryOrderSchema, helpCentreSettingsSchema } from "../lib/schemas";
 import { jsonBody, queryParams } from "../lib/validation";
 
@@ -29,13 +27,6 @@ export const knowledgeBaseRoutes = new Hono<AppEnv>();
 const articleListSchema = z.object({
   categoryId: z.string().optional(),
 });
-
-/** The editor asks for a body before publishing; the server holds the same line. */
-function checkPublishable(input: KbArticleInput): void {
-  if (input.status === "published" && input.body.trim() === "") {
-    throw new RequestError(422, "Write the article body.");
-  }
-}
 
 knowledgeBaseRoutes.get("/kb/categories", async (context) => {
   return context.json(await listKbCategories(context.var.db, context.var.member.workspace.id));
@@ -73,7 +64,6 @@ knowledgeBaseRoutes.get("/kb/articles/:articleId", async (context) => {
 
 knowledgeBaseRoutes.post("/kb/articles", requirePermission("editKnowledgeBase"), jsonBody(articleInputSchema), async (context) => {
   const input = context.req.valid("json");
-  checkPublishable(input);
   return context.json(await saveKbArticle(context.var.db, context.var.member, input, new Date()));
 });
 

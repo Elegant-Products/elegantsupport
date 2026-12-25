@@ -14,7 +14,7 @@ import { RequestError } from "../../lib/errors";
 import { articleInputSchema, categoryInputSchema } from "../../lib/schemas";
 import { defineTool, MAX_LISTED, type McpTool } from "./tool";
 
-/** The knowledge base: search, list, read, drafts, and categories. Publishing stays with a person in the dashboard. */
+/** The knowledge base: search, list, read, draft, publish, and categories. Changing a published article stays with a person in the dashboard. */
 
 const articleId = z.string().min(1).describe("The article's id, like ka_….");
 
@@ -77,7 +77,7 @@ const saveDraftArticle = defineTool({
   name: "save_draft_article",
   title: "Create or update a draft article",
   description:
-    "Saves a knowledge base article as a draft, for a teammate to review and publish in the dashboard. Without articleId it creates a new draft; " +
+    "Saves a knowledge base article as a draft, which only teammates see until it is published. Without articleId it creates a new draft; " +
     "with one it replaces that draft's category, title and body. A published article can't be changed here. " +
     "Write the body in Markdown. Category ids come from get_workspace_reference.",
   input: articleInputSchema.pick({ categoryId: true, title: true, body: true }).extend({
@@ -93,6 +93,30 @@ const saveDraftArticle = defineTool({
       }
     }
     return saveKbArticle(db, member, { id: input.articleId, categoryId: input.categoryId, title: input.title, body: input.body, status: "draft" }, now);
+  },
+});
+
+const publishArticle = defineTool({
+  name: "publish_article",
+  title: "Publish a draft article",
+  description:
+    "Publishes a draft article as it is saved now. In a public category it is on the help centre straight away, where anyone can read it, " +
+    "and the AI teammate and the widget can use it. Read it with get_article first, and publish only when the person you work for asked for it. " +
+    "Only a teammate can take it down or change it afterwards, in the dashboard.",
+  input: z.object({ articleId }),
+  readOnly: false,
+  permission: "editKnowledgeBase",
+  run: async ({ db, member, now }, input) => {
+    const draft = await getKbArticle(db, member.workspace.id, input.articleId);
+    if (draft.trashedAt) {
+      throw new RequestError(409, "This article is in Trash. Ask a teammate to restore it first.");
+    }
+    if (draft.status === "published") {
+      throw new RequestError(409, "This article is already published.");
+    }
+    const { categoryId, title, body } = draft;
+    const published = await saveKbArticle(db, member, { id: draft.id, categoryId, title, body, status: "published" }, now);
+    return { id: published.id, title: published.title, categoryId: published.categoryId, status: published.status, updatedAt: published.updatedAt };
   },
 });
 
@@ -164,6 +188,7 @@ export const knowledgeBaseTools: McpTool[] = [
   listArticles,
   getArticle,
   saveDraftArticle,
+  publishArticle,
   createCategory,
   updateCategory,
   reorderCategories,

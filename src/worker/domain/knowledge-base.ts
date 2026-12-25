@@ -292,12 +292,20 @@ async function findArticleRow(db: Db, workspaceId: Id, articleId: Id): Promise<A
   return row;
 }
 
+/** The editor asks for a body before publishing; the server holds the same line. */
+function checkPublishable(input: KbArticleInput): void {
+  if (input.status === "published" && input.body.trim() === "") {
+    throw new RequestError(422, "Write the article body.");
+  }
+}
+
 /**
  * Creates an article, or updates it when `input.id` is given. The slug
  * follows the title (`shared/slugs.ts`, which the mock uses too). A new article's author is the
  * agent saving it; an update keeps the author, the views and the votes.
  */
 export async function saveKbArticle(db: Db, member: SignedInMember, input: KbArticleInput, now: Date): Promise<KbArticle> {
+  checkPublishable(input);
   const workspaceId = member.workspace.id;
   await checkCategory(db, workspaceId, input.categoryId);
   const updatedAt = isoTime(now);

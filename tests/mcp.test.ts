@@ -216,6 +216,7 @@ describe("MCP tools", () => {
       "list_articles",
       "get_article",
       "save_draft_article",
+      "publish_article",
       "create_kb_category",
       "update_kb_category",
       "reorder_kb_categories",
@@ -324,6 +325,29 @@ describe("MCP tools", () => {
     expect(refused.isError).toBe(true);
     const row = await db.query.kbArticles.findFirst({ where: eq(kbArticles.id, published.id) });
     expect(row?.title).toBe("Install the plugin");
+  });
+
+  it("publish a draft as it was saved, and refuse an empty, published, trashed or foreign one", async () => {
+    const { workspaceId, cookie } = await signedInAs("admin");
+    const other = await signedInAs("admin");
+    const category = await addKbCategory(workspaceId);
+    const theirCategory = await addKbCategory(other.workspaceId);
+    const draft = await addKbArticle(workspaceId, category.id, { title: "Refunds", body: "Within 14 days.", status: "draft" });
+    const empty = await addKbArticle(workspaceId, category.id, { title: "Empty", body: " ", status: "draft" });
+    const trashed = await addKbArticle(workspaceId, category.id, { title: "Old", body: "Old text.", status: "draft" });
+    const theirs = await addKbArticle(other.workspaceId, theirCategory.id, { title: "Theirs", status: "draft" });
+    const { access_token: token } = await connectApp(cookie);
+    await callTool(token, "move_to_trash", { kind: "article", id: trashed.id });
+
+    expect((await callTool(token, "publish_article", { articleId: draft.id })).value).toMatchObject({ id: draft.id, status: "published" });
+    expect((await callTool(token, "get_article", { articleId: draft.id })).value).toMatchObject({
+      title: "Refunds",
+      body: "Within 14 days.",
+      status: "published",
+    });
+    for (const refusedId of [draft.id, empty.id, trashed.id, theirs.id]) {
+      expect((await callTool(token, "publish_article", { articleId: refusedId })).isError).toBe(true);
+    }
   });
 
   it("find customers and send replies", async () => {
