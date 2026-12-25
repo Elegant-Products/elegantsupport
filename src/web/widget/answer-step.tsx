@@ -12,7 +12,8 @@ interface AnswerStepProps {
   brandColor: string;
   onSolved: () => void;
   onStillNeedHelp: () => void;
-  onBack: () => void;
+  /** Null in the big column, where the question box is still on screen. */
+  onBack: (() => void) | null;
 }
 
 function isAnswered(result: Loading<WidgetAnswer>): boolean {
@@ -32,7 +33,7 @@ export function AnswerStep({ question, answer, brandColor, onSolved, onStillNeed
 
   return (
     <div className="flex flex-col gap-3 p-[18px]">
-      <WidgetBackButton onBack={onBack} />
+      {onBack ? <WidgetBackButton onBack={onBack} /> : null}
       <div className="self-end rounded-2xl rounded-br-md bg-widget-sunken px-3 py-2 text-[14px]">{question}</div>
       <div aria-live="polite" className="flex flex-col gap-2 rounded-2xl rounded-bl-md border border-widget-line px-3 py-2.5 text-[14px] leading-relaxed">
         <span className="inline-flex items-center gap-1.5 text-[13px] font-medium" style={{ color: brandColor }}>

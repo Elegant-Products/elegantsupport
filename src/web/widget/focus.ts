@@ -30,6 +30,11 @@ export function hasShownFocus(container: HTMLElement): boolean {
   return active instanceof HTMLElement && container.contains(active) && isShown(active);
 }
 
+/** The first button or link, for a list, where jumping to a field would open a phone's keyboard. */
+export function focusFirstButton(container: HTMLElement) {
+  tabbableIn(container)[0]?.focus();
+}
+
 /** The first field, like the question box or the contact form's first input; the first button or link when there's none. */
 export function focusStart(container: HTMLElement) {
   for (const field of container.querySelectorAll<HTMLElement>(FIELD)) {
@@ -38,5 +43,5 @@ export function focusStart(container: HTMLElement) {
       return;
     }
   }
-  tabbableIn(container)[0]?.focus();
+  focusFirstButton(container);
 }

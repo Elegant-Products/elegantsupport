@@ -1,11 +1,12 @@
 import { env } from "cloudflare:workers";
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import type { Ticket, WidgetArticle, WidgetArticleSummary, WidgetConfig, WidgetContactMessage } from "../src/shared/types";
+import type { Ticket, WidgetArticle, WidgetArticleSummary, WidgetCollection, WidgetConfig, WidgetContactMessage } from "../src/shared/types";
 import { agents, customers, kbArticles, tickets, workspaces } from "../src/worker/db/schema";
 import { saveBusinessHours } from "../src/worker/domain/business-hours";
 import { selectWorkspaceByEmbedKey } from "../src/worker/domain/widget-access";
 import { toWorkspace } from "../src/worker/domain/workspace";
+import { writeSettingsDocument } from "../src/worker/domain/workspace-settings";
 import { turnOnAi } from "./support/ai-world";
 import { addKbArticle, addKbCategory } from "./support/knowledge-base-world";
 import { addSatisfaction, addWidget, callWidget } from "./support/widget-world";
@@ -160,6 +161,45 @@ describe("articles in the widget", () => {
     const category = await addKbCategory(workspaceId);
     await addKbArticle(workspaceId, category.id, { title: "Install Lumen Forms" });
     expect(await suggest(embedKey, "")).toEqual([]);
+  });
+
+  it("lists the public categories in the knowledge base's order, each with its articles, most read first", async () => {
+    const { workspaceId, embedKey } = await widgetWorkspace();
+    const billing = await addKbCategory(workspaceId, { name: "Billing", icon: "cart", position: 1 });
+    const start = await addKbCategory(workspaceId, { name: "Getting started", icon: "rocket", position: 0 });
+    const empty = await addKbCategory(workspaceId, { name: "Beta", position: 2 });
+    const refunds = await addKbArticle(workspaceId, billing.id, { title: "Refunds", views: 900 });
+    const activate = await addKbArticle(workspaceId, start.id, { title: "Activate", views: 5 });
+    const install = await addKbArticle(workspaceId, start.id, { title: "Install", views: 50 });
+    await addKbArticle(workspaceId, empty.id, { title: "Not ready", status: "draft" });
+
+    const response = await callWidget(`/widget/collections?key=${embedKey}`, "GET", undefined);
+    expect(response.status).toBe(200);
+    expect((await response.json()) as WidgetCollection[]).toEqual([
+      {
+        id: start.id,
+        name: "Getting started",
+        icon: "rocket",
+        articles: [
+          { id: install.id, title: "Install" },
+          { id: activate.id, title: "Activate" },
+        ],
+      },
+      { id: billing.id, name: "Billing", icon: "cart", articles: [{ id: refunds.id, title: "Refunds" }] },
+    ]);
+    expect((await callWidget(`/widget/collections?key=${embedKey}`, "GET", undefined, { origin: "https://copycat.example" })).status).toBe(403);
+  });
+
+  it("leaves a private category out, and lists none while suggestions are off", async () => {
+    const { workspaceId, embedKey } = await workspaceWithArticles();
+    const settings = { enabled: true, title: "Help", intro: "", publicCategoryIds: [], contactUs: true };
+    await writeSettingsDocument(db, workspaceId, "helpCentre", settings, new Date());
+    expect(await (await callWidget(`/widget/collections?key=${embedKey}`, "GET", undefined)).json()).toEqual([]);
+
+    const off = await widgetWorkspace({ articleSuggestions: false });
+    const category = await addKbCategory(off.workspaceId);
+    await addKbArticle(off.workspaceId, category.id, { title: "Install" });
+    expect(await (await callWidget(`/widget/collections?key=${off.embedKey}`, "GET", undefined)).json()).toEqual([]);
   });
 
   it("opens a public article and counts the view; a draft is not found", async () => {

@@ -3,7 +3,7 @@ import { exampleIdentity } from "../../api/demo-identity";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { usesMockApi } from "../../api";
-import { useKbArticles, useSatisfactionSettings, useWidgetSettings, useWorkspace } from "../../api/queries";
+import { useKbArticles, useKbCategories, useSatisfactionSettings, useWidgetSettings, useWorkspace } from "../../api/queries";
 import { ButtonLink } from "../../components/button";
 import { PageFrame, PageHeader } from "../../components/layout";
 import { SectionError, Skeleton } from "../../components/states";
@@ -26,6 +26,7 @@ export function WidgetDemoPage() {
   const workspace = useWorkspace();
   const helpCentre = useHelpCentreSettings();
   const articles = useKbArticles(null);
+  const categories = useKbCategories();
   const satisfaction = useSatisfactionSettings();
   const [teamOnline, setTeamOnline] = useState(true);
   const awayUntil = useAwayUntil();
@@ -79,6 +80,8 @@ export function WidgetDemoPage() {
               logoUrl={workspace.data.logoUrl}
               helpCentreName={helpCentre.data?.title ?? ""}
               articles={articles.data}
+              categories={categories.data}
+              publicCategoryIds={helpCentre.data?.publicCategoryIds}
               teamOnline={teamOnline}
               startOpen={false}
               awayUntil={awayUntil}

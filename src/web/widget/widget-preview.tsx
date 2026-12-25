@@ -1,5 +1,5 @@
 import { useMemo, useRef } from "react";
-import type { KbArticle, SatisfactionSettings, WidgetCustomerSettings } from "../../shared/types";
+import type { Id, KbArticle, KbCategory, SatisfactionSettings, WidgetCustomerSettings } from "../../shared/types";
 import { cx } from "../lib/cx";
 import { createPreviewSource } from "./preview-source";
 import { useFocusTrap } from "./use-focus-trap";
@@ -8,8 +8,10 @@ import { createWidgetApi } from "./widget-api";
 import type { LiveWidget } from "./widget-source";
 import { WidgetWindow } from "./widget-window";
 
-/** One empty list while the knowledge base loads, so the preview's source doesn't change on every render. */
+/** The same empty lists while the knowledge base loads, so the preview's source doesn't change on every render. */
 const NO_ARTICLES: KbArticle[] = [];
+const NO_CATEGORIES: KbCategory[] = [];
+const NO_IDS: Id[] = [];
 
 /**
  * A working preview of the website widget in the dashboard, with the same steps
@@ -30,6 +32,9 @@ interface WidgetPreviewProps {
   helpCentreName: string;
   /** The knowledge base; undefined while it loads. */
   articles: KbArticle[] | undefined;
+  categories: KbCategory[] | undefined;
+  /** The categories the help centre shows customers; undefined while its settings load. */
+  publicCategoryIds: Id[] | undefined;
   /** Start with the panel open (the settings page) or closed (the demo page). */
   startOpen?: boolean;
   /** Whether anyone on the team is online, for the chat option. */
@@ -67,6 +72,8 @@ export function WidgetPreview({
   logoUrl,
   helpCentreName,
   articles,
+  categories,
+  publicCategoryIds,
   startOpen = true,
   teamOnline = true,
   teammateName,
@@ -77,10 +84,17 @@ export function WidgetPreview({
   const containerRef = useRef<HTMLDivElement>(null);
   const liveEmbedKey = liveChat?.embedKey;
   const liveSpamProtection = liveChat?.spamProtection === true;
-  const knownArticles = articles ?? NO_ARTICLES;
+  const knowledge = useMemo(
+    () => ({
+      articles: articles ?? NO_ARTICLES,
+      categories: categories ?? NO_CATEGORIES,
+      publicCategoryIds: publicCategoryIds ?? NO_IDS,
+    }),
+    [articles, categories, publicCategoryIds],
+  );
   const source = useMemo(
-    () => createPreviewSource(knownArticles, { live: liveWidgetFor(liveEmbedKey, liveSpamProtection), teammateName }),
-    [knownArticles, liveEmbedKey, liveSpamProtection, teammateName],
+    () => createPreviewSource(knowledge, { live: liveWidgetFor(liveEmbedKey, liveSpamProtection), teammateName }),
+    [knowledge, liveEmbedKey, liveSpamProtection, teammateName],
   );
   const placeOnLeft = settings.position === "left";
   // As the Worker decides it for widget.js: with someone there to chat, the team isn't away.

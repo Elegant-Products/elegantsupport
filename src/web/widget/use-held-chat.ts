@@ -49,6 +49,8 @@ export interface HeldChat {
   open: (opening: ChatOpening) => void;
   /** Leaves the chat's screen. The chat carries on. */
   leave: () => void;
+  /** An article or another conversation is open where the chat sits beside the other screens. */
+  setCovered: (covered: boolean) => void;
   /** The chat is over and the customer is done with it. */
   finish: () => void;
   dismissPopUp: () => void;
@@ -77,7 +79,7 @@ interface HeldChatOptions {
   /** The Worker's API, where an open chat may be found again; null in the settings preview. */
   live: LiveWidget | null;
   widgetOpen: boolean;
-  /** The chat sits beside the other screens, so it is always in sight. */
+  /** The chat sits beside the other screens, in sight unless something covers it. */
   sideBySide: boolean;
 }
 
@@ -85,6 +87,7 @@ export function useHeldChat({ live, widgetOpen, sideBySide }: HeldChatOptions): 
   const embedKey = live?.embedKey ?? null;
   const [screen, setScreen] = useState<ChatScreen | null>(null);
   const [shown, setShown] = useState(false);
+  const [covered, setCovered] = useState(false);
   const [progress, setProgress] = useState<ChatProgress | null>(null);
   const [seenReplyId, setSeenReplyId] = useState<string | null>(null);
   const [dismissedReplyId, setDismissedReplyId] = useState<string | null>(null);
@@ -114,7 +117,7 @@ export function useHeldChat({ live, widgetOpen, sideBySide }: HeldChatOptions): 
   const replies = repliesIn(entries);
   const latestReply = replies[replies.length - 1] ?? null;
   const latestReplyId = latestReply?.id ?? null;
-  const onScreen = widgetOpen && (shown || sideBySide);
+  const onScreen = widgetOpen && (shown || (sideBySide && !covered));
 
   useEffect(() => {
     if (!onScreen || latestReplyId === null) {
@@ -165,6 +168,7 @@ export function useHeldChat({ live, widgetOpen, sideBySide }: HeldChatOptions): 
     show: () => setShown(true),
     open,
     leave: () => setShown(false),
+    setCovered,
     finish,
     dismissPopUp,
     end: progress?.end ?? null,

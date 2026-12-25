@@ -4,6 +4,7 @@ import type {
   StoredWidgetSettings,
   WidgetArticle,
   WidgetArticleSummary,
+  WidgetCollection,
   WidgetConfig,
   WidgetContactMessage,
   WidgetContactSent,
@@ -11,7 +12,7 @@ import type {
   WidgetRatingSettings,
   Workspace,
 } from "../../shared/types";
-import { matchArticles } from "../../shared/widget";
+import { groupIntoCollections, matchArticles } from "../../shared/widget";
 import { parseArticleMarkdown } from "../../web/components/parse-article";
 import type { Db } from "../db/client";
 import { widgetStrings } from "../help-centre/i18n";
@@ -31,8 +32,8 @@ import { getWorkspaceById } from "./workspace";
 
 /**
  * What widget.js reads and sends from a customer's website, besides the live chat
- * (widget-chat*.ts): its config, article suggestions, an article, and the contact
- * form. Every call names the widget by its embed key and must come from one of its
+ * (widget-chat*.ts): its config, the help centre's collections, article suggestions, an article, and the
+ * contact form. Every call names the widget by its embed key and must come from one of its
  * allowed websites. Articles are the help centre's: published, not in Trash, in a
  * public collection (loadPublicHelpCentre), so the widget never shows a private one.
  */
@@ -129,6 +130,16 @@ export async function suggestWidgetArticles(db: Db, caller: WidgetCaller, questi
     suggestions.push({ id: article.id, title: article.title });
   }
   return suggestions;
+}
+
+/** The help centre's collections with their articles, for the widget's Help. None while suggestions are off. */
+export async function listWidgetCollections(db: Db, caller: WidgetCaller, now: Date): Promise<WidgetCollection[]> {
+  const { workspace, settings } = await findOpenWidget(db, caller, now);
+  if (!settings.articleSuggestions) {
+    return [];
+  }
+  const help = await loadPublicHelpCentre(db, workspace);
+  return groupIntoCollections(help.categories, help.articles);
 }
 
 /** A public article, opened in the widget. It counts as a view, as on the help centre. */

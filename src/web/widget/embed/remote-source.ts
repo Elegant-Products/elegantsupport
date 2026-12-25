@@ -17,6 +17,7 @@ export function createRemoteSource(api: WidgetApi, embedKey: string, spamProtect
   }
   const live: LiveWidget = { api, embedKey, turnstileFrameUrl };
   return {
+    listCollections: () => api.listCollections(embedKey),
     suggestArticles: (question) => api.suggestArticles(embedKey, question),
     getArticle: (articleId) => api.getArticle(embedKey, articleId),
     answer: (question) => api.askAi({ embedKey, question }),

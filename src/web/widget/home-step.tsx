@@ -15,7 +15,7 @@ export function HomeStep({ actions, onHistory }: HomeStepProps) {
   const { t } = useTranslation("widget");
   return (
     <div className="flex flex-col gap-3.5 p-[18px]">
-      {actions.chat.started ? <OpenChatCard chat={actions.chat} brandColor={actions.brandColor} /> : null}
+      {actions.chat.started ? <OpenChatCard chat={actions.chat} brandColor={actions.brandColor} selected={false} /> : null}
       <QuestionForm actions={actions} />
       <SuggestedArticles actions={actions} />
       <ContactButton actions={actions} />

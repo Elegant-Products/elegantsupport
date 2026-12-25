@@ -1,9 +1,9 @@
 import { useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
-import { BookOpen, ClipboardList, FlaskConical, KeyRound, Plug, Rocket, ShoppingCart, type LucideIcon } from "lucide-react";
 import { CATEGORY_DESCRIPTION_MAX_LENGTH, CATEGORY_NAME_MAX_LENGTH, KB_CATEGORY_ICONS } from "../../../shared/knowledge-base";
 import type { KbCategory, KbCategoryIcon } from "../../../shared/types";
 import { useCreateKbCategory, useUpdateKbCategory } from "../../api/queries";
+import { categoryIcons } from "../../components/category-icons";
 import { Textarea, TextInput } from "../../components/fields";
 import { FormModalFooter, Modal } from "../../components/modal";
 import { Select, type SelectOption } from "../../components/select";
@@ -13,17 +13,6 @@ import { errorMessage, focusField } from "../../lib/validation";
 
 const NAME_FIELD_ID = "category-name";
 const FORM_ID = "category-form";
-
-/** The same pictures the help centre shows on a category's card (worker/help-centre/ui.tsx). */
-const categoryIcons: Record<KbCategoryIcon, LucideIcon> = {
-  book: BookOpen,
-  rocket: Rocket,
-  key: KeyRound,
-  form: ClipboardList,
-  cart: ShoppingCart,
-  plug: Plug,
-  flask: FlaskConical,
-};
 
 interface CategoryModalProps {
   /** The category to edit, or null for a new one. */
@@ -101,12 +90,7 @@ export function CategoryModal({ category, existingCategories, onClose, onSaved }
       hasUnsavedInput={hasUnsavedInput}
       title={t(isNew ? "categoryModal.newTitle" : "categoryModal.editTitle")}
       footer={
-        <FormModalFooter
-          formId={FORM_ID}
-          submitLabel={t(isNew ? "categoryModal.create" : "categoryModal.save")}
-          loading={save.isPending}
-          onCancel={onClose}
-        />
+        <FormModalFooter formId={FORM_ID} submitLabel={t(isNew ? "categoryModal.create" : "categoryModal.save")} loading={save.isPending} onCancel={onClose} />
       }
     >
       <form id={FORM_ID} noValidate onSubmit={submit} className="flex flex-col gap-4">

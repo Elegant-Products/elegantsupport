@@ -1,6 +1,6 @@
-import type { Id, KbArticle, WidgetArticle, WidgetArticleSummary } from "../../shared/types";
+import type { Id, KbArticle, KbCategory, WidgetArticle, WidgetArticleSummary } from "../../shared/types";
 import { stripMarkdown } from "../../shared/markdown";
-import { matchArticles } from "../../shared/widget";
+import { groupIntoCollections, matchArticles } from "../../shared/widget";
 import { parseArticleMarkdown } from "../components/parse-article";
 import type { ChatOpening } from "./chat-conversation";
 import { startLiveChat } from "./start-live-chat";
@@ -55,6 +55,13 @@ function findArticle(articles: KbArticle[], articleId: Id): Promise<WidgetArticl
   return Promise.resolve({ id: article.id, title: article.title, body: parseArticleMarkdown(article.body) });
 }
 
+/** The knowledge base the dashboard loaded, and which of its categories customers can see. */
+export interface PreviewKnowledge {
+  articles: KbArticle[];
+  categories: KbCategory[];
+  publicCategoryIds: Id[];
+}
+
 interface PreviewSourceOptions {
   /** The Worker's real AI answer and chat (the demo page against the Worker); null simulates both. */
   live: LiveWidget | null;
@@ -70,14 +77,17 @@ function startChat({ live, teammateName }: PreviewSourceOptions, form: WidgetCon
   return Promise.resolve({ kind: "simulated", teammateName, message: form.message });
 }
 
-export function createPreviewSource(articles: KbArticle[], options: PreviewSourceOptions): WidgetSource {
-  const published = articles.filter((article) => article.status === "published");
+export function createPreviewSource(knowledge: PreviewKnowledge, options: PreviewSourceOptions): WidgetSource {
+  const { publicCategoryIds } = knowledge;
+  const published = knowledge.articles.filter((article) => article.status === "published" && publicCategoryIds.includes(article.categoryId));
+  const categories = knowledge.categories.filter((category) => publicCategoryIds.includes(category.id));
   const live = options.live;
   let answer = (question: string) => Promise.resolve(simulatedAnswer(published, question));
   if (live) {
     answer = (question: string) => live.api.askAi({ embedKey: live.embedKey, question });
   }
   return {
+    listCollections: () => Promise.resolve(groupIntoCollections(categories, published)),
     suggestArticles: (question) => Promise.resolve(summariesOf(matchArticles(published, question))),
     getArticle: (articleId) => findArticle(published, articleId),
     answer,

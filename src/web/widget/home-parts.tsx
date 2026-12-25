@@ -1,6 +1,7 @@
 import type { FormEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { BookOpen, ChevronRight, MessageCircle, Search, Sparkles } from "lucide-react";
+import type { WidgetArticleSummary } from "../../shared/types";
 import { cx } from "../lib/cx";
 import type { HomeActions } from "./home-actions";
 import { WidgetButton } from "./widget-ui";
@@ -10,8 +11,13 @@ import { WidgetButton } from "./widget-ui";
 /** A question shorter than this can't be asked yet. */
 const MIN_QUESTION_LENGTH = 3;
 
-function isQuestion(text: string): boolean {
+export function isQuestion(text: string): boolean {
   return text.trim().length >= MIN_QUESTION_LENGTH;
+}
+
+/** A tab's name, over what it shows. */
+export function TabTitle({ title }: { title: string }) {
+  return <p className="text-[18px] leading-[1.3] font-bold">{title}</p>;
 }
 
 /** Type a question: matching articles show below it, and asking gets an AI answer or the form. */
@@ -51,10 +57,10 @@ export function QuestionForm({ actions }: { actions: HomeActions }) {
   );
 }
 
-/** Articles for the question so far, or the most read ones, which need no heading, before there is one. */
+/** Articles for the question so far, or the most read ones before there is one. */
 export function SuggestedArticles({ actions }: { actions: HomeActions }) {
   const { t } = useTranslation("widget");
-  const { articles, failed } = actions.suggestions;
+  const { articles, failed, question } = actions.suggestions;
   if (failed) {
     return <p className="text-[13px] text-widget-muted">{t("home.articlesFailed")}</p>;
   }
@@ -63,20 +69,29 @@ export function SuggestedArticles({ actions }: { actions: HomeActions }) {
   }
   return (
     <div className="flex flex-col">
-      {isQuestion(actions.question) ? <p className="px-2 pb-1 text-[13px] font-medium text-widget-muted">{t("home.matching")}</p> : null}
+      <p className="px-2 pb-1 text-[13px] font-medium text-widget-muted">{isQuestion(question) ? t("home.matching") : t("home.popular")}</p>
       {articles.map((article) => (
-        <button
-          key={article.id}
-          type="button"
-          onClick={() => actions.onOpenArticle(article)}
-          className="flex items-center gap-3 rounded-lg px-2 py-2.5 text-left text-[14px] hover:bg-widget-sunken"
-        >
-          <BookOpen className="size-[18px] shrink-0 text-widget-muted" aria-hidden="true" />
-          <span className="min-w-0 flex-1 truncate">{article.title}</span>
-          <ChevronRight className="size-4 shrink-0 text-widget-muted" aria-hidden="true" />
-        </button>
+        <ArticleRow key={article.id} article={article} actions={actions} />
       ))}
     </div>
+  );
+}
+
+/** An article's title in a list. Highlighted while it is open beside the list. */
+export function ArticleRow({ article, actions }: { article: WidgetArticleSummary; actions: HomeActions }) {
+  const { openItem } = actions;
+  const isOpen = openItem?.kind === "article" && openItem.id === article.id;
+  return (
+    <button
+      type="button"
+      onClick={() => actions.onOpenArticle(article)}
+      aria-current={isOpen ? "true" : undefined}
+      className={cx("flex items-center gap-3 rounded-lg px-2 py-2.5 text-left text-[14px] hover:bg-widget-sunken", isOpen && "bg-widget-sunken font-semibold")}
+    >
+      <BookOpen className="size-[18px] shrink-0 text-widget-muted" aria-hidden="true" />
+      <span className="line-clamp-2 min-w-0 flex-1">{article.title}</span>
+      <ChevronRight className="size-4 shrink-0 text-widget-muted" aria-hidden="true" />
+    </button>
   );
 }
 

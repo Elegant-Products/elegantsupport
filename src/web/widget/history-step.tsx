@@ -9,6 +9,7 @@ import { isValidEmail } from "../lib/validation";
 import { TurnstileCheck, useSpamCheck } from "./turnstile-check";
 import { forgetVisitor, keepVisitorEmail, keepVisitorToken, readVisitorEmail, readVisitorToken } from "./visitor-memory";
 import { failureText, WidgetApiError } from "./widget-api";
+import type { OpenItem } from "./home-actions";
 import type { HeldChat } from "./use-held-chat";
 import type { LiveWidget } from "./widget-source";
 import { WidgetBackButton, WidgetButton, WidgetFailure, WidgetInput, WidgetSpinner } from "./widget-ui";
@@ -24,6 +25,9 @@ interface HistoryStepProps {
   brandColor: string;
   /** The chat this widget has open: its own card shows it, so the list leaves it out. */
   openChat: HeldChat;
+  openItem: OpenItem | null;
+  /** Goes up when a conversation changed, so the list loads again. */
+  listVersion: number;
   /** Null as the Messages tab, which has no screen before it. */
   onBack: (() => void) | null;
   onOpen: (conversationId: Id) => void;
@@ -40,7 +44,7 @@ function isUnknownVisitor(failure: unknown): boolean {
   return failure instanceof WidgetApiError && failure.status === 401;
 }
 
-export function HistoryStep({ live, brandColor, openChat, onBack, onOpen }: HistoryStepProps) {
+export function HistoryStep({ live, brandColor, openChat, openItem, listVersion, onBack, onOpen }: HistoryStepProps) {
   const { t } = useTranslation("widget");
   const isTab = onBack === null;
   const [state, setState] = useState<HistoryState>({ kind: "loading" });
@@ -79,6 +83,20 @@ export function HistoryStep({ live, brandColor, openChat, onBack, onOpen }: Hist
 
   useEffect(load, [live]);
 
+  /** Loads the list again while it stays on screen; if that fails, the one on screen is still useful. */
+  function refresh() {
+    const token = readVisitorToken(live.embedKey);
+    if (!token || state.kind !== "list") {
+      return;
+    }
+    live.api.listConversations(token).then(
+      (history) => setState((current) => (current.kind === "list" ? { kind: "list", history } : current)),
+      () => undefined,
+    );
+  }
+
+  useEffect(refresh, [listVersion]);
+
   function signOut() {
     const token = readVisitorToken(live.embedKey);
     forgetVisitor(live.embedKey);
@@ -110,6 +128,7 @@ export function HistoryStep({ live, brandColor, openChat, onBack, onOpen }: Hist
         <ConversationList
           history={state.history}
           openChat={openChat}
+          openItem={openItem}
           showTitle={!isTab}
           brandColor={brandColor}
           onOpen={onOpen}
@@ -127,6 +146,7 @@ export function HistoryStep({ live, brandColor, openChat, onBack, onOpen }: Hist
 interface ConversationListProps {
   history: WidgetVisitorHistory;
   openChat: HeldChat;
+  openItem: OpenItem | null;
   showTitle: boolean;
   brandColor: string;
   onOpen: (conversationId: Id) => void;
@@ -136,7 +156,7 @@ interface ConversationListProps {
   onSignOut: () => void;
 }
 
-function ConversationList({ history, openChat, showTitle, brandColor, onOpen, knownEmail, onSignIn, onSignOut }: ConversationListProps) {
+function ConversationList({ history, openChat, openItem, showTitle, brandColor, onOpen, knownEmail, onSignIn, onSignOut }: ConversationListProps) {
   const { t } = useTranslation("widget");
   const conversations = history.conversations.filter((conversation) => conversation.id !== openChat.conversationId);
   const isEmpty = conversations.length === 0 && !openChat.started;
@@ -146,7 +166,12 @@ function ConversationList({ history, openChat, showTitle, brandColor, onOpen, kn
       {isEmpty ? <p className="text-[14px] text-widget-muted">{t("history.empty")}</p> : null}
       <div className="flex flex-col gap-1.5">
         {conversations.map((conversation) => (
-          <ConversationRow key={conversation.id} conversation={conversation} onOpen={onOpen} />
+          <ConversationRow
+            key={conversation.id}
+            conversation={conversation}
+            isOpen={openItem?.kind === "conversation" && openItem.id === conversation.id}
+            onOpen={onOpen}
+          />
         ))}
       </div>
       {history.verifiedEmail ? (
@@ -210,13 +235,24 @@ function rowDetails(conversation: WidgetConversationSummary, t: TFunction<"widge
   return parts.join(" · ");
 }
 
-function ConversationRow({ conversation, onOpen }: { conversation: WidgetConversationSummary; onOpen: (conversationId: Id) => void }) {
+interface ConversationRowProps {
+  conversation: WidgetConversationSummary;
+  /** Open beside the list. */
+  isOpen: boolean;
+  onOpen: (conversationId: Id) => void;
+}
+
+function ConversationRow({ conversation, isOpen, onOpen }: ConversationRowProps) {
   const { t } = useTranslation("widget");
   return (
     <button
       type="button"
       onClick={() => onOpen(conversation.id)}
-      className="flex items-center gap-2 rounded-xl border border-widget-line px-3 py-2.5 text-left text-[14px] hover:bg-widget-sunken"
+      aria-current={isOpen ? "true" : undefined}
+      className={cx(
+        "flex items-center gap-2 rounded-xl border border-widget-line px-3 py-2.5 text-left text-[14px] hover:bg-widget-sunken",
+        isOpen && "bg-widget-sunken",
+      )}
     >
       <span className="flex min-w-0 flex-1 flex-col gap-0.5">
         <span className="truncate font-medium">{conversation.subject}</span>

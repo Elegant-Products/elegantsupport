@@ -1,4 +1,4 @@
-import type { Id, WidgetArticle, WidgetArticleSummary, WidgetContactMessage } from "../../shared/types";
+import type { Id, WidgetArticle, WidgetArticleSummary, WidgetCollection, WidgetContactMessage } from "../../shared/types";
 import type { ChatOpening } from "./chat-conversation";
 import type { WidgetApi } from "./widget-api";
 
@@ -35,6 +35,8 @@ export interface LiveWidget {
 }
 
 export interface WidgetSource {
+  /** The help centre's collections with their articles, in its order. */
+  listCollections: () => Promise<WidgetCollection[]>;
   /** Up to 4 articles for the question; the most read ones while it's empty. */
   suggestArticles: (question: string) => Promise<WidgetArticleSummary[]>;
   getArticle: (articleId: Id) => Promise<WidgetArticle>;

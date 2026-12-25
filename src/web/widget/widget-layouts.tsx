@@ -47,14 +47,19 @@ interface TabsLayoutProps extends LayoutProps {
   /** The tab on screen; null on a screen opened from one, like an article, which has its own Back. */
   currentTab: WidgetTab | null;
   onTab: (tab: WidgetTab) => void;
-  /** Enlarged: the tabs on the left, and the chat or the form on the right. */
+  /** Enlarged: the tabs on the left, and what was opened from them, the chat or the form on the right. */
   sideBySide: boolean;
+  /** What was opened from the tabs, like an article, over the chat beside them; null when the chat or the form shows there. */
+  detail: ReactNode;
+  /** From the detail to the chat, or to the form when there is none. */
+  onLeaveDetail: () => void;
   teamOnline: boolean;
 }
 
-/** Home, Messages and Help along the bottom. The chat takes the whole panel, or the right side of it when enlarged. */
+/** Home, Messages and Help along the bottom. The chat takes the whole panel, or the right side of it when enlarged, where an article or a past conversation can cover it. */
 export function TabsLayout(props: TabsLayoutProps) {
-  const { brand, frame, chat, screen, chatScreen, screenRef, chatRef, currentTab, onTab, sideBySide, teamOnline } = props;
+  const { brand, frame, chat, screen, chatScreen, screenRef, chatRef, currentTab, onTab, sideBySide, detail, onLeaveDetail, teamOnline } = props;
+  const showsDetail = detail !== null;
   const isHome = currentTab === "home";
   // A window made narrow while the widget is enlarged has room for the chat only.
   const screenSize = sideBySide ? "w-[340px] shrink-0 border-r border-widget-line max-sm:hidden" : "flex-1";
@@ -74,8 +79,13 @@ export function TabsLayout(props: TabsLayoutProps) {
         <TabBar current={currentTab} onTab={onTab} unread={chat.unread} brandColor={brand.brandColor} />
       </div>
       <div hidden={!chat.shown && !sideBySide} className="flex min-w-0 flex-1 flex-col">
-        <ChatHeader brand={brand} frame={frame} chat={chat} teamOnline={teamOnline} onBack={sideBySide ? null : chat.leave} />
-        <div ref={chatRef} className="min-h-0 flex-1 overflow-y-auto">
+        {showsDetail ? (
+          <DetailHeader frame={frame} chat={chat} onLeave={onLeaveDetail} />
+        ) : (
+          <ChatHeader brand={brand} frame={frame} chat={chat} teamOnline={teamOnline} onBack={sideBySide ? null : chat.leave} />
+        )}
+        {showsDetail ? <div className="min-h-0 flex-1 overflow-y-auto">{detail}</div> : null}
+        <div ref={chatRef} hidden={showsDetail} className="min-h-0 flex-1 overflow-y-auto">
           {chatScreen}
         </div>
       </div>
@@ -120,6 +130,32 @@ function TabBar({ current, onTab, unread, brandColor }: TabBarProps) {
         );
       })}
     </nav>
+  );
+}
+
+interface DetailHeaderProps {
+  frame: WidgetFrame;
+  chat: HeldChat;
+  onLeave: () => void;
+}
+
+/** Over an article or a past conversation beside the tabs: the way to the chat, with its new replies, or to the form. */
+function DetailHeader({ frame, chat, onLeave }: DetailHeaderProps) {
+  const { t } = useTranslation("widget");
+  const Icon = chat.started ? ArrowLeft : MessageCircle;
+  return (
+    <div className="flex shrink-0 items-center justify-between gap-2.5 border-b border-widget-line py-[11px] pr-3 pl-[18px]">
+      <button
+        type="button"
+        onClick={onLeave}
+        className="flex h-[34px] items-center gap-2 rounded-lg px-2 text-[14px] font-semibold text-widget-muted hover:bg-widget-sunken hover:text-widget-text"
+      >
+        <Icon className="size-[18px]" aria-hidden="true" />
+        {chat.started ? t("chat.backTo") : t("home.contactTitle")}
+        <UnreadBadge count={chat.unread} />
+      </button>
+      <HeaderButtons frame={frame} onBrand={false} />
+    </div>
   );
 }
 

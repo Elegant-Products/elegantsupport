@@ -18,6 +18,7 @@
     "questionPlaceholder": "Describe your question",
     "getAnswer": "Get an answer",
     "continue": "Continue",
+    "popular": "Popular articles",
     "matching": "Articles that might help",
     "contactTitle": "Send us a message",
     "contactBody": "We'll reply by email.",
@@ -25,6 +26,13 @@
     "away": "We're away right now. Leave a message and we'll email you.",
     "articlesFailed": "Articles couldn't load. Keep typing to try again.",
     "historyTitle": "Your conversations"
+  },
+  "help": {
+    "articles_one": "{{count}} article",
+    "articles_other": "{{count}} articles",
+    "noMatches": "No articles match that.",
+    "loading": "Loading articles…",
+    "failed": "Articles couldn't load. Check your connection and try again."
   },
   "article": {
     "stillNeedHelp": "Didn't answer your question?",
@@ -98,6 +106,7 @@
     "inputLabel": "Your message",
     "inputPlaceholder": "Write a message…",
     "send": "Send",
+    "backTo": "Back to chat",
     "end": "End chat",
     "online": "Online",
     "away": "Away",
@@ -145,8 +154,6 @@
     "chatOpen": "Chat still open",
     "conversationFailed": "This conversation couldn't load.",
     "closedNote": "This conversation is closed. Replying opens it again.",
-    "chatOpenNote": "This chat is still open.",
-    "continueChat": "Continue chat",
     "replyFailed": "Your reply couldn't be sent. Try again."
   },
   "files": {

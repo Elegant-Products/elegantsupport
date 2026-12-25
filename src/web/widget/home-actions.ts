@@ -1,6 +1,9 @@
-import type { WidgetArticleSummary } from "../../shared/types";
+import type { Id, WidgetArticleSummary } from "../../shared/types";
 import type { HeldChat } from "./use-held-chat";
 import type { Suggestions } from "./use-widget-content";
+
+/** What the big column shows, so the list beside it can highlight it. */
+export type OpenItem = { kind: "chat" } | { kind: "article"; id: Id } | { kind: "conversation"; id: Id };
 
 /** What the first screens of both layouts show and do. */
 export interface HomeActions {
@@ -18,5 +21,7 @@ export interface HomeActions {
   /** The form starts a live chat, rather than an email conversation. */
   liveChat: boolean;
   teamOnline: boolean;
+  /** Null while there is one column, or the big one shows the form. */
+  openItem: OpenItem | null;
   chat: HeldChat;
 }

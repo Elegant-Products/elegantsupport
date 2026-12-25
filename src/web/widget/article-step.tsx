@@ -1,5 +1,6 @@
 import { useTranslation } from "react-i18next";
 import type { WidgetArticleSummary } from "../../shared/types";
+import { cx } from "../lib/cx";
 import { ArticleBody } from "./article-body";
 import { failureText } from "./widget-api";
 import type { WidgetSource } from "./widget-source";
@@ -11,7 +12,8 @@ interface ArticleStepProps {
   article: WidgetArticleSummary;
   source: WidgetSource;
   brandColor: string;
-  onBack: () => void;
+  /** Null in the big column, where the list it came from is still on screen. */
+  onBack: (() => void) | null;
   onStillNeedHelp: () => void;
 }
 
@@ -20,11 +22,13 @@ export function ArticleStep({ article, source, brandColor, onBack, onStillNeedHe
   const { result, retry } = useLoad(() => source.getArticle(article.id));
 
   return (
-    <div className="flex flex-col gap-3 px-[18px] pb-[18px]">
+    <div className={cx("flex flex-col gap-3 pb-[18px]", onBack ? "px-[18px]" : "px-7 pt-6")}>
       {/* Stays in sight in a long article, and keeps the text from running under the window's buttons. */}
-      <div className="sticky top-0 -mx-[18px] bg-widget-bg px-[18px] pt-[18px] pb-2">
-        <WidgetBackButton onBack={onBack} />
-      </div>
+      {onBack ? (
+        <div className="sticky top-0 -mx-[18px] bg-widget-bg px-[18px] pt-[18px] pb-2">
+          <WidgetBackButton onBack={onBack} />
+        </div>
+      ) : null}
       <h3 className="text-[21px] leading-tight font-semibold text-widget-text">{article.title}</h3>
       {result.state === "loading" ? <ArticleSkeleton /> : null}
       {result.state === "failed" ? <WidgetFailure message={failureText(result.error, t("article.failed"))} brandColor={brandColor} onRetry={retry} /> : null}

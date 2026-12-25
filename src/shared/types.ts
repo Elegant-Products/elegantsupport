@@ -1161,6 +1161,15 @@ export interface WidgetArticleSummary {
   title: string;
 }
 
+/** A public category in the widget's Help, with its articles. Only ones with an article are listed, in the knowledge base's order. */
+export interface WidgetCollection {
+  id: Id;
+  name: string;
+  icon: KbCategoryIcon;
+  /** Most read first, as on the help centre. */
+  articles: WidgetArticleSummary[];
+}
+
 /** A piece of an article's parsed text: a paragraph, a list, an image, or text with its marks (bold, a link…). */
 export interface ArticleNode {
   type?: string;

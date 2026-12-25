@@ -9,12 +9,13 @@ import { DoneStep } from "./done-step";
 import { focusStart, hasShownFocus } from "./focus";
 import { FormStep } from "./form-step";
 import { HistoryStep } from "./history-step";
-import type { HomeActions } from "./home-actions";
+import { HelpTab } from "./help-tab";
+import type { HomeActions, OpenItem } from "./home-actions";
 import { HomeStep } from "./home-step";
-import { HelpTab, HomeTab, MessagesTab } from "./tab-screens";
+import { HomeTab, MessagesTab } from "./tab-screens";
 import type { HeldChat } from "./use-held-chat";
 import { useContactDraft } from "./use-contact-draft";
-import { useArticleSuggestions } from "./use-widget-content";
+import { useArticleSuggestions, useCollections } from "./use-widget-content";
 import { WidgetChat } from "./widget-chat";
 import type { WidgetBrand, WidgetFrame } from "./widget-header";
 import { SimpleLayout, TabsLayout, type WidgetTab } from "./widget-layouts";
@@ -25,13 +26,17 @@ import type { WidgetContactForm, WidgetSource } from "./widget-source";
  * (or a tab) to an article, or the AI answer → the form → the chat it starts,
  * or "We got your message" while live chat is off; or the visitor's past conversations →
  * one of them. The chat sits beside these screens rather than among them, since it carries
- * on while another one shows (use-held-chat.ts).
+ * on while another one shows (use-held-chat.ts). Enlarged with tabs, the tabs stay on the
+ * left as the list, and what is opened from them shows on the right, over the chat.
  * The dashboard's preview and widget.js both show exactly this; only the source behind it
  * differs (widget-source.ts).
  */
 
 /** "start" is the simple layout's first screen, or the tabs layout's current tab. */
 type Step = "start" | "article" | "answer" | "form" | "sent" | "solved" | "history" | "conversation";
+
+/** What is opened from a tab: beside it when there is room, in its place otherwise. */
+const DETAIL_STEPS: Step[] = ["article", "answer", "solved", "conversation"];
 
 interface WidgetFlowProps {
   brand: WidgetBrand;
@@ -53,9 +58,13 @@ export function WidgetFlow({ brand, frame, sideBySide, settings, rating, source,
   const [tab, setTab] = useState<WidgetTab>("home");
   const [question, setQuestion] = useState("");
   const [chosenArticle, setChosenArticle] = useState<WidgetArticleSummary | null>(null);
+  const [askedQuestion, setAskedQuestion] = useState("");
+  const [openCollectionId, setOpenCollectionId] = useState<Id | null>(null);
   const [sentTo, setSentTo] = useState("");
   const [openConversationId, setOpenConversationId] = useState<Id | null>(null);
+  const [listVersion, setListVersion] = useState(0);
   const suggestions = useArticleSuggestions(source, question, settings.articleSuggestions);
+  const collections = useCollections(source, settings.articleSuggestions && tab === "help");
   const screenRef = useRef<HTMLDivElement>(null);
   const chatRef = useRef<HTMLDivElement>(null);
   const firstScreen = useRef(true);
@@ -63,6 +72,12 @@ export function WidgetFlow({ brand, frame, sideBySide, settings, rating, source,
   const { brandColor } = brand;
   const draft = useContactDraft(source.history?.embedKey ?? null);
   const formIsBeside = sideBySide && !chat.started;
+  const detailIsBeside = sideBySide && DETAIL_STEPS.includes(step);
+  // Going back to the chat puts it over the detail, which stays open for the small size.
+  const detailCoversChat = detailIsBeside && !chat.shown;
+  const { setCovered } = chat;
+
+  useEffect(() => setCovered(detailCoversChat), [setCovered, detailCoversChat]);
 
   // A new screen replaces the one that had focus: start keyboard users at its first field or button.
   useEffect(() => {
@@ -74,6 +89,10 @@ export function WidgetFlow({ brand, frame, sideBySide, settings, rating, source,
       focusStart(chatRef.current);
       return;
     }
+    if (step === "form" && formIsBeside && chatRef.current) {
+      focusStart(chatRef.current);
+      return;
+    }
     if (screenRef.current && !hasShownFocus(screenRef.current)) {
       focusStart(screenRef.current);
     }
@@ -82,30 +101,51 @@ export function WidgetFlow({ brand, frame, sideBySide, settings, rating, source,
   function restart() {
     setStep("start");
     setQuestion("");
+    setOpenCollectionId(null);
     setChosenArticle(null);
     setOpenConversationId(null);
   }
 
+  /** Back to the list, as it was: the same category, or the same search. */
+  function backToList() {
+    setStep("start");
+  }
+
+  function refreshList() {
+    setListVersion((version) => version + 1);
+  }
+
   function openTab(next: WidgetTab) {
-    restart();
     setTab(next);
+    if (detailCoversChat) {
+      setQuestion("");
+      setOpenCollectionId(null);
+      return;
+    }
+    restart();
+  }
+
+  function openDetail(next: Step) {
+    chat.leave();
+    setStep(next);
   }
 
   function openConversation(conversationId: Id) {
     setOpenConversationId(conversationId);
-    setStep("conversation");
+    openDetail("conversation");
   }
 
   function continueChat(session: ResumedChat) {
     if (source.history) {
       restart();
       chat.open({ kind: "live", live: source.history, chat: session });
+      refreshList();
     }
   }
 
   function openArticle(article: WidgetArticleSummary) {
     setChosenArticle(article);
-    setStep("article");
+    openDetail("article");
   }
 
   /** The form, with the question they already typed; or the chat they have open. */
@@ -115,11 +155,11 @@ export function WidgetFlow({ brand, frame, sideBySide, settings, rating, source,
       return;
     }
     draft.startWith(question);
+    setStep("form");
+    // Already in sight beside the tabs, it only needs the focus.
     if (formIsBeside && chatRef.current) {
       focusStart(chatRef.current);
-      return;
     }
-    setStep("form");
   }
 
   async function sendForm(form: WidgetContactForm) {
@@ -128,6 +168,7 @@ export function WidgetFlow({ brand, frame, sideBySide, settings, rating, source,
       draft.clear();
       restart();
       chat.open(opening);
+      refreshList();
       return;
     }
     await source.sendMessage(form);
@@ -138,12 +179,30 @@ export function WidgetFlow({ brand, frame, sideBySide, settings, rating, source,
 
   function askQuestion() {
     if (settings.aiAnswers) {
-      setStep("answer");
+      setAskedQuestion(question);
+      openDetail("answer");
       return;
     }
     contact();
   }
 
+  function findOpenItem(): OpenItem | null {
+    if (!sideBySide) {
+      return null;
+    }
+    if (detailCoversChat && step === "article" && chosenArticle) {
+      return { kind: "article", id: chosenArticle.id };
+    }
+    if (detailCoversChat && step === "conversation" && openConversationId) {
+      return { kind: "conversation", id: openConversationId };
+    }
+    if (!detailCoversChat && chat.started) {
+      return { kind: "chat" };
+    }
+    return null;
+  }
+
+  const openItem = findOpenItem();
   const actions: HomeActions = {
     brandColor,
     suggestions,
@@ -155,6 +214,7 @@ export function WidgetFlow({ brand, frame, sideBySide, settings, rating, source,
     onContact: contact,
     liveChat: settings.liveChat,
     teamOnline,
+    openItem,
     chat,
   };
 
@@ -163,10 +223,17 @@ export function WidgetFlow({ brand, frame, sideBySide, settings, rating, source,
       return <HomeStep actions={actions} onHistory={source.history ? () => setStep("history") : null} />;
     }
     if (tab === "messages") {
-      return <MessagesTab actions={actions} history={source.history} onOpenConversation={openConversation} />;
+      return <MessagesTab actions={actions} history={source.history} listVersion={listVersion} onOpenConversation={openConversation} />;
     }
     if (tab === "help") {
-      return <HelpTab actions={actions} />;
+      return (
+        <HelpTab
+          actions={actions}
+          collections={settings.articleSuggestions ? collections : null}
+          openCollectionId={openCollectionId}
+          onOpenCollection={setOpenCollectionId}
+        />
+      );
     }
     return <HomeTab actions={actions} brand={brand} />;
   }
@@ -186,42 +253,74 @@ export function WidgetFlow({ brand, frame, sideBySide, settings, rating, source,
     );
   }
 
-  // Enlarged halfway through the form: it carries on beside the tabs.
-  const formMovedBeside = step === "form" && formIsBeside;
-  const showsStart = step === "start" || formMovedBeside;
-
-  const screen = (
-    <>
-      {showsStart ? startScreen() : null}
-      {step === "article" && chosenArticle ? (
-        <ArticleStep article={chosenArticle} source={source} brandColor={brandColor} onBack={restart} onStillNeedHelp={contact} />
-      ) : null}
-      {step === "answer" ? (
+  function detailScreen(): ReactNode {
+    if (step === "article" && chosenArticle) {
+      return (
+        <ArticleStep
+          key={chosenArticle.id}
+          article={chosenArticle}
+          source={source}
+          brandColor={brandColor}
+          onBack={detailIsBeside ? null : backToList}
+          onStillNeedHelp={contact}
+        />
+      );
+    }
+    if (step === "answer") {
+      return (
         <AnswerStep
-          question={question}
+          key={askedQuestion}
+          question={askedQuestion}
           answer={source.answer}
           brandColor={brandColor}
           onSolved={() => setStep("solved")}
           onStillNeedHelp={contact}
-          onBack={restart}
+          onBack={detailIsBeside ? null : backToList}
         />
-      ) : null}
-      {step === "form" && !formIsBeside ? form(restart) : null}
-      {step === "history" && source.history ? (
-        <HistoryStep live={source.history} brandColor={brandColor} openChat={chat} onBack={restart} onOpen={openConversation} />
-      ) : null}
-      {step === "conversation" && source.history && openConversationId ? (
+      );
+    }
+    if (step === "conversation" && source.history && openConversationId) {
+      return (
         <ConversationStep
+          key={openConversationId}
           live={source.history}
           conversationId={openConversationId}
           brandColor={brandColor}
+          showBack={!detailIsBeside}
           onBack={() => setStep(hasTabs ? "start" : "history")}
           onContinueChat={continueChat}
+          onReplied={refreshList}
           filesAllowed={settings.attachments}
+        />
+      );
+    }
+    if (step === "solved") {
+      return <DoneStep brandColor={brandColor} title={t("solved.title")} body={t("solved.body")} onBack={restart} />;
+    }
+    return null;
+  }
+
+  // Enlarged halfway through the form: it carries on beside the tabs.
+  const formMovedBeside = step === "form" && formIsBeside;
+  const showsStart = step === "start" || formMovedBeside || detailIsBeside;
+
+  const screen = (
+    <>
+      {showsStart ? startScreen() : null}
+      {detailIsBeside ? null : detailScreen()}
+      {step === "form" && !formIsBeside ? form(restart) : null}
+      {step === "history" && source.history ? (
+        <HistoryStep
+          live={source.history}
+          brandColor={brandColor}
+          openChat={chat}
+          openItem={null}
+          listVersion={listVersion}
+          onBack={restart}
+          onOpen={openConversation}
         />
       ) : null}
       {step === "sent" ? <DoneStep brandColor={brandColor} title={t("sent.title")} body={t("sent.body", { email: sentTo })} onBack={restart} /> : null}
-      {step === "solved" ? <DoneStep brandColor={brandColor} title={t("solved.title")} body={t("solved.body")} onBack={restart} /> : null}
     </>
   );
 
@@ -251,5 +350,15 @@ export function WidgetFlow({ brand, frame, sideBySide, settings, rating, source,
   if (!hasTabs) {
     return <SimpleLayout {...shared} />;
   }
-  return <TabsLayout {...shared} currentTab={showsStart ? tab : null} onTab={openTab} sideBySide={sideBySide} teamOnline={teamOnline} />;
+  return (
+    <TabsLayout
+      {...shared}
+      currentTab={showsStart ? tab : null}
+      onTab={openTab}
+      sideBySide={sideBySide}
+      detail={detailCoversChat ? detailScreen() : null}
+      onLeaveDetail={contact}
+      teamOnline={teamOnline}
+    />
+  );
 }

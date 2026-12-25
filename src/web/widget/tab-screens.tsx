@@ -6,12 +6,12 @@ import { AuthorMark } from "./author-mark";
 import { AwayNotice } from "./away-notice";
 import { HistoryStep } from "./history-step";
 import type { HomeActions } from "./home-actions";
-import { ContactButton, QuestionForm, SuggestedArticles } from "./home-parts";
+import { ContactButton, SuggestedArticles, TabTitle } from "./home-parts";
 import { OpenChatCard } from "./open-chat-card";
 import { brandName, type WidgetBrand } from "./widget-header";
 import type { LiveWidget } from "./widget-source";
 
-/** The tabs layout's three tabs. */
+/** The tabs layout's Home and Messages tabs. Help has its own file (help-tab.tsx). */
 
 /** Home: a tall header with the welcome, a card over its edge that goes to the form or the open chat, and the most read articles. */
 export function HomeTab({ actions, brand }: { actions: HomeActions; brand: WidgetBrand }) {
@@ -57,7 +57,7 @@ function HomeStatus({ actions, brand }: { actions: HomeActions; brand: WidgetBra
 function MainCard({ actions }: { actions: HomeActions }) {
   const { t } = useTranslation("widget");
   if (actions.chat.started) {
-    return <OpenChatCard chat={actions.chat} brandColor={actions.brandColor} raised />;
+    return <OpenChatCard chat={actions.chat} brandColor={actions.brandColor} selected={actions.openItem?.kind === "chat"} raised />;
   }
   return (
     <button
@@ -74,41 +74,37 @@ function MainCard({ actions }: { actions: HomeActions }) {
   );
 }
 
-function TabTitle({ title }: { title: string }) {
-  return <p className="text-[18px] leading-[1.3] font-bold">{title}</p>;
-}
-
 interface MessagesTabProps {
   actions: HomeActions;
   /** The visitor's conversations; null in the settings preview, which has no visitor. */
   history: LiveWidget | null;
+  /** Goes up when a conversation changed, so the list loads again. */
+  listVersion: number;
   onOpenConversation: (conversationId: Id) => void;
 }
 
 /** Messages: the open chat, the visitor's other conversations, and starting a new one. */
-export function MessagesTab({ actions, history, onOpenConversation }: MessagesTabProps) {
+export function MessagesTab({ actions, history, listVersion, onOpenConversation }: MessagesTabProps) {
   const { t } = useTranslation("widget");
-  const { chat, brandColor } = actions;
+  const { chat, brandColor, openItem } = actions;
   const showsNone = history === null && !chat.started;
   return (
     <div className="flex flex-col gap-3.5 p-[18px]">
       <TabTitle title={t("tabs.messages")} />
-      {chat.started ? <OpenChatCard chat={chat} brandColor={brandColor} /> : null}
-      {history ? <HistoryStep live={history} brandColor={brandColor} openChat={chat} onBack={null} onOpen={onOpenConversation} /> : null}
+      {chat.started ? <OpenChatCard chat={chat} brandColor={brandColor} selected={openItem?.kind === "chat"} /> : null}
+      {history ? (
+        <HistoryStep
+          live={history}
+          brandColor={brandColor}
+          openChat={chat}
+          openItem={openItem}
+          listVersion={listVersion}
+          onBack={null}
+          onOpen={onOpenConversation}
+        />
+      ) : null}
       {showsNone ? <p className="text-[14px] text-widget-muted">{t("history.empty")}</p> : null}
       <ContactButton actions={actions} />
-    </div>
-  );
-}
-
-/** Help: ask a question and read articles. */
-export function HelpTab({ actions }: { actions: HomeActions }) {
-  const { t } = useTranslation("widget");
-  return (
-    <div className="flex flex-col gap-3.5 p-[18px]">
-      <TabTitle title={t("tabs.help")} />
-      <QuestionForm actions={actions} />
-      <SuggestedArticles actions={actions} />
     </div>
   );
 }

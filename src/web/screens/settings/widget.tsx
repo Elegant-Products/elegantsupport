@@ -6,6 +6,7 @@ import {
   useAiSettings,
   useCurrentAgent,
   useKbArticles,
+  useKbCategories,
   useSatisfactionSettings,
   useSaveWidgetSettings,
   useWidgetSettings,
@@ -288,6 +289,7 @@ function LivePreview({ settings }: { settings: EditableSettings }) {
   const me = useCurrentAgent();
   const helpCentre = useHelpCentreSettings();
   const articles = useKbArticles(null);
+  const categories = useKbCategories();
   const satisfaction = useSatisfactionSettings();
   const [teamOnline, setTeamOnline] = useState(true);
   const awayUntil = useAwayUntil();
@@ -319,6 +321,8 @@ function LivePreview({ settings }: { settings: EditableSettings }) {
             logoUrl={workspace.data.logoUrl}
             helpCentreName={helpCentre.data?.title ?? ""}
             articles={articles.data}
+            categories={categories.data}
+            publicCategoryIds={helpCentre.data?.publicCategoryIds}
             teamOnline={teamOnline}
             teammateName={me.data?.name ?? ""}
             awayUntil={awayUntil}

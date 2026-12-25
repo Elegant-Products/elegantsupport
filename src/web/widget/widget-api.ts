@@ -8,6 +8,7 @@ import type {
   WidgetChatEvent,
   WidgetChatRating,
   WidgetChatSession,
+  WidgetCollection,
   WidgetConfig,
   WidgetContactMessage,
   WidgetContactSent,
@@ -109,6 +110,7 @@ export function createWidgetApi(apiBase: string) {
   return {
     turnstileFrameUrl: frameUrl,
     config: (embedKey: string) => call<WidgetConfig>("GET", withKey("/widget/config", embedKey), null),
+    listCollections: (embedKey: string) => call<WidgetCollection[]>("GET", withKey("/widget/collections", embedKey), null),
     suggestArticles: (embedKey: string, question: string) => call<WidgetArticleSummary[]>("GET", withKey("/widget/articles", embedKey, { q: question }), null),
     getArticle: (embedKey: string, articleId: Id) => call<WidgetArticle>("GET", withKey(`/widget/articles/${encodeURIComponent(articleId)}`, embedKey), null),
     sendMessage: (message: WidgetContactMessage) => call<WidgetContactSent>("POST", "/widget/conversations", null, message),

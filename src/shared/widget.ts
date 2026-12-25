@@ -1,5 +1,5 @@
 import { isValidEmail } from "./email";
-import type { WidgetFieldRule } from "./types";
+import type { Id, KbCategoryIcon, WidgetArticleSummary, WidgetCollection, WidgetFieldRule } from "./types";
 
 /** Website widget limits and rules the settings screen, the widget and the Worker share. */
 
@@ -51,6 +51,35 @@ export function matchArticles<Article extends MatchableArticle>(articles: Articl
     }
   }
   return matches.slice(0, MAX_MATCHES);
+}
+
+interface GroupedCategory {
+  id: Id;
+  name: string;
+  icon: KbCategoryIcon;
+}
+
+interface GroupedArticle extends MatchableArticle {
+  id: Id;
+  categoryId: Id;
+}
+
+/** The knowledge base as the widget's Help lists it: the categories in the order given, without the empty ones, and each one's articles, most read first. */
+export function groupIntoCollections(categories: GroupedCategory[], articles: GroupedArticle[]): WidgetCollection[] {
+  const sortedArticles = [...articles].sort(mostViewedFirst);
+  const collections: WidgetCollection[] = [];
+  for (const category of categories) {
+    const inCategory: WidgetArticleSummary[] = [];
+    for (const article of sortedArticles) {
+      if (article.categoryId === category.id) {
+        inCategory.push({ id: article.id, title: article.title });
+      }
+    }
+    if (inCategory.length > 0) {
+      collections.push({ id: category.id, name: category.name, icon: category.icon, articles: inCategory });
+    }
+  }
+  return collections;
 }
 
 // ---------- The contact form ----------
