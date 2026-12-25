@@ -316,6 +316,7 @@ function ReplyComposer({ ticket }: { ticket: Ticket }) {
           rows={rows}
           placeholder={mode === "reply" ? t("composer.replyPlaceholder", { name: customerFirstName }) : t("composer.notePlaceholder")}
           error={validationError}
+          footer={mode === "reply" && replyGoesByEmail(ticket.chat) ? <SignaturePreview /> : null}
           aria-describedby={hintDescribedBy()}
         />
 
@@ -329,7 +330,6 @@ function ReplyComposer({ ticket }: { ticket: Ticket }) {
         <div className="flex flex-wrap items-center justify-end gap-2">
           <p className={footerTextClasses}>
             {hint ? <span id={hintId}>{hint}</span> : null}
-            {mode === "reply" && replyGoesByEmail(ticket.chat) ? <SignaturePreview /> : null}
             <span className="@max-lg:hidden">{keysHint()}</span>
           </p>
           {mode === "reply" ? (

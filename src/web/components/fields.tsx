@@ -3,7 +3,7 @@ import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
 import { Search } from "lucide-react";
 import { cx } from "../lib/cx";
-import { borderFor, controlBase } from "./field-classes";
+import { borderFor, boxAroundControl, controlBase } from "./field-classes";
 
 /**
  * Text fields and text areas (dropdowns live in select.tsx). Every field on
@@ -159,10 +159,12 @@ interface TextareaProps extends ComponentProps<"textarea"> {
   label?: string;
   hint?: ReactNode;
   error?: string | null;
+  /** Small print inside the box, under the text, like the email signature a reply goes out with. */
+  footer?: ReactNode;
   fieldClassName?: string;
 }
 
-export function Textarea({ label, hint, error, required, id, fieldClassName, className, maxLength, value, rows = 4, ...rest }: TextareaProps) {
+export function Textarea({ label, hint, error, footer, required, id, fieldClassName, className, maxLength, value, rows = 4, ...rest }: TextareaProps) {
   const generatedId = useId();
   const inputId = id ?? generatedId;
   const length = typeof value === "string" ? value.length : 0;
@@ -170,17 +172,25 @@ export function Textarea({ label, hint, error, required, id, fieldClassName, cla
 
   return (
     <FieldShell id={inputId} label={label} hint={hint} error={error} required={required} counter={counter} className={fieldClassName}>
-      <textarea
-        id={inputId}
-        rows={rows}
-        required={required}
-        maxLength={maxLength}
-        value={value}
-        aria-invalid={error ? true : undefined}
-        aria-describedby={describedBy(inputId, error, hint)}
-        className={cx(controlBase, borderFor(Boolean(error)), "resize-y px-3 py-2.5 text-sm leading-relaxed", className)}
-        {...rest}
-      />
+      {/* The box has the border and the focus ring, so a footer sits inside them with the text. */}
+      <div className={cx(boxAroundControl, borderFor(Boolean(error)))}>
+        <textarea
+          id={inputId}
+          rows={rows}
+          required={required}
+          maxLength={maxLength}
+          value={value}
+          aria-invalid={error ? true : undefined}
+          aria-describedby={describedBy(inputId, error, hint)}
+          className={cx(
+            "block w-full resize-y bg-transparent px-3 py-2.5 text-sm leading-relaxed text-ink placeholder:text-muted focus:outline-none",
+            "disabled:cursor-not-allowed disabled:bg-sunken disabled:text-faint",
+            className,
+          )}
+          {...rest}
+        />
+        {footer ? <div className="px-3 pb-2.5 text-xs text-muted">{footer}</div> : null}
+      </div>
     </FieldShell>
   );
 }

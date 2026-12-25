@@ -7,7 +7,7 @@ import { plainTextOf } from "../../components/formatted-text";
 const PROFILE_PATH = "/settings/profile";
 
 /**
- * One line under an email reply saying which signature the server will add,
+ * One line inside the reply box, under the text, saying which signature the server will add,
  * with a link to change it. Shown only for replies that go by email.
  */
 export function SignaturePreview() {

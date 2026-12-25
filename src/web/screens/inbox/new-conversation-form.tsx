@@ -264,15 +264,13 @@ export function NewConversationForm({ mailboxes }: { mailboxes: Mailbox[] }) {
             value={fields.body}
             error={errors.body}
             placeholder={t("newConversation.messagePlaceholder")}
+            footer={<SignaturePreview />}
             onChange={(event) => changeBody(event.target.value)}
           />
           <div className="flex items-center gap-1">
             <AttachButton onFiles={addFiles} />
             <SavedRepliesMenu onPick={insert} />
           </div>
-          <p className="flex min-w-0 text-xs text-muted">
-            <SignaturePreview />
-          </p>
           <AttachmentTray attachments={attachments} />
           {filesError ? <InlineMessage tone="error">{filesError}</InlineMessage> : null}
         </div>

@@ -6,6 +6,7 @@ import { Placeholder } from "@tiptap/extensions";
 import { useUploadImage } from "../api/queries";
 import { errorMessage } from "../lib/validation";
 import { cx } from "../lib/cx";
+import { boxAroundControl } from "./field-classes";
 import { RequiredMark } from "./fields";
 import { compactExtensions, articleExtensions } from "./rich-text-extensions";
 import { Toolbar, type EditorVariable } from "./rich-text-toolbar";
@@ -128,12 +129,7 @@ export function RichTextEditor({
         {label}
         {required ? <RequiredMark /> : null}
       </span>
-      <div
-        className={cx(
-          "overflow-hidden rounded-control border bg-surface transition-[border-color,box-shadow] duration-150 focus-within:border-brand-500 focus-within:shadow-focus",
-          error ? "border-danger" : "border-line-strong",
-        )}
-      >
+      <div className={cx(boxAroundControl, error ? "border-danger" : "border-line-strong")}>
         {editor ? (
           <Toolbar
             editor={editor}

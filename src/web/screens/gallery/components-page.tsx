@@ -188,6 +188,7 @@ function FieldsSection() {
         <TextInput label={t("sample.withHint")} hint={t("sample.hint")} placeholder={t("sample.placeholder")} />
         <TextInput label={t("sample.disabled")} value="support@elegantproducts.ai" disabled onChange={() => undefined} />
         <Textarea label={t("sample.message")} value={message} onChange={(event) => setMessage(event.target.value)} maxLength={300} rows={3} />
+        <Textarea label={t("sample.withFooter")} footer={t("sample.footer")} placeholder={t("sample.placeholder")} rows={3} />
         <TextInput
           label={t("sample.withLabelAside")}
           labelAside={<span className="text-xs text-muted">{t("sample.labelAside")}</span>}
