@@ -83,6 +83,9 @@ export function WidgetPreview({
     [knownArticles, liveEmbedKey, liveSpamProtection, teammateName],
   );
   const placeOnLeft = settings.position === "left";
+  // As the Worker decides it for widget.js: with someone there to chat, the team isn't away.
+  const someoneCanChat = settings.liveChat && teamOnline;
+  const shownAwayUntil = someoneCanChat ? null : awayUntil;
 
   let rating: SatisfactionSettings | null = null;
   if (satisfaction.enabled) {
@@ -96,7 +99,7 @@ export function WidgetPreview({
     <div ref={containerRef} className={cx("flex max-w-full flex-col gap-3", placeOnLeft ? "items-start" : "items-end")}>
       <WidgetWindow
         view={view}
-        brand={{ brandColor, workspaceName, logoUrl, helpCentreName, welcome: settings.welcomeMessage, awayUntil }}
+        brand={{ brandColor, workspaceName, logoUrl, helpCentreName, welcome: settings.welcomeMessage, awayUntil: shownAwayUntil }}
         settings={settings}
         rating={rating}
         source={source}
