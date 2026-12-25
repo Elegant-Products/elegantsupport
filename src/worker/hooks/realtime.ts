@@ -54,7 +54,8 @@ export async function notifyAgent(env: Env, db: Db, workspaceId: Id, notificatio
     const { title, body, ticketId } = delivered.notification;
     await pushToAgent(env, db, workspaceId, notification.agentId, { title, body, ticketId });
   }
-  const reachesDashboard = delivery.inApp || delivery.sound;
+  // The desktop app shows the push kinds itself, from this event.
+  const reachesDashboard = delivery.inApp || delivery.sound || delivery.push;
   if (reachesDashboard) {
     const event: LiveEvent = { type: "notification_created", notification: delivered.notification, delivery };
     await realtimeOf(env, workspaceId).publish(event, notification.agentId);

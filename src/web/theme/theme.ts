@@ -1,4 +1,5 @@
 import type { AccentTheme, AgentPreferences, ColorScheme } from "../../shared/types";
+import { mobileApp } from "../lib/native-app";
 import { readStored, writeStored } from "../lib/storage";
 
 /**
@@ -43,8 +44,10 @@ export function resolveScheme(scheme: ColorScheme): "light" | "dark" {
 
 function paint(): void {
   const root = document.documentElement;
+  const scheme = resolveScheme(current.scheme);
   root.dataset.accent = current.accent;
-  root.dataset.scheme = resolveScheme(current.scheme);
+  root.dataset.scheme = scheme;
+  mobileApp?.setScheme(scheme);
 }
 
 export function applyAppearance(appearance: Appearance): void {

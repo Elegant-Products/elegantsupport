@@ -1,5 +1,6 @@
 import { extensionOf } from "../../shared/attachments";
 import type { Attachment } from "../../shared/types";
+import { mobileApp } from "./native-app";
 
 /** How an attachment is shown: in the viewer as one of these, or "none" for a file that only downloads. */
 export type PreviewKind = "image" | "pdf" | "video" | "audio" | "text" | "none";
@@ -54,6 +55,9 @@ function kindFromContentType(contentType: string): PreviewKind | null {
   return null;
 }
 
+/** Android's web view shows a PDF as a blank page, so in the app there a PDF opens through the share sheet instead. */
+const canPreviewPdf = mobileApp === null || navigator.pdfViewerEnabled;
+
 /** Picks the preview from the content type, and from the file extension when the type says nothing useful. */
 export function previewKind(attachment: Pick<Attachment, "fileName" | "contentType">): PreviewKind {
   const contentType = attachment.contentType.toLowerCase();
@@ -61,11 +65,11 @@ export function previewKind(attachment: Pick<Attachment, "fileName" | "contentTy
   if (NEVER_PREVIEW_TYPES.has(contentType) || NEVER_PREVIEW_EXTENSIONS.has(extension)) {
     return "none";
   }
-  const fromType = kindFromContentType(contentType);
-  if (fromType !== null) {
-    return fromType;
+  const kind = kindFromContentType(contentType) ?? KIND_BY_EXTENSION[extension] ?? "none";
+  if (kind === "pdf" && !canPreviewPdf) {
+    return "none";
   }
-  return KIND_BY_EXTENSION[extension] ?? "none";
+  return kind;
 }
 
 /** The attachments that open in the viewer, in their order in the message. */

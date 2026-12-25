@@ -7,12 +7,13 @@ import { Callout } from "../../components/callout";
 import { Panel } from "../../components/layout";
 import { InlineMessage, SectionError, SkeletonRows } from "../../components/states";
 import { formatDate } from "../../lib/format";
+import { desktopApp, mobileApp } from "../../lib/native-app";
 import { errorMessage } from "../../lib/validation";
 import { thisBrowser, usePushHere, type PushHere } from "../../notifications/push";
 
 /**
  * Settings → You → Notifications → Push notifications: turn push on for this
- * browser, see every device it's on for, send any of them a test, and remove any
+ * browser or the mobile app, see every device it's on for, send any of them a test, and remove any
  * of them. Which kinds go out as push is the Push column of the grid above.
  *
  * A test asks whether the notification showed up, because the browser can't tell:
@@ -38,10 +39,19 @@ export function PushDevicesPanel() {
   const onHere = here.endpoint !== null && devices.data?.some((device) => device.endpoint === here.endpoint) === true;
   const canTurnOnHere = here.support === "supported" && here.permission !== "denied" && !onHere;
 
-  function turnOnHere() {
+  function labelForHere(): string {
+    if (mobileApp) {
+      return mobileApp.deviceLabel;
+    }
     const { browser, system } = thisBrowser();
-    const label = system === "" ? browser : t("push.deviceLabel", { browser, system });
-    turnOn.mutate(label, { onSettled: here.refresh });
+    if (system === "") {
+      return browser;
+    }
+    return t("push.deviceLabel", { browser, system });
+  }
+
+  function turnOnHere() {
+    turnOn.mutate(labelForHere(), { onSettled: here.refresh });
   }
 
   function remove(device: PushDevice) {
@@ -174,10 +184,13 @@ function TestResult({ device, answer, onAnswer }: { device: PushDevice; answer: 
 
 /**
  * Where to look on the device a label names, like "Chrome on macOS". The label holds
- * the system's own name (from thisBrowser in notifications/push.ts), which is the same
- * in every language.
+ * the system's own name (from thisBrowser in notifications/push.ts) or the mobile app's
+ * ("iPhone app"), which are the same in every language.
  */
 function fixFor(label: string) {
+  if (label === "Android app") {
+    return "push.fix.androidApp" as const;
+  }
   if (label.includes("macOS")) {
     return "push.fix.macOS" as const;
   }
@@ -196,6 +209,9 @@ function fixFor(label: string) {
 /** Why push can't be turned on in this browser, when it can't. Nothing when it can. */
 function PushHereNote({ here }: { here: PushHere }) {
   const { t } = useTranslation("notification-settings");
+  if (here.support === "desktopApp") {
+    return <DesktopAppNote />;
+  }
   if (here.support === "needsHomeScreen") {
     return (
       <Callout tone="info" title={t("push.homeScreenTitle")}>
@@ -206,6 +222,13 @@ function PushHereNote({ here }: { here: PushHere }) {
   if (here.support === "unsupported") {
     return <Callout tone="info">{t("push.unsupported")}</Callout>;
   }
+  if (here.permission === "denied" && mobileApp) {
+    return (
+      <Callout tone="warn" title={t("push.appDeniedTitle")}>
+        {t("push.appDeniedBody")}
+      </Callout>
+    );
+  }
   if (here.permission === "denied") {
     return (
       <Callout tone="warn" title={t("push.deniedTitle")}>
@@ -214,4 +237,22 @@ function PushHereNote({ here }: { here: PushHere }) {
     );
   }
   return null;
+}
+
+/** The desktop app shows notifications without push. The test shows one the same way a real one does. */
+function DesktopAppNote() {
+  const { t } = useTranslation("notification-settings");
+
+  function sendTest() {
+    desktopApp?.showNotification({ title: t("push.testTitle"), body: t("push.desktopTestBody"), ticketId: null });
+  }
+
+  return (
+    <Callout tone="info" title={t("push.desktopTitle")}>
+      <p>{t("push.desktopBody")}</p>
+      <Button size="small" className="mt-2 self-start" onClick={sendTest}>
+        {t("push.test")}
+      </Button>
+    </Callout>
+  );
 }

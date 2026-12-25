@@ -12,7 +12,7 @@ export function LiveUpdates() {
 
   useLiveEvents((event) => {
     if (event.type === "notification_created") {
-      alertNotification(event.delivery);
+      alertNotification(event.notification, event.delivery);
     }
     if (event.type === "chat_arrived") {
       const openChat = () => navigate(`/inbox/chats/${event.ticketId}`);

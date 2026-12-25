@@ -1,9 +1,11 @@
-import type { NotificationDelivery } from "../../shared/types";
+import type { Notification, NotificationDelivery } from "../../shared/types";
+import { desktopApp } from "../lib/native-app";
 
 /**
  * What happens in the open dashboard when a notification arrives, besides the
  * bell: the sound, when the server's delivery says so. Notifications outside the
  * dashboard are push notifications, which the server sends (worker/domain/push.ts).
+ * The desktop app gets no push, so there the ones meant for push are shown from here.
  */
 
 let audioContext: AudioContext | null = null;
@@ -33,8 +35,12 @@ function playChime(): void {
   }
 }
 
-export function alertNotification(delivery: NotificationDelivery): void {
+export function alertNotification(notification: Notification, delivery: NotificationDelivery): void {
   if (delivery.sound) {
     playChime();
+  }
+  if (delivery.push && desktopApp) {
+    const { title, body, ticketId } = notification;
+    desktopApp.showNotification({ title, body, ticketId });
   }
 }

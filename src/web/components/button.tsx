@@ -1,7 +1,9 @@
 import type { ButtonHTMLAttributes, ComponentProps, ReactNode } from "react";
 import { Link } from "react-router";
 import { cx } from "../lib/cx";
+import { mobileApp } from "../lib/native-app";
 import { buttonClasses, type ButtonSize, type ButtonVariant } from "./button-classes";
+import { ShareFileButton } from "./share-file-button";
 import { Spinner } from "./states";
 
 interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
@@ -84,8 +86,15 @@ interface DownloadLinkProps extends ButtonLinkLook {
   label?: string;
 }
 
-/** Looks like a Button but downloads a file. */
+/** Looks like a Button but downloads a file. In the mobile app it opens the phone's share sheet instead. */
 export function DownloadLink({ variant = "secondary", size = "default", icon, className, children, href, fileName, label }: DownloadLinkProps) {
+  if (mobileApp) {
+    return (
+      <ShareFileButton app={mobileApp} href={href} fileName={fileName} label={label} variant={variant} size={size} icon={icon} className={className}>
+        {children}
+      </ShareFileButton>
+    );
+  }
   return (
     <a href={href} download={fileName} aria-label={label} className={buttonClasses(variant, size, className)}>
       {icon}

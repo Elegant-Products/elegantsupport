@@ -72,12 +72,18 @@
       "macOS": "Open System Settings, then Notifications. Choose your browser (Google Chrome, Safari, Microsoft Edge or Firefox), turn on Allow notifications and pick Banners. Also check that a Focus like Do Not Disturb isn't on.",
       "windows": "Open Settings, then System, then Notifications. Turn notifications on, and turn them on for your browser. Also check that Do not disturb is off.",
       "android": "Open Settings, then Apps, then your browser, then Notifications, and allow them. Also check that Do Not Disturb is off.",
+      "androidApp": "Open Settings, then Apps, then Elegant Support, then Notifications, and allow them. Also check that Do Not Disturb is off.",
       "ios": "Open Settings, then Notifications, then Elegant Support, and turn on Allow Notifications. Also check that a Focus like Do Not Disturb isn't on.",
       "other": "Check that the device allows notifications from your browser, and that Do Not Disturb is off."
     },
     "homeScreenTitle": "Add Elegant Support to your Home Screen first",
     "homeScreenBody": "On iPhone and iPad, push works in the app on your Home Screen, not in a Safari tab. In Safari, tap Share, then Add to Home Screen. Open Elegant Support from there and turn push on.",
     "unsupported": "This browser can't get push notifications. The bell and email still work.",
+    "desktopTitle": "This app shows notifications by itself",
+    "desktopBody": "The kinds with Push on show up on this computer while Elegant Support is running, even with its window closed. If a browser on this computer is listed below, remove it, or you'll see each one twice.",
+    "desktopTestBody": "New chats and replies will show up like this.",
+    "appDeniedTitle": "Your phone blocks notifications from this app",
+    "appDeniedBody": "Open your phone's Settings, find Elegant Support and allow notifications. Then come back and turn push on.",
     "deniedTitle": "Your browser blocks notifications for this site",
     "deniedBody": "Allow notifications in your browser's site settings (the icon left of the address bar), then turn push on again."
   },

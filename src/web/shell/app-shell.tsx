@@ -5,6 +5,7 @@ import { openEmbeddedPalette, showsOnlyThePage } from "../embed";
 import { CommandPalette } from "../search/command-palette";
 import { GlobalShortcuts } from "../shortcuts/global-shortcuts";
 import { ShortcutsModal } from "../shortcuts/shortcuts-modal";
+import { AppBadge } from "./app-badge";
 import { useRecordAppHistory } from "./app-history";
 import { LiveUpdates } from "./live-updates";
 import { NavDrawer } from "./nav-drawer";
@@ -29,6 +30,7 @@ export function AppShell() {
       </div>
       <GlobalShortcuts />
       <LiveUpdates />
+      <AppBadge />
       {showsOnlyThePage ? null : <NavDrawer />}
       <CommandPalette />
       <ShortcutsModal />

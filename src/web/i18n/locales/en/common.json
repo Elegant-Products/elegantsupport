@@ -170,6 +170,8 @@
     "open": "Open {{name}}, {{size}}",
     "download": "Download {{name}}, {{size}}",
     "downloadButton": "Download",
+    "downloadFailed": "{{name}} didn't download. Check your connection and try again.",
+    "tooLargeForPhone": "{{name}} is too large to download in the mobile app. Download it on a computer.",
     "counter": "{{current}} of {{total}}",
     "previous": "Previous file",
     "next": "Next file",
