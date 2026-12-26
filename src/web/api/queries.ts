@@ -24,6 +24,7 @@ import type {
   Notification,
   PushTestMessage,
   Ticket,
+  TicketLicenceRef,
   TicketFilter,
   TicketPatch,
   TrashKind,
@@ -73,6 +74,7 @@ export const keys = {
   // Purchases come from the connected stores, so connecting or disconnecting one refreshes them all.
   purchases: ["purchases"] as QueryKey,
   customerPurchases: (customerId: Id) => ["purchases", customerId] as QueryKey,
+  licenceSites: (ref: TicketLicenceRef) => ["licence-sites", ref] as QueryKey,
   widgetSettings: ["widget-settings"] as QueryKey,
   apiKeys: ["api-keys"] as QueryKey,
   mcpServerUrl: ["mcp-server-url"] as QueryKey,
@@ -666,6 +668,16 @@ export function useRefreshCustomerPurchases(customerId: Id) {
     mutationFn: () => api.getCustomerPurchases(customerId, true),
     onSuccess: (purchases) => queryClient.setQueryData(keys.customerPurchases(customerId), purchases),
   });
+}
+
+/** Asked for when the agent opens the list, so a ticket opens without waiting for it. */
+export function useLicenceSites(ref: TicketLicenceRef) {
+  return useQuery({ queryKey: keys.licenceSites(ref), queryFn: () => api.getLicenceSites(ref) });
+}
+
+/** The key isn't kept in the query cache; the ticket refreshes to show the copy in its history. */
+export function useCopyLicenceKey(ref: TicketLicenceRef) {
+  return useApiMutation(() => api.copyLicenceKey(ref), [keys.ticket(ref.ticketId)]);
 }
 
 export const useCreateApiKey = () => useApiMutation(api.createApiKey, [keys.apiKeys]);

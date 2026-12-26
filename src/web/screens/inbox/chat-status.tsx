@@ -2,6 +2,7 @@ import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 import { Clock } from "lucide-react";
+import { readLicenceEvent } from "../../../shared/licence-events";
 import type { LiveChat, Message } from "../../../shared/types";
 import { Badge } from "../../components/badges";
 import { PresenceDot } from "../../components/presence";
@@ -67,6 +68,8 @@ function eventText(message: Message, t: TFunction): string {
       return t("events.assignedByRule", { rule: message.authorName, name: message.eventDetail });
     case "autoClosed":
       return t("events.autoClosed", { count: Number(message.eventDetail) });
+    case "licenceKeyCopied":
+      return t(`events.${message.event}`, { name: message.authorName, ...readLicenceEvent(message.eventDetail) });
     default:
       return t("events.ended");
   }

@@ -78,6 +78,13 @@
     "fromUpdated": "From {{store}}, updated {{time}}",
     "stale": "Couldn't refresh from {{store}}. Showing what it said {{time}}.",
     "notFound": "No purchases found for this email in {{store}}.",
+    "openInStore": {
+      "fluentcart": "Open {{name}} in FluentCart"
+    },
+    "customer": "Customer",
+    "openCustomer": {
+      "fluentcart": "Open in FluentCart"
+    },
     "lifetimeValue": "Lifetime value",
     "orderCount": "Orders",
     "licences": "Licences",
@@ -94,7 +101,8 @@
     "key": "Key",
     "keyEnding": "•••• {{ending}}",
     "subscriptions": "Subscriptions",
-    "renewsOn": "{{amount}} on {{date}}",
+    "renewsOn": "Renews at {{amount}} on {{date}}",
+    "renewsAt": "Renews at {{amount}}",
     "recentOrders": "Recent orders",
     "statuses": {
       "active": "Active",
@@ -108,7 +116,49 @@
       "canceled": "Cancelled",
       "refunded": "Refunded",
       "failed": "Failed",
-      "inactive": "Not activated"
+      "inactive": "Not activated",
+      "past_due": "Payment overdue",
+      "failing": "Payment failing",
+      "paused": "Paused",
+      "expiring": "Ending"
+    }
+  },
+  "purchaseProblems": {
+    "label": "Needs attention",
+    "licenceExpired": "{{name}}: licence expired",
+    "licenceExpiredSince": "{{name}}: licence expired {{when}}",
+    "licenceDisabled": "{{name}}: licence disabled",
+    "siteLimit": "{{name}}: site limit reached, {{used}} of {{limit}}",
+    "subscription": {
+      "canceled": "{{name}}: subscription cancelled",
+      "expired": "{{name}}: subscription expired",
+      "paused": "{{name}}: subscription paused",
+      "failing": "{{name}}: subscription payment failing",
+      "past_due": "{{name}}: subscription payment overdue"
+    }
+  },
+  "unconfirmedEmail": {
+    "title": "Email not confirmed",
+    "body": "Anyone can type an address into the chat or contact form, so this may not be the customer below."
+  },
+  "licence": {
+    "showSites": "Show the sites using {{name}}",
+    "hideSites": "Hide the sites using {{name}}",
+    "sites": "The licence's sites",
+    "noSites": "It isn't active on any site.",
+    "localSite": "Local, not counted",
+    "copyKey": "Copy the licence key for {{name}}",
+    "copied": "Licence key copied",
+    "copyFailed": "The key couldn't be read. Try again.",
+    "confirmCopy": {
+      "title": "Copy this licence key?",
+      "body": "This person hasn't confirmed they own {{name}}'s email. Send the key by email instead of in the chat.",
+      "action": "Copy key"
+    },
+    "manualCopy": {
+      "title": "Copy the licence key",
+      "body": "Your browser blocked the clipboard. Select the key and copy it.",
+      "done": "Done"
     }
   }
 }

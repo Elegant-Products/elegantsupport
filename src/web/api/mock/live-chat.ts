@@ -190,6 +190,7 @@ function buildArrivingChat(): Ticket {
     chat: { status: "waiting", customerOnline: true, waitingSince: now, customerTyping: false },
     snoozedUntil: null,
     mergedInto: null,
+    customerEmailConfirmed: false,
     tagIds: ["tg_bug"],
     customerId: customer.id,
     customerName: customer.name,

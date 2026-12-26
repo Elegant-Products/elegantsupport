@@ -1,11 +1,30 @@
-import type { FluentCartApproval, FluentCartSettings, StoreConnectionTest, StorePurchases } from "../../../shared/types";
+import type {
+  FluentCartApproval,
+  FluentCartSettings,
+  StoreConnectionTest,
+  StoreLicenceKey,
+  StoreLicenceSite,
+  StorePurchases,
+  TicketLicenceRef,
+} from "../../../shared/types";
 import type { ApiClient } from "../client";
 import { requestJson } from "./request";
 
-/** Stores: a customer's purchases, and Settings → FluentCart. */
+function licencePath(ref: TicketLicenceRef): string {
+  return `/tickets/${encodeURIComponent(ref.ticketId)}/stores/${ref.connector}/licences/${encodeURIComponent(ref.licenceId)}`;
+}
+
+/** Stores: a customer's purchases, their licences from a ticket, and Settings → FluentCart. */
 export const storesApi: Pick<
   ApiClient,
-  "getCustomerPurchases" | "getFluentCartSettings" | "saveFluentCartSettings" | "startFluentCartApproval" | "testFluentCartConnection" | "disconnectFluentCart"
+  | "getCustomerPurchases"
+  | "getLicenceSites"
+  | "copyLicenceKey"
+  | "getFluentCartSettings"
+  | "saveFluentCartSettings"
+  | "startFluentCartApproval"
+  | "testFluentCartConnection"
+  | "disconnectFluentCart"
 > = {
   getCustomerPurchases: (customerId, refresh) => {
     let query = "";
@@ -14,6 +33,8 @@ export const storesApi: Pick<
     }
     return requestJson<StorePurchases[]>("GET", `/customers/${encodeURIComponent(customerId)}/purchases${query}`);
   },
+  getLicenceSites: (ref) => requestJson<StoreLicenceSite[]>("GET", `${licencePath(ref)}/sites`),
+  copyLicenceKey: (ref) => requestJson<StoreLicenceKey>("POST", `${licencePath(ref)}/copy-key`),
   getFluentCartSettings: () => requestJson<FluentCartSettings>("GET", "/settings/fluentcart"),
   saveFluentCartSettings: (input) => requestJson<FluentCartSettings>("PUT", "/settings/fluentcart", input),
   startFluentCartApproval: (storeUrl) => requestJson<FluentCartApproval>("POST", "/settings/fluentcart/start", { storeUrl }),

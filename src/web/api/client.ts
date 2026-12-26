@@ -78,10 +78,13 @@ import type {
   InstallStatus,
   InstallSetupInput,
   StoreConnectionTest,
+  StoreLicenceKey,
+  StoreLicenceSite,
   StorePurchases,
   SiteConnectionDecision,
   SiteConnectionRequest,
   SiteWorkspace,
+  TicketLicenceRef,
 } from "../../shared/types";
 import type { ListPage } from "../../shared/pages";
 
@@ -275,6 +278,10 @@ export interface ApiClient {
    * is connected. Answers can be up to 10 minutes old; `refresh` asks the stores again.
    */
   getCustomerPurchases(customerId: Id, refresh: boolean): Promise<StorePurchases[]>;
+  /** The sites one of the ticket's customer's licences is active on, read from the store now. */
+  getLicenceSites(ref: TicketLicenceRef): Promise<StoreLicenceSite[]>;
+  /** The licence's whole key. The ticket's history records who copied it. */
+  copyLicenceKey(ref: TicketLicenceRef): Promise<StoreLicenceKey>;
   // Settings → FluentCart. The application password never comes back.
   getFluentCartSettings(): Promise<FluentCartSettings>;
   /** Needs the application password when connecting, and when the address or username changes. */

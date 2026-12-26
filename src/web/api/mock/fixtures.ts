@@ -967,6 +967,7 @@ function buildTicket(seed: TicketSeed): Ticket {
     unread: seed.unread,
     messageCount: messages.length,
     trashedAt: agoOrNull(seed.trashedMsAgo),
+    customerEmailConfirmed: seed.channel === "email",
     messages,
   };
 }

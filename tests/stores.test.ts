@@ -15,6 +15,7 @@ import {
   stubFluentCart,
   TOM_EMAIL,
   TOM_LICENCE_KEY,
+  WORDPRESS_URL,
 } from "./support/fluentcart-world";
 import { callTool, mcpCall } from "./support/mcp-world";
 import { addAgent, addWorkspace, callApi, db, jsonRequest, signInAs, withCookie } from "./support/world";
@@ -179,6 +180,8 @@ describe("a customer's purchases", () => {
     expect(store).toMatchObject({ connector: "fluentcart", storeName: "shop.lumenplugins.com", storeUrl: STORE_URL, problem: null });
     expect(store.snapshot).toEqual({
       found: true,
+      customerId: "7",
+      adminUrl: WORDPRESS_URL,
       lifetimeValue: 46700,
       purchaseCount: 3,
       currency: "EUR",
@@ -290,7 +293,7 @@ describe("a customer's purchases", () => {
     const calls = stubFluentCart();
     const [first] = await readPurchases(cookie, customerId);
     const callsForOneLookup = calls.length;
-    expect(callsForOneLookup).toBe(4);
+    expect(callsForOneLookup).toBe(5);
 
     const [cached] = await readPurchases(cookie, customerId);
     expect(calls).toHaveLength(callsForOneLookup);

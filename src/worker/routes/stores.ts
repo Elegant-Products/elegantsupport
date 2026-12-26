@@ -1,7 +1,7 @@
 import { Hono } from "hono";
 import { z } from "zod";
-import type { FluentCartSettingsInput } from "../../shared/types";
-import { requirePermission } from "../auth/middleware";
+import type { FluentCartSettingsInput, TicketLicenceRef } from "../../shared/types";
+import { requirePermission, requireSession } from "../auth/middleware";
 import {
   deleteFluentCartSettings,
   getFluentCartSettings,
@@ -10,12 +10,14 @@ import {
   testFluentCartConnection,
 } from "../domain/fluentcart-settings";
 import { listCustomerPurchases } from "../domain/stores";
+import { copyLicenceKey, listLicenceSites } from "../domain/ticket-licences";
 import type { AppEnv } from "../env";
+import { notFound } from "../lib/errors";
 import { jsonBody, queryParams } from "../lib/validation";
 
 /**
  * Stores: a customer's purchases from every connected store (they go with the inbox,
- * so workTickets, like customers), and Settings → FluentCart (manageSettings).
+ * so workTickets, like customers), the licences of a ticket's customer, and Settings → FluentCart (manageSettings).
  */
 export const storeRoutes = new Hono<AppEnv>();
 
@@ -36,6 +38,36 @@ storeRoutes.get("/customers/:customerId/purchases", requirePermission("workTicke
   const customerId = context.req.param("customerId");
   const purchases = await listCustomerPurchases(context.var.db, context.env.SETTINGS_ENCRYPTION_KEY, context.var.member, customerId, refresh, new Date());
   return context.json(purchases);
+});
+
+// ---------- One licence of a ticket's customer ----------
+
+const LICENCE_PATH = "/tickets/:ticketId/stores/:connector/licences/:licenceId";
+
+const licenceParamsSchema = z.object({
+  ticketId: z.string(),
+  connector: z.enum(["fluentcart"]),
+  licenceId: z.string(),
+}) satisfies z.ZodType<TicketLicenceRef>;
+
+/** The licence the address names. A store we don't know is a 404, like one that isn't connected. */
+function licenceRef(params: Record<string, string>): TicketLicenceRef {
+  const parsed = licenceParamsSchema.safeParse(params);
+  if (!parsed.success) {
+    throw notFound("store");
+  }
+  return parsed.data;
+}
+
+storeRoutes.get(`${LICENCE_PATH}/sites`, requirePermission("workTickets"), async (context) => {
+  return context.json(await listLicenceSites(context.env, context.var.db, context.var.member, licenceRef(context.req.param())));
+});
+
+/** People only: an API key can't read a customer's key. A POST, because it writes on the ticket. */
+storeRoutes.post(`${LICENCE_PATH}/copy-key`, requireSession, requirePermission("workTickets"), async (context) => {
+  const key = await copyLicenceKey(context.env, context.var.db, context.var.member, licenceRef(context.req.param()), new Date());
+  context.header("Cache-Control", "no-store");
+  return context.json(key);
 });
 
 storeRoutes.get("/settings/fluentcart", canManageSettings, async (context) => {
