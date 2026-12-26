@@ -5,6 +5,7 @@ import type { Message, Ticket, TicketRef } from "../../../shared/types";
 import { useAgents, useMailboxes, useTicket } from "../../api/queries";
 import { AttachmentList } from "../../components/attachment";
 import { ButtonLink } from "../../components/button";
+import { LinkedText } from "../../components/linked-text";
 import { Callout } from "../../components/callout";
 import { inboxPath } from "./links";
 import { Avatar } from "../../components/badges";
@@ -249,22 +250,22 @@ function NotDelivered({ problem }: { problem: string }) {
   );
 }
 
-/** Plain text with paragraphs and `inline code`. Customer email HTML is never rendered as-is. */
+/** Plain text with paragraphs, links and `inline code`. Customer email HTML is never rendered as-is. */
 function MessageBody({ body }: { body: string }) {
   const paragraphs = body.split(/\n{2,}/);
   return (
     <div className="flex flex-col gap-2.5 text-sm leading-relaxed text-text">
       {paragraphs.map((paragraph, index) => (
         <p key={index} className="whitespace-pre-line">
-          {withInlineCode(paragraph)}
+          {withCodeAndLinks(paragraph)}
         </p>
       ))}
     </div>
   );
 }
 
-/** The text with each `backticked` part shown as code. */
-function withInlineCode(text: string): ReactNode[] {
+/** The text with each `backticked` part shown as code, and the addresses in the rest as links. */
+function withCodeAndLinks(text: string): ReactNode[] {
   const parts: ReactNode[] = [];
   const pieces = text.split(/(`[^`]+`)/);
   for (let index = 0; index < pieces.length; index += 1) {
@@ -277,7 +278,7 @@ function withInlineCode(text: string): ReactNode[] {
         </code>,
       );
     } else {
-      parts.push(piece);
+      parts.push(<LinkedText key={index} text={piece} linkClassName="wrap-anywhere text-brand-ink underline" />);
     }
   }
   return parts;

@@ -4,6 +4,7 @@ import { Paperclip, Send, X } from "lucide-react";
 import type { WidgetAttachment, WidgetRatingSettings } from "../../shared/types";
 import { cx } from "../lib/cx";
 import { formatBytes } from "../lib/format";
+import { LinkedText } from "../components/linked-text";
 import { AuthorMark } from "./author-mark";
 import { DoneStep } from "./done-step";
 import { RatingRequest } from "./rating-request";
@@ -215,7 +216,7 @@ function ChatLine({ entry, namesAuthor, brandColor, downloadFile }: ChatLineProp
             className="rounded-2xl rounded-br-md px-3.5 py-2.5 text-[14px] leading-[1.45] break-words whitespace-pre-wrap text-white"
             style={{ backgroundColor: brandColor }}
           >
-            {entry.text}
+            <LinkedText text={entry.text} linkClassName="wrap-anywhere underline" />
           </div>
         ) : null}
         <AttachmentList attachments={entry.attachments} downloadFile={downloadFile} alignEnd />
@@ -229,7 +230,7 @@ function ChatLine({ entry, namesAuthor, brandColor, downloadFile }: ChatLineProp
         {namesAuthor ? <span className="text-xs text-widget-muted">{entry.author}</span> : <span className="sr-only">{entry.author}</span>}
         {hasText ? (
           <div className="rounded-2xl rounded-bl-md bg-widget-sunken px-3.5 py-2.5 text-[14px] leading-[1.45] break-words whitespace-pre-wrap text-widget-text">
-            {entry.text}
+            <LinkedText text={entry.text} linkClassName="wrap-anywhere underline" />
           </div>
         ) : null}
         <AttachmentList attachments={entry.attachments} downloadFile={downloadFile} alignEnd={false} />
