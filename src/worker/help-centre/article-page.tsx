@@ -58,7 +58,7 @@ export function ArticlePage({ page, menu, article, answer }: ArticlePageProps) {
           <h2 id="help-centre-related" class="text-[15px] font-semibold text-ink">
             {t("article.related")}
           </h2>
-          <ArticleList articles={article.related} />
+          <ArticleList page={page} articles={article.related} />
         </section>
       ) : null}
     </BrowsePage>

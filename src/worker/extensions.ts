@@ -283,12 +283,13 @@ export function areAccountsWithoutWorkspaceAllowed(): boolean {
 /** A help centre and where customers reach it. */
 export interface HostedHelpCentre {
   workspace: Workspace;
-  /** Like https://support.example.com/help. */
+  /** Like https://support.example.com/help, or https://help.example.com for a help centre with a host of its own. Every link on its pages starts here. */
   address: string;
 }
 
 /**
- * Which workspace's help centre answers at /help, and the address customers use for it.
+ * Which workspace's help centre answers at /help, and the address customers use for it. A
+ * host whose addresses have no /help sends their requests on to createWorker() with it.
  * `appOrigin` is the address the install runs on, like https://support.example.com.
  */
 export interface HelpCentreHosting {

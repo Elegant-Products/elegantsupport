@@ -21,7 +21,7 @@ export function NotFoundPage({ page }: { page: PageContext }) {
             icon={<Icon icon={FileQuestion} className="size-5" />}
             title={t("notFound.title")}
             body={t("notFound.body")}
-            action={<ButtonLink href={pageLink(helpCentrePaths.home)}>{t("notFound.action")}</ButtonLink>}
+            action={<ButtonLink href={pageLink(page, helpCentrePaths.home)}>{t("notFound.action")}</ButtonLink>}
           />
         </Card>
       </PageFrame>

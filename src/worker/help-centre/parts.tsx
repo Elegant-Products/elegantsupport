@@ -1,4 +1,4 @@
-import { HELP_CENTRE_ROUTE, helpCentrePaths } from "../../shared/help-centre";
+import { helpCentrePaths } from "../../shared/help-centre";
 import type { HelpCentreArticleSummary } from "../../shared/types";
 import { cx } from "../../web/lib/cx";
 import type { ArticleHeading } from "./article-body";
@@ -10,6 +10,8 @@ import type { HelpfulAnswer } from "./votes-cookie";
 /** Pieces several help-centre pages share. */
 
 const SEARCH_RESULTS_ID = "help-centre-suggestions";
+/** The results page. The form adds the words as ?q=. */
+const SEARCH_PATH = "/search";
 
 /**
  * The search field on every page. Matching articles drop down under it while
@@ -23,9 +25,9 @@ export function SearchBox({ page, query = "", compact = false }: { page: PageCon
     <form
       role="search"
       method="get"
-      action={`${HELP_CENTRE_ROUTE}/search`}
+      action={pageLink(page, SEARCH_PATH)}
       data-live-search=""
-      data-index-url={pageLink(helpCentrePaths.searchIndex)}
+      data-index-url={pageLink(page, helpCentrePaths.searchIndex)}
       data-one-result={t("search.oneResult")}
       data-many-results={t("search.manyResults", { total: "{count}" })}
       data-no-results={t("search.noResultsTitle", { query: "{query}" })}
@@ -141,7 +143,7 @@ export function Breadcrumbs({ page, crumbs }: { page: PageContext; crumbs: Crumb
             {crumb.name}
           </span>
         ) : (
-          <a href={pageLink(crumb.path)} class="hover:text-brand-ink hover:underline">
+          <a href={pageLink(page, crumb.path)} class="hover:text-brand-ink hover:underline">
             {crumb.name}
           </a>
         )}
@@ -157,6 +159,7 @@ export function Breadcrumbs({ page, crumbs }: { page: PageContext; crumbs: Crumb
 }
 
 interface ArticleListProps {
+  page: PageContext;
   articles: HelpCentreArticleSummary[];
   /** On the search page, the words to mark in each title and excerpt. */
   query?: string;
@@ -165,13 +168,13 @@ interface ArticleListProps {
 }
 
 /** Articles as rows, each one link: its title, then its opening words. */
-export function ArticleList({ articles, query = "", showCollection = false }: ArticleListProps) {
+export function ArticleList({ page, articles, query = "", showCollection = false }: ArticleListProps) {
   return (
     <RowList>
       {articles.map((article) => (
         <li class="group">
           <a
-            href={pageLink(helpCentrePaths.article(article.slug))}
+            href={pageLink(page, helpCentrePaths.article(article.slug))}
             class="flex flex-col gap-1 px-5 py-4 transition-colors duration-150 group-first:rounded-t-panel group-last:rounded-b-panel hover:bg-brand-50"
           >
             <span class="font-medium text-ink [a:hover>&]:text-brand-ink">
@@ -230,7 +233,7 @@ export function HelpfulVote({ page, slug, answer }: { page: PageContext; slug: s
       <div id={VOTE_ID} role="status" class="flex flex-wrap items-center justify-between gap-3 rounded-panel border border-line bg-surface p-4">
         <p class="text-[13px] text-ink">{t("vote.sorry")}</p>
         {site.contactUs ? (
-          <ButtonLink href={pageLink(helpCentrePaths.contact())} size="small" variant="primary">
+          <ButtonLink href={pageLink(page, helpCentrePaths.contact())} size="small" variant="primary">
             {t("contact.open")}
           </ButtonLink>
         ) : null}
@@ -241,7 +244,7 @@ export function HelpfulVote({ page, slug, answer }: { page: PageContext; slug: s
     <form
       id={VOTE_ID}
       method="post"
-      action={pageLink(`${helpCentrePaths.article(slug)}/vote`)}
+      action={pageLink(page, `${helpCentrePaths.article(slug)}/vote`)}
       class="flex flex-wrap items-center justify-between gap-3 rounded-panel border border-line bg-surface p-4"
     >
       <p id="help-centre-vote" class="text-[13px] font-medium text-ink">

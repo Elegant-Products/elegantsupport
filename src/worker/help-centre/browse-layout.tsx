@@ -59,7 +59,7 @@ function SideMenu({ page, menu, openCollectionSlug, currentPath }: SideMenuProps
       aria-label={t("menu.label")}
       class="flex flex-col divide-y divide-line rounded-panel border border-line bg-surface px-4 py-1 @4xl:sticky @4xl:top-6 @4xl:max-h-[calc(100dvh-3rem)] @4xl:overflow-y-auto"
     >
-      <a href={pageLink(helpCentrePaths.home)} class="py-3 text-[13px] font-semibold text-brand-ink hover:underline">
+      <a href={pageLink(page, helpCentrePaths.home)} class="py-3 text-[13px] font-semibold text-brand-ink hover:underline">
         {t("menu.home")}
       </a>
       {menu.map((collection) => (
@@ -71,7 +71,7 @@ function SideMenu({ page, menu, openCollectionSlug, currentPath }: SideMenuProps
           <ul class="flex flex-col gap-0.5 pb-3">
             {collection.articles.map((article) => (
               <li>
-                <MenuLink path={helpCentrePaths.article(article.slug)} title={article.title} currentPath={currentPath} />
+                <MenuLink page={page} path={helpCentrePaths.article(article.slug)} title={article.title} currentPath={currentPath} />
               </li>
             ))}
           </ul>
@@ -81,17 +81,17 @@ function SideMenu({ page, menu, openCollectionSlug, currentPath }: SideMenuProps
   );
 }
 
-function MenuLink({ path, title, currentPath }: { path: string; title: string; currentPath: string }) {
+function MenuLink({ page, path, title, currentPath }: { page: PageContext; path: string; title: string; currentPath: string }) {
   if (path === currentPath) {
     return (
-      <a href={pageLink(path)} aria-current="page" class="block rounded-control bg-brand-50 px-3 py-1.5 text-[13px] font-semibold text-brand-ink">
+      <a href={pageLink(page, path)} aria-current="page" class="block rounded-control bg-brand-50 px-3 py-1.5 text-[13px] font-semibold text-brand-ink">
         {title}
       </a>
     );
   }
   return (
     <a
-      href={pageLink(path)}
+      href={pageLink(page, path)}
       class="block rounded-control px-3 py-1.5 text-[13px] text-muted transition-colors duration-150 hover:bg-brand-50 hover:text-brand-ink"
     >
       {title}
@@ -108,7 +108,7 @@ function StillStuck({ page }: { page: PageContext }) {
   return (
     <p class="rounded-panel bg-brand-50 px-5 py-4 text-[13px] text-muted">
       <strong class="font-semibold text-ink">{t("stuck.question")}</strong>{" "}
-      <a href={pageLink(helpCentrePaths.contact())} class="font-semibold text-brand-ink underline underline-offset-2">
+      <a href={pageLink(page, helpCentrePaths.contact())} class="font-semibold text-brand-ink underline underline-offset-2">
         {t("contact.open")}
       </a>{" "}
       {t("stuck.advice")}

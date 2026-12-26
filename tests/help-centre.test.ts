@@ -7,6 +7,7 @@ import { hashToken } from "../src/worker/auth/tokens";
 import { customers, helpCentrePreviews, kbArticles, messages, tickets } from "../src/worker/db/schema";
 import { createHelpCentrePreview } from "../src/worker/domain/help-centre-preview";
 import { saveKbArticle, updateKbCategory } from "../src/worker/domain/knowledge-base";
+import { getHelpCentreHosting, setHelpCentreHosting } from "../src/worker/extensions";
 import { writeSettingsDocument } from "../src/worker/domain/workspace-settings";
 import { memberFor } from "./support/email-world";
 import { addHelpCentreWorkspace, addKbArticle, addKbCategory, addMailbox, callHelpCentre, postForm } from "./support/knowledge-base-world";
@@ -542,5 +543,33 @@ describe("help centre workspace isolation", () => {
     expect((await page("/search?q=secret%20plan")).html).not.toContain("Their secret plan");
     expect((await callHelpCentre(`/articles/${theirArticle.slug}/vote`, postForm({ helpful: "yes" }))).status).toBe(404);
     expect((await articleRow(theirArticle.id)).helpfulCount).toBe(0);
+  });
+});
+
+describe("a help centre with a host of its own", () => {
+  const ADDRESS = "https://help.lumen.example";
+
+  it("links to its pages from the host's root, with no /help", async () => {
+    const openHosting = getHelpCentreHosting();
+    setHelpCentreHosting({
+      helpCentreFor: async (database, request, appOrigin) => {
+        const hosted = await openHosting.helpCentreFor(database, request, appOrigin);
+        return hosted && { ...hosted, address: ADDRESS };
+      },
+      addressOf: async () => ADDRESS,
+    });
+    try {
+      const article = await addKbArticle(workspaceId, publicCategory.id, { title: "Hosted at the root", status: "published" });
+      const { html } = await page(`/articles/${article.slug}`);
+      expect(html).toContain(`<link rel="canonical" href="${ADDRESS}/articles/${article.slug}"/>`);
+      expect(html).toContain('href="/"');
+      expect(html).toContain('action="/search"');
+      expect(html).toContain('data-index-url="/search/index.json"');
+      expect(html).toContain(`href="/collections/${publicCategory.slug}"`);
+      expect(html).toContain(`action="/articles/${article.slug}/vote"`);
+      expect(html).not.toMatch(/(href|action|data-index-url)="\/help(\/|")/);
+    } finally {
+      setHelpCentreHosting(openHosting);
+    }
   });
 });

@@ -42,7 +42,8 @@ import { readHelpfulAnswer, rememberHelpfulAnswer, type HelpfulAnswer } from "./
 /**
  * The public help centre, server-rendered: plain HTML pages that work without
  * JavaScript, so search engines read every page. The open app serves it at
- * /help on the install's own address. Only the live search, the image viewer and the
+ * /help on the install's own address; a host can give each help centre an address of its
+ * own, and its links follow that address (page-context.ts). Only the live search, the image viewer and the
  * video player are scripts, besides Contact us's spam check while the widget's spam
  * protection is on.
  */
@@ -87,10 +88,12 @@ function keepPrivate(context: HelpCentreContext): void {
 }
 
 /** The page a preview link opened, without the token in its address. */
-function addressWithoutToken(requestUrl: string): string {
+function addressWithoutToken(requestUrl: string, page: PageContext): string {
   const url = new URL(requestUrl);
   url.searchParams.delete(PREVIEW_PARAM);
-  return `${url.pathname}${url.search}`;
+  // One slash at the start: a path like "//example.com" would lead to another site.
+  const path = url.pathname.slice(HELP_CENTRE_ROUTE.length).replace(/^\/+/, "/");
+  return `${pageLink(page, path)}${url.search}`;
 }
 
 /** A preview link: its token goes into the preview cookie, then the same page again without it. */
@@ -101,7 +104,7 @@ async function openPreviewLink(context: HelpCentreContext, db: Db, workspaceId: 
     return sendPage(context, <PreviewExpiredPage page={page} />, 410);
   }
   setPreviewCookie(context, token, expiresAt);
-  return context.redirect(addressWithoutToken(context.req.url), 303);
+  return context.redirect(addressWithoutToken(context.req.url, page), 303);
 }
 
 /** This browser opened a preview link of this workspace's that still works. */
@@ -159,7 +162,7 @@ helpCentreApp.get("/collections/:slug", async (context) => {
     // A renamed collection's old address moves for good to its new one.
     const currentSlug = await findRenamedCollectionSlug(context.var.db, context.var.help, slug);
     if (currentSlug) {
-      return context.redirect(pageLink(helpCentrePaths.collection(currentSlug)), 301);
+      return context.redirect(pageLink(context.var.page, helpCentrePaths.collection(currentSlug)), 301);
     }
     return notFoundPage(context);
   }
@@ -174,7 +177,7 @@ helpCentreApp.get("/articles/:slug", async (context) => {
     // A renamed article's old address moves for good to its new one.
     const currentSlug = await findRenamedArticleSlug(db, help, slug);
     if (currentSlug) {
-      return context.redirect(pageLink(helpCentrePaths.article(currentSlug)), 301);
+      return context.redirect(pageLink(page, helpCentrePaths.article(currentSlug)), 301);
     }
     return notFoundPage(context);
   }
@@ -206,7 +209,7 @@ helpCentreApp.post("/articles/:slug/vote", async (context) => {
   if (firstAnswer && !page.preview && !savesNothing(context.env)) {
     await recordHelpfulVote(db, help.workspace.id, article.id, answer === "yes");
   }
-  return context.redirect(`${pageLink(helpCentrePaths.article(article.slug))}#vote`, 303);
+  return context.redirect(`${pageLink(page, helpCentrePaths.article(article.slug))}#vote`, 303);
 });
 
 helpCentreApp.get("/search", (context) => {
@@ -221,7 +224,7 @@ helpCentreApp.get("/search", (context) => {
  * page to page doesn't load it again; the results page always reads the articles as they are now.
  */
 helpCentreApp.get(helpCentrePaths.searchIndex, (context) => {
-  const index = buildSearchIndex(context.var.help, (slug) => pageLink(helpCentrePaths.article(slug)));
+  const index = buildSearchIndex(context.var.help, (slug) => pageLink(context.var.page, helpCentrePaths.article(slug)));
   context.header("X-Robots-Tag", "noindex");
   if (!context.var.page.preview) {
     context.header("Cache-Control", "private, max-age=300");

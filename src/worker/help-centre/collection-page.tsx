@@ -34,20 +34,20 @@ export function CollectionPage({ page, menu, content }: CollectionPageProps) {
       {content.articles.length === 0 ? (
         <EmptyState icon={<Icon icon={BookOpen} className="size-5" />} title={t("collection.emptyTitle")} body={t("collection.emptyBody")} />
       ) : (
-        <ArticleRows articles={content.articles} />
+        <ArticleRows page={page} articles={content.articles} />
       )}
     </BrowsePage>
   );
 }
 
 /** Each article as a row that is one link: its title, then its opening words. */
-function ArticleRows({ articles }: { articles: HelpCentreArticleSummary[] }) {
+function ArticleRows({ page, articles }: { page: PageContext; articles: HelpCentreArticleSummary[] }) {
   return (
     <ul class="flex flex-col divide-y divide-line">
       {articles.map((article) => (
         <li>
           <a
-            href={pageLink(helpCentrePaths.article(article.slug))}
+            href={pageLink(page, helpCentrePaths.article(article.slug))}
             class="group flex items-start gap-3.5 rounded-control px-3 py-4 transition-colors duration-150 hover:bg-brand-50"
           >
             <Icon icon={FileText} className="mt-1 size-4 shrink-0 text-muted" />

@@ -1,5 +1,4 @@
 import type { TFunction } from "i18next";
-import { HELP_CENTRE_ROUTE } from "../../shared/help-centre";
 import type { HelpCentreSite } from "../../shared/types";
 
 /** What every help-centre page renders with. */
@@ -16,9 +15,22 @@ export interface PageContext {
   preview: boolean;
 }
 
+/** Where the help centre's pages start on its host: "/help" on an install's own address, "" for a help centre with a host of its own. */
+function basePathOf(site: HelpCentreSite): string {
+  const { pathname } = new URL(site.url);
+  if (pathname === "/") {
+    return "";
+  }
+  return pathname;
+}
+
 /** A link to a help-centre page, given its path from helpCentrePaths. */
-export function pageLink(path: string): string {
-  return `${HELP_CENTRE_ROUTE}${path}`;
+export function pageLink(page: PageContext, path: string): string {
+  const link = `${basePathOf(page.site)}${path}`;
+  if (link === "") {
+    return "/";
+  }
+  return link;
 }
 
 /** "20 Oct 2026", in the workspace's language. */

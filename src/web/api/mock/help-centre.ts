@@ -24,9 +24,9 @@ export function saveHelpCentreSettings(input: HelpCentreSettingsInput): HelpCent
   return settings;
 }
 
-/** For a host that gives each help centre its own hostname, like the cloud's subdomains and custom domains: /help on that host, as the Worker serves it. */
+/** For a host that gives each help centre its own hostname, like the cloud's subdomains and custom domains: that host is its address. */
 export function setHelpCentreHost(hostname: string): void {
-  settings = { ...settings, url: `https://${hostname}${HELP_CENTRE_ROUTE}` };
+  settings = { ...settings, url: `https://${hostname}` };
 }
 
 /**

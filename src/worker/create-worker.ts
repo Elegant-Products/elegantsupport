@@ -226,7 +226,7 @@ export function createWorker() {
     async fetch(request, env, executionContext) {
       const url = new URL(request.url);
       if (url.pathname === "/robots.txt") {
-        return helpCentreRobots(url.origin);
+        return helpCentreRobots(`${url.origin}${HELP_CENTRE_ROUTE}`);
       }
       await loadSavedAppOrigin(env, openDb(env.DB));
       if (isHelpCentrePath(url.pathname)) {

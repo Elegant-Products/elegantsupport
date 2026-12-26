@@ -46,7 +46,7 @@ function hostHelpCentreOnOwnDomain(workspaceId: string): void {
     helpCentreFor: openHosting.helpCentreFor,
     addressOf: async (_db, id, appOrigin) => {
       if (id === workspaceId) {
-        return `${HOSTED_HELP_CENTRE}/help`;
+        return HOSTED_HELP_CENTRE;
       }
       return `${appOrigin}/help`;
     },
