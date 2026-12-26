@@ -90,7 +90,10 @@ function MenuLink({ path, title, currentPath }: { path: string; title: string; c
     );
   }
   return (
-    <a href={pageLink(path)} class="block rounded-control px-3 py-1.5 text-[13px] text-muted hover:bg-sunken hover:text-brand-ink">
+    <a
+      href={pageLink(path)}
+      class="block rounded-control px-3 py-1.5 text-[13px] text-muted transition-colors duration-150 hover:bg-brand-50 hover:text-brand-ink"
+    >
       {title}
     </a>
   );

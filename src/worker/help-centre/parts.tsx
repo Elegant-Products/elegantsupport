@@ -137,19 +137,24 @@ interface ArticleListProps {
   showCollection?: boolean;
 }
 
-/** Articles as rows: the title as a link, then its opening words. */
+/** Articles as rows, each one link: its title, then its opening words. */
 export function ArticleList({ articles, query = "", showCollection = false }: ArticleListProps) {
   return (
     <RowList>
       {articles.map((article) => (
-        <li class="flex flex-col gap-1 px-5 py-4">
-          <a href={pageLink(helpCentrePaths.article(article.slug))} class="font-medium text-ink hover:text-brand-ink hover:underline">
-            <Highlight text={article.title} query={query} />
+        <li class="group">
+          <a
+            href={pageLink(helpCentrePaths.article(article.slug))}
+            class="flex flex-col gap-1 px-5 py-4 transition-colors duration-150 group-first:rounded-t-panel group-last:rounded-b-panel hover:bg-brand-50"
+          >
+            <span class="font-medium text-ink [a:hover>&]:text-brand-ink">
+              <Highlight text={article.title} query={query} />
+            </span>
+            <span class="text-[13px] text-muted">
+              <Highlight text={article.excerpt} query={query} />
+            </span>
+            {showCollection ? <span class="text-xs text-faint">{article.collectionName}</span> : null}
           </a>
-          <p class="text-[13px] text-muted">
-            <Highlight text={article.excerpt} query={query} />
-          </p>
-          {showCollection ? <p class="text-xs text-faint">{article.collectionName}</p> : null}
         </li>
       ))}
     </RowList>
