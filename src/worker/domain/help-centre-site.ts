@@ -5,6 +5,7 @@ import type {
   HelpCentreArticleSummary,
   HelpCentreCollection,
   HelpCentreCollectionPage,
+  HelpCentreMenuCollection,
   HelpCentreSettingsInput,
   HelpCentreSite,
   Id,
@@ -125,6 +126,18 @@ export function presentSite(help: PublicHelpCentre, address: string): HelpCentre
     logoUrl: help.workspace.logoUrl,
     collections,
   };
+}
+
+/** The side menu of collection and article pages: every collection with a published article, and those articles. */
+export function presentMenu(help: PublicHelpCentre): HelpCentreMenuCollection[] {
+  const menu: HelpCentreMenuCollection[] = [];
+  for (const category of help.categories) {
+    const articles = articlesIn(help, category.id).map((article) => ({ slug: article.slug, title: article.title }));
+    if (articles.length > 0) {
+      menu.push({ slug: category.slug, name: category.name, articles });
+    }
+  }
+  return menu;
 }
 
 // ---------- Excerpts ----------

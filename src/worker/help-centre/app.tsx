@@ -16,6 +16,7 @@ import {
   findCollectionPage,
   findRenamedCollectionSlug,
   loadPublicHelpCentre,
+  presentMenu,
   presentSite,
   recordHelpfulVote,
   searchArticles,
@@ -160,7 +161,7 @@ helpCentreApp.get("/collections/:slug", async (context) => {
     }
     return notFoundPage(context);
   }
-  return sendPage(context, <CollectionPage page={context.var.page} content={content} />);
+  return sendPage(context, <CollectionPage page={context.var.page} menu={presentMenu(context.var.help)} content={content} />);
 });
 
 helpCentreApp.get("/articles/:slug", async (context) => {
@@ -173,7 +174,8 @@ helpCentreApp.get("/articles/:slug", async (context) => {
   if (!page.preview && !savesNothing(context.env)) {
     await countArticleView(db, help.workspace.id, article.id);
   }
-  return sendPage(context, <ArticlePage page={page} article={article} answer={readHelpfulAnswer(context, article.id)} />);
+  const answer = readHelpfulAnswer(context, article.id);
+  return sendPage(context, <ArticlePage page={page} menu={presentMenu(help)} article={article} answer={answer} />);
 });
 
 function answerFrom(value: unknown): HelpfulAnswer | null {

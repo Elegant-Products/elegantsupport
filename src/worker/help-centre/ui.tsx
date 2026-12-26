@@ -15,11 +15,12 @@ import { AlertTriangle, BookOpen, ClipboardList, FlaskConical, Icon, KeyRound, P
  * below repeat their React twin's classes, named beside each.
  */
 
-type PageWidth = "narrow" | "standard";
+export type PageWidth = "narrow" | "standard" | "wide";
 
-const pageWidthClass: Record<PageWidth, string> = {
+export const pageWidthClass: Record<PageWidth, string> = {
   narrow: "max-w-3xl",
   standard: "max-w-5xl",
+  wide: "max-w-6xl",
 };
 
 /** PageFrame in components/layout.tsx. */
@@ -104,7 +105,7 @@ export function fieldClasses(hasError: boolean, extra: string): string {
 
 // ---------- Help-centre pieces ----------
 
-/** BrandBand: the hero with its search on the home page, a slimmer one with just the search on every other page. */
+/** BrandBand: the hero with its search on the home page, a slimmer one with just the search on the results and missing pages. */
 export function BrandBand({ children }: { children: Child }) {
   return (
     <div class="bg-brand-500 text-white">
@@ -124,14 +125,7 @@ const collectionIcons = {
 } satisfies Record<KbCategoryIcon, unknown>;
 
 /** A collection's icon on a brand-tinted tile. Decoration: the collection's name says what it is. */
-export function CollectionIcon({ icon, size = "default" }: { icon: KbCategoryIcon; size?: "default" | "large" }) {
-  if (size === "large") {
-    return (
-      <span class="flex size-12 shrink-0 items-center justify-center rounded-panel bg-brand-50 text-brand-ink" aria-hidden="true">
-        <Icon icon={collectionIcons[icon]} className="size-6" />
-      </span>
-    );
-  }
+export function CollectionIcon({ icon }: { icon: KbCategoryIcon }) {
   return (
     <span class="flex size-10 shrink-0 items-center justify-center rounded-control bg-brand-50 text-brand-ink" aria-hidden="true">
       <Icon icon={collectionIcons[icon]} className="size-5" />

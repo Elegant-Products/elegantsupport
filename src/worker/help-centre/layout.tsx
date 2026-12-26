@@ -1,9 +1,10 @@
 import type { Child } from "hono/jsx";
 import { helpCentrePaths } from "../../shared/help-centre";
+import { cx } from "../../web/lib/cx";
 import stylesheet from "./help-centre.css?url";
 import { Icon, MessageCircle } from "./icons";
 import { pageLink, type PageContext } from "./page-context";
-import { ButtonLink, WarningCallout, WorkspaceLogo } from "./ui";
+import { ButtonLink, pageWidthClass, WarningCallout, WorkspaceLogo, type PageWidth } from "./ui";
 
 /**
  * The help centre's frame: no agent shell, the workspace's name, colour and
@@ -87,11 +88,11 @@ function PreviewBanner({ page }: { page: PageContext }) {
 }
 
 /** The header: logo and title back to the home page, and Contact us when it's on. */
-function Header({ page }: { page: PageContext }) {
+function Header({ page, width }: { page: PageContext; width: PageWidth }) {
   const { site, t } = page;
   return (
     <header class="bg-brand-500 text-white">
-      <div class="mx-auto flex max-w-5xl items-center justify-between gap-4 px-6 py-4 max-md:px-4">
+      <div class={cx("mx-auto flex items-center justify-between gap-4 px-6 py-4 max-md:px-4", pageWidthClass[width])}>
         <a href={pageLink(helpCentrePaths.home)} class="flex min-w-0 items-center gap-3 rounded-control">
           <WorkspaceLogo name={site.workspaceName} logoUrl={site.logoUrl} brandColor={site.brandColor} />
           <span class="truncate text-[15px] font-semibold">{site.title}</span>
@@ -106,12 +107,20 @@ function Header({ page }: { page: PageContext }) {
   );
 }
 
+interface HelpCentrePageProps {
+  page: PageContext;
+  meta: PageMeta;
+  /** How wide the header is, to line up with the page under it. */
+  width?: PageWidth;
+  children: Child;
+}
+
 /** Every open page: the preview banner when previewing, the header, then the page. */
-export function HelpCentrePage({ page, meta, children }: { page: PageContext; meta: PageMeta; children: Child }) {
+export function HelpCentrePage({ page, meta, width = "standard", children }: HelpCentrePageProps) {
   return (
     <Document page={page} meta={meta}>
       {page.preview ? <PreviewBanner page={page} /> : null}
-      <Header page={page} />
+      <Header page={page} width={width} />
       <main class="flex-1">{children}</main>
     </Document>
   );

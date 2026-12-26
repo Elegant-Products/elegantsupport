@@ -893,6 +893,14 @@ export interface HelpCentreArticle extends HelpCentreArticleSummary {
   related: HelpCentreArticleSummary[];
 }
 
+/** One collection in the help centre's side menu, with links to its articles. */
+export interface HelpCentreMenuCollection {
+  slug: string;
+  name: string;
+  /** Most read first. */
+  articles: { slug: string; title: string }[];
+}
+
 export interface HelpCentreCollectionPage {
   collection: HelpCentreCollection;
   /** Most read first. */

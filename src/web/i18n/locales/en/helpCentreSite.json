@@ -38,6 +38,14 @@
     "emptyTitle": "No articles here yet",
     "emptyBody": "Articles in this collection will show here once they're published."
   },
+  "menu": {
+    "label": "Help topics",
+    "home": "All topics"
+  },
+  "stuck": {
+    "question": "Still stuck?",
+    "advice": "and tell us what you tried."
+  },
   "article": {
     "updated": "Updated",
     "contents": "On this page",

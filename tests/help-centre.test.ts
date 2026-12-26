@@ -197,6 +197,20 @@ describe("the search box's live matches", () => {
   });
 });
 
+describe("the side menu", () => {
+  it("lists every public collection's articles, with the page being read marked and its collection open", async () => {
+    const other = await addKbCategory(workspaceId, { name: "Reports", position: 3 });
+    await useSettings({ publicCategoryIds: [publicCategory.id, other.id] });
+    const read = await addKbArticle(workspaceId, other.id, { title: "Weekly report" });
+    const hidden = await addKbArticle(workspaceId, privateCategory.id, { title: "Not public yet" });
+    const { html } = await page(`/articles/${read.slug}`);
+    expect(html).toContain(`<a href="/help/articles/${read.slug}" aria-current="page"`);
+    expect(html).toContain("Getting started");
+    expect(html).not.toContain(hidden.slug);
+    expect(html.match(/<details class="group" open/g)).toHaveLength(1);
+  });
+});
+
 describe("was this helpful?", () => {
   it("counts one answer per browser and then says thanks", async () => {
     const article = await addKbArticle(workspaceId, publicCategory.id);
