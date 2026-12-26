@@ -16,6 +16,8 @@
   Content-Security-Policy: frame-ancestors 'none'
 /connect-site
   Content-Security-Policy: frame-ancestors 'none'
+/connect-store
+  Content-Security-Policy: frame-ancestors 'none'
 
 # The service worker (push notifications) is checked for updates on every visit, never served from a cache.
 /sw.js

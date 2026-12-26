@@ -48,7 +48,7 @@ import { listRules, registerAutomationRuleTrashKind, reorderRules, saveRule } fr
 import { runAutomations } from "./automation-engine";
 import { closeStalePendingTickets, saveAutoClose } from "./auto-close";
 import { allowMcpConsent, denyMcpConsent, getMcpConsent } from "./mcp-consent";
-import { allowSiteConnection, getSiteConnection } from "./site-connection";
+import { allowSiteConnection, getSiteConnection, openSiteWorkspace } from "./site-connection";
 import * as dataExports from "./data-export";
 import * as stores from "./stores";
 import { dashboardPage, pageOf } from "../../../shared/pages";
@@ -568,6 +568,7 @@ export function createMockApi(): ApiClient {
     denyMcpConsent: (handle) => respond("denyMcpConsent", () => denyMcpConsent(handle)),
     getSiteConnection: (returnUrl) => respond("getSiteConnection", () => getSiteConnection(returnUrl)),
     allowSiteConnection: ({ returnUrl }) => respond("allowSiteConnection", () => allowSiteConnection(returnUrl)),
+    openSiteWorkspace: (workspaceKey) => respond("openSiteWorkspace", () => openSiteWorkspace(workspaceKey)),
 
     // ---------- Account: password reset and invites ----------
     requestPasswordReset: (email) => respond("requestPasswordReset", () => requestPasswordReset(email)),

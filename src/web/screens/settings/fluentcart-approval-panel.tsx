@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 import { useSearchParams } from "react-router";
 import { normalizeStoreUrl, storeNameOf } from "../../../shared/stores";
 import type { FluentCartSettings } from "../../../shared/types";
-import { useStartFluentCartApproval, useWidgetSettings, useWorkspace } from "../../api/queries";
+import { useStartFluentCartApproval, useWorkspace } from "../../api/queries";
 import { Button } from "../../components/button";
 import { Callout } from "../../components/callout";
 import { TextInput } from "../../components/fields";
@@ -14,8 +14,8 @@ import { errorMessage } from "../../lib/validation";
 
 /**
  * Connect by approving in WordPress: the store's address, then its own Authorize
- * Application screen. The WordPress plugin's Connect FluentCart button opens this page with
- * ?store= and ?workspace_key=, so a site's store and its widget go to the same workspace.
+ * Application screen. The WordPress plugin's Connect FluentCart button comes here through
+ * /connect-store, with ?store=, and ?switched=1 when that moved the person to this workspace.
  */
 export function ApprovalPanel({ settings, onEnterPassword }: { settings: FluentCartSettings; onEnterPassword: () => void }) {
   const { t } = useTranslation("stores");
@@ -24,7 +24,6 @@ export function ApprovalPanel({ settings, onEnterPassword }: { settings: FluentC
   const [addressError, setAddressError] = useState<string>();
   const start = useStartFluentCartApproval();
   const workspace = useWorkspace();
-  const widget = useWidgetSettings();
 
   // Back from WordPress with the browser's Back button, which may restore the page as it was left.
   const { reset } = start;
@@ -32,11 +31,6 @@ export function ApprovalPanel({ settings, onEnterPassword }: { settings: FluentC
     window.addEventListener("pageshow", reset);
     return () => window.removeEventListener("pageshow", reset);
   }, [reset]);
-
-  const askedFor = query.get("workspace_key");
-  const isOtherWorkspace = askedFor !== null && widget.data !== undefined && widget.data.embedKey !== askedFor;
-  // Wait until both are known, so nobody leaves for WordPress from the wrong workspace.
-  const isChecking = workspace.data === undefined || (askedFor !== null && widget.data === undefined);
 
   function submit(event: FormEvent) {
     event.preventDefault();
@@ -73,10 +67,8 @@ export function ApprovalPanel({ settings, onEnterPassword }: { settings: FluentC
   return (
     <form noValidate onSubmit={submit}>
       <Panel title={t("fluentCart.connection.title")} description={status}>
-        {isOtherWorkspace ? (
-          <Callout tone="warn" title={t("fluentCart.approval.switchTitle")}>
-            {t("fluentCart.approval.switchBody", { workspace: workspace.data?.name ?? "" })}
-          </Callout>
+        {workspace.data && query.get("switched") === "1" ? (
+          <Callout tone="info">{t("fluentCart.approval.switched", { workspace: workspace.data.name })}</Callout>
         ) : null}
         <TextInput
           id="fluentcart-approval-store"
@@ -98,7 +90,7 @@ export function ApprovalPanel({ settings, onEnterPassword }: { settings: FluentC
         <p className="text-[13px] text-muted">{t("fluentCart.approval.explain")}</p>
         {failure ? <InlineMessage tone="error">{failure}</InlineMessage> : null}
         <div className="flex flex-wrap items-center gap-2">
-          <Button type="submit" variant="primary" loading={start.isPending || isLeaving} disabled={isChecking || isOtherWorkspace}>
+          <Button type="submit" variant="primary" loading={start.isPending || isLeaving} disabled={workspace.data === undefined}>
             {submitLabel}
           </Button>
           <Button variant="ghost" onClick={onEnterPassword}>

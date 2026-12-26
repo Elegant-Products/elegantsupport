@@ -9,7 +9,7 @@ import { Button } from "../../components/button";
 import { TextInput } from "../../components/fields";
 import { InlineMessage } from "../../components/states";
 import { phoneTapHeight } from "../../components/tap-area";
-import { hasSignUpPage, NEW_WORKSPACE_PATH, SIGN_UP_PATH } from "../../extensions";
+import { CONNECT_STORE_PATH, hasSignUpPage, NEW_WORKSPACE_PATH, SIGN_UP_PATH } from "../../extensions";
 import { cx } from "../../lib/cx";
 import { errorMessage, focusFirstError, hasErrors, isValidEmail } from "../../lib/validation";
 import { AuthCard } from "./auth-card";
@@ -50,6 +50,15 @@ function pageAfterSignIn(search: string): string {
   return AFTER_SIGN_IN;
 }
 
+/** Signed in with no workspace left (the cloud): create one first, unless they came to connect a store, which says who can let them back in. */
+function pageWithoutWorkspace(search: string): string {
+  const next = pageAfterSignIn(search);
+  if (next.startsWith(`${CONNECT_STORE_PATH}?`)) {
+    return next;
+  }
+  return NEW_WORKSPACE_PATH;
+}
+
 /** Sign in with email and password. This page sits outside the app frame. */
 export function SignInPage() {
   const { t } = useTranslation("auth");
@@ -77,9 +86,8 @@ export function SignInPage() {
       { email: email.trim(), password },
       {
         onSuccess: (result) => {
-          // Signed in with no workspace left (the cloud): create one first.
           if (result.agent === null) {
-            navigate(NEW_WORKSPACE_PATH);
+            navigate(pageWithoutWorkspace(location.search));
             return;
           }
           navigate(pageAfterSignIn(location.search));

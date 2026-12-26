@@ -1,5 +1,5 @@
 import { allowedDomainFor, siteHostnameOf, withAnswer, WORKSPACE_KEY_PARAM } from "../../../shared/site-connection";
-import type { SiteConnectionDecision, SiteConnectionRequest } from "../../../shared/types";
+import type { SiteConnectionDecision, SiteConnectionRequest, SiteWorkspace } from "../../../shared/types";
 import { isAllowedHost } from "../../../shared/widget";
 import { ApiError } from "../client";
 import { store } from "./store";
@@ -26,4 +26,12 @@ export function allowSiteConnection(returnUrl: string): SiteConnectionDecision {
     store.widgetSettings = { ...store.widgetSettings, allowedDomains: [...allowedDomains, allowedDomainFor(site)] };
   }
   return { redirectTo: withAnswer(returnUrl, WORKSPACE_KEY_PARAM, embedKey) };
+}
+
+/** The mock has one workspace, so any other key is a workspace the person was removed from. */
+export function openSiteWorkspace(workspaceKey: string): SiteWorkspace {
+  if (workspaceKey === store.widgetSettings.embedKey) {
+    return { access: "opened", workspaceName: store.workspace.name, ownerNames: [], switched: false };
+  }
+  return { access: "removed", workspaceName: "Divi Vault", ownerNames: ["Asad"], switched: false };
 }

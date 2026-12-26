@@ -70,6 +70,9 @@ export const SIGN_UP_PATH = "/sign-up";
  */
 export const NEW_WORKSPACE_PATH = "/workspaces/new";
 
+/** The WordPress plugin's Connect FluentCart button. It works for someone with no workspace left too, so sign-in sends them there. */
+export const CONNECT_STORE_PATH = "/connect-store";
+
 /**
  * An action a keyboard shortcut can run. The combo is a lowercase string,
  * modifiers first in the order mod, alt, shift, then the key: "mod+k",
@@ -389,6 +392,8 @@ export interface SlotProps {
   "settings.helpCentre.address": object;
   /** Below Settings → General's form: the cloud's Delete workspace. */
   "settings.workspace.end": { workspace: Workspace };
+  /** On /connect-store, when the person can't open the website's workspace: how to reach the host's support. */
+  "connectStore.noAccess": object;
 }
 
 export type SlotName = keyof SlotProps;
@@ -400,6 +405,7 @@ const slots: SlotComponents = {
   "people.customRole.actions": [],
   "settings.helpCentre.address": [],
   "settings.workspace.end": [],
+  "connectStore.noAccess": [],
 };
 
 export function registerSlot<Name extends SlotName>(name: Name, component: ComponentType<SlotProps[Name]>): void {

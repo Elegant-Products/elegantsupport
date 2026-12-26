@@ -1,0 +1,14 @@
+{
+  "openingTitle": "Connect FluentCart",
+  "opening": "Opening the workspace this website is connected to…",
+  "what": "The website's workspace",
+  "notOpened": "The website's workspace needs opening before you can go on.",
+  "invalidTitle": "FluentCart can't connect",
+  "noRequest": "Open this page from WordPress: go to Elegant Support in your site's admin and click Connect FluentCart.",
+  "removedTitle": "You no longer have access to {{workspace}}",
+  "removed": "This website is connected to {{workspace}}, and your account was removed from it. Ask {{owners}} to restore your access, then click Connect FluentCart in WordPress again.",
+  "noPermissionTitle": "You can't manage settings in {{workspace}}",
+  "noPermission": "This website is connected to {{workspace}}, where your role can't manage settings. Ask {{owners}} to connect FluentCart or change your role.",
+  "unknownTitle": "You don't have access to this website's workspace",
+  "unknown": "This website is connected to a workspace your account isn't in. Ask whoever set up Elegant Support on the website to invite you, or sign in with another account."
+}

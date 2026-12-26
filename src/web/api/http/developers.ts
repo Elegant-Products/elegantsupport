@@ -5,6 +5,7 @@ import type {
   McpConsentRequest,
   SiteConnectionDecision,
   SiteConnectionRequest,
+  SiteWorkspace,
   WebhookDelivery,
   WebhookEndpoint,
 } from "../../../shared/types";
@@ -29,6 +30,7 @@ export const developersApi: Pick<
   | "denyMcpConsent"
   | "getSiteConnection"
   | "allowSiteConnection"
+  | "openSiteWorkspace"
   | "listWebhookEndpoints"
   | "createWebhookEndpoint"
   | "setWebhookEndpointEnabled"
@@ -49,6 +51,7 @@ export const developersApi: Pick<
   denyMcpConsent: (handle) => requestJson<McpConsentDecision>("POST", "/mcp/consent/deny", { handle }),
   getSiteConnection: (returnUrl) => requestJson<SiteConnectionRequest>("GET", `/site-connection${queryString({ returnUrl })}`),
   allowSiteConnection: (input) => requestJson<SiteConnectionDecision>("POST", "/site-connection/allow", input),
+  openSiteWorkspace: (workspaceKey) => requestJson<SiteWorkspace>("POST", "/site-connection/open-workspace", { workspaceKey }),
   listWebhookEndpoints: () => requestJson<WebhookEndpoint[]>("GET", "/webhooks"),
   createWebhookEndpoint: (input) => requestJson<{ endpoint: WebhookEndpoint; secret: string }>("POST", "/webhooks", input),
   setWebhookEndpointEnabled: (endpointId, enabled) => requestJson<WebhookEndpoint>("PUT", `${endpointPath(endpointId)}/enabled`, { enabled }),

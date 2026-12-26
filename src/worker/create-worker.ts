@@ -52,7 +52,7 @@ import { pruneOldRows } from "./domain/pruning";
 import { sweepDataExports } from "./domain/data-export";
 import { allTrashKinds } from "./domain/trash-kinds";
 import { savedReplyRoutes } from "./routes/saved-replies";
-import { siteConnectionRoutes } from "./routes/site-connection";
+import { siteConnectionRoutes, siteWorkspaceRoutes } from "./routes/site-connection";
 import { storeRoutes } from "./routes/stores";
 import { searchRoutes } from "./routes/search";
 import { tagRoutes } from "./routes/tags";
@@ -103,6 +103,8 @@ function createApp(): Hono<AppEnv> {
   // Before the membership check: nobody is signed in yet.
   app.route("/", authRoutes);
   app.route("/", accountLinkRoutes);
+  // Checks the session itself: the person may have no workspace left.
+  app.route("/", siteWorkspaceRoutes);
   // Public images: articles, logos and images in replies, shown in the help centre and in email.
   app.route("/", imageRoutes);
   // The rating email's links: the customer has no account; the link's token is the key.

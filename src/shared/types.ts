@@ -1069,6 +1069,25 @@ export interface SiteConnectionDecision {
   redirectTo: string;
 }
 
+/**
+ * What /connect-store finds out about the workspace a website's chat widget belongs to:
+ * - "opened": the person manages its settings, and their session is in it now.
+ * - "noPermission": they're in it, with a role that can't manage settings.
+ * - "removed": they were in it, and are in its Trash now.
+ * - "unknown": anything else. The widget's key is public, so this names nobody.
+ */
+export type SiteWorkspaceAccess = "opened" | "noPermission" | "removed" | "unknown";
+
+export interface SiteWorkspace {
+  access: SiteWorkspaceAccess;
+  /** Empty when unknown. */
+  workspaceName: string;
+  /** Who to ask when they can't go on; empty when opened or unknown. */
+  ownerNames: string[];
+  /** The session was in another workspace, or in none, until now. */
+  switched: boolean;
+}
+
 // ---------- Webhooks ----------
 
 /** Something that happened in the helpdesk, sent to every endpoint that subscribes to it. The list in order is WEBHOOK_EVENTS (shared/webhooks.ts). */

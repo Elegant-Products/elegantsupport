@@ -17,6 +17,7 @@ import { ArticleEditorPage } from "./screens/kb/article-editor";
 import { SettingsIndex, SettingsLayout } from "./screens/settings/settings-layout";
 import { ConnectFluentCartPage } from "./screens/auth/connect-fluentcart";
 import { ConnectSitePage } from "./screens/auth/connect-site";
+import { ConnectStorePage } from "./screens/auth/connect-store";
 import { SignInPage } from "./screens/auth/sign-in";
 import { ForgotPasswordPage } from "./screens/auth/forgot-password";
 import { ResetPasswordPage } from "./screens/auth/reset-password";
@@ -31,7 +32,7 @@ import { WidgetDemoPage } from "./screens/gallery/widget-demo";
 import { OutboxPage } from "./screens/gallery/outbox-page";
 import { NotFoundPage } from "./screens/not-found";
 import { RootRouteError, SectionRouteError } from "./screens/route-error";
-import { getExtraRoutes, getSettingsSections } from "./extensions";
+import { CONNECT_STORE_PATH, getExtraRoutes, getSettingsSections } from "./extensions";
 import { PermissionGate } from "./lib/permissions";
 import { TrashIndex, TrashLayout } from "./trash/trash-layout";
 import { TrashKindPage } from "./trash/trash-kind-page";
@@ -125,8 +126,9 @@ function buildRoutes(): RouteObject[] {
     { path: "/install", element: <InstallPage /> },
     // An app connecting to the MCP server: its sign-in sends the browser here.
     { path: "/connect", element: <ConnectAppPage /> },
-    // The WordPress plugin's Connect button, and a store's owner coming back from approving FluentCart.
+    // The WordPress plugin's Connect and Connect FluentCart buttons, and a store's owner coming back from approving FluentCart.
     { path: "/connect-site", element: <ConnectSitePage /> },
+    { path: CONNECT_STORE_PATH, element: <ConnectStorePage /> },
     { path: "/connect-fluentcart", element: <ConnectFluentCartPage /> },
     ...extraRoutes.filter((route) => !route.insideShell).map((route) => ({ path: route.path, element: route.element })),
     ...(usesMockApi ? embedRoutes() : []),

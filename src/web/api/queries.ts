@@ -685,6 +685,7 @@ export function useSiteConnection(returnUrl: string) {
 }
 
 export const useAllowSiteConnection = () => useApiMutation(api.allowSiteConnection, [keys.widgetSettings]);
+export const useOpenSiteWorkspace = () => useMutation({ mutationFn: api.openSiteWorkspace });
 export const useDenyMcpConsent = () => useMutation({ mutationFn: api.denyMcpConsent });
 
 // ---------- Trash ----------

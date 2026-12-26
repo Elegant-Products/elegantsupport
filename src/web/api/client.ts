@@ -81,6 +81,7 @@ import type {
   StorePurchases,
   SiteConnectionDecision,
   SiteConnectionRequest,
+  SiteWorkspace,
 } from "../../shared/types";
 import type { ListPage } from "../../shared/pages";
 
@@ -316,6 +317,8 @@ export interface ApiClient {
   /** /connect-site: the WordPress site asking to show the chat widget, read from the address it returns to. */
   getSiteConnection(returnUrl: string): Promise<SiteConnectionRequest>;
   allowSiteConnection(input: { returnUrl: string; workspaceId: Id }): Promise<SiteConnectionDecision>;
+  /** Moves the session to the workspace whose widget has this key, when the person manages its settings. */
+  openSiteWorkspace(workspaceKey: string): Promise<SiteWorkspace>;
 
   // Account: password reset and invites. Their pages sit outside the app frame, before anyone is signed in.
   /** Emails a reset link when the address has an account. It answers the same either way, so nobody can find out who has one. */

@@ -102,6 +102,8 @@
     "connectLocalDetail": "Codex, which registered itself and returns to this computer, so the page warns. Allow then opens the app's local address, which isn't running here.",
     "connectSite": "Connect a WordPress site",
     "connectSiteDetail": "The WordPress plugin asks to show the chat widget on its site. Allow adds the site to the allowed websites, then opens the site, which isn't real here.",
+    "connectStore": "Connect a store: no access",
+    "connectStoreDetail": "The WordPress plugin asks to connect FluentCart, but the person was removed from the website's workspace.",
     "connectInvalid": "Connect an app: not registered",
     "connectInvalidDetail": "A request from an app the server doesn't know.",
     "errors": "To see a loading error, add ?fail=getPasswordResetLink, ?fail=getInvite, ?fail=getEmailChangeLink, ?fail=getInstallStatus, ?fail=getMcpConsent or ?fail=allowMcpConsent to a link; ?fail= on its own clears it."
