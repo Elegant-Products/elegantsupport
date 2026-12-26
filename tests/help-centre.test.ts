@@ -113,6 +113,12 @@ describe("the help centre's pages", () => {
     }
   });
 
+  it("are named to search engines by /robots.txt, through the sitemap", async () => {
+    const response = await exports.default.fetch(new Request("https://helpdesk.example.com/robots.txt"));
+    expect(response.headers.get("Content-Type")).toBe("text/plain; charset=utf-8");
+    expect(await response.text()).toBe("User-agent: *\nAllow: /\n\nSitemap: https://helpdesk.example.com/help/sitemap.xml\n");
+  });
+
   it("show public collections on the home page, with the title, description and canonical address", async () => {
     await addKbArticle(workspaceId, publicCategory.id, { title: "Install the plugin" });
     const { status, html } = await page("");

@@ -11,6 +11,7 @@ import { receiveEmail } from "./email/receive-email";
 import type { AppEnv } from "./env";
 import { getExtensionRoutes, getHostJobHandlers } from "./extensions";
 import { helpCentreApp } from "./help-centre/app";
+import { helpCentreRobots } from "./help-centre/robots";
 import { jobHandlers } from "./jobs/handlers";
 import { runDueJobs } from "./jobs/run-jobs";
 import { RequestError } from "./lib/errors";
@@ -221,12 +222,16 @@ export function createWorker() {
   return {
     // Each handler first loads the address first-run setup saved, for links while APP_URL is empty (lib/app-url.ts).
     async fetch(request, env, executionContext) {
+      const url = new URL(request.url);
+      if (url.pathname === "/robots.txt") {
+        return helpCentreRobots(url.origin);
+      }
       await loadSavedAppOrigin(env, openDb(env.DB));
-      if (isHelpCentrePath(new URL(request.url).pathname)) {
+      if (isHelpCentrePath(url.pathname)) {
         return helpCentreApp.fetch(request, env, executionContext);
       }
       // The MCP server at /mcp and its OAuth sign-in (mcp/oauth.ts).
-      if (isMcpOrOAuthPath(new URL(request.url).pathname)) {
+      if (isMcpOrOAuthPath(url.pathname)) {
         return handleMcpOrOAuth(request, env, executionContext);
       }
       return app.fetch(request, env, executionContext);

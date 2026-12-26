@@ -12,7 +12,7 @@ Self-host it free on your own Cloudflare account with the button above, or let u
 
 - **Email inbox.** Each mailbox gets a forwarding address. Forward your support address to it and customer email arrives as tickets. Replies go out from your support address once you confirm it and verify its domain.
 - **Live chat widget.** One script tag puts chat, help articles and a contact form on your site.
-- **Help centre.** Write articles in the knowledge base and publish them as a public help centre on your brand.
+- **Help centre.** Write articles in the knowledge base and publish them as a public help centre on your brand. It keeps its own sitemap, which `/robots.txt` names, so search engines find your articles by themselves; to have them read sooner, submit `https://<your address>/help/sitemap.xml` in Google Search Console and Bing Webmaster Tools.
 - **AI teammate.** It drafts replies for your team to review, or replies on its own to simple questions and hands off the rest, answering from your knowledge base. It runs on your own OpenAI or Anthropic key, with a daily limit you set.
 - **MCP server and REST API.** Claude, ChatGPT and your own agents read and answer tickets in the same queue as your team. Webhooks tell other tools when something changes.
 - **Team tools.** Views, tags, saved replies, automations, snooze, merge, bulk changes, satisfaction ratings and the Owner, Admin and Agent roles.

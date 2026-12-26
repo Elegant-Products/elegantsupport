@@ -16,7 +16,7 @@
   // takes over. Without /.well-known/* here, apps looking for the sign-in get index.html.
   "assets": {
     "not_found_handling": "single-page-application",
-    "run_worker_first": ["/api/*", "/help", "/help/*", "/mcp", "/mcp/*", "/oauth/*", "/.well-known/*"],
+    "run_worker_first": ["/api/*", "/help", "/help/*", "/robots.txt", "/mcp", "/mcp/*", "/oauth/*", "/.well-known/*"],
   },
 
   // Everything the app stores: one database, scoped by workspace_id on every row.

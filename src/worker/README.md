@@ -24,7 +24,8 @@ mcp/                The MCP server at /mcp and its OAuth sign-in. See "The MCP s
 stores/             Store connectors (FluentCart), looked up live for a customer's purchases. See "Stores" below.
 help-centre/        The public help centre at /help: server-rendered Hono JSX pages, their stylesheet
                     (help-centre.css, built by Vite and linked with ?url) and strings (locales/helpCentreSite).
-                    /help/sitemap.xml (sitemap.ts) lists every public page, built on each request.
+                    /help/sitemap.xml (sitemap.ts) lists every public page, built on each request;
+                    /robots.txt (robots.ts) names it, so search engines find it by themselves.
                     A renamed article's or collection's old address answers 301 with the new one.
                     Its only scripts are /help-centre/search.js, the search box's live matches (built from
                     src/web/help-centre/search.ts, which searches /help/search/index.json in the browser),

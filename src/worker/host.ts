@@ -18,9 +18,27 @@ export { deleteStoredFilesUnder } from "./domain/files";
 export { workspaceStoragePrefix } from "./lib/storage-keys";
 export type { AppEnv, SignedInMember } from "./env";
 
+// ---------- The help centre ----------
+export { helpCentreRobots } from "./help-centre/robots";
+
 // ---------- Database ----------
 export { openDb, runTogether, type Db, type Statement } from "./db/client";
-export { agents, aiFirstAnswers, attachments, customers, jobs, mailboxes, messages, outbox, roles, sessions, tags, tickets, users, workspaces } from "./db/schema";
+export {
+  agents,
+  aiFirstAnswers,
+  attachments,
+  customers,
+  jobs,
+  mailboxes,
+  messages,
+  outbox,
+  roles,
+  sessions,
+  tags,
+  tickets,
+  users,
+  workspaces,
+} from "./db/schema";
 export { newWorkspaceStatements } from "./domain/new-workspace";
 export { hasPermission, toRole, toWorkspace } from "./domain/workspace";
 export { checkNameIsFree } from "./domain/names";
