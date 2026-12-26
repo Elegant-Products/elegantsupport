@@ -40,7 +40,9 @@
     "contents": "On this page",
     "related": "Related articles",
     "openImage": "Open image: {{alt}}",
-    "openUntitledImage": "Open image"
+    "openUntitledImage": "Open image",
+    "playVideo": "Play video: {{title}}",
+    "playUntitledVideo": "Play video"
   },
   "vote": {
     "question": "Was this helpful?",
@@ -73,6 +75,11 @@
     "counter": "{{current}} of {{total}}",
     "failed": "This image couldn't be loaded.",
     "failedHint": "Check your connection, then close the viewer and open the image again."
+  },
+  "video": {
+    "label": "Video player",
+    "untitled": "Video",
+    "close": "Close"
   },
   "error": {
     "title": "This page didn't load",

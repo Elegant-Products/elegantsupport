@@ -121,6 +121,26 @@ describe("the help centre's pages", () => {
     expect((await articleRow(article.id)).views).toBe(6);
   });
 
+  it("render tables, and a video as a link that opens the player", async () => {
+    const body = [
+      "| Plan | Price |\n| --- | :-: |\n| **Pro** | 9 \\| 19 |",
+      "![Watch <the> tour](https://youtu.be/FFMCvw1cy78)",
+      "![Licence screen](https://example.com/licence.png)",
+    ].join("\n\n");
+    const article = await addKbArticle(workspaceId, publicCategory.id, { title: "Plans", body });
+
+    const { html } = await page(`/articles/${article.slug}`);
+    expect(html).toContain("<th><p>Plan</p></th>");
+    expect(html).toContain("<td><p><strong>Pro</strong></p></td>");
+    expect(html).toContain('<td style="text-align:center"><p>9 | 19</p></td>');
+    expect(html).toContain('href="https://www.youtube.com/watch?v=FFMCvw1cy78"');
+    expect(html).toContain('aria-label="Play video: Watch &lt;the&gt; tour"');
+    expect(html).toContain("/help-centre/video.js");
+    // The video isn't one of the viewer's images.
+    expect(html).toContain('data-viewer-index="0"');
+    expect(html).not.toContain('data-viewer-index="1"');
+  });
+
   it("answer a draft, a private article or an unknown address with the not-found page, kept out of search engines", async () => {
     const draft = await addKbArticle(workspaceId, publicCategory.id, { status: "draft" });
     const hidden = await addKbArticle(workspaceId, privateCategory.id);

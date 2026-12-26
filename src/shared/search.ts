@@ -1,3 +1,5 @@
+import { tablesAsText } from "./markdown";
+
 /**
  * Search rules the mock and the Worker share: at least 2 characters, at most
  * five results in each group, and excerpts of about 120 characters around the
@@ -11,7 +13,7 @@ const EXCERPT_LENGTH = 120;
 
 /** Markdown without its symbols, so excerpts read as sentences. */
 export function plainText(markdown: string): string {
-  return markdown
+  return tablesAsText(markdown)
     .replace(/!\[[^\]]*\]\([^)]*\)/g, "")
     .replace(/\[([^\]]*)\]\([^)]*\)/g, "$1")
     .replace(/[#*_`>]/g, "");

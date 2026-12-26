@@ -39,7 +39,9 @@
     "contact": "Send us a message",
     "failed": "This article couldn't load. Check your connection and try again.",
     "openImage": "Open image: {{alt}}",
-    "openUntitledImage": "Open image"
+    "openUntitledImage": "Open image",
+    "playVideo": "Play video: {{title}}",
+    "playUntitledVideo": "Play video"
   },
   "answer": {
     "from": "Answer from the help centre",

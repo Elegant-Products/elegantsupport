@@ -6,6 +6,7 @@ import { HelpCentrePage } from "./layout";
 import { formatDate, type PageContext } from "./page-context";
 import { ArticleList, Breadcrumbs, HelpfulVote, SearchBox, TableOfContents } from "./parts";
 import { BrandBand, PageFrame } from "./ui";
+import { VideoPlayer } from "./video-player";
 import type { HelpfulAnswer } from "./votes-cookie";
 
 interface ArticlePageProps {
@@ -68,6 +69,7 @@ export function ArticlePage({ page, article, answer }: ArticlePageProps) {
         </div>
       </PageFrame>
       <ImageViewer page={page} />
+      <VideoPlayer page={page} />
     </HelpCentrePage>
   );
 }

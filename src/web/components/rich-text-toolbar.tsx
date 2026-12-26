@@ -16,13 +16,16 @@ import {
   Redo2,
   SquareCode,
   Strikethrough,
+  Table,
   TextQuote,
   Undo2,
+  Video,
 } from "lucide-react";
+import { youtubeIdOf } from "../../shared/videos";
 import { isValidUrl } from "../lib/validation";
 import { Button, IconButton } from "./button";
 import { TextInput } from "./fields";
-import { Menu, MenuItem } from "./menu";
+import { Menu, MenuDivider, MenuItem } from "./menu";
 import { Modal } from "./modal";
 import { Spinner } from "./states";
 
@@ -34,7 +37,7 @@ export interface EditorVariable {
 
 interface ToolbarProps {
   editor: Editor;
-  /** Text formatting and links only: no headings, lists, quotes, code or images. */
+  /** Text formatting and links only: no headings, lists, quotes, code, tables, images or videos. */
   compact: boolean;
   /** Shown in an Insert variable menu when there are any. */
   variables: EditorVariable[];
@@ -57,12 +60,13 @@ function readToolbarState({ editor: current }: { editor: Editor }) {
     blockquote: current.isActive("blockquote"),
     codeBlock: current.isActive("codeBlock"),
     link: current.isActive("link"),
+    table: current.isActive("table"),
     canUndo: current.can().undo(),
     canRedo: current.can().redo(),
   };
 }
 
-/** Formatting buttons, links and images above the editor. */
+/** Formatting buttons, links, images, videos and tables above the editor. */
 export function Toolbar({ editor, compact, variables, uploading, onPickImage }: ToolbarProps) {
   const { t } = useTranslation();
   const [linkOpen, setLinkOpen] = useState(false);
@@ -93,7 +97,13 @@ export function Toolbar({ editor, compact, variables, uploading, onPickImage }: 
       <ToolButton label={t("editor.link")} active={state.link} onClick={() => setLinkOpen(true)}>
         <Link2 className="size-4" />
       </ToolButton>
-      {compact ? null : <ImageTool uploading={uploading} onPickImage={onPickImage} />}
+      {compact ? null : (
+        <>
+          <ImageTool uploading={uploading} onPickImage={onPickImage} />
+          <VideoTool editor={editor} />
+          <TableMenu editor={editor} inTable={state.table} />
+        </>
+      )}
       {variables.length > 0 ? (
         <>
           <Divider />
@@ -178,6 +188,151 @@ function ImageTool({ uploading, onPickImage }: { uploading: boolean; onPickImage
   );
 }
 
+/** Inserts a table, or changes the one the cursor is in. */
+function TableMenu({ editor, inTable }: { editor: Editor; inTable: boolean }) {
+  const { t } = useTranslation();
+  const chain = () => editor.chain().focus();
+  return (
+    <Menu
+      width={220}
+      trigger={(props) => (
+        <IconButton {...props} label={t("editor.table")} size="small" active={inTable} onMouseDown={(event) => event.preventDefault()}>
+          <Table className="size-4" />
+        </IconButton>
+      )}
+    >
+      {inTable ? (
+        <>
+          <MenuItem onSelect={() => chain().addRowAfter().run()}>{t("editor.addRow")}</MenuItem>
+          <MenuItem onSelect={() => chain().addColumnAfter().run()}>{t("editor.addColumn")}</MenuItem>
+          <MenuDivider />
+          <MenuItem onSelect={() => chain().deleteRow().run()}>{t("editor.deleteRow")}</MenuItem>
+          <MenuItem onSelect={() => chain().deleteColumn().run()}>{t("editor.deleteColumn")}</MenuItem>
+          <MenuItem danger onSelect={() => chain().deleteTable().run()}>
+            {t("editor.deleteTable")}
+          </MenuItem>
+        </>
+      ) : (
+        <MenuItem onSelect={() => chain().insertTable({ rows: 3, cols: 2, withHeaderRow: true }).run()}>{t("editor.insertTable")}</MenuItem>
+      )}
+    </Menu>
+  );
+}
+
+/**
+ * The fields of a toolbar dialog, where Enter does the same as its main button. Not a <form>:
+ * the editor often sits inside one, and the browser doesn't tell React when a form inside a
+ * form is submitted, so Enter would reload the page and lose the text.
+ */
+function DialogFields({ onEnter, children }: { onEnter: () => void; children: ReactNode }) {
+  return (
+    <div
+      className="flex flex-col gap-4"
+      onKeyDown={(event) => {
+        if (event.key === "Enter" && !event.nativeEvent.isComposing) {
+          event.preventDefault();
+          onEnter();
+        }
+      }}
+    >
+      {children}
+    </div>
+  );
+}
+
+function VideoTool({ editor }: { editor: Editor }) {
+  const { t } = useTranslation();
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <ToolButton label={t("editor.video")} active={false} onClick={() => setOpen(true)}>
+        <Video className="size-4" />
+      </ToolButton>
+      <VideoLinkDialog editor={editor} open={open} onClose={() => setOpen(false)} />
+    </>
+  );
+}
+
+interface VideoLinkErrors {
+  url: string | null;
+  title: string | null;
+}
+
+const NO_VIDEO_ERRORS: VideoLinkErrors = { url: null, title: null };
+
+/** Asks for a YouTube link and a title, and puts the video at the cursor. */
+function VideoLinkDialog({ editor, open, onClose }: { editor: Editor; open: boolean; onClose: () => void }) {
+  const { t } = useTranslation();
+  const [url, setUrl] = useState("");
+  const [title, setTitle] = useState("");
+  const [errors, setErrors] = useState(NO_VIDEO_ERRORS);
+
+  useEffect(() => {
+    if (open) {
+      setUrl("");
+      setTitle("");
+      setErrors(NO_VIDEO_ERRORS);
+    }
+  }, [open]);
+
+  function insert() {
+    const address = url.trim();
+    const videoTitle = title.trim();
+    const found: VideoLinkErrors = {
+      url: youtubeIdOf(address) === null ? t("editor.videoUrlInvalid") : null,
+      title: videoTitle === "" ? t("editor.videoTitleRequired") : null,
+    };
+    if (found.url !== null || found.title !== null) {
+      setErrors(found);
+      return;
+    }
+    editor.chain().focus().setImage({ src: address, alt: videoTitle }).run();
+    onClose();
+  }
+
+  return (
+    <Modal
+      open={open}
+      onClose={onClose}
+      title={t("editor.video")}
+      footer={
+        <>
+          <Button onClick={onClose}>{t("actions.cancel")}</Button>
+          <Button variant="primary" onClick={insert}>
+            {t("editor.applyVideo")}
+          </Button>
+        </>
+      }
+    >
+      <DialogFields onEnter={insert}>
+        <TextInput
+          label={t("editor.videoUrl")}
+          type="url"
+          value={url}
+          onChange={(event) => {
+            setUrl(event.target.value);
+            setErrors({ ...errors, url: null });
+          }}
+          placeholder="https://www.youtube.com/watch?v="
+          error={errors.url}
+          required
+        />
+        <TextInput
+          label={t("editor.videoTitle")}
+          value={title}
+          onChange={(event) => {
+            setTitle(event.target.value);
+            setErrors({ ...errors, title: null });
+          }}
+          hint={t("editor.videoTitleHint")}
+          error={errors.title}
+          required
+        />
+      </DialogFields>
+    </Modal>
+  );
+}
+
 /** Puts a variable like {agent.name} at the cursor. */
 function VariablesMenu({ editor, variables }: { editor: Editor; variables: EditorVariable[] }) {
   const { t } = useTranslation();
@@ -226,27 +381,6 @@ function ToolButton({
 
 function Divider() {
   return <span className="mx-1 h-5 w-px bg-line" aria-hidden="true" />;
-}
-
-/**
- * The fields of a toolbar dialog, where Enter does the same as its main button. Not a <form>:
- * the editor often sits inside one, and the browser doesn't tell React when a form inside a
- * form is submitted, so Enter would reload the page and lose the text.
- */
-function DialogFields({ onEnter, children }: { onEnter: () => void; children: ReactNode }) {
-  return (
-    <div
-      className="flex flex-col gap-4"
-      onKeyDown={(event) => {
-        if (event.key === "Enter" && !event.nativeEvent.isComposing) {
-          event.preventDefault();
-          onEnter();
-        }
-      }}
-    >
-      {children}
-    </div>
-  );
 }
 
 /** Add, change or remove the link on the selected text. */

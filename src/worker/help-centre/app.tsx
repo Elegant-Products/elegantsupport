@@ -39,8 +39,8 @@ import { readHelpfulAnswer, rememberHelpfulAnswer, type HelpfulAnswer } from "./
 /**
  * The public help centre, server-rendered: plain HTML pages that work without
  * JavaScript, so search engines read every page. The open app serves it at
- * /help on the install's own address. Only the image viewer is a script, besides
- * Contact us's spam check while the widget's spam protection is on.
+ * /help on the install's own address. Only the image viewer and the video player are
+ * scripts, besides Contact us's spam check while the widget's spam protection is on.
  */
 
 interface HelpCentreEnv {

@@ -2,6 +2,7 @@ import type { Child } from "hono/jsx";
 import type { TFunction } from "i18next";
 import type { JSONContent } from "@tiptap/react";
 import { parseArticleMarkdown } from "../../web/components/parse-article";
+import { youtubeIdOf, youtubePlayerUrl, youtubePosterUrl, youtubeWatchUrl } from "../../shared/videos";
 import { firstFreeSlug, slugFrom } from "../../shared/slugs";
 
 /**
@@ -9,7 +10,8 @@ import { firstFreeSlug, slugFrom } from "../../shared/slugs";
  * extensions, so it shows exactly what the author wrote, and built from JSX
  * elements, never from an HTML string, so nothing in an article can inject
  * markup. Headings get ids for the table of contents. Images are buttons that
- * open the viewer (/help-centre/viewer.js).
+ * open the viewer (/help-centre/viewer.js), and videos open the player
+ * (/help-centre/video.js).
  */
 
 export interface ArticleHeading {
@@ -114,6 +116,10 @@ function renderChildren(node: JSONContent, images: ImageCounter): Child[] {
 
 function renderNode(node: JSONContent, images: ImageCounter): Child {
   if (node.type === "image") {
+    const youtubeId = youtubeIdOf(node.attrs?.src);
+    if (youtubeId !== null) {
+      return <ArticleVideo youtubeId={youtubeId} title={String(node.attrs?.alt ?? "").trim()} t={images.t} />;
+    }
     const index = images.next;
     images.next += 1;
     return <ArticleImage node={node} index={index} t={images.t} />;
@@ -143,6 +149,21 @@ function renderNode(node: JSONContent, images: ImageCounter): Child {
           <code>{textOf(node)}</code>
         </pre>
       );
+    case "table":
+      // A wide table scrolls sideways on its own, not the page.
+      return (
+        <div class="es-table" tabindex={0}>
+          <table>
+            <tbody>{children}</tbody>
+          </table>
+        </div>
+      );
+    case "tableRow":
+      return <tr>{children}</tr>;
+    case "tableHeader":
+      return <th style={cellAlignment(node)}>{children}</th>;
+    case "tableCell":
+      return <td style={cellAlignment(node)}>{children}</td>;
     case "horizontalRule":
       return <hr />;
     case "hardBreak":
@@ -150,6 +171,36 @@ function renderNode(node: JSONContent, images: ImageCounter): Child {
     default:
       return <>{children}</>;
   }
+}
+
+/** A column's alignment, from Markdown's |:---:| row. */
+function cellAlignment(node: JSONContent): string | undefined {
+  const align = node.attrs?.align;
+  if (align === "center" || align === "right") {
+    return `text-align:${align}`;
+  }
+  return undefined;
+}
+
+/** A video in the article: its picture with a play button, which opens the player. Without JavaScript it opens on YouTube. */
+function ArticleVideo({ youtubeId, title, t }: { youtubeId: string; title: string; t: TFunction }) {
+  let label = t("article.playUntitledVideo");
+  if (title !== "") {
+    label = t("article.playVideo", { title });
+  }
+  return (
+    <a
+      href={youtubeWatchUrl(youtubeId)}
+      target="_blank"
+      rel="noopener noreferrer"
+      aria-label={label}
+      class="es-video"
+      data-video-player-url={youtubePlayerUrl(youtubeId)}
+      data-video-title-text={title}
+    >
+      <img src={youtubePosterUrl(youtubeId)} alt="" loading="lazy" />
+    </a>
+  );
 }
 
 /** An image in the article. A click, Enter or Space opens it in the viewer, which moves through the article's other images. */
