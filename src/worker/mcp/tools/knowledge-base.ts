@@ -20,7 +20,7 @@ const articleId = z.string().min(1).describe("The article's id, like ka_….");
 
 /** What an article's Markdown can hold, for the tools that write one. */
 const BODY_FORMAT =
-  "Write the body in Markdown: ## and ### headings, lists, links, images, code, quotes and tables. " +
+  "The body is Markdown: ## and ### headings, lists, links, images, code, quotes and tables. " +
   "A YouTube video is an image whose address is the video's, on a line of its own: ![Its title](https://www.youtube.com/watch?v=…).";
 
 const searchKnowledgeBase = defineTool({
@@ -28,7 +28,7 @@ const searchKnowledgeBase = defineTool({
   title: "Search the knowledge base",
   description:
     `Finds knowledge base articles whose title or body contains the words, ignoring case: up to ${SEARCH_RESULTS_PER_GROUP}, most recently updated first, ` +
-    "drafts included. Each has its id, title, category and an excerpt around the match; read one with get_article, which also says whether it is published.",
+    "drafts included. Each has its id, title, category and an excerpt around the match.",
   input: z.object({
     query: z.string().trim().min(SEARCH_MIN_LENGTH).max(200).describe(`At least ${SEARCH_MIN_LENGTH} characters.`),
   }),
@@ -47,7 +47,7 @@ const listArticles = defineTool({
   title: "List articles",
   description:
     `Lists the knowledge base's articles, most recently updated first, up to ${MAX_LISTED}: each with its id, title, category id, status (draft or published), ` +
-    "views, helpful votes and when it was last updated. Read one's body with get_article.",
+    "views, helpful votes and when it was last updated. Bodies aren't included.",
   input: z.object({
     categoryId: z.string().min(1).optional().describe("Only articles in this category."),
     status: articleInputSchema.shape.status.optional().describe("Only drafts, or only published articles."),
@@ -89,10 +89,10 @@ const saveDraftArticle = defineTool({
   title: "Create or update a draft article",
   description:
     "Saves a knowledge base article as a draft, which only teammates see until it is published. Without articleId it creates a new draft; " +
-    "with one it replaces that draft's category, title and body. For a published article, use update_published_article. " +
-    `${BODY_FORMAT} Category ids come from get_workspace_reference.`,
+    "with one it replaces that draft's category, title and body. A published article is refused. " +
+    BODY_FORMAT,
   input: articleInputSchema.pick({ categoryId: true, title: true, body: true }).extend({
-    articleId: articleId.optional().describe("The draft to update. Leave it out to create a new draft."),
+    articleId: articleId.optional().describe("The id of the draft to update. Left out, a new draft is created."),
   }),
   readOnly: false,
   destructive: true,
@@ -114,8 +114,7 @@ const publishArticle = defineTool({
   title: "Publish a draft article",
   description:
     "Publishes a draft article as it is saved now. In a public category it is on the help centre straight away, where anyone can read it, " +
-    "and the AI teammate and the widget can use it. Read it with get_article first, and publish only when the person you work for asked for it. " +
-    "Change it afterwards with update_published_article; only a teammate can take it down, in the dashboard.",
+    "and the AI teammate and the widget can use it. Only a teammate can take it down, in the dashboard.",
   input: z.object({ articleId }),
   readOnly: false,
   destructive: true,
@@ -139,10 +138,10 @@ const updatePublishedArticle = defineTool({
   name: "update_published_article",
   title: "Change a published article",
   description:
-    "Changes a published article's title, body or category; leave out what shouldn't change. Readers see it straight away on the help centre, " +
-    "so read it with get_article first, and change only what the person you work for asked for. A body replaces the whole text. " +
+    "Changes a published article's title, body or category. Fields left out keep their values. Readers see the change straight away on the help centre. " +
+    "A body replaces the whole text. " +
     `${BODY_FORMAT} A new title also changes the article's address on the help centre, and the old address stops working. ` +
-    "A category that isn't public takes the article off the help centre. For a draft, use save_draft_article.",
+    "A category that isn't public takes the article off the help centre. A draft is refused.",
   input: articleInputSchema.pick({ categoryId: true, title: true, body: true }).partial().extend({ articleId }),
   readOnly: false,
   destructive: true,
@@ -167,8 +166,7 @@ const createCategory = defineTool({
   description:
     "Adds a category at the end of the knowledge base, for grouping articles. Its name must be new in the workspace; " +
     "the description shows under it on the help centre, and the icon is one of book, rocket, key, form, cart, plug or flask. " +
-    "It starts private: update_help_centre_settings makes it public. Returns the category, whose id save_draft_article takes. " +
-    "Check get_workspace_reference first: the category you want may already exist.",
+    "It starts private, so its articles aren't on the help centre until it is made public. Returns the category with its id.",
   input: categoryInputSchema,
   readOnly: false,
   destructive: false,
@@ -177,14 +175,14 @@ const createCategory = defineTool({
   run: ({ db, member, now }, input) => createKbCategory(db, member.workspace, input, now),
 });
 
-const categoryId = z.string().min(1).describe("The category's id, like kc_…, from get_workspace_reference.");
+const categoryId = z.string().min(1).describe("The category's id, like kc_….");
 
 const updateCategory = defineTool({
   name: "update_kb_category",
   title: "Rename or change a category",
   description:
-    "Replaces a knowledge base category's name, description and icon (book, rocket, key, form, cart, plug or flask): pass all three, " +
-    "keeping the ones that shouldn't change. Its help centre address follows the new name, and the old address redirects to it.",
+    "Replaces a knowledge base category's name, description and icon (book, rocket, key, form, cart, plug or flask). All three are required. " +
+    "Its help centre address follows the new name, and the old address redirects to it.",
   input: categoryInputSchema.extend({ categoryId }),
   readOnly: false,
   destructive: true,
@@ -200,8 +198,8 @@ const reorderCategories = defineTool({
   name: "reorder_kb_categories",
   title: "Reorder the categories",
   description:
-    "Puts the knowledge base's categories in this order, which the help centre shows too. Name every category exactly once, " +
-    "first to last; get_workspace_reference lists them in their current order. Returns them in the new order.",
+    "Puts the knowledge base's categories in this order, which the help centre shows too. It takes every category's id exactly once, " +
+    "first to last. Returns them in the new order.",
   input: z.object({
     categoryIds: z.array(z.string().min(1)).min(1).max(500).describe("Every category's id, in the new order."),
   }),
@@ -220,7 +218,7 @@ const deleteCategory = defineTool({
   title: "Delete an empty category",
   description:
     "Deletes a knowledge base category for good and takes it off the help centre. Only an empty one: " +
-    "a category with articles, drafts or articles in Trash included, is refused, so move them first. It can't be undone.",
+    "a category with articles, drafts or articles in Trash included, is refused. It can't be undone.",
   input: z.object({ categoryId }),
   readOnly: false,
   destructive: true,

@@ -4,9 +4,7 @@ import { defineTool, type McpTool } from "./tool";
 const listWorkspaces = defineTool({
   name: "list_workspaces",
   title: "List workspaces",
-  description:
-    "The workspaces you can work in: each one's id, name, and your role there. " +
-    "When there are several, every other tool needs one of these ids as workspaceId.",
+  description: "The workspaces you can work in: each one's id, name, and your role there.",
   input: z.object({}),
   readOnly: true,
   destructive: false,

@@ -23,7 +23,11 @@ export interface ToolContext {
 export interface McpTool {
   name: string;
   title: string;
-  /** Written for an AI agent: what it does, when to use it, and what the ids are. */
+  /**
+   * What the tool does, takes and returns, and nothing else: no advice on how to behave and
+   * no other tool's name. We confirm that to Claude's directory, so advice goes in the server's
+   * instructions (HOW_TO_WORK in protocol.ts). The same goes for its input's descriptions.
+   */
   description: string;
   input: z.ZodObject;
   /** True for tools that only read. */

@@ -18,7 +18,7 @@ const createTagTool = defineTool({
   title: "Create a tag",
   description:
     "Creates a tag for conversations. Its name must be new in the workspace, and its color is one of claret, amber, green, blue, slate or violet. " +
-    "Returns the tag, whose id update_conversation and automation rules take. Check get_workspace_reference first: the tag may already exist.",
+    "Returns the tag with its id.",
   input: newTagSchema,
   readOnly: false,
   destructive: false,
@@ -51,9 +51,9 @@ const saveSavedReplyTool = defineTool({
   title: "Create or change a saved reply",
   description:
     "Saves a reply the whole team can reuse. Without savedReplyId it creates one; with one it replaces that reply's name and body. " +
-    "Write the body in Markdown. Nothing is sent to a customer.",
+    "The body is Markdown. Nothing is sent to a customer.",
   input: savedReplySchema.extend({
-    savedReplyId: z.string().min(1).optional().describe("The saved reply to change, from list_saved_replies. Leave it out to create a new one."),
+    savedReplyId: z.string().min(1).optional().describe("The id of the saved reply to change. Left out, a new one is created."),
   }),
   readOnly: false,
   destructive: true,
@@ -86,9 +86,8 @@ const saveAutomationRuleTool = defineTool({
   title: "Create or change an automation rule",
   description:
     "Saves a rule: when the trigger happens and every condition matches, its actions run in order. Without id it creates one at the end of the list; " +
-    "with one it replaces that rule, so send every field. No conditions means every conversation. " +
-    "Ids of mailboxes, tags, teammates and teams come from get_workspace_reference, and saved replies from list_saved_replies. " +
-    "A rule that is on acts on real conversations straight away, and sendSavedReply writes to the customer: save it with enabled false when unsure.",
+    "with one it replaces every field of that rule. No conditions means every conversation. " +
+    "A rule that is on acts on real conversations straight away, and sendSavedReply writes to the customer. One saved with enabled false does nothing until it is turned on.",
   input: automationRuleInputSchema,
   readOnly: false,
   destructive: true,
@@ -100,7 +99,7 @@ const saveAutomationRuleTool = defineTool({
 const reorderAutomationRulesTool = defineTool({
   name: "reorder_automation_rules",
   title: "Reorder automation rules",
-  description: "Puts the automation rules in this order, which is the order they run in. Name every rule from list_automation_rules exactly once.",
+  description: "Puts the automation rules in this order, which is the order they run in. It takes every rule's id exactly once.",
   input: automationRuleOrderSchema,
   readOnly: false,
   destructive: true,
@@ -118,7 +117,7 @@ const moveToTrashTool = defineTool({
   description:
     "Moves a tag, saved reply, automation rule or draft article to Trash. " +
     `A teammate can restore it from Trash in the dashboard for ${TRASH_RETENTION_DAYS} days, then it is deleted for good. ` +
-    "A published article is refused: a teammate takes it down in the dashboard. For a conversation, use trash_conversation.",
+    "A published article is refused: a teammate takes it down in the dashboard.",
   input: z.object({
     kind: z.enum(["tag", "savedReply", "automationRule", "article"]),
     id: z.string().min(1).describe("The record's id."),

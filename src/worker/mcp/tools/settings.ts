@@ -39,9 +39,9 @@ const getWorkspaceSettings = defineTool({
   name: "get_workspace_settings",
   title: "Read the workspace's settings",
   description:
-    "Every setting the update_ tools change, as saved now: workspace (name, language, timezone, brand color, logo), businessHours (with the out-of-hours reply), " +
+    "The workspace's settings, as saved now: workspace (name, language, timezone, brand color, logo), businessHours (with the out-of-hours reply), " +
     "autoClose, satisfaction, helpCentre (with its public address), widget (with its embed key and script address) and ai (never the key itself). " +
-    "setup lists the first-run steps already done. Read this before changing a setting.",
+    "setup lists the first-run steps already done.",
   input: z.object({}),
   readOnly: true,
   destructive: false,
@@ -69,7 +69,7 @@ const updateWorkspaceDetails = defineTool({
   title: "Change the workspace's details",
   description:
     "Changes the workspace's name, default language (like en), timezone (like Europe/London), brand color (like #1d4ed8) or logo address. " +
-    "Leave out what shouldn't change. Customers see the name, color and logo in emails, the widget and the help centre.",
+    "Fields left out keep their values. Customers see the name, color and logo in emails, the widget and the help centre.",
   input: workspacePatchSchema,
   readOnly: false,
   destructive: true,
@@ -85,9 +85,9 @@ const updateBusinessHours = defineTool({
   name: "update_business_hours",
   title: "Change business hours",
   description:
-    'Changes when the team answers. Leave out what shouldn\'t change. days takes only the weekdays to change, each a list of { "start": "09:00", "end": "17:00" } ranges; ' +
+    'Changes when the team answers. Fields left out keep their values. days takes only the weekdays to change, each a list of { "start": "09:00", "end": "17:00" } ranges; ' +
     'an empty list closes the day. holidays replaces the whole list of { "date": "YYYY-MM-DD", "name" }. ' +
-    "awayReply is sent to customers who write in while the team is closed, so turn it on only when asked to. " +
+    "awayReply is sent to customers who write in while the team is closed. " +
     "Its answersEmail says whether people who write in by email get it too, or only people using the widget. Changing awayReply takes all of its fields.",
   input: businessHoursSchema.partial().extend({ days: businessHoursSchema.shape.days.partial().optional() }),
   readOnly: false,
@@ -125,7 +125,7 @@ const updateSatisfactionSettings = defineTool({
   title: "Change the satisfaction survey",
   description:
     "Changes the survey customers get after a conversation closes: on or off, its question, whether it asks for a comment, " +
-    `and how many hours after closing it goes out (${SATISFACTION_DELAY_HOURS.join(", ")}). Leave out what shouldn't change.`,
+    `and how many hours after closing it goes out (${SATISFACTION_DELAY_HOURS.join(", ")}). Fields left out keep their values.`,
   input: satisfactionSchema.partial(),
   readOnly: false,
   destructive: true,
@@ -143,7 +143,7 @@ const updateHelpCentreSettings = defineTool({
   title: "Change the help centre",
   description:
     "Changes the public help centre: on or off, its title, the intro line under the search box, whether it shows Contact us, and which categories are public. " +
-    "Leave out what shouldn't change. publicCategoryIds replaces the whole list, so include the categories that are already public. " +
+    "Fields left out keep their values. publicCategoryIds replaces the whole list. " +
     "A public category shows its published articles to anyone; drafts stay private.",
   input: helpCentreSettingsSchema.partial(),
   readOnly: false,
@@ -163,7 +163,7 @@ const updateWidgetSettings = defineTool({
   title: "Change the website widget",
   description:
     "Changes the website widget: on or off, the websites allowed to show it (allowedDomains, which replaces the whole list), its layout (tabs or simple), its side, launcher label and welcome message, " +
-    "article suggestions, AI answers, the contact form's fields and files, spam protection, and live chat. Leave out what shouldn't change. " +
+    "article suggestions, AI answers, the contact form's fields and files, spam protection, and live chat. Fields left out keep their values. " +
     "It takes effect on the live website straight away.",
   input: widgetSettingsSchema.partial(),
   readOnly: false,
@@ -183,8 +183,8 @@ const updateAiSettings = defineTool({
   title: "Change the AI teammate",
   description:
     "Changes the AI teammate: on or off, its model, whether it uses the knowledge base, its handoff message, its daily call limit, and its mode. " +
-    "Mode draft_only writes drafts for a person to send; resolve_simple sends replies to customers by itself, so choose it only when asked to. " +
-    "Leave out what shouldn't change. The provider and its API key are set in the dashboard, in Settings → AI teammate.",
+    "Mode draft_only writes drafts for a person to send; resolve_simple sends replies to customers by itself. " +
+    "Fields left out keep their values. The provider and its API key are set in the dashboard, in Settings → AI teammate.",
   input: aiSettingsSchema.omit({ provider: true, apiKey: true, removeApiKey: true }).partial(),
   readOnly: false,
   destructive: true,

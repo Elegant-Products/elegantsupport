@@ -19,8 +19,7 @@ const findCustomer = defineTool({
   title: "Find a customer",
   description:
     `Finds customers whose name, email or company contains the words, ignoring case, up to ${MAX_LISTED}. ` +
-    "Each has their id, name, email, company, how many conversations they have and when they were last seen. " +
-    "To see their conversations, search_conversations with their name or email; for their orders and licences, get_customer_purchases.",
+    "Each has their id, name, email, company, how many conversations they have and when they were last seen.",
   input: z.object({
     query: z.string().trim().min(1).max(200).describe("A name, an email address or a company, or part of one."),
   }),
@@ -52,8 +51,8 @@ const getCustomerPurchases = defineTool({
   description:
     "What each connected store (FluentCart) knows about a customer, looked up by their email: lifetime value and purchase count, " +
     "licences (product, plan, status, expiry, sites used of the limit, the key's last four characters), subscriptions (next renewal) " +
-    "and the newest orders. Amounts are in the currency's smallest unit (cents). Give the customer's id from find_customer or a " +
-    "conversation, or any email. Answers can be up to 10 minutes old; refresh asks the store again. A store that can't be read says " +
+    "and the newest orders. Amounts are in the currency's smallest unit (cents). Takes a customer's id " +
+    "or any email address. Answers can be up to 10 minutes old; refresh asks the store again. A store that can't be read says " +
     "why in `problem`, with its last answer when there is one. An empty list means no store is connected.",
   input: z.object({
     customerId: z.string().trim().min(1).max(100).optional().describe("The customer's id. Give this or email."),
@@ -76,8 +75,7 @@ const getWorkspaceReference = defineTool({
   name: "get_workspace_reference",
   title: "Workspace ids and names",
   description:
-    "Who you are, and the ids the other tools take: teammates (assignees), teams, tags, mailboxes and knowledge base categories. " +
-    "Call it once at the start of a session.",
+    "Who you are in the workspace, with your role and permissions, and the ids and names of its teammates, teams, tags, mailboxes and knowledge base categories.",
   input: z.object({}),
   readOnly: true,
   destructive: false,
