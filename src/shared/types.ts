@@ -1046,6 +1046,29 @@ export interface McpConsentDecision {
 export type WebhookEvent =
   | "conversation.created"
   | "conversation.customer_replied"
+// ---------- Connecting a WordPress site ----------
+
+/** What /connect-site shows: the site asking to show the chat widget, and the workspaces whose settings the person manages. */
+export interface SiteConnectionRequest {
+  /** The site's hostname, like "example.com": the host the browser returns to. */
+  site: string;
+  workspaces: SiteConnectionWorkspace[];
+}
+
+export interface SiteConnectionWorkspace {
+  id: Id;
+  name: string;
+  /** The one the dashboard is in now, so it starts chosen. */
+  isCurrent: boolean;
+  /** Off, the site is still allowed but shows nothing until someone turns the widget on. */
+  widgetEnabled: boolean;
+}
+
+/** Where the browser goes after Allow: back to WordPress, with the widget's public key. */
+export interface SiteConnectionDecision {
+  redirectTo: string;
+}
+
   | "conversation.agent_replied"
   | "conversation.status_changed"
   | "conversation.assigned"

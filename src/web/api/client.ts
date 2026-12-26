@@ -79,6 +79,8 @@ import type {
   StoreConnectionTest,
   StorePurchases,
 } from "../../shared/types";
+  SiteConnectionDecision,
+  SiteConnectionRequest,
 import type { ListPage } from "../../shared/pages";
 
 /**
@@ -311,6 +313,9 @@ export interface ApiClient {
 
   // Account: password reset and invites. Their pages sit outside the app frame, before anyone is signed in.
   /** Emails a reset link when the address has an account. It answers the same either way, so nobody can find out who has one. */
+  /** /connect-site: the WordPress site asking to show the chat widget, read from the address it returns to. */
+  getSiteConnection(returnUrl: string): Promise<SiteConnectionRequest>;
+  allowSiteConnection(input: { returnUrl: string; workspaceId: Id }): Promise<SiteConnectionDecision>;
   requestPasswordReset(email: string): Promise<void>;
   /** Whether a reset link still works, and whose it is. An unknown link is a 404. */
   getPasswordResetLink(token: string): Promise<PasswordResetLink>;

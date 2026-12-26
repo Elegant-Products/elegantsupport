@@ -51,6 +51,7 @@ import { pruneOldRows } from "./domain/pruning";
 import { sweepDataExports } from "./domain/data-export";
 import { allTrashKinds } from "./domain/trash-kinds";
 import { savedReplyRoutes } from "./routes/saved-replies";
+import { siteConnectionRoutes } from "./routes/site-connection";
 import { storeRoutes } from "./routes/stores";
 import { searchRoutes } from "./routes/search";
 import { tagRoutes } from "./routes/tags";
@@ -161,6 +162,7 @@ function createApp(): Hono<AppEnv> {
   memberRoutes.route("/", dataExportRoutes);
   // MCP: the server's address, connected apps and the connect page.
   memberRoutes.route("/", mcpRoutes);
+  memberRoutes.route("/", siteConnectionRoutes);
   // A host's own signed-in routes, after the open app's.
   for (const routes of getExtensionRoutes("member")) {
     memberRoutes.route("/", routes);

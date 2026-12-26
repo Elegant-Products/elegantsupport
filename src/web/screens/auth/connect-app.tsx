@@ -1,10 +1,9 @@
-import { useEffect, useState } from "react";
-import { useLocation, useNavigate } from "react-router";
+import { useState } from "react";
+import { useLocation } from "react-router";
 import { useTranslation } from "react-i18next";
-import type { Id, McpConsentDecision, McpConsentRequest, McpConsentWorkspace } from "../../../shared/types";
-import { ApiError } from "../../api/client";
+import type { Id, McpConsentRequest, McpConsentWorkspace } from "../../../shared/types";
 import { useAllowMcpConsent, useCurrentAgent, useDenyMcpConsent, useMcpConsent } from "../../api/queries";
-import { Button, ButtonLink } from "../../components/button";
+import { Button } from "../../components/button";
 import { Callout } from "../../components/callout";
 import { PropertyList, PropertyTextRow } from "../../components/property-list";
 import { InlineMessage, SectionError, SkeletonRows } from "../../components/states";
@@ -13,6 +12,7 @@ import { toggleId } from "../../lib/toggle-id";
 import { errorMessage } from "../../lib/validation";
 import { roleLabel } from "../people/staff/roles";
 import { AuthCard } from "./auth-card";
+import { InvalidRequestCard, isRefused, ReturningCard } from "./connect-cards";
 
 /**
  * /connect: an app (Claude, ChatGPT, Codex…) asks to connect to the MCP server. The
@@ -26,14 +26,9 @@ export function ConnectAppPage() {
   const request = useLocation().search.slice(1);
 
   if (request === "") {
-    return <InvalidRequestCard message={t("noRequest")} />;
+    return <InvalidRequestCard title={t("invalidTitle")} message={t("noRequest")} />;
   }
   return <ConsentLoader request={request} />;
-}
-
-/** The server refused the request itself (an unknown app, a bad return address, an expired page), as opposed to failing to answer. */
-function isRefused(error: unknown): boolean {
-  return error instanceof ApiError && error.status === 400;
 }
 
 function ConsentLoader({ request }: { request: string }) {
@@ -49,7 +44,7 @@ function ConsentLoader({ request }: { request: string }) {
   }
   if (consent.isError) {
     if (isRefused(consent.error)) {
-      return <InvalidRequestCard message={consent.error.message} />;
+      return <InvalidRequestCard title={t("invalidTitle")} message={consent.error.message} />;
     }
     return (
       <AuthCard title={t("loadingTitle")} description={t("notChecked")}>
@@ -79,16 +74,16 @@ function ConsentCard({ consent }: { consent: McpConsentRequest }) {
   const app = consent.clientName;
 
   if (allow.data) {
-    return <ReturningCard app={app} decision={allow.data} message={t("returningAllowed", { app })} />;
+    return <ReturningCard title={t("returningTitle", { app })} message={t("returningAllowed", { app })} redirectTo={allow.data.redirectTo} />;
   }
   if (deny.data) {
-    return <ReturningCard app={app} decision={deny.data} message={t("returningCancelled")} />;
+    return <ReturningCard title={t("returningTitle", { app })} message={t("returningCancelled")} redirectTo={deny.data.redirectTo} />;
   }
 
   // A page that expired or was used already can't be decided again; anything else can be tried again.
   const failure = allow.error ?? deny.error;
   if (isRefused(failure)) {
-    return <InvalidRequestCard message={errorMessage(failure, t("failed")) ?? t("failed")} />;
+    return <InvalidRequestCard title={t("invalidTitle")} message={errorMessage(failure, t("failed")) ?? t("failed")} />;
   }
 
   const hasSeveralWorkspaces = consent.workspaces.length > 1;
@@ -183,39 +178,5 @@ function WorkspaceChoice({ workspaces, selectedIds, disabled, onChange }: Worksp
       ))}
       {selectedIds.length === 0 ? <p className="text-[13px] text-muted">{t("workspacesNone")}</p> : null}
     </fieldset>
-  );
-}
-
-/** After Allow or Cancel: off to the app, with a line in case the browser stays. */
-function ReturningCard({ app, decision, message }: { app: string; decision: McpConsentDecision; message: string }) {
-  const { t } = useTranslation("connect");
-  const navigate = useNavigate();
-
-  useEffect(() => {
-    const target = new URL(decision.redirectTo, window.location.origin);
-    // An app's address is another site, or a port on this computer. One on this site
-    // (the demo's, which returns to Settings) opens in place, so the demo keeps its data.
-    if (target.origin === window.location.origin) {
-      navigate(`${target.pathname}${target.search}`);
-      return;
-    }
-    window.location.assign(target.toString());
-  }, [decision.redirectTo, navigate]);
-
-  return (
-    <AuthCard title={t("returningTitle", { app })} description={message}>
-      <SkeletonRows rows={1} />
-    </AuthCard>
-  );
-}
-
-function InvalidRequestCard({ message }: { message: string }) {
-  const { t } = useTranslation("connect");
-  return (
-    <AuthCard title={t("invalidTitle")} description={message}>
-      <ButtonLink to="/inbox/unassigned" variant="secondary" className="w-full">
-        {t("backToInbox")}
-      </ButtonLink>
-    </AuthCard>
   );
 }

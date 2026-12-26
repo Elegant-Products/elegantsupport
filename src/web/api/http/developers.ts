@@ -1,4 +1,13 @@
-import type { ApiKey, McpConnection, McpConsentDecision, McpConsentRequest, WebhookDelivery, WebhookEndpoint } from "../../../shared/types";
+import type {
+  ApiKey,
+  McpConnection,
+  McpConsentDecision,
+  McpConsentRequest,
+  SiteConnectionDecision,
+  SiteConnectionRequest,
+  WebhookDelivery,
+  WebhookEndpoint,
+} from "../../../shared/types";
 import type { ApiClient } from "../client";
 import { queryString, requestJson } from "./request";
 
@@ -6,7 +15,7 @@ function endpointPath(endpointId: string): string {
   return `/webhooks/${encodeURIComponent(endpointId)}`;
 }
 
-/** For developers: API keys, MCP connections and webhooks. */
+/** For developers: API keys, MCP connections, connected WordPress sites and webhooks. */
 export const developersApi: Pick<
   ApiClient,
   | "listApiKeys"
@@ -18,6 +27,8 @@ export const developersApi: Pick<
   | "getMcpConsent"
   | "allowMcpConsent"
   | "denyMcpConsent"
+  | "getSiteConnection"
+  | "allowSiteConnection"
   | "listWebhookEndpoints"
   | "createWebhookEndpoint"
   | "setWebhookEndpointEnabled"
@@ -36,6 +47,8 @@ export const developersApi: Pick<
   getMcpConsent: (request) => requestJson<McpConsentRequest>("GET", `/mcp/consent${queryString({ request })}`),
   allowMcpConsent: (input) => requestJson<McpConsentDecision>("POST", "/mcp/consent/allow", input),
   denyMcpConsent: (handle) => requestJson<McpConsentDecision>("POST", "/mcp/consent/deny", { handle }),
+  getSiteConnection: (returnUrl) => requestJson<SiteConnectionRequest>("GET", `/site-connection${queryString({ returnUrl })}`),
+  allowSiteConnection: (input) => requestJson<SiteConnectionDecision>("POST", "/site-connection/allow", input),
   listWebhookEndpoints: () => requestJson<WebhookEndpoint[]>("GET", "/webhooks"),
   createWebhookEndpoint: (input) => requestJson<{ endpoint: WebhookEndpoint; secret: string }>("POST", "/webhooks", input),
   setWebhookEndpointEnabled: (endpointId, enabled) => requestJson<WebhookEndpoint>("PUT", `${endpointPath(endpointId)}/enabled`, { enabled }),

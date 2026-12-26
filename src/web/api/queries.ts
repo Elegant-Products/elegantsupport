@@ -1,5 +1,15 @@
 import { useEffect, useRef, useState } from "react";
-import { keepPreviousData, useInfiniteQuery, useMutation, useQueries, useQuery, useQueryClient, type InfiniteData, type QueryClient, type QueryKey } from "@tanstack/react-query";
+import {
+  keepPreviousData,
+  useInfiniteQuery,
+  useMutation,
+  useQueries,
+  useQuery,
+  useQueryClient,
+  type InfiniteData,
+  type QueryClient,
+  type QueryKey,
+} from "@tanstack/react-query";
 import type {
   Agent,
   AgentPreferences,
@@ -67,6 +77,7 @@ export const keys = {
   apiKeys: ["api-keys"] as QueryKey,
   mcpServerUrl: ["mcp-server-url"] as QueryKey,
   mcpConnections: ["mcp-connections"] as QueryKey,
+  siteConnection: (returnUrl: string) => ["site-connection", returnUrl] as QueryKey,
   mcpConsent: (request: string) => ["mcp-consent", request] as QueryKey,
   // Search results carry each ticket's status, so they sit under "tickets" and refresh whenever a ticket changes.
   search: (query: string) => ["tickets", "search", query] as QueryKey,
@@ -668,6 +679,12 @@ export function useMcpConsent(request: string) {
 }
 export const useAllowMcpConsent = () => useApiMutation(api.allowMcpConsent, [keys.mcpConnections]);
 export const useDenyMcpConsent = () => useMutation({ mutationFn: api.denyMcpConsent });
+/** The page asks once: switching back to the tab mustn't change what is being allowed. */
+export function useSiteConnection(returnUrl: string) {
+  return useQuery({ queryKey: keys.siteConnection(returnUrl), queryFn: () => api.getSiteConnection(returnUrl), staleTime: Infinity });
+}
+
+export const useAllowSiteConnection = () => useApiMutation(api.allowSiteConnection, [keys.widgetSettings]);
 
 // ---------- Trash ----------
 

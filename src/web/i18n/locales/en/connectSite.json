@@ -1,0 +1,23 @@
+{
+  "loadingTitle": "Connect a website",
+  "checking": "Checking the website's request…",
+  "what": "The website's request",
+  "notChecked": "The website's request needs checking before you can go on.",
+  "title": "Show your chat widget on {{site}}?",
+  "description": "This adds the website to your widget's allowed websites. It gives the website no access to your conversations.",
+  "site": "Website",
+  "workspace": "Workspace",
+  "workspaceChoice": "Whose chat widget?",
+  "widgetOff": "The widget is turned off in this workspace",
+  "widgetOffBody": "You can still connect. Nothing shows on the website until you turn it on in Settings → Website widget.",
+  "allow": "Allow",
+  "cancel": "Cancel",
+  "failed": "We couldn't save your choice. Check your connection and try again.",
+  "afterAllow": "You can remove the website any time in Settings → Website widget.",
+  "returningTitle": "Taking you back to {{site}}",
+  "returningAllowed": "The website is allowed. If nothing happens, return to WordPress yourself.",
+  "returningCancelled": "Nothing was changed. If nothing happens, return to WordPress yourself.",
+  "invalidTitle": "This website can't connect",
+  "noRequest": "Open this page from WordPress: go to Elegant Support in your site's admin and click Connect.",
+  "noWorkspace": "You can't manage settings in any of your workspaces. Ask someone who can to connect the website."
+}

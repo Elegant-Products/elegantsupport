@@ -1,12 +1,12 @@
-import { and, asc, desc, eq, isNull, notExists, type SQL } from "drizzle-orm";
+import { and, desc, eq, notExists, type SQL } from "drizzle-orm";
 import type { Id, McpConnection, McpConsentWorkspace } from "../../shared/types";
+import { findMemberships } from "../auth/memberships";
 import { runTogether, type Db } from "../db/client";
-import { inOpenWorkspace } from "../db/open-workspaces";
-import { agents, mcpConnections, mcpConnectionWorkspaces, roles, users, workspaces } from "../db/schema";
+import { mcpConnections, mcpConnectionWorkspaces, users } from "../db/schema";
 import type { SignedInMember } from "../env";
 import { notFound, RequestError } from "../lib/errors";
 import { isoTime } from "../lib/time";
-import { hasPermission, toRole } from "./workspace";
+import { hasPermission } from "./workspace";
 
 /**
  * Connected apps: Settings → API and MCP. A connection is one OAuth grant, made when a
@@ -50,17 +50,6 @@ export async function listMcpConnections(db: Db, member: SignedInMember): Promis
 
 // ---------- Choosing the workspaces ----------
 
-/** The person's agent in each open workspace they are an active member of, oldest membership first. */
-async function activeMembershipsOf(db: Db, userId: Id) {
-  return db
-    .select({ agentId: agents.id, workspace: workspaces, role: roles })
-    .from(agents)
-    .innerJoin(workspaces, eq(workspaces.id, agents.workspaceId))
-    .innerJoin(roles, and(eq(roles.workspaceId, agents.workspaceId), eq(roles.id, agents.roleId)))
-    .where(and(eq(agents.userId, userId), eq(agents.status, "active"), isNull(agents.trashedAt), inOpenWorkspace(agents.workspaceId)))
-    .orderBy(asc(agents.createdAt));
-}
-
 /** The workspaces the connect page offers for an app. The one the person is in, and any the app already reaches, start ticked. */
 export async function listConsentWorkspaces(db: Db, member: SignedInMember, clientId: string): Promise<McpConsentWorkspace[]> {
   const reached = await db
@@ -74,8 +63,8 @@ export async function listConsentWorkspaces(db: Db, member: SignedInMember, clie
   }
 
   const list: McpConsentWorkspace[] = [];
-  for (const { workspace, role } of await activeMembershipsOf(db, member.agent.userId)) {
-    list.push({ id: workspace.id, name: workspace.name, role: toRole(role), selected: selectedIds.has(workspace.id) });
+  for (const { workspace, role } of await findMemberships(db, member.agent.userId)) {
+    list.push({ id: workspace.id, name: workspace.name, role, selected: selectedIds.has(workspace.id) });
   }
   return list;
 }
@@ -89,8 +78,8 @@ export interface ConnectionWorkspace {
 /** The ticked workspaces, each checked to be one the person can open now. Refuses them all if any isn't. */
 export async function chosenWorkspaces(db: Db, userId: Id, workspaceIds: Id[]): Promise<ConnectionWorkspace[]> {
   const agentIdByWorkspace = new Map<Id, Id>();
-  for (const { workspace, agentId } of await activeMembershipsOf(db, userId)) {
-    agentIdByWorkspace.set(workspace.id, agentId);
+  for (const { workspace, agent } of await findMemberships(db, userId)) {
+    agentIdByWorkspace.set(workspace.id, agent.id);
   }
   const chosen: ConnectionWorkspace[] = [];
   for (const workspaceId of new Set(workspaceIds)) {

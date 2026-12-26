@@ -37,6 +37,8 @@ const screens: AccountScreen[] = [
   },
   { key: "connectLocal", path: "/connect?response_type=code&client_id=codex-cli&redirect_uri=http%3A%2F%2F127.0.0.1%3A1455%2Fcallback&state=demo" },
   { key: "connectInvalid", path: "/connect?response_type=code&client_id=unknown-app&redirect_uri=https%3A%2F%2Fexample.com%2Fcallback" },
+  // The WordPress plugin's Connect button. Allow returns to a made-up site.
+  { key: "connectSite", path: "/connect-site?return_url=https%3A%2F%2Flumenplugins.example%2Fwp-admin%2Fadmin-post.php" },
 ];
 
 export function AccountScreensPage() {

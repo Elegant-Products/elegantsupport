@@ -1,3 +1,5 @@
+import { allowedDomainFor } from "../../shared/site-connection";
+import { isAllowedHost } from "../../shared/widget";
 import type { Id, StoredWidgetSettings, WidgetSettings, WidgetSettingsInput } from "../../shared/types";
 import type { Db } from "../db/client";
 import { newId } from "../lib/ids";
@@ -73,6 +75,23 @@ export async function saveWidgetSettings(db: Db, workspaceId: Id, input: WidgetS
     liveChat: input.liveChat,
     aiFirstResponder: input.aiFirstResponder,
   };
+  await writeSettingsDocument(db, workspaceId, "widget", settings, now);
+  return settings;
+}
+
+/** Whether the workspace's widget is on, without storing the defaults for one that never opened its settings. */
+export async function isWidgetEnabled(db: Db, workspaceId: Id): Promise<boolean> {
+  const saved = await readSettingsDocument<StoredWidgetSettings>(db, workspaceId, "widget");
+  return saved?.enabled ?? defaultSettings().enabled;
+}
+
+/** Puts a site on the allowed websites, unless one there covers it already. Every other setting stays as it is. */
+export async function allowWidgetSite(db: Db, workspaceId: Id, hostname: string, now: Date): Promise<StoredWidgetSettings> {
+  const current = await readWidgetSettings(db, workspaceId, now);
+  if (isAllowedHost(hostname, current.allowedDomains)) {
+    return current;
+  }
+  const settings: StoredWidgetSettings = { ...current, allowedDomains: [...current.allowedDomains, allowedDomainFor(hostname)] };
   await writeSettingsDocument(db, workspaceId, "widget", settings, now);
   return settings;
 }

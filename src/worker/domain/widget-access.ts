@@ -1,5 +1,6 @@
 import { and, eq, gt, sql } from "drizzle-orm";
 import type { Id, SatisfactionSettings, StoredWidgetSettings, Workspace } from "../../shared/types";
+import { isAllowedHost } from "../../shared/widget";
 import { hashToken, randomToken } from "../auth/tokens";
 import type { Db, Statement } from "../db/client";
 import { inOpenWorkspace } from "../db/open-workspaces";
@@ -66,17 +67,6 @@ function hostnameOf(origin: string): string | null {
   } catch {
     return null;
   }
-}
-
-/** The site itself or its www. address: "elegantproducts.ai" allows https://www.elegantproducts.ai too. Other subdomains are listed on their own. */
-function isAllowedHost(hostname: string, allowedDomains: string[]): boolean {
-  for (const domain of allowedDomains) {
-    const allowed = domain.toLowerCase();
-    if (hostname === allowed || hostname === `www.${allowed}`) {
-      return true;
-    }
-  }
-  return false;
 }
 
 /**

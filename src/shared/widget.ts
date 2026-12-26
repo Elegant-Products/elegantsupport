@@ -14,6 +14,17 @@ export function isWebsiteHostname(value: string): boolean {
   return WEBSITE_HOSTNAME_PATTERN.test(value);
 }
 
+/** The site itself or its www. address: "elegantproducts.ai" allows https://www.elegantproducts.ai too. Other subdomains are listed on their own. */
+export function isAllowedHost(hostname: string, allowedDomains: string[]): boolean {
+  for (const domain of allowedDomains) {
+    const allowed = domain.toLowerCase();
+    if (hostname === allowed || hostname === `www.${allowed}`) {
+      return true;
+    }
+  }
+  return false;
+}
+
 // ---------- Article suggestions ----------
 // The widget's home screen suggests articles as the customer types. The dashboard's
 // preview matches the knowledge base it already has; the Worker matches the help

@@ -9,9 +9,12 @@
   X-Content-Type-Options: nosniff
   Referrer-Policy: strict-origin-when-cross-origin
 
-# The connect page, where an agent allows an app into their workspace, also says so in its
-# Content-Security-Policy, which browsers check before X-Frame-Options.
+# The connect pages, where an agent allows an app into their workspace or a website to show
+# their widget, also say so in their Content-Security-Policy, which browsers check before
+# X-Frame-Options.
 /connect
+  Content-Security-Policy: frame-ancestors 'none'
+/connect-site
   Content-Security-Policy: frame-ancestors 'none'
 
 # The service worker (push notifications) is checked for updates on every visit, never served from a cache.
