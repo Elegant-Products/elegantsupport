@@ -8,6 +8,7 @@ import type {
   ApiKey,
   Attachment,
   Customer,
+  FluentCartApproval,
   FluentCartSettings,
   FluentCartSettingsInput,
   CustomerRating,
@@ -78,9 +79,9 @@ import type {
   InstallSetupInput,
   StoreConnectionTest,
   StorePurchases,
-} from "../../shared/types";
   SiteConnectionDecision,
   SiteConnectionRequest,
+} from "../../shared/types";
 import type { ListPage } from "../../shared/pages";
 
 /**
@@ -277,6 +278,8 @@ export interface ApiClient {
   getFluentCartSettings(): Promise<FluentCartSettings>;
   /** Needs the application password when connecting, and when the address or username changes. */
   saveFluentCartSettings(input: FluentCartSettingsInput): Promise<FluentCartSettings>;
+  /** Finds the WordPress screen where the store's owner approves the connection. */
+  startFluentCartApproval(storeUrl: string): Promise<FluentCartApproval>;
   /** Reads one row of each list with the saved credentials and says what, if anything, is wrong. A 409 before connecting. */
   testFluentCartConnection(): Promise<StoreConnectionTest>;
   /** Forgets the credentials and everything looked up from the store. */
@@ -310,12 +313,12 @@ export interface ApiClient {
   /** Allow or Cancel on the connect page; the answer says where to send the browser back to the app. Allow names the workspaces the app may reach. */
   allowMcpConsent(input: { handle: string; workspaceIds: Id[] }): Promise<McpConsentDecision>;
   denyMcpConsent(handle: string): Promise<McpConsentDecision>;
-
-  // Account: password reset and invites. Their pages sit outside the app frame, before anyone is signed in.
-  /** Emails a reset link when the address has an account. It answers the same either way, so nobody can find out who has one. */
   /** /connect-site: the WordPress site asking to show the chat widget, read from the address it returns to. */
   getSiteConnection(returnUrl: string): Promise<SiteConnectionRequest>;
   allowSiteConnection(input: { returnUrl: string; workspaceId: Id }): Promise<SiteConnectionDecision>;
+
+  // Account: password reset and invites. Their pages sit outside the app frame, before anyone is signed in.
+  /** Emails a reset link when the address has an account. It answers the same either way, so nobody can find out who has one. */
   requestPasswordReset(email: string): Promise<void>;
   /** Whether a reset link still works, and whose it is. An unknown link is a 404. */
   getPasswordResetLink(token: string): Promise<PasswordResetLink>;

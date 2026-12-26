@@ -2,7 +2,13 @@ import { Hono } from "hono";
 import { z } from "zod";
 import type { FluentCartSettingsInput } from "../../shared/types";
 import { requirePermission } from "../auth/middleware";
-import { deleteFluentCartSettings, getFluentCartSettings, saveFluentCartSettings, testFluentCartConnection } from "../domain/fluentcart-settings";
+import {
+  deleteFluentCartSettings,
+  getFluentCartSettings,
+  saveFluentCartSettings,
+  startFluentCartApproval,
+  testFluentCartConnection,
+} from "../domain/fluentcart-settings";
 import { listCustomerPurchases } from "../domain/stores";
 import type { AppEnv } from "../env";
 import { jsonBody, queryParams } from "../lib/validation";
@@ -21,6 +27,8 @@ const fluentCartSettingsSchema = z.object({
   applicationPassword: z.string().trim().min(1).max(200).optional(),
 }) satisfies z.ZodType<FluentCartSettingsInput>;
 
+const startApprovalSchema = fluentCartSettingsSchema.pick({ storeUrl: true });
+
 const purchasesQuerySchema = z.object({ refresh: z.enum(["1"]).optional() });
 
 storeRoutes.get("/customers/:customerId/purchases", requirePermission("workTickets"), queryParams(purchasesQuerySchema), async (context) => {
@@ -38,6 +46,10 @@ storeRoutes.put("/settings/fluentcart", canManageSettings, jsonBody(fluentCartSe
   const input = context.req.valid("json");
   const settings = await saveFluentCartSettings(context.var.db, context.env.SETTINGS_ENCRYPTION_KEY, context.var.member.workspace.id, input, new Date());
   return context.json(settings);
+});
+
+storeRoutes.post("/settings/fluentcart/start", canManageSettings, jsonBody(startApprovalSchema), async (context) => {
+  return context.json(await startFluentCartApproval(context.req.valid("json").storeUrl));
 });
 
 storeRoutes.post("/settings/fluentcart/test", canManageSettings, async (context) => {

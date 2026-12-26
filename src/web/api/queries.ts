@@ -649,6 +649,7 @@ export function useCustomerRatings(customerId: Id) {
 export const useSaveAiSettings = () => useApiMutation(api.saveAiSettings, [keys.aiSettings]);
 
 export const useSaveFluentCartSettings = () => useApiMutation(api.saveFluentCartSettings, [keys.fluentCartSettings, keys.purchases]);
+export const useStartFluentCartApproval = () => useMutation({ mutationFn: api.startFluentCartApproval });
 export const useTestFluentCartConnection = () => useMutation({ mutationFn: api.testFluentCartConnection });
 export const useDisconnectFluentCart = () => useApiMutation(api.disconnectFluentCart, [keys.fluentCartSettings, keys.purchases]);
 
@@ -678,13 +679,13 @@ export function useMcpConsent(request: string) {
   return useQuery({ queryKey: keys.mcpConsent(request), queryFn: () => api.getMcpConsent(request), staleTime: Infinity });
 }
 export const useAllowMcpConsent = () => useApiMutation(api.allowMcpConsent, [keys.mcpConnections]);
-export const useDenyMcpConsent = () => useMutation({ mutationFn: api.denyMcpConsent });
 /** The page asks once: switching back to the tab mustn't change what is being allowed. */
 export function useSiteConnection(returnUrl: string) {
   return useQuery({ queryKey: keys.siteConnection(returnUrl), queryFn: () => api.getSiteConnection(returnUrl), staleTime: Infinity });
 }
 
 export const useAllowSiteConnection = () => useApiMutation(api.allowSiteConnection, [keys.widgetSettings]);
+export const useDenyMcpConsent = () => useMutation({ mutationFn: api.denyMcpConsent });
 
 // ---------- Trash ----------
 

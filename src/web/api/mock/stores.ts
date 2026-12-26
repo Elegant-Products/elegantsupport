@@ -1,5 +1,5 @@
 import { emptyStoreSnapshot, normalizeStoreUrl, storeNameOf } from "../../../shared/stores";
-import type { FluentCartSettings, FluentCartSettingsInput, Id, StoreConnectionTest, StorePurchases } from "../../../shared/types";
+import type { FluentCartApproval, FluentCartSettings, FluentCartSettingsInput, Id, StoreConnectionTest, StorePurchases } from "../../../shared/types";
 import { ApiError } from "../client";
 import { demoStoreSnapshot } from "./store-fixtures";
 import { notFound, store } from "./store";
@@ -40,6 +40,15 @@ export function saveFluentCartSettings(input: FluentCartSettingsInput): FluentCa
   }
   store.fluentCart = { connected: true, storeUrl, username: input.username };
   return store.fluentCart;
+}
+
+/** The demo can't open a real store's approval screen, so it answers as for one that is offline. Entering a password works. */
+export function startFluentCartApproval(value: string): FluentCartApproval {
+  const storeUrl = normalizeStoreUrl(value);
+  if (storeUrl === null) {
+    throw new ApiError("Enter your store's address, starting with https://.", 422);
+  }
+  return { approvalUrl: null, problem: "unreachable" };
 }
 
 export function testFluentCartConnection(): StoreConnectionTest {

@@ -15,6 +15,7 @@ import { TeamsPage } from "./screens/people/staff/teams-page";
 import { KnowledgeBasePage } from "./screens/kb/kb-page";
 import { ArticleEditorPage } from "./screens/kb/article-editor";
 import { SettingsIndex, SettingsLayout } from "./screens/settings/settings-layout";
+import { ConnectFluentCartPage } from "./screens/auth/connect-fluentcart";
 import { ConnectSitePage } from "./screens/auth/connect-site";
 import { SignInPage } from "./screens/auth/sign-in";
 import { ForgotPasswordPage } from "./screens/auth/forgot-password";
@@ -124,8 +125,9 @@ function buildRoutes(): RouteObject[] {
     { path: "/install", element: <InstallPage /> },
     // An app connecting to the MCP server: its sign-in sends the browser here.
     { path: "/connect", element: <ConnectAppPage /> },
-    // The WordPress plugin's Connect button.
+    // The WordPress plugin's Connect button, and a store's owner coming back from approving FluentCart.
     { path: "/connect-site", element: <ConnectSitePage /> },
+    { path: "/connect-fluentcart", element: <ConnectFluentCartPage /> },
     ...extraRoutes.filter((route) => !route.insideShell).map((route) => ({ path: route.path, element: route.element })),
     ...(usesMockApi ? embedRoutes() : []),
     // A page that crashes shows its error inside the shell, so the sidebar and top bar keep working.

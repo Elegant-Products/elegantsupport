@@ -749,6 +749,12 @@ export interface FluentCartSettingsInput {
   applicationPassword?: string;
 }
 
+/** Why a store's approval can't start. "differentAddress": WordPress gives its own address as another one, or one without https. */
+export type FluentCartApprovalProblem = "unreachable" | "notInstalled" | "passwordsOff" | "differentAddress";
+
+/** Where a store's owner approves the connection: WordPress's own Authorize Application screen, or why there is none. */
+export type FluentCartApproval = { approvalUrl: string; problem: null } | { approvalUrl: null; problem: FluentCartApprovalProblem };
+
 /** What Test connection found. `problem` null means the store answered and the user may read what the card shows. */
 export interface StoreConnectionTest {
   problem: StoreProblem | null;
@@ -1040,12 +1046,6 @@ export interface McpConsentDecision {
   redirectTo: string;
 }
 
-// ---------- Webhooks ----------
-
-/** Something that happened in the helpdesk, sent to every endpoint that subscribes to it. The list in order is WEBHOOK_EVENTS (shared/webhooks.ts). */
-export type WebhookEvent =
-  | "conversation.created"
-  | "conversation.customer_replied"
 // ---------- Connecting a WordPress site ----------
 
 /** What /connect-site shows: the site asking to show the chat widget, and the workspaces whose settings the person manages. */
@@ -1069,6 +1069,12 @@ export interface SiteConnectionDecision {
   redirectTo: string;
 }
 
+// ---------- Webhooks ----------
+
+/** Something that happened in the helpdesk, sent to every endpoint that subscribes to it. The list in order is WEBHOOK_EVENTS (shared/webhooks.ts). */
+export type WebhookEvent =
+  | "conversation.created"
+  | "conversation.customer_replied"
   | "conversation.agent_replied"
   | "conversation.status_changed"
   | "conversation.assigned"

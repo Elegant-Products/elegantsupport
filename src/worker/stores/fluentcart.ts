@@ -1,5 +1,7 @@
 import { emptyStoreSnapshot } from "../../shared/stores";
 import type {
+  FluentCartApproval,
+  FluentCartApprovalProblem,
   StoreConnectionTest,
   StoreCustomerSnapshot,
   StoreLicence,
@@ -140,14 +142,11 @@ async function errorCodeOf(response: Response): Promise<string> {
   }
 }
 
-async function requestStore(credentials: FluentCartCredentials, path: string, query: Query): Promise<StoreAnswer> {
+/** One GET to the store. No answer in time, or a redirect, is "unreachable". */
+async function fetchStore(url: string, path: string, headers: Record<string, string>): Promise<Response> {
   let response: Response;
   try {
-    response = await fetch(apiUrl(credentials, path, query), {
-      headers: { Authorization: authorization(credentials), Accept: "application/json" },
-      redirect: "manual",
-      signal: AbortSignal.timeout(STORE_REQUEST_TIMEOUT_MS),
-    });
+    response = await fetch(url, { headers, redirect: "manual", signal: AbortSignal.timeout(STORE_REQUEST_TIMEOUT_MS) });
   } catch (error) {
     const reason = error instanceof Error ? error.name : "unknown";
     console.error("Elegant Support couldn't reach the FluentCart store", { path, reason });
@@ -157,6 +156,12 @@ async function requestStore(credentials: FluentCartCredentials, path: string, qu
     console.error("The FluentCart store redirected a request", { path, status: response.status });
     throw new StoreError("unreachable");
   }
+  return response;
+}
+
+async function requestStore(credentials: FluentCartCredentials, path: string, query: Query): Promise<StoreAnswer> {
+  const headers = { Authorization: authorization(credentials), Accept: "application/json" };
+  const response = await fetchStore(apiUrl(credentials, path, query), path, headers);
   if (!response.ok) {
     const code = await errorCodeOf(response);
     console.error("The FluentCart store refused a request", { path, status: response.status, code });
@@ -390,4 +395,58 @@ export function fluentCartConnector(credentials: FluentCartCredentials): StoreCo
     lookupCustomer: (email) => lookupCustomer(credentials, email),
     testConnection: () => testConnection(credentials),
   };
+}
+
+// ---------- Approving the connection in WordPress ----------
+
+/** WordPress's REST index: which plugins' APIs are there, and where its Authorize Application screen is. */
+const REST_INDEX_PATH = "/wp-json/?_fields=namespaces,authentication";
+const FLUENTCART_NAMESPACE = "fluent-cart/v2";
+
+function noApproval(problem: FluentCartApprovalProblem): FluentCartApproval {
+  return { approvalUrl: null, problem };
+}
+
+/** The site's REST index, or null when no WordPress site answers there. */
+async function readRestIndex(storeUrl: string): Promise<JsonObject | null> {
+  try {
+    const response = await fetchStore(`${storeUrl}${REST_INDEX_PATH}`, "/wp-json/", { Accept: "application/json" });
+    if (!response.ok) {
+      return null;
+    }
+    const index = asObject(await response.json());
+    return Array.isArray(index.namespaces) ? index : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Whether a link the store gave opens on the store itself, over https. */
+function isOnStore(link: string, storeUrl: string): boolean {
+  try {
+    const url = new URL(link);
+    return url.protocol === "https:" && url.host === new URL(storeUrl).host;
+  } catch {
+    return false;
+  }
+}
+
+/** Finds the screen where the store's owner approves, checking first that a connection could work. */
+export async function findFluentCartApproval(storeUrl: string): Promise<FluentCartApproval> {
+  const index = await readRestIndex(storeUrl);
+  if (index === null) {
+    return noApproval("unreachable");
+  }
+  if (!(index.namespaces as unknown[]).includes(FLUENTCART_NAMESPACE)) {
+    return noApproval("notInstalled");
+  }
+  const applicationPasswords = asObject(asObject(index.authentication)["application-passwords"]);
+  const approvalUrl = readText(asObject(applicationPasswords.endpoints).authorization);
+  if (approvalUrl === "") {
+    return noApproval("passwordsOff");
+  }
+  if (!isOnStore(approvalUrl, storeUrl)) {
+    return noApproval("differentAddress");
+  }
+  return { approvalUrl, problem: null };
 }

@@ -1,5 +1,6 @@
-import { useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
+import { useLocation, useNavigate } from "react-router";
 import { normalizeStoreUrl, storeNameOf } from "../../../shared/stores";
 import type { FluentCartSettings, FluentCartSettingsInput, StoreConnectionTest } from "../../../shared/types";
 import { useDisconnectFluentCart, useFluentCartSettings, useSaveFluentCartSettings, useTestFluentCartConnection } from "../../api/queries";
@@ -12,6 +13,7 @@ import { InlineMessage, SectionError } from "../../components/states";
 import { useToast } from "../../components/toast";
 import { SectionPage } from "../../components/section-layout";
 import { errorMessage, focusFirstError, hasErrors } from "../../lib/validation";
+import { ApprovalPanel } from "./fluentcart-approval-panel";
 import { FormFooter } from "./settings-parts";
 
 type FluentCartField = "storeUrl" | "username" | "applicationPassword";
@@ -32,20 +34,60 @@ export function FluentCartSettingsPage() {
   const settings = useFluentCartSettings();
   // Here rather than in the form, so a test started by saving still shows once the form starts again after connecting.
   const testConnection = useTestFluentCartConnection();
+  const [enteringPassword, setEnteringPassword] = useState(false);
+  useTestAfterApproval(testConnection);
 
   return (
     <SectionPage title={t("fluentCart.nav")} description={t("fluentCart.description")}>
       {settings.isPending ? <LoadingCard rows={4} /> : null}
       {settings.isError ? <SectionError what={t("fluentCart.what")} onRetry={() => void settings.refetch()} retrying={settings.isFetching} /> : null}
+      {settings.data && !enteringPassword ? (
+        <div className="flex flex-col gap-6">
+          <ApprovalPanel key={String(settings.data.connected)} settings={settings.data} onEnterPassword={() => setEnteringPassword(true)} />
+          {settings.data.connected ? <ConnectionChecks settings={settings.data} testConnection={testConnection} /> : null}
+        </div>
+      ) : null}
       {/* Connecting or disconnecting starts the form again from what is saved. */}
-      {settings.data ? <FluentCartForm key={String(settings.data.connected)} settings={settings.data} testConnection={testConnection} /> : null}
+      {settings.data && enteringPassword ? (
+        <FluentCartForm
+          key={String(settings.data.connected)}
+          settings={settings.data}
+          testConnection={testConnection}
+          onUseApproval={() => setEnteringPassword(false)}
+        />
+      ) : null}
     </SectionPage>
   );
 }
 
 type TestConnection = ReturnType<typeof useTestFluentCartConnection>;
 
-function FluentCartForm({ settings, testConnection }: { settings: FluentCartSettings; testConnection: TestConnection }) {
+/** Arriving from an approval in WordPress (/connect-fluentcart): check straight away that the store answers. */
+function useTestAfterApproval(testConnection: TestConnection) {
+  const location = useLocation();
+  const navigate = useNavigate();
+  const started = useRef(false);
+  const justConnected = (location.state as { justConnected?: boolean } | null)?.justConnected === true;
+
+  useEffect(() => {
+    if (!justConnected || started.current) {
+      return;
+    }
+    started.current = true;
+    testConnection.mutate();
+    // Once: reloading the page shouldn't test again.
+    navigate(location.pathname, { replace: true, state: null });
+  }, [justConnected, location.pathname, navigate, testConnection]);
+}
+
+interface FluentCartFormProps {
+  settings: FluentCartSettings;
+  testConnection: TestConnection;
+  onUseApproval: () => void;
+}
+
+/** The other way to connect: a username and an application password made by hand in WordPress. */
+function FluentCartForm({ settings, testConnection, onUseApproval }: FluentCartFormProps) {
   const { t } = useTranslation("stores");
   const { showToast } = useToast();
   const saveSettings = useSaveFluentCartSettings();
@@ -181,10 +223,13 @@ function FluentCartForm({ settings, testConnection }: { settings: FluentCartSett
         ) : (
           <SavedPassword onReplace={() => setReplacingPassword(true)} />
         )}
-        <div>
+        <div className="flex flex-wrap gap-2">
           <ButtonLink href={APPLICATION_PASSWORDS_DOCS} variant="ghost" size="small">
             {t("fluentCart.connection.docsLink")}
           </ButtonLink>
+          <Button variant="ghost" size="small" onClick={onUseApproval}>
+            {t("fluentCart.approval.useApproval")}
+          </Button>
         </div>
       </Panel>
 

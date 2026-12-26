@@ -1,10 +1,10 @@
 import { normalizeStoreUrl } from "../../shared/stores";
-import type { FluentCartSettings, FluentCartSettingsInput, Id, StoreConnectionTest } from "../../shared/types";
+import type { FluentCartApproval, FluentCartSettings, FluentCartSettingsInput, Id, StoreConnectionTest } from "../../shared/types";
 import type { Db } from "../db/client";
 import { RequestError } from "../lib/errors";
 import { decryptSecret, encryptSecret } from "../lib/secret-box";
 import { isAllowedWebhookUrl } from "../lib/webhook-urls";
-import { fluentCartConnector, type FluentCartCredentials } from "../stores/fluentcart";
+import { findFluentCartApproval, fluentCartConnector, type FluentCartCredentials } from "../stores/fluentcart";
 import { forgetStoreLookups } from "./store-lookups";
 import { deleteSettingsDocument, readSettingsDocument, writeSettingsDocument } from "./workspace-settings";
 
@@ -79,6 +79,11 @@ function storeUrlToSave(value: string): string {
     throw new RequestError(422, "Enter your store's address, starting with https://.");
   }
   return storeUrl;
+}
+
+/** Where the store's owner approves the connection in WordPress. The address follows the same rule as a saved one. */
+export async function startFluentCartApproval(typedStoreUrl: string): Promise<FluentCartApproval> {
+  return findFluentCartApproval(storeUrlToSave(typedStoreUrl));
 }
 
 /** Saves the connection. Lookups cached from another store are forgotten. */

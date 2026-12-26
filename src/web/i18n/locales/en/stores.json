@@ -5,8 +5,32 @@
     "what": "FluentCart settings",
     "notConnected": "Not connected",
     "connected": "Connected to {{store}}",
+    "connectedAs": "Connected to {{store}} as {{username}}",
     "connect": "Connect",
     "saved": "FluentCart settings saved",
+    "approval": {
+      "explain": "You'll approve this in WordPress. Elegant Support gets the access of the WordPress user who approves, so for less access, sign in there as a user who can only view FluentCart.",
+      "again": "Connect again",
+      "enterPassword": "Enter an application password instead",
+      "useApproval": "Approve in WordPress instead",
+      "startFailed": "We couldn't check the store. Try again.",
+      "switchTitle": "This website's chat widget belongs to another workspace",
+      "switchBody": "You're in {{workspace}}. Switch to the workspace the website is connected to, then click Connect FluentCart in WordPress again.",
+      "savingTitle": "Connecting FluentCart",
+      "saving": "Saving the store's approval…",
+      "failedTitle": "FluentCart isn't connected",
+      "notAsked": "This page only finishes a connection started in this browser tab. Start again from Settings → FluentCart.",
+      "rejected": "The connection wasn't approved in WordPress, so nothing was changed.",
+      "notSaved": "WordPress created an application password, but it wasn't saved here. Delete it in WordPress under Users → Profile → Application Passwords, then connect again.",
+      "otherWorkspace": "You're in {{workspace}} now, but the connection was started in another workspace. Delete the new application password in WordPress under Users → Profile → Application Passwords, switch back, then connect again.",
+      "back": "Back to FluentCart settings",
+      "problems": {
+        "unreachable": "No WordPress site answered at this address. Check it, and that the site is online and doesn't redirect it.",
+        "notInstalled": "FluentCart isn't active on this site. Activate it in WordPress, then try again.",
+        "passwordsOff": "Application passwords are turned off on this site, often by a security plugin. Turn them on in WordPress, then try again.",
+        "differentAddress": "WordPress uses a different address for this site, or one without https://. Enter the address shown in WordPress under Settings → General."
+      }
+    },
     "connection": {
       "title": "Connection",
       "storeUrl": "Store address",
@@ -36,7 +60,7 @@
     "disconnect": {
       "action": "Disconnect",
       "title": "Disconnect FluentCart?",
-      "body": "Purchases from {{store}} stop showing beside tickets. You can connect again at any time.",
+      "body": "Purchases from {{store}} stop showing beside tickets. You can connect again at any time. The application password stays in WordPress until you delete it there, under Users → Profile → Application Passwords.",
       "confirm": "Disconnect",
       "done": "FluentCart disconnected"
     }

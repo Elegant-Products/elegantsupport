@@ -515,6 +515,7 @@ export function createMockApi(): ApiClient {
     getCustomerPurchases: (customerId, refresh) => respond("getCustomerPurchases", () => stores.getCustomerPurchases(customerId, refresh)),
     getFluentCartSettings: () => respond("getFluentCartSettings", () => store.fluentCart),
     saveFluentCartSettings: (input) => respond("saveFluentCartSettings", () => stores.saveFluentCartSettings(input)),
+    startFluentCartApproval: (storeUrl) => respond("startFluentCartApproval", () => stores.startFluentCartApproval(storeUrl)),
     testFluentCartConnection: () => respond("testFluentCartConnection", stores.testFluentCartConnection),
     disconnectFluentCart: () => respond("disconnectFluentCart", stores.disconnectFluentCart),
 
@@ -565,9 +566,9 @@ export function createMockApi(): ApiClient {
     getMcpConsent: (request) => respond("getMcpConsent", () => getMcpConsent(request)),
     allowMcpConsent: ({ handle }) => respond("allowMcpConsent", () => allowMcpConsent(handle)),
     denyMcpConsent: (handle) => respond("denyMcpConsent", () => denyMcpConsent(handle)),
-
     getSiteConnection: (returnUrl) => respond("getSiteConnection", () => getSiteConnection(returnUrl)),
     allowSiteConnection: ({ returnUrl }) => respond("allowSiteConnection", () => allowSiteConnection(returnUrl)),
+
     // ---------- Account: password reset and invites ----------
     requestPasswordReset: (email) => respond("requestPasswordReset", () => requestPasswordReset(email)),
     getPasswordResetLink: (token) => respond("getPasswordResetLink", () => getPasswordResetLink(token)),
