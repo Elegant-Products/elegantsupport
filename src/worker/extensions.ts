@@ -280,18 +280,38 @@ export function areAccountsWithoutWorkspaceAllowed(): boolean {
 
 // ---------- The help centre's address ----------
 
-/** Which workspace's help centre answers at /help, and the address customers use for it. */
+/** A help centre and where customers reach it. */
+export interface HostedHelpCentre {
+  workspace: Workspace;
+  /** Like https://support.example.com/help. */
+  address: string;
+}
+
+/**
+ * Which workspace's help centre answers at /help, and the address customers use for it.
+ * `appOrigin` is the address the install runs on, like https://support.example.com.
+ */
 export interface HelpCentreHosting {
-  /** The workspace whose help centre answers a request to /help on this hostname, or null when none does. */
-  workspaceFor(db: Db, hostname: string): Promise<Workspace | null>;
-  /** Where customers reach the workspace's help centre. `appOrigin` is the address the install runs on, like https://support.example.com. */
+  /** The help centre that answers this request, or null when none does. Every page waits for it, so it should read the database once. */
+  helpCentreFor(db: Db, request: Request, appOrigin: string): Promise<HostedHelpCentre | null>;
+  /** Where customers reach the workspace's help centre. */
   addressOf(db: Db, workspaceId: Id, appOrigin: string): Promise<string>;
+}
+
+function addressOnInstall(appOrigin: string): string {
+  return `${appOrigin}${HELP_CENTRE_ROUTE}`;
 }
 
 /** The open app: one workspace per install, its help centre at /help on the install's own address. */
 const ownAddressHosting: HelpCentreHosting = {
-  workspaceFor: (db) => findOldestWorkspace(db),
-  addressOf: async (_db, _workspaceId, appOrigin) => `${appOrigin}${HELP_CENTRE_ROUTE}`,
+  helpCentreFor: async (db, _request, appOrigin) => {
+    const workspace = await findOldestWorkspace(db);
+    if (!workspace) {
+      return null;
+    }
+    return { workspace, address: addressOnInstall(appOrigin) };
+  },
+  addressOf: async (_db, _workspaceId, appOrigin) => addressOnInstall(appOrigin),
 };
 
 let helpCentreHosting: HelpCentreHosting = ownAddressHosting;

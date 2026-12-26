@@ -299,7 +299,7 @@ A host (the cloud edition) builds its own Worker on this one instead of forking 
 - `closeFirstRunSetup()`: turns off `/api/install`, for a host whose workspaces start at its own sign-up.
 - `allowAccountsWithoutWorkspace()`: lets someone with no workspace left sign in; their session has no workspace until the host's page creates one.
 - `setOutboundEmailPolicy({ refusal, recordSent, recordUndelivered, messageStream })`: limits what a workspace sends through the install's Postmark server. `refusal` can stop a customer email (replies, automatic replies, rating emails: the email is "Not delivered" with its sentence) or an invite (429); `recordSent` and `recordUndelivered` count what went out and what Postmark's webhook reported as bounced or spam; `messageStream` names another Postmark message stream for the workspace's email. The open app's policy refuses nothing and sends everything on `outbound`.
-- `setHelpCentreHosting({ workspaceFor, addressOf })`: which workspace's help centre answers `/help` on a hostname, and the address Settings → Help centre shows. The open app serves the oldest workspace at `/help` on its own address.
+- `setHelpCentreHosting({ helpCentreFor, addressOf })`: which workspace's help centre answers a request to `/help`, with its address, and the address Settings → Help centre shows. The open app serves the oldest workspace at `/help` on its own address.
 
 It then exports `createWorker()`'s result as its default and re-exports `WorkspaceRealtime`. Its tables come from its own migrations, applied after these. Sessions carry the workspace they act in; `moveSession` moves one to another of the person's workspaces.
 

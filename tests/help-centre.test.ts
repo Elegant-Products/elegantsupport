@@ -1,6 +1,6 @@
 import { env, exports } from "cloudflare:workers";
 import { and, eq } from "drizzle-orm";
-import { beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import type { HelpCentrePreview, HelpCentreSettingsInput, StoredWidgetSettings } from "../src/shared/types";
 import { searchHelpArticles, type SearchIndexArticle } from "../src/shared/help-centre-search";
 import { hashToken } from "../src/worker/auth/tokens";
@@ -162,7 +162,8 @@ describe("the help centre's pages", () => {
     expect(html).toContain('href="https://example.com"');
     expect(html).toContain('data-viewer-index="0"');
     expect(html).toContain("/help-centre/viewer.js");
-    expect((await articleRow(article.id)).views).toBe(6);
+    // Counted after the page is sent.
+    await vi.waitFor(async () => expect((await articleRow(article.id)).views).toBe(6));
   });
 
   it("render tables, and a video as a link that opens the player", async () => {

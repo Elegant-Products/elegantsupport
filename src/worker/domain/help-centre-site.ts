@@ -1,4 +1,4 @@
-import { and, asc, eq, inArray, isNull, sql } from "drizzle-orm";
+import { and, asc, eq, isNull, sql } from "drizzle-orm";
 import { searchHelpArticles, type SearchableArticle, type SearchIndexArticle } from "../../shared/help-centre-search";
 import { excerptAround, plainText } from "../../shared/search";
 import type {
@@ -12,7 +12,7 @@ import type {
   Id,
   Workspace,
 } from "../../shared/types";
-import { selectByIds, type Db } from "../db/client";
+import type { Db } from "../db/client";
 import { kbArticleOldSlugs, kbArticles, kbCategories, kbCategoryOldSlugs, workspaces } from "../db/schema";
 import { notFound } from "../lib/errors";
 import { readHelpCentreSettings } from "./help-centre-settings";
@@ -60,26 +60,23 @@ function mostReadFirst(a: ArticleRow, b: ArticleRow): number {
   return b.views - a.views;
 }
 
+/**
+ * Every page waits for this, so its reads go to the database together, not one after
+ * another. That is why it reads private categories and their articles too, and drops them here.
+ */
 export async function loadPublicHelpCentre(db: Db, workspace: Workspace): Promise<PublicHelpCentre> {
-  const settings = await readHelpCentreSettings(db, workspace);
-  if (settings.publicCategoryIds.length === 0) {
-    return { workspace, settings, categories: [], articles: [] };
-  }
-  const categories = await selectByIds(settings.publicCategoryIds, (chunk) =>
-    db
-      .select()
-      .from(kbCategories)
-      .where(and(eq(kbCategories.workspaceId, workspace.id), inArray(kbCategories.id, chunk))),
-  );
-  categories.sort(byPosition);
-  const articles = await selectByIds(settings.publicCategoryIds, (chunk) =>
+  const [settings, allCategories, publishedArticles] = await Promise.all([
+    readHelpCentreSettings(db, workspace),
+    db.select().from(kbCategories).where(eq(kbCategories.workspaceId, workspace.id)),
     db
       .select()
       .from(kbArticles)
-      .where(
-        and(eq(kbArticles.workspaceId, workspace.id), eq(kbArticles.status, "published"), isNull(kbArticles.trashedAt), inArray(kbArticles.categoryId, chunk)),
-      ),
-  );
+      .where(and(eq(kbArticles.workspaceId, workspace.id), eq(kbArticles.status, "published"), isNull(kbArticles.trashedAt))),
+  ]);
+  const publicIds = new Set(settings.publicCategoryIds);
+  const categories = allCategories.filter((category) => publicIds.has(category.id));
+  const articles = publishedArticles.filter((article) => publicIds.has(article.categoryId));
+  categories.sort(byPosition);
   articles.sort(mostReadFirst);
   return { workspace, settings, categories, articles };
 }

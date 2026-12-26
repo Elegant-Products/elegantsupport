@@ -43,7 +43,7 @@ afterEach(() => {
 /** A host that serves this workspace's help centre on HOSTED_HELP_CENTRE, and every other one at /help on the install. */
 function hostHelpCentreOnOwnDomain(workspaceId: string): void {
   const hosting: HelpCentreHosting = {
-    workspaceFor: openHosting.workspaceFor,
+    helpCentreFor: openHosting.helpCentreFor,
     addressOf: async (_db, id, appOrigin) => {
       if (id === workspaceId) {
         return `${HOSTED_HELP_CENTRE}/help`;

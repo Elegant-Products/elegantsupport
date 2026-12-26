@@ -8,7 +8,6 @@ import { turnstileFrameUrl, type ContactFormValues } from "../../shared/widget";
 import { openDb, type Db } from "../db/client";
 import { contactSendAllowed, receiveContactForm } from "../domain/contact-form";
 import { previewExpiry } from "../domain/help-centre-preview";
-import { helpCentreAddress } from "../domain/help-centre-settings";
 import { getHelpCentreHosting } from "../extensions";
 import {
   buildSearchIndex,
@@ -117,14 +116,15 @@ async function hasPreviewCookie(context: HelpCentreContext, db: Db, workspaceId:
 /** Every page: find the help centre, then show it, its preview, or the page saying it's off. */
 helpCentreApp.use(async (context, next) => {
   const db = openDb(context.env.DB);
-  const workspace = await getHelpCentreHosting().workspaceFor(db, new URL(context.req.url).hostname);
-  if (!workspace) {
+  const hosted = await getHelpCentreHosting().helpCentreFor(db, context.req.raw, appOrigin(context.env));
+  if (!hosted) {
     const t = helpCentreTranslator("en");
     return sendPage(context, <MessagePage t={t} title={t("missing.title")} body={t("missing.body")} retry={false} />, 404);
   }
+  const { workspace, address } = hosted;
   const help = await loadPublicHelpCentre(db, workspace);
   const t = helpCentreTranslator(workspace.defaultLanguage);
-  const site = presentSite(help, await helpCentreAddress(context.env, db, workspace.id));
+  const site = presentSite(help, address);
   const linkToken = context.req.query(PREVIEW_PARAM);
   if (linkToken !== undefined) {
     return openPreviewLink(context, db, workspace.id, linkToken, { site, t, language: workspace.defaultLanguage, preview: false });
@@ -178,9 +178,9 @@ helpCentreApp.get("/articles/:slug", async (context) => {
     }
     return notFoundPage(context);
   }
-  // An agent's preview isn't a reader's visit.
+  // An agent's preview isn't a reader's visit. The reader doesn't wait for the count.
   if (!page.preview && !savesNothing(context.env)) {
-    await countArticleView(db, help.workspace.id, article.id);
+    context.executionCtx.waitUntil(countArticleView(db, help.workspace.id, article.id));
   }
   const answer = readHelpfulAnswer(context, article.id);
   return sendPage(context, <ArticlePage page={page} menu={presentMenu(help)} article={article} answer={answer} />);
