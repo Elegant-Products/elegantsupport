@@ -114,7 +114,15 @@ registerSettingsSection({
   element: <WidgetSettingsPage />,
   order: 25,
 });
-registerSettingsSection({ id: "tags", permission: "workTickets", labelKey: "settings:nav.tags", path: "tags", group: "workspace", element: <TagSettings />, order: 40 });
+registerSettingsSection({
+  id: "tags",
+  permission: "workTickets",
+  labelKey: "settings:nav.tags",
+  path: "tags",
+  group: "workspace",
+  element: <TagSettings />,
+  order: 40,
+});
 registerSettingsSection({
   id: "saved-replies",
   permission: "workTickets",
@@ -144,8 +152,24 @@ registerSettingsSection({
   element: <AutomationSettings />,
   order: 52,
 });
-registerSettingsSection({ id: "ai", permission: "manageSettings", labelKey: "settings:nav.aiTeammate", path: "ai", group: "workspace", element: <AiTeammateSettings />, order: 60 });
-registerSettingsSection({ id: "api", permission: "manageSettings", labelKey: "settings:nav.apiAndMcp", path: "api", group: "workspace", element: <ApiAndMcpSettings />, order: 70 });
+registerSettingsSection({
+  id: "ai",
+  permission: "manageSettings",
+  labelKey: "settings:nav.aiTeammate",
+  path: "ai",
+  group: "workspace",
+  element: <AiTeammateSettings />,
+  order: 60,
+});
+registerSettingsSection({
+  id: "api",
+  permission: "manageSettings",
+  labelKey: "settings:nav.apiAndMcp",
+  path: "api",
+  group: "workspace",
+  element: <ApiAndMcpSettings />,
+  order: 70,
+});
 // Stores whose purchases show beside each customer's tickets. FluentCart is the first.
 registerSettingsSection({
   id: "fluentcart",
@@ -167,7 +191,15 @@ registerSettingsSection({
   order: 15,
 });
 // Webhooks: their own section beside API and MCP, since each endpoint carries a delivery log.
-registerSettingsSection({ id: "webhooks", permission: "manageSettings", labelKey: "webhooks:nav", path: "webhooks", group: "workspace", element: <WebhookSettings />, order: 75 });
+registerSettingsSection({
+  id: "webhooks",
+  permission: "manageSettings",
+  labelKey: "webhooks:nav",
+  path: "webhooks",
+  group: "workspace",
+  element: <WebhookSettings />,
+  order: 75,
+});
 // Export data: everything the workspace holds, as a ZIP to download.
 registerSettingsSection({
   id: "export",
@@ -179,7 +211,15 @@ registerSettingsSection({
   order: 80,
 });
 registerSettingsSection({ id: "appearance", labelKey: "appearance:nav", path: "appearance", group: "personal", element: <AppearanceSettings />, order: 10 });
-registerSettingsSection({ id: "branding", permission: "manageSettings", labelKey: "settings:nav.branding", path: "branding", group: "workspace", element: <BrandingSettings />, order: 15 });
+registerSettingsSection({
+  id: "branding",
+  permission: "manageSettings",
+  labelKey: "settings:nav.branding",
+  path: "branding",
+  group: "workspace",
+  element: <BrandingSettings />,
+  order: 15,
+});
 registerSettingsSection({
   id: "shortcuts",
   labelKey: "shortcuts:nav",
@@ -341,6 +381,7 @@ corePermission("manageSettings", 20);
 corePermission("editKnowledgeBase", 30);
 corePermission("workTickets", 40);
 corePermission("deleteTickets", 50);
+corePermission("changeLicences", 45);
 corePermission("exportData", 60);
 
 // ---------- Trash ----------

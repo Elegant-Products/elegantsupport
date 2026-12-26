@@ -91,6 +91,7 @@ export interface RolePermissions {
   workTickets: true;
   deleteTickets: true;
   exportData: true;
+  changeLicences: true;
 }
 
 /** What a role lets its people do. Owner, Admin and Agent each have a fixed set; custom roles pick their own. */
@@ -289,9 +290,22 @@ export type MessageKind = "customer" | "reply" | "note" | "event";
  * - "assignedByRule": an automation rule assigned the ticket; authorName is the rule and eventDetail the assignee's first name.
  * - "autoClosed": auto-close closed a ticket left in Pending; eventDetail is how many days it waited.
  * - "licenceKeyCopied": authorName copied a store licence's key; eventDetail is a LicenceEventDetail as JSON (shared/licence-events.ts).
+ * - "licenceSiteRemoved", "licenceExtended", "licenceKeyReplaced": authorName changed a store licence; eventDetail is the same.
  */
 export type ConversationEvent =
-  "joined" | "ended" | "reopened" | "mergedInto" | "mergedFrom" | "snoozeEnded" | "rated" | "assignedByRule" | "autoClosed" | "licenceKeyCopied";
+  | "joined"
+  | "ended"
+  | "reopened"
+  | "mergedInto"
+  | "mergedFrom"
+  | "snoozeEnded"
+  | "rated"
+  | "assignedByRule"
+  | "autoClosed"
+  | "licenceKeyCopied"
+  | "licenceSiteRemoved"
+  | "licenceExtended"
+  | "licenceKeyReplaced";
 
 export interface Attachment {
   id: Id;
@@ -758,6 +772,8 @@ export interface StorePurchases {
   /** The store's host name, like "elegantproducts.ai". */
   storeName: string;
   storeUrl: string;
+  /** The workspace lets its team change licences in this store. */
+  licenceActions: boolean;
   /** Null when the store couldn't be read and nothing was read before. */
   snapshot: StoreCustomerSnapshot | null;
   /** When the snapshot was read from the store. */
@@ -772,6 +788,8 @@ export interface FluentCartSettings {
   /** "" until connected. */
   storeUrl: string;
   username: string;
+  /** People whose role has changeLicences may change licences in the store. Off until someone turns it on. */
+  licenceActions: boolean;
 }
 
 export interface FluentCartSettingsInput {

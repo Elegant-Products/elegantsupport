@@ -13,7 +13,9 @@ import { useToast } from "../../../components/toast";
 import { copyText } from "../../../lib/clipboard";
 import { cx } from "../../../lib/cx";
 import { formatDate, formatNumber } from "../../../lib/format";
+import { useCan } from "../../../lib/permissions";
 import { errorMessage } from "../../../lib/validation";
+import { ExtendLicenceButton, RemoveSiteButton, ReplaceKeyButton } from "./licence-changes";
 import { PurchaseRecordRow, type StoreAdmin } from "./purchase-record-row";
 
 const LICENCE_TONES: Record<string, BadgeTone> = { active: "success", expired: "warn", disabled: "neutral" };
@@ -28,6 +30,7 @@ interface PurchaseLicenceProps {
 /** Product and status, when it expires, the sites using it, and its key's last four characters. */
 export function PurchaseLicence({ admin, licence, ticket }: PurchaseLicenceProps) {
   const { t } = useTranslation("stores");
+  const canChange = useCanChangeLicence(admin, ticket);
   let expires = t("card.lifetime");
   if (licence.expiresAt !== null) {
     expires = formatDate(licence.expiresAt);
@@ -42,14 +45,26 @@ export function PurchaseLicence({ admin, licence, ticket }: PurchaseLicenceProps
         status={licence.status}
         tone={LICENCE_TONES[licence.status] ?? "neutral"}
       />
-      <PropertyTextRow label={t("card.expires")} value={expires} />
+      <PropertyRow label={t("card.expires")}>
+        <span className="text-[13px] text-ink">{expires}</span>
+        {ticket !== null && canChange && licence.expiresAt !== null ? (
+          <ExtendLicenceButton licence={licence} licenceRef={refOf(admin, licence, ticket)} ticket={ticket} expiresAt={licence.expiresAt} />
+        ) : null}
+      </PropertyRow>
       <SitesRow admin={admin} licence={licence} ticket={ticket} />
       <PropertyRow label={t("card.key")}>
         <span className="text-[13px] text-ink">{t("card.keyEnding", { ending: licence.keyEnding })}</span>
         {ticket !== null && canRecordOn(ticket) ? <CopyKeyButton licence={licence} licenceRef={refOf(admin, licence, ticket)} ticket={ticket} /> : null}
+        {ticket !== null && canChange ? <ReplaceKeyButton licence={licence} licenceRef={refOf(admin, licence, ticket)} ticket={ticket} /> : null}
       </PropertyRow>
     </PropertyList>
   );
+}
+
+/** The workspace allows it for this store, the person's role has it, and the ticket can record it. */
+function useCanChangeLicence(admin: StoreAdmin, ticket: Ticket | null): boolean {
+  const hasPermission = useCan("changeLicences");
+  return admin.licenceActions && hasPermission && ticket !== null && canRecordOn(ticket);
 }
 
 /** A ticket in Trash, or merged into another, can't be changed, so nothing can be recorded on it. */
@@ -90,13 +105,15 @@ function SitesRow({ admin, licence, ticket }: PurchaseLicenceProps) {
           <ChevronDown className={cx("size-4 transition-transform", open && "rotate-180")} aria-hidden="true" />
         </IconButton>
       </PropertyRow>
-      <div id={listId}>{open ? <LicenceSites licenceRef={refOf(admin, licence, ticket)} /> : null}</div>
+      <div id={listId}>{open ? <LicenceSites admin={admin} licence={licence} ticket={ticket} /> : null}</div>
     </div>
   );
 }
 
-function LicenceSites({ licenceRef }: { licenceRef: TicketLicenceRef }) {
+function LicenceSites({ admin, licence, ticket }: { admin: StoreAdmin; licence: StoreLicence; ticket: Ticket }) {
   const { t } = useTranslation("stores");
+  const licenceRef = refOf(admin, licence, ticket);
+  const canChange = useCanChangeLicence(admin, ticket);
   const sites = useLicenceSites(licenceRef);
 
   if (sites.isPending) {
@@ -116,6 +133,7 @@ function LicenceSites({ licenceRef }: { licenceRef: TicketLicenceRef }) {
             <span className="break-words">{site.address}</span>
             {site.isLocal ? <span className="text-muted">{t("licence.localSite")}</span> : null}
           </span>
+          {canChange ? <RemoveSiteButton licence={licence} licenceRef={licenceRef} ticket={ticket} site={site} /> : null}
         </li>
       ))}
     </ul>

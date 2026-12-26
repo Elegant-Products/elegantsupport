@@ -20,6 +20,8 @@ interface StoredFluentCartSettings {
   storeUrl: string;
   username: string;
   encryptedApplicationPassword: string;
+  /** Missing until someone first turns it on or off. */
+  licenceActions?: boolean;
 }
 
 /** What the encrypted password is bound to, so it can't be moved to another workspace or field. */
@@ -33,9 +35,9 @@ async function readStored(db: Db, workspaceId: Id): Promise<StoredFluentCartSett
 
 function toSettings(stored: StoredFluentCartSettings | null): FluentCartSettings {
   if (!stored) {
-    return { connected: false, storeUrl: "", username: "" };
+    return { connected: false, storeUrl: "", username: "", licenceActions: false };
   }
-  return { connected: true, storeUrl: stored.storeUrl, username: stored.username };
+  return { connected: true, storeUrl: stored.storeUrl, username: stored.username, licenceActions: stored.licenceActions === true };
 }
 
 export async function getFluentCartSettings(db: Db, workspaceId: Id): Promise<FluentCartSettings> {
@@ -49,7 +51,7 @@ export async function readFluentCartCredentials(db: Db, encryptionKey: string, w
     return null;
   }
   const applicationPassword = await decryptSecret(encryptionKey, stored.encryptedApplicationPassword, passwordContext(workspaceId));
-  return { storeUrl: stored.storeUrl, username: stored.username, applicationPassword };
+  return { storeUrl: stored.storeUrl, username: stored.username, applicationPassword, licenceActions: stored.licenceActions === true };
 }
 
 /** A password belongs to one user on one site, so a new address or username needs a new one. */
@@ -86,7 +88,7 @@ export async function startFluentCartApproval(typedStoreUrl: string): Promise<Fl
   return findFluentCartApproval(storeUrlToSave(typedStoreUrl));
 }
 
-/** Saves the connection. Lookups cached from another store are forgotten. */
+/** Saves the connection. Lookups cached from another store are forgotten, and changing licences was only allowed in the store it was turned on for. */
 export async function saveFluentCartSettings(
   db: Db,
   encryptionKey: string,
@@ -98,11 +100,24 @@ export async function saveFluentCartSettings(
   const storeUrl = storeUrlToSave(input.storeUrl);
   const toSave: FluentCartSettingsInput = { storeUrl, username: input.username, applicationPassword: input.applicationPassword };
   const encryptedApplicationPassword = await passwordToStore(encryptionKey, workspaceId, current, toSave);
-  const stored: StoredFluentCartSettings = { storeUrl, username: input.username, encryptedApplicationPassword };
+  const sameStore = current !== null && current.storeUrl === storeUrl;
+  const licenceActions = sameStore && current.licenceActions === true;
+  const stored: StoredFluentCartSettings = { storeUrl, username: input.username, encryptedApplicationPassword, licenceActions };
   await writeSettingsDocument(db, workspaceId, "fluentCart", stored, now);
-  if (current !== null && current.storeUrl !== storeUrl) {
+  if (current !== null && !sameStore) {
     await forgetStoreLookups(db, workspaceId, "fluentcart");
   }
+  return toSettings(stored);
+}
+
+/** Lets the team change licences in the store, or stops them. */
+export async function saveLicenceActions(db: Db, workspaceId: Id, allowed: boolean, now: Date): Promise<FluentCartSettings> {
+  const current = await readStored(db, workspaceId);
+  if (!current) {
+    throw new RequestError(409, "Connect FluentCart first.");
+  }
+  const stored: StoredFluentCartSettings = { ...current, licenceActions: allowed };
+  await writeSettingsDocument(db, workspaceId, "fluentCart", stored, now);
   return toSettings(stored);
 }
 

@@ -6,7 +6,7 @@ import { readLicenceEvent } from "../../../shared/licence-events";
 import type { LiveChat, Message } from "../../../shared/types";
 import { Badge } from "../../components/badges";
 import { PresenceDot } from "../../components/presence";
-import { formatDateTime, relativeTime } from "../../lib/format";
+import { formatDate, formatDateTime, relativeTime } from "../../lib/format";
 import { cx } from "../../lib/cx";
 import { useNow } from "../../lib/use-now";
 import { inboxPath } from "./links";
@@ -51,6 +51,17 @@ export function ChatPresence({ chat }: { chat: LiveChat }) {
   );
 }
 
+function licenceExtendedText(message: Message, t: TFunction): string {
+  const { licence, keyEnding, oldExpiry, newExpiry } = readLicenceEvent(message.eventDetail);
+  return t("events.licenceExtended", {
+    name: message.authorName,
+    licence,
+    keyEnding,
+    oldExpiry: formatDate(oldExpiry ?? ""),
+    newExpiry: formatDate(newExpiry ?? ""),
+  });
+}
+
 function eventText(message: Message, t: TFunction): string {
   const number = message.eventTicket?.number;
   switch (message.event) {
@@ -69,7 +80,11 @@ function eventText(message: Message, t: TFunction): string {
     case "autoClosed":
       return t("events.autoClosed", { count: Number(message.eventDetail) });
     case "licenceKeyCopied":
+    case "licenceSiteRemoved":
+    case "licenceKeyReplaced":
       return t(`events.${message.event}`, { name: message.authorName, ...readLicenceEvent(message.eventDetail) });
+    case "licenceExtended":
+      return licenceExtendedText(message, t);
     default:
       return t("events.ended");
   }

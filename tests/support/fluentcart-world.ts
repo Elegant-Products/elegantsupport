@@ -228,6 +228,9 @@ function oneLicence(id: number) {
 export interface StoreCall {
   url: URL;
   authorization: string | null;
+  method: string;
+  /** What a change sent; null for a read. */
+  body: unknown;
 }
 
 /** How the stand-in answers: per part of the API, a JSON body (the docs' examples by default), a refusal, or no answer. */
@@ -235,6 +238,8 @@ export interface StoreBehaviour {
   customers?: number | "unreachable";
   subscriptions?: number;
   licences?: number;
+  /** Changing a licence, while reading still works. */
+  licenceChanges?: number | "unreachable";
 }
 
 const WORDPRESS_ERRORS: Record<number, { code: string; message: string }> = {
@@ -278,18 +283,32 @@ function answerFor(path: string, behaviour: StoreBehaviour): Response {
   return Response.json(customerSearch());
 }
 
+function answerForChange(behaviour: StoreBehaviour): Response {
+  if (behaviour.licenceChanges === "unreachable") {
+    throw new DOMException("The operation was aborted due to timeout", "TimeoutError");
+  }
+  if (behaviour.licenceChanges) {
+    return refusal(behaviour.licenceChanges);
+  }
+  return Response.json({ message: "License updated successfully" });
+}
+
 /** Answers every request to the store and returns them, as the store received them. */
 export function stubFluentCart(behaviour: StoreBehaviour = {}): StoreCall[] {
   const calls: StoreCall[] = [];
   vi.spyOn(globalThis, "fetch").mockImplementation(async (input, init) => {
     const request = new Request(input, init);
     const url = new URL(request.url);
-    calls.push({ url, authorization: request.headers.get("Authorization") });
+    const isChange = request.method !== "GET";
+    calls.push({ url, authorization: request.headers.get("Authorization"), method: request.method, body: isChange ? await request.json() : null });
     if (behaviour.customers === "unreachable") {
       throw new DOMException("The operation was aborted due to timeout", "TimeoutError");
     }
     if (url.pathname === "/wp-json/") {
       return Response.json({ url: WORDPRESS_URL });
+    }
+    if (isChange) {
+      return answerForChange(behaviour);
     }
     const path = url.pathname.replace("/wp-json/fluent-cart/v2", "");
     return answerFor(path, behaviour);

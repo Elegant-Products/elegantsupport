@@ -1,4 +1,5 @@
 import { Hono } from "hono";
+import { every } from "hono/combine";
 import { z } from "zod";
 import type { FluentCartSettingsInput, TicketLicenceRef } from "../../shared/types";
 import { requirePermission, requireSession } from "../auth/middleware";
@@ -6,11 +7,12 @@ import {
   deleteFluentCartSettings,
   getFluentCartSettings,
   saveFluentCartSettings,
+  saveLicenceActions,
   startFluentCartApproval,
   testFluentCartConnection,
 } from "../domain/fluentcart-settings";
 import { listCustomerPurchases } from "../domain/stores";
-import { copyLicenceKey, listLicenceSites } from "../domain/ticket-licences";
+import { copyLicenceKey, extendLicence, listLicenceSites, removeLicenceSite, replaceLicenceKey } from "../domain/ticket-licences";
 import type { AppEnv } from "../env";
 import { notFound } from "../lib/errors";
 import { jsonBody, queryParams } from "../lib/validation";
@@ -70,6 +72,29 @@ storeRoutes.post(`${LICENCE_PATH}/copy-key`, requireSession, requirePermission("
   return context.json(key);
 });
 
+/** Changing a licence takes a person at the dashboard whose role allows both the ticket and the change. */
+const canChangeLicences = every(requireSession, requirePermission("workTickets"), requirePermission("changeLicences"));
+
+const removeSiteSchema = z.object({ siteId: z.string().min(1).max(50) });
+const extendSchema = z.object({ expiresAt: z.iso.datetime() });
+
+storeRoutes.post(`${LICENCE_PATH}/remove-site`, canChangeLicences, jsonBody(removeSiteSchema), async (context) => {
+  const { siteId } = context.req.valid("json");
+  await removeLicenceSite(context.env, context.var.db, context.var.member, licenceRef(context.req.param()), siteId, new Date());
+  return context.body(null, 204);
+});
+
+storeRoutes.post(`${LICENCE_PATH}/extend`, canChangeLicences, jsonBody(extendSchema), async (context) => {
+  const newExpiry = new Date(context.req.valid("json").expiresAt);
+  await extendLicence(context.env, context.var.db, context.var.member, licenceRef(context.req.param()), newExpiry, new Date());
+  return context.body(null, 204);
+});
+
+storeRoutes.post(`${LICENCE_PATH}/new-key`, canChangeLicences, async (context) => {
+  await replaceLicenceKey(context.env, context.var.db, context.var.member, licenceRef(context.req.param()), new Date());
+  return context.body(null, 204);
+});
+
 storeRoutes.get("/settings/fluentcart", canManageSettings, async (context) => {
   return context.json(await getFluentCartSettings(context.var.db, context.var.member.workspace.id));
 });
@@ -78,6 +103,11 @@ storeRoutes.put("/settings/fluentcart", canManageSettings, jsonBody(fluentCartSe
   const input = context.req.valid("json");
   const settings = await saveFluentCartSettings(context.var.db, context.env.SETTINGS_ENCRYPTION_KEY, context.var.member.workspace.id, input, new Date());
   return context.json(settings);
+});
+
+storeRoutes.put("/settings/fluentcart/licence-actions", canManageSettings, jsonBody(z.object({ allowed: z.boolean() })), async (context) => {
+  const { allowed } = context.req.valid("json");
+  return context.json(await saveLicenceActions(context.var.db, context.var.member.workspace.id, allowed, new Date()));
 });
 
 storeRoutes.post("/settings/fluentcart/start", canManageSettings, jsonBody(startApprovalSchema), async (context) => {

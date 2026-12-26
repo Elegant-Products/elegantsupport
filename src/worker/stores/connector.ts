@@ -18,6 +18,8 @@ export interface StoreConnector {
    * isn't the customer's with this email. Throws StoreError when the store can't be read.
    */
   readLicence(email: string, licenceId: string): Promise<StoreLicenceRecord | null>;
+  /** Changing licences in the store; null when the workspace hasn't turned it on. */
+  licenceActions: StoreLicenceActions | null;
   /** Whether the saved credentials can read everything lookupCustomer reads. Never throws StoreError: a problem is the answer. */
   testConnection(): Promise<StoreConnectionTest>;
 }
@@ -27,6 +29,14 @@ export interface StoreLicenceRecord {
   licence: StoreLicence;
   key: string;
   sites: StoreLicenceSite[];
+}
+
+/** The only requests that change anything in a store. Each throws StoreError when the store refuses or doesn't answer; without an answer, the change may still have happened. */
+export interface StoreLicenceActions {
+  removeSite(licenceId: string, siteId: string): Promise<void>;
+  extend(licenceId: string, newExpiry: Date): Promise<void>;
+  /** Makes a new key; the old one stops working. */
+  replaceKey(licenceId: string): Promise<void>;
 }
 
 /** A store that couldn't be read, and why. Its message never holds the store's answer or the credentials. */

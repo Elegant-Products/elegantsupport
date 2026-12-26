@@ -83,7 +83,8 @@
     "editKnowledgeBase": "Edit the knowledge base",
     "workTickets": "Work tickets and chats",
     "deleteTickets": "Delete tickets",
-    "exportData": "Export data"
+    "exportData": "Export data",
+    "changeLicences": "Change licences"
   },
   "permissionDescriptions": {
     "manageTeam": "Invite people, change their roles, and set up teams.",
@@ -91,7 +92,8 @@
     "editKnowledgeBase": "Write, publish and remove help articles.",
     "workTickets": "Answer, assign and close tickets and live chats, and see customers.",
     "deleteTickets": "Move tickets to Trash and delete them for good.",
-    "exportData": "Download a copy of everything the workspace holds: conversations, customers, articles and settings."
+    "exportData": "Download a copy of everything the workspace holds: conversations, customers, articles and settings.",
+    "changeLicences": "Remove sites from a customer's licence, extend it or make a new key in a connected store, once Settings → FluentCart allows it."
   },
   "teams": {
     "title": "Teams",

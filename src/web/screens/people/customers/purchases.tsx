@@ -154,7 +154,7 @@ function StoreBody({ customerId, store, ticket }: { customerId: string; store: S
       </>
     );
   }
-  const admin: StoreAdmin = { connector: store.connector, adminUrl: store.snapshot.adminUrl };
+  const admin: StoreAdmin = { connector: store.connector, adminUrl: store.snapshot.adminUrl, licenceActions: store.licenceActions };
   let orders = store.snapshot.orders;
   if (ticket !== null) {
     orders = orders.slice(0, SIDEBAR_ORDERS);

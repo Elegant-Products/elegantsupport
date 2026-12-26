@@ -1394,6 +1394,7 @@ export const fluentCartSettings: FluentCartSettings = {
   connected: true,
   storeUrl: "https://getassistant.io",
   username: "helpdesk",
+  licenceActions: false,
 };
 
 export const apiKeys: ApiKey[] = [

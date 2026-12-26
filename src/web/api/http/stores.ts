@@ -20,6 +20,10 @@ export const storesApi: Pick<
   | "getCustomerPurchases"
   | "getLicenceSites"
   | "copyLicenceKey"
+  | "removeLicenceSite"
+  | "extendLicence"
+  | "replaceLicenceKey"
+  | "saveLicenceActions"
   | "getFluentCartSettings"
   | "saveFluentCartSettings"
   | "startFluentCartApproval"
@@ -35,6 +39,10 @@ export const storesApi: Pick<
   },
   getLicenceSites: (ref) => requestJson<StoreLicenceSite[]>("GET", `${licencePath(ref)}/sites`),
   copyLicenceKey: (ref) => requestJson<StoreLicenceKey>("POST", `${licencePath(ref)}/copy-key`),
+  removeLicenceSite: (ref, siteId) => requestJson<void>("POST", `${licencePath(ref)}/remove-site`, { siteId }),
+  extendLicence: (ref, expiresAt) => requestJson<void>("POST", `${licencePath(ref)}/extend`, { expiresAt }),
+  replaceLicenceKey: (ref) => requestJson<void>("POST", `${licencePath(ref)}/new-key`),
+  saveLicenceActions: (allowed) => requestJson<FluentCartSettings>("PUT", "/settings/fluentcart/licence-actions", { allowed }),
   getFluentCartSettings: () => requestJson<FluentCartSettings>("GET", "/settings/fluentcart"),
   saveFluentCartSettings: (input) => requestJson<FluentCartSettings>("PUT", "/settings/fluentcart", input),
   startFluentCartApproval: (storeUrl) => requestJson<FluentCartApproval>("POST", "/settings/fluentcart/start", { storeUrl }),

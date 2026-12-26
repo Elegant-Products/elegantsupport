@@ -5,10 +5,11 @@ import { storeRecordUrl, type StoreRecordKind } from "../../../../shared/stores"
 import type { StoreConnectorId } from "../../../../shared/types";
 import { Badge, type BadgeTone } from "../../../components/badges";
 
-/** Where a store's records open: its connector and the address of its admin. */
+/** The store a card is about: its connector, the address of its admin, and whether the team may change licences there. */
 export interface StoreAdmin {
   connector: StoreConnectorId;
   adminUrl: string;
+  licenceActions: boolean;
 }
 
 interface PurchaseRecordRowProps {

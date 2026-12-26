@@ -53,7 +53,7 @@ describe("Settings → FluentCart", () => {
   it("starts not connected", async () => {
     const { cookie } = await signedIn();
     const response = await callApi("/settings/fluentcart", withCookie(cookie));
-    expect(await response.json()).toEqual({ connected: false, storeUrl: "", username: "" });
+    expect(await response.json()).toEqual({ connected: false, storeUrl: "", username: "", licenceActions: false });
   });
 
   it("stores the application password encrypted and never returns it", async () => {
@@ -62,7 +62,7 @@ describe("Settings → FluentCart", () => {
     expect(response.status).toBe(200);
     const text = await response.text();
     expect(text).not.toContain("abcd");
-    expect(JSON.parse(text)).toEqual({ connected: true, storeUrl: STORE_URL, username: STORE_USERNAME });
+    expect(JSON.parse(text)).toEqual({ connected: true, storeUrl: STORE_URL, username: STORE_USERNAME, licenceActions: false });
 
     const read = await callApi("/settings/fluentcart", withCookie(cookie));
     expect(await read.text()).not.toContain("abcd");

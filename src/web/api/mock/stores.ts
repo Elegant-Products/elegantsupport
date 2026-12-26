@@ -25,7 +25,17 @@ export function getCustomerPurchases(customerId: Id, refresh: boolean): StorePur
   }
   const snapshot = demoStoreSnapshot(customer.email) ?? emptyStoreSnapshot();
   const storeUrl = store.fluentCart.storeUrl;
-  return [{ connector: "fluentcart", storeName: storeNameOf(storeUrl), storeUrl, snapshot, fetchedAt: readAt, problem: null }];
+  return [
+    {
+      connector: "fluentcart",
+      storeName: storeNameOf(storeUrl),
+      storeUrl,
+      licenceActions: store.fluentCart.licenceActions,
+      snapshot,
+      fetchedAt: readAt,
+      problem: null,
+    },
+  ];
 }
 
 export function saveFluentCartSettings(input: FluentCartSettingsInput): FluentCartSettings {
@@ -38,7 +48,13 @@ export function saveFluentCartSettings(input: FluentCartSettingsInput): FluentCa
   if (!input.applicationPassword && !sameStore) {
     throw new ApiError("Enter the application password for this store and username.", 422);
   }
-  store.fluentCart = { connected: true, storeUrl, username: input.username };
+  const licenceActions = current.storeUrl === storeUrl && current.licenceActions;
+  store.fluentCart = { connected: true, storeUrl, username: input.username, licenceActions };
+  return store.fluentCart;
+}
+
+export function saveLicenceActions(allowed: boolean): FluentCartSettings {
+  store.fluentCart = { ...store.fluentCart, licenceActions: allowed };
   return store.fluentCart;
 }
 
@@ -59,6 +75,6 @@ export function testFluentCartConnection(): StoreConnectionTest {
 }
 
 export function disconnectFluentCart(): void {
-  store.fluentCart = { connected: false, storeUrl: "", username: "" };
+  store.fluentCart = { connected: false, storeUrl: "", username: "", licenceActions: false };
   fetchedAt.clear();
 }

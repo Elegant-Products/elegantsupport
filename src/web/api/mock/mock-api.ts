@@ -516,6 +516,10 @@ export function createMockApi(): ApiClient {
     // The example's store sells plans without licence keys (store-fixtures.ts), so there is never a licence to find.
     getLicenceSites: () => respond("getLicenceSites", () => notFound("licence")),
     copyLicenceKey: () => respond("copyLicenceKey", () => notFound("licence")),
+    removeLicenceSite: () => respond("removeLicenceSite", () => notFound("licence")),
+    extendLicence: () => respond("extendLicence", () => notFound("licence")),
+    replaceLicenceKey: () => respond("replaceLicenceKey", () => notFound("licence")),
+    saveLicenceActions: (allowed) => respond("saveLicenceActions", () => stores.saveLicenceActions(allowed)),
     getFluentCartSettings: () => respond("getFluentCartSettings", () => store.fluentCart),
     saveFluentCartSettings: (input) => respond("saveFluentCartSettings", () => stores.saveFluentCartSettings(input)),
     startFluentCartApproval: (storeUrl) => respond("startFluentCartApproval", () => stores.startFluentCartApproval(storeUrl)),
