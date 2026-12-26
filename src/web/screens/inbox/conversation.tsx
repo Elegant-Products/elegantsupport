@@ -231,7 +231,7 @@ function MessageBlock({ message, customerName }: { message: Message; customerNam
           {relativeTime(message.createdAt, t)}
         </time>
       </header>
-      {message.body !== "" ? <MessageBody body={message.body} /> : null}
+      {message.body !== "" ? <MessageBody body={message.body} markdownLinks={message.kind === "reply"} /> : null}
       {message.signature ? <FormattedText markdown={message.signature} className="border-t border-line pt-3 text-[13px] text-muted" /> : null}
       {message.attachments.length > 0 ? <AttachmentList attachments={message.attachments} /> : null}
       {message.delivery?.status === "failed" ? <NotDelivered problem={message.delivery.problem} /> : null}
@@ -250,14 +250,14 @@ function NotDelivered({ problem }: { problem: string }) {
   );
 }
 
-/** Plain text with paragraphs, links and `inline code`. Customer email HTML is never rendered as-is. */
-function MessageBody({ body }: { body: string }) {
+/** Plain text with paragraphs, links and `inline code`; `markdownLinks` as in LinkedText. Customer email HTML is never rendered as-is. */
+function MessageBody({ body, markdownLinks }: { body: string; markdownLinks: boolean }) {
   const paragraphs = body.split(/\n{2,}/);
   return (
     <div className="flex flex-col gap-2.5 text-sm leading-relaxed text-text">
       {paragraphs.map((paragraph, index) => (
         <p key={index} className="whitespace-pre-line">
-          {withCodeAndLinks(paragraph)}
+          {withCodeAndLinks(paragraph, markdownLinks)}
         </p>
       ))}
     </div>
@@ -265,7 +265,7 @@ function MessageBody({ body }: { body: string }) {
 }
 
 /** The text with each `backticked` part shown as code, and the addresses in the rest as links. */
-function withCodeAndLinks(text: string): ReactNode[] {
+function withCodeAndLinks(text: string, markdownLinks: boolean): ReactNode[] {
   const parts: ReactNode[] = [];
   const pieces = text.split(/(`[^`]+`)/);
   for (let index = 0; index < pieces.length; index += 1) {
@@ -278,7 +278,7 @@ function withCodeAndLinks(text: string): ReactNode[] {
         </code>,
       );
     } else {
-      parts.push(<LinkedText key={index} text={piece} linkClassName="wrap-anywhere text-brand-ink underline" />);
+      parts.push(<LinkedText key={index} text={piece} linkClassName="wrap-anywhere text-brand-ink underline" markdownLinks={markdownLinks} />);
     }
   }
   return parts;

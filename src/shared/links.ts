@@ -3,7 +3,7 @@ export function isWebOrEmailLink(href: string): boolean {
   return /^(https?:|mailto:)/i.test(href);
 }
 
-/** A run of plain text, or a web or email address with where it goes. */
+/** A run of plain text, or a link with where it goes. */
 export interface TextPiece {
   text: string;
   href: string | null;
@@ -36,6 +36,30 @@ export function splitLinks(text: string): TextPiece[] {
   if (end < text.length) {
     pieces.push({ text: text.slice(end), href: null });
   }
+  return pieces;
+}
+
+/** [label](address), with an address that may hold brackets of its own and a title after it. A "!" in front makes it an image. */
+const MARKDOWN_LINK = /!?\[([^[\]\n]+)\]\(((?:https?:\/\/|mailto:)(?:[^\s()]|\([^\s()]*\))+)(?:\s+"[^"\n]*")?\)/gi;
+
+/**
+ * The same for text our own side wrote, where [label](address) is a link that
+ * reads as its label. Never for a customer's text: a label can hide where the
+ * link goes.
+ */
+export function splitMarkdownLinks(text: string): TextPiece[] {
+  const pieces: TextPiece[] = [];
+  let end = 0;
+  for (const match of text.matchAll(MARKDOWN_LINK)) {
+    const [link, label, href] = match;
+    const isImage = link.startsWith("!");
+    if (isImage || !URL.canParse(href)) {
+      continue;
+    }
+    pieces.push(...splitLinks(text.slice(end, match.index)), { text: label, href });
+    end = match.index + link.length;
+  }
+  pieces.push(...splitLinks(text.slice(end)));
   return pieces;
 }
 
