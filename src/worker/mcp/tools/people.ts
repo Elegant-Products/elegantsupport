@@ -25,6 +25,8 @@ const findCustomer = defineTool({
     query: z.string().trim().min(1).max(200).describe("A name, an email address or a company, or part of one."),
   }),
   readOnly: true,
+  destructive: false,
+  openWorld: false,
   permission: "workTickets",
   run: async ({ db, member }, input) => {
     const { total, items } = await listCustomers(db, member, input.query, { offset: 0, limit: MAX_LISTED });
@@ -59,6 +61,8 @@ const getCustomerPurchases = defineTool({
     refresh: z.boolean().optional().describe("True to ask the stores again instead of using an answer from the last 10 minutes."),
   }),
   readOnly: true,
+  destructive: false,
+  openWorld: false,
   permission: "workTickets",
   run: async (context, input) => {
     const email = await emailToLookUp(context, input);
@@ -76,6 +80,8 @@ const getWorkspaceReference = defineTool({
     "Call it once at the start of a session.",
   input: z.object({}),
   readOnly: true,
+  destructive: false,
+  openWorld: false,
   permission: null,
   run: async ({ db, member, now }) => {
     const teammates = [];

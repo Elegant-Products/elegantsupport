@@ -21,6 +21,8 @@ const createTagTool = defineTool({
     "Returns the tag, whose id update_conversation and automation rules take. Check get_workspace_reference first: the tag may already exist.",
   input: newTagSchema,
   readOnly: false,
+  destructive: false,
+  openWorld: false,
   permission: "workTickets",
   run: async ({ env, db, member }, input) => {
     const tag = await createTag(db, member, input);
@@ -35,6 +37,8 @@ const listSavedRepliesTool = defineTool({
   description: "The replies the team has saved to reuse, oldest first: each with its id, name, Markdown body and how often it was used.",
   input: z.object({}),
   readOnly: true,
+  destructive: false,
+  openWorld: false,
   permission: "workTickets",
   run: async ({ db, member }) => {
     const savedReplies = await listSavedReplies(db, member.workspace.id);
@@ -52,6 +56,8 @@ const saveSavedReplyTool = defineTool({
     savedReplyId: z.string().min(1).optional().describe("The saved reply to change, from list_saved_replies. Leave it out to create a new one."),
   }),
   readOnly: false,
+  destructive: true,
+  openWorld: false,
   permission: "workTickets",
   run: async ({ env, db, member, now }, input) => {
     const savedReply = await saveSavedReply(db, member, { id: input.savedReplyId, name: input.name, body: input.body }, now);
@@ -66,6 +72,8 @@ const listAutomationRulesTool = defineTool({
   description: "Every automation rule in the order they run: its id, name, whether it is on, trigger, conditions, actions, and how often and when it last ran.",
   input: z.object({}),
   readOnly: true,
+  destructive: false,
+  openWorld: false,
   permission: null,
   run: async ({ db, member }) => {
     const rules = await listAutomationRules(db, member.workspace.id);
@@ -83,6 +91,8 @@ const saveAutomationRuleTool = defineTool({
     "A rule that is on acts on real conversations straight away, and sendSavedReply writes to the customer: save it with enabled false when unsure.",
   input: automationRuleInputSchema,
   readOnly: false,
+  destructive: true,
+  openWorld: true,
   permission: "manageSettings",
   run: ({ db, member }, input) => saveAutomationRule(db, member.workspace.id, input),
 });
@@ -93,6 +103,8 @@ const reorderAutomationRulesTool = defineTool({
   description: "Puts the automation rules in this order, which is the order they run in. Name every rule from list_automation_rules exactly once.",
   input: automationRuleOrderSchema,
   readOnly: false,
+  destructive: true,
+  openWorld: true,
   permission: "manageSettings",
   run: async ({ db, member }, input) => {
     const rules = await reorderAutomationRules(db, member.workspace.id, input.ruleIds);
@@ -112,6 +124,8 @@ const moveToTrashTool = defineTool({
     id: z.string().min(1).describe("The record's id."),
   }),
   readOnly: false,
+  destructive: true,
+  openWorld: false,
   // Each kind needs its own permission, which moveToTrash checks.
   permission: null,
   run: async ({ env, db, member, now }, input) => {

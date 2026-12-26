@@ -253,7 +253,12 @@ function listTools(members: SignedInMember[]) {
       title: tool.title,
       description: tool.description,
       inputSchema: inputSchemaOf(tool, members),
-      annotations: { title: tool.title, readOnlyHint: tool.readOnly },
+      annotations: {
+        title: tool.title,
+        readOnlyHint: tool.readOnly,
+        destructiveHint: tool.destructive,
+        openWorldHint: tool.openWorld,
+      },
     });
   }
   return { tools: listed };

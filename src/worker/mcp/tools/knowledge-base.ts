@@ -33,6 +33,8 @@ const searchKnowledgeBase = defineTool({
     query: z.string().trim().min(SEARCH_MIN_LENGTH).max(200).describe(`At least ${SEARCH_MIN_LENGTH} characters.`),
   }),
   readOnly: true,
+  destructive: false,
+  openWorld: false,
   permission: null,
   run: async ({ db, member }, input) => {
     const articles = await searchArticles(db, member.workspace.id, input.query.toLowerCase());
@@ -51,6 +53,8 @@ const listArticles = defineTool({
     status: articleInputSchema.shape.status.optional().describe("Only drafts, or only published articles."),
   }),
   readOnly: true,
+  destructive: false,
+  openWorld: false,
   permission: null,
   run: async ({ db, member }, input) => {
     const matching = [];
@@ -74,6 +78,8 @@ const getArticle = defineTool({
     "A published article in a public category is on the help centre; a draft is seen only by teammates.",
   input: z.object({ articleId }),
   readOnly: true,
+  destructive: false,
+  openWorld: false,
   permission: null,
   run: ({ db, member }, input) => getKbArticle(db, member.workspace.id, input.articleId),
 });
@@ -89,6 +95,8 @@ const saveDraftArticle = defineTool({
     articleId: articleId.optional().describe("The draft to update. Leave it out to create a new draft."),
   }),
   readOnly: false,
+  destructive: true,
+  openWorld: false,
   permission: "editKnowledgeBase",
   run: async ({ db, member, now }, input) => {
     if (input.articleId) {
@@ -110,6 +118,8 @@ const publishArticle = defineTool({
     "Change it afterwards with update_published_article; only a teammate can take it down, in the dashboard.",
   input: z.object({ articleId }),
   readOnly: false,
+  destructive: true,
+  openWorld: true,
   permission: "editKnowledgeBase",
   run: async ({ db, member, now }, input) => {
     const draft = await getKbArticle(db, member.workspace.id, input.articleId);
@@ -135,6 +145,8 @@ const updatePublishedArticle = defineTool({
     "A category that isn't public takes the article off the help centre. For a draft, use save_draft_article.",
   input: articleInputSchema.pick({ categoryId: true, title: true, body: true }).partial().extend({ articleId }),
   readOnly: false,
+  destructive: true,
+  openWorld: true,
   permission: "editKnowledgeBase",
   run: async ({ db, member, now }, input) => {
     const existing = await getKbArticle(db, member.workspace.id, input.articleId);
@@ -159,6 +171,8 @@ const createCategory = defineTool({
     "Check get_workspace_reference first: the category you want may already exist.",
   input: categoryInputSchema,
   readOnly: false,
+  destructive: false,
+  openWorld: false,
   permission: "editKnowledgeBase",
   run: ({ db, member, now }, input) => createKbCategory(db, member.workspace, input, now),
 });
@@ -173,6 +187,8 @@ const updateCategory = defineTool({
     "keeping the ones that shouldn't change. Its help centre address follows the new name, and the old address redirects to it.",
   input: categoryInputSchema.extend({ categoryId }),
   readOnly: false,
+  destructive: true,
+  openWorld: true,
   permission: "editKnowledgeBase",
   run: ({ db, member }, input) => {
     const { categoryId: id, ...changes } = input;
@@ -190,6 +206,8 @@ const reorderCategories = defineTool({
     categoryIds: z.array(z.string().min(1)).min(1).max(500).describe("Every category's id, in the new order."),
   }),
   readOnly: false,
+  destructive: true,
+  openWorld: true,
   permission: "editKnowledgeBase",
   run: async ({ db, member }, input) => {
     const categories = await reorderKbCategories(db, member.workspace.id, input.categoryIds);
@@ -205,6 +223,8 @@ const deleteCategory = defineTool({
     "a category with articles, drafts or articles in Trash included, is refused, so move them first. It can't be undone.",
   input: z.object({ categoryId }),
   readOnly: false,
+  destructive: true,
+  openWorld: true,
   permission: "editKnowledgeBase",
   run: async ({ db, member, now }, input) => {
     await deleteKbCategory(db, member.workspace.id, input.categoryId, now);

@@ -37,6 +37,8 @@ const listConversations = defineTool({
     tagId: z.string().min(1).optional().describe("Only conversations with this tag."),
   }),
   readOnly: true,
+  destructive: false,
+  openWorld: false,
   permission: "workTickets",
   run: async (context, input) => {
     return listed(context, { view: input.view, mailboxId: input.mailboxId, tagId: input.tagId });
@@ -55,6 +57,8 @@ const searchConversations = defineTool({
     view: inboxViewSchema.default("all").describe("Which inbox view to search. Defaults to all (open and pending)."),
   }),
   readOnly: true,
+  destructive: false,
+  openWorld: false,
   permission: "workTickets",
   run: async (context, input) => {
     return listed(context, { view: input.view, search: input.query });
@@ -71,6 +75,8 @@ const getConversation = defineTool({
     "Reading here doesn't mark it read for your teammates.",
   input: z.object({ conversationId }),
   readOnly: true,
+  destructive: false,
+  openWorld: false,
   permission: "workTickets",
   run: ({ db, member }, input) => getFullTicket(db, member.workspace.id, input.conversationId),
 });
@@ -87,6 +93,8 @@ const addMessage = defineTool({
     body: z.string().trim().min(1).max(20_000).describe("The message, in Markdown."),
   }),
   readOnly: false,
+  destructive: true,
+  openWorld: true,
   permission: "workTickets",
   run: ({ env, db, member, now }, input) => {
     return addAgentMessage(env, db, member, input.conversationId, { kind: input.kind, body: input.body, attachmentIds: [] }, now);
@@ -104,6 +112,8 @@ const updateConversation = defineTool({
     "Closing may email the customer a satisfaction survey, as it does from the inbox.",
   input: ticketPatchSchema.extend({ conversationId }),
   readOnly: false,
+  destructive: true,
+  openWorld: true,
   permission: "workTickets",
   run: ({ env, db, member, now }, input) => {
     const { conversationId: id, ...changes } = input;
@@ -123,6 +133,8 @@ const trashConversation = defineTool({
     "Use it for spam, tests and duplicates; to finish a real conversation, close it with update_conversation instead.",
   input: z.object({ conversationId }),
   readOnly: false,
+  destructive: true,
+  openWorld: false,
   permission: trashKinds.conversation.permission,
   run: async ({ env, db, member, now }, input) => {
     await moveToTrash(env, db, member, trashKinds.conversation, input.conversationId, now);

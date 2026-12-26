@@ -9,6 +9,8 @@ const listWorkspaces = defineTool({
     "When there are several, every other tool needs one of these ids as workspaceId.",
   input: z.object({}),
   readOnly: true,
+  destructive: false,
+  openWorld: false,
   permission: null,
   outsideWorkspaces: true,
   run: async ({ members }) => {

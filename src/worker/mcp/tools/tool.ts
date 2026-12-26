@@ -28,6 +28,10 @@ export interface McpTool {
   input: z.ZodObject;
   /** True for tools that only read. */
   readOnly: boolean;
+  /** True when a call can overwrite, remove or send something the agent can't take back. False for reading, and for only adding. */
+  destructive: boolean;
+  /** True when a call can reach customers or the public: an email, a chat, the widget or the help centre. */
+  openWorld: boolean;
   /** What the caller's role must allow, the same as the matching REST route; null when every member may. */
   permission: Permission | null;
   /** True for a tool about the connection itself, which takes no workspaceId when the caller reaches several workspaces. */
@@ -42,6 +46,8 @@ interface ToolDefinition<Input extends z.ZodObject> {
   description: string;
   input: Input;
   readOnly: boolean;
+  destructive: boolean;
+  openWorld: boolean;
   permission: Permission | null;
   outsideWorkspaces?: boolean;
   run(context: ToolContext, input: z.output<Input>): Promise<object>;

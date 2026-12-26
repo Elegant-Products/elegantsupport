@@ -44,6 +44,8 @@ const getWorkspaceSettings = defineTool({
     "setup lists the first-run steps already done. Read this before changing a setting.",
   input: z.object({}),
   readOnly: true,
+  destructive: false,
+  openWorld: false,
   permission: null,
   run: async ({ env, db, member, now }) => {
     const { workspace } = member;
@@ -70,6 +72,8 @@ const updateWorkspaceDetails = defineTool({
     "Leave out what shouldn't change. Customers see the name, color and logo in emails, the widget and the help centre.",
   input: workspacePatchSchema,
   readOnly: false,
+  destructive: true,
+  openWorld: true,
   permission: "manageSettings",
   run: ({ db, member }, input) => {
     requireChanges(input);
@@ -87,6 +91,8 @@ const updateBusinessHours = defineTool({
     "Its answersEmail says whether people who write in by email get it too, or only people using the widget. Changing awayReply takes all of its fields.",
   input: businessHoursSchema.partial().extend({ days: businessHoursSchema.shape.days.partial().optional() }),
   readOnly: false,
+  destructive: true,
+  openWorld: true,
   permission: "manageSettings",
   run: async ({ db, member, now }, input) => {
     requireChanges(input);
@@ -104,6 +110,8 @@ const updateAutoClose = defineTool({
     "Conversations already past the limit close within the hour, and closing may email the customer a satisfaction survey.",
   input: autoCloseSchema.partial(),
   readOnly: false,
+  destructive: true,
+  openWorld: true,
   permission: "manageSettings",
   run: async ({ db, member, now }, input) => {
     requireChanges(input);
@@ -120,6 +128,8 @@ const updateSatisfactionSettings = defineTool({
     `and how many hours after closing it goes out (${SATISFACTION_DELAY_HOURS.join(", ")}). Leave out what shouldn't change.`,
   input: satisfactionSchema.partial(),
   readOnly: false,
+  destructive: true,
+  openWorld: true,
   permission: "manageSettings",
   run: async ({ db, member, now }, input) => {
     requireChanges(input);
@@ -137,6 +147,8 @@ const updateHelpCentreSettings = defineTool({
     "A public category shows its published articles to anyone; drafts stay private.",
   input: helpCentreSettingsSchema.partial(),
   readOnly: false,
+  destructive: true,
+  openWorld: true,
   permission: "manageSettings",
   run: async ({ env, db, member, now }, input) => {
     requireChanges(input);
@@ -155,6 +167,8 @@ const updateWidgetSettings = defineTool({
     "It takes effect on the live website straight away.",
   input: widgetSettingsSchema.partial(),
   readOnly: false,
+  destructive: true,
+  openWorld: true,
   permission: "manageSettings",
   run: async ({ env, db, member, now }, input) => {
     requireChanges(input);
@@ -173,6 +187,8 @@ const updateAiSettings = defineTool({
     "Leave out what shouldn't change. The provider and its API key are set in the dashboard, in Settings → AI teammate.",
   input: aiSettingsSchema.omit({ provider: true, apiKey: true, removeApiKey: true }).partial(),
   readOnly: false,
+  destructive: true,
+  openWorld: true,
   permission: "manageSettings",
   run: async ({ env, db, member, now }, input) => {
     requireChanges(input);
