@@ -89,6 +89,7 @@
   "toast": {
     "moved": "{{name}} moved to Trash",
     "undo": "Undo",
+    "moveFailed": "Couldn't move {{name}} to trash. Check your connection and try again.",
     "undoFailed": "Couldn't put {{name}} back. Check your connection and try again.",
     "retry": "Try again",
     "restored": "{{name}} restored",

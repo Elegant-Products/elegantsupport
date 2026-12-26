@@ -26,7 +26,7 @@ interface SnoozeModalProps {
 /** "Snooze until…": later today, tomorrow morning, next week, or a date and time of the agent's own. */
 export function SnoozeModal({ ticket, open, onClose, onSnoozed }: SnoozeModalProps) {
   const { t } = useTranslation("inbox");
-  const changes = useTicketChanges(ticket.id);
+  const changes = useTicketChanges(ticket);
   const [now] = useState(() => new Date());
   const presets = snoozePresets(now);
   const [choice, setChoice] = useState<SnoozeChoice>(presets[0].preset);

@@ -17,6 +17,7 @@ import type {
   CoreSetupStepId,
   DataExport,
   Id,
+  KbCategory,
   KbCategoryInput,
   LiveEvent,
   LiveRecords,
@@ -32,7 +33,8 @@ import type {
 } from "../../shared/types";
 import { api, type AcceptInviteInput } from "./index";
 import { turnOffPush, turnOnPush } from "../notifications/push";
-import { putBackLists, showChangeInLists, snapshotLists } from "./bulk-cache";
+import { putBackLists, showChangeInLists, snapshotLists, withChange, withPatch } from "./ticket-cache";
+import { inIdOrder } from "../lib/reorder";
 import type { ListPage } from "../../shared/pages";
 
 /**
@@ -313,14 +315,89 @@ export const useChangePassword = () => useMutation({ mutationFn: api.changePassw
 export const useInviteAgent = () => useApiMutation(api.inviteAgent, [keys.agents]);
 export const useUpdateAgentRole = () => useApiMutation((input: { agentId: Id; roleId: Id }) => api.updateAgentRole(input.agentId, input.roleId), [keys.agents]);
 
+/**
+ * A mutation whose result shows straight away: `preview` changes the loaded
+ * query to how it will look, and the save follows. If saving fails, the query
+ * goes back to what was saved and the mutation's error says why.
+ */
+export function useOptimisticMutation<TInput, TData>(
+  mutationFn: (input: TInput) => Promise<unknown>,
+  queryKey: QueryKey,
+  preview: (current: TData, input: TInput) => TData,
+) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn,
+    onMutate: async (input: TInput) => {
+      await queryClient.cancelQueries({ queryKey });
+      const before = queryClient.getQueryData<TData>(queryKey);
+      if (before !== undefined) {
+        queryClient.setQueryData<TData>(queryKey, preview(before, input));
+      }
+      return { before };
+    },
+    onError: (_error, _input, context) => {
+      if (context?.before !== undefined) {
+        queryClient.setQueryData<TData>(queryKey, context.before);
+      }
+    },
+    onSettled: () => queryClient.invalidateQueries({ queryKey }),
+  });
+}
+
 // Saving a team changes its members' teamIds too, so both lists refresh.
 export const useSaveTeam = () => useApiMutation(api.saveTeam, [keys.teams, keys.agents]);
 
 export const useCreateMailbox = () => useApiMutation(api.createMailbox, [keys.mailboxes]);
 export const useCreateTag = () => useApiMutation(api.createTag, [keys.tags]);
 
-export const useUpdateTicket = () =>
-  useApiMutation((input: { ticketId: Id; patch: TicketPatch }) => api.updateTicket(input.ticketId, input.patch), [keys.tickets, keys.inboxCounts]);
+const TICKET_UPDATE_KEY = ["update-ticket"];
+
+function currentAgentIdFrom(queryClient: QueryClient): Id {
+  return queryClient.getQueryData<Agent>(keys.currentAgent)?.id ?? "";
+}
+
+/**
+ * Changes one ticket's properties. The ticket and the lists show the change
+ * straight away (ticket-cache.ts); if saving fails they go back. They refresh
+ * once the last change in flight is done, so an earlier one's answer never
+ * hides a later one.
+ */
+export function useUpdateTicket() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationKey: TICKET_UPDATE_KEY,
+    mutationFn: (input: { ticketId: Id; patch: TicketPatch }) => api.updateTicket(input.ticketId, input.patch),
+    onMutate: async (input) => {
+      await queryClient.cancelQueries({ queryKey: keys.tickets });
+      const ticketKey = keys.ticket(input.ticketId);
+      const ticket = queryClient.getQueryData<Ticket>(ticketKey);
+      const lists = snapshotLists(queryClient);
+      if (ticket) {
+        queryClient.setQueryData(ticketKey, withPatch(ticket, input.patch));
+      }
+      showChangeInLists(queryClient, new Set([input.ticketId]), (listed) => withPatch(listed, input.patch), currentAgentIdFrom(queryClient));
+      return { ticket, lists };
+    },
+    onError: (_error, input, context) => {
+      if (!context) {
+        return;
+      }
+      if (context.ticket) {
+        queryClient.setQueryData(keys.ticket(input.ticketId), context.ticket);
+      }
+      putBackLists(queryClient, context.lists);
+    },
+    // Not awaited, so the screen can say what happened as soon as the server answers.
+    onSettled: () => {
+      const isLastInFlight = queryClient.isMutating({ mutationKey: TICKET_UPDATE_KEY }) === 1;
+      if (isLastInFlight) {
+        void queryClient.invalidateQueries({ queryKey: keys.tickets });
+        void queryClient.invalidateQueries({ queryKey: keys.inboxCounts });
+      }
+    },
+  });
+}
 
 interface NewMessageInput {
   ticketId: Id;
@@ -440,15 +517,15 @@ function succeededIds(ticketIds: Id[], failedIds: Set<Id>): Set<Id> {
 }
 
 /**
- * One change to many tickets. The lists show it straight away (bulk-cache.ts);
+ * One change to many tickets. The lists show it straight away (ticket-cache.ts);
  * if the call fails they go back, and if some tickets fail only those go back.
  * Moving to Trash and back reaches the Trash lists too, so every query refreshes then.
  */
 export function useBulkUpdateTickets() {
   const queryClient = useQueryClient();
 
-  function currentAgentId(): Id {
-    return queryClient.getQueryData<Agent>(keys.currentAgent)?.id ?? "";
+  function showInLists(ticketIds: Set<Id>, change: BulkTicketChange) {
+    showChangeInLists(queryClient, ticketIds, (ticket) => withChange(ticket, change), currentAgentIdFrom(queryClient));
   }
 
   return useMutation({
@@ -456,7 +533,7 @@ export function useBulkUpdateTickets() {
     onMutate: async (input) => {
       await queryClient.cancelQueries({ queryKey: keys.tickets });
       const snapshot = snapshotLists(queryClient);
-      showChangeInLists(queryClient, new Set(input.ticketIds), input.change, currentAgentId());
+      showInLists(new Set(input.ticketIds), input.change);
       return { snapshot };
     },
     onSuccess: (result, input, context) => {
@@ -465,7 +542,7 @@ export function useBulkUpdateTickets() {
       }
       const failedIds = new Set(result.failed.map((failure) => failure.ticketId));
       putBackLists(queryClient, context.snapshot);
-      showChangeInLists(queryClient, succeededIds(input.ticketIds, failedIds), input.change, currentAgentId());
+      showInLists(succeededIds(input.ticketIds, failedIds), input.change);
     },
     onError: (_error, _input, context) => {
       if (context) {
@@ -609,7 +686,8 @@ export const useSaveKbArticle = () => useApiMutation(api.saveKbArticle, [keys.kb
 export const useCreateKbCategory = () => useApiMutation(api.createKbCategory, [keys.kbCategories]);
 export const useUpdateKbCategory = () =>
   useApiMutation((change: { categoryId: Id; input: KbCategoryInput }) => api.updateKbCategory(change.categoryId, change.input), [keys.kbCategories]);
-export const useReorderKbCategories = () => useApiMutation(api.reorderKbCategories, [keys.kbCategories]);
+/** Saves a new order for the categories, shown straight away. */
+export const useReorderKbCategories = () => useOptimisticMutation(api.reorderKbCategories, keys.kbCategories, inIdOrder<KbCategory>);
 export const useDeleteKbCategory = () => useApiMutation(api.deleteKbCategory, [keys.kbCategories, keys.helpCentreSettings]);
 export const useUploadImage = () => useMutation({ mutationFn: api.uploadImage });
 
@@ -705,22 +783,6 @@ export function useTrashLists(kinds: TrashKind[]) {
 export interface TrashItemRef {
   kind: TrashKind;
   id: Id;
-}
-
-/**
- * Moves a record to Trash. A Trash action reaches many lists at once (a
- * trashed agent's tickets become unassigned, a trashed tag leaves its
- * tickets), so every loaded query refreshes. Not awaited: the screen moves on
- * (to the next ticket, back to the list) straight away.
- */
-export function useMoveToTrash() {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: (item: TrashItemRef) => api.moveToTrash(item.kind, item.id),
-    onSuccess: () => {
-      void queryClient.invalidateQueries();
-    },
-  });
 }
 
 /** A Trash action that finishes once every loaded query has refreshed, so a row stays pending until the lists are current. */

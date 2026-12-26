@@ -6,9 +6,9 @@ import { phoneTapHeight } from "./tap-area";
 /**
  * Small messages that dismiss themselves: "Reply sent", "Copied".
  * Only for things the user can safely miss. Errors that need action go
- * inline, next to the control that failed. The one error toast is for a
- * failure after the control is gone (an Undo pressed on another page), and it
- * always carries a Retry button.
+ * inline, next to the control that failed. An error toast is only for a
+ * failure when the agent may have moved on (an Undo pressed on another page,
+ * or a change that showed before it was saved), and it always carries a Retry button.
  */
 
 /** One button on a toast, such as "Open" on "New chat from Elena". */

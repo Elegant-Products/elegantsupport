@@ -58,7 +58,7 @@ function ReplyComposer({ ticket }: { ticket: Ticket }) {
   const [sendingAfter, setSendingAfter] = useState<AfterSend | null>(null);
   const fileDrop = useFileDrop(addFiles);
   const addMessage = useAddMessage();
-  const changes = useTicketChanges(ticket.id);
+  const changes = useTicketChanges(ticket);
   const endChat = useEndChat();
   const draftAiReply = useDraftAiReply();
   const textareaRef = useRef<HTMLTextAreaElement>(null);

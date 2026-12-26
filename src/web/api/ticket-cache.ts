@@ -1,13 +1,13 @@
 import type { InfiniteData, QueryClient, QueryKey } from "@tanstack/react-query";
-import type { BulkTicketChange, Id, TicketFilter, TicketSummary } from "../../shared/types";
+import type { BulkTicketChange, Id, TicketFilter, TicketPatch, TicketSummary } from "../../shared/types";
 import { isInView } from "../../shared/inbox-views";
 import type { ListPage } from "../../shared/pages";
 
 /**
- * How a bulk change shows in the loaded ticket lists before the server
- * answers: changed tickets update, and leave any list whose view they no
- * longer belong in. useBulkUpdateTickets (queries.ts) puts the lists back if
- * the change fails.
+ * How a change to one ticket or many shows in the loaded ticket lists before
+ * the server answers: changed tickets update, and leave any list whose view
+ * they no longer belong in. useUpdateTicket and useBulkUpdateTickets
+ * (queries.ts) put the lists back if the change fails.
  */
 
 const LIST_PREFIX: QueryKey = ["tickets", "list"];
@@ -25,21 +25,28 @@ function withTag(tagIds: Id[], tagId: Id): Id[] {
   return [...tagIds, tagId];
 }
 
-/** The ticket as the server will return it after the change. */
+/** The ticket as the server will return it after the patch (worker/domain/tickets.ts → changeTicket). Works on a summary or a whole ticket. */
+export function withPatch<AnyTicket extends TicketSummary>(ticket: AnyTicket, patch: TicketPatch): AnyTicket {
+  const patched = { ...ticket, ...patch };
+  if (patch.status === "closed") {
+    // A closed ticket has nothing to come back for, so its snooze ends, and so does its live chat.
+    patched.snoozedUntil = null;
+    if (ticket.chat) {
+      patched.chat = { ...ticket.chat, status: "ended", waitingSince: null, customerOnline: false, customerTyping: false };
+    }
+  }
+  return patched;
+}
+
+/** The ticket as the server will return it after the bulk change. */
 export function withChange(ticket: TicketSummary, change: BulkTicketChange): TicketSummary {
   switch (change.kind) {
     case "assign":
-      return { ...ticket, assignee: change.assignee };
-    case "status": {
-      // A closed ticket has nothing to come back for, so its snooze ends.
-      let snoozedUntil = ticket.snoozedUntil;
-      if (change.status === "closed") {
-        snoozedUntil = null;
-      }
-      return { ...ticket, status: change.status, snoozedUntil };
-    }
+      return withPatch(ticket, { assignee: change.assignee });
+    case "status":
+      return withPatch(ticket, { status: change.status });
     case "priority":
-      return { ...ticket, priority: change.priority };
+      return withPatch(ticket, { priority: change.priority });
     case "addTag":
       return { ...ticket, tagIds: withTag(ticket.tagIds, change.tagId) };
     case "removeTag":
@@ -51,19 +58,22 @@ export function withChange(ticket: TicketSummary, change: BulkTicketChange): Tic
   }
 }
 
+/** Works out how one changed ticket will look. */
+type ChangeTicket = (ticket: TicketSummary) => TicketSummary;
+
 function belongsInList(ticket: TicketSummary, filter: TicketFilter, currentAgentId: Id): boolean {
   return ticket.trashedAt === null && isInView(ticket, filter.view, currentAgentId);
 }
 
 /** One page's tickets with the change shown: changed tickets update, and those that left the view go. */
-function changedTickets(tickets: TicketSummary[], filter: TicketFilter, ticketIds: Set<Id>, change: BulkTicketChange, currentAgentId: Id): TicketSummary[] {
+function changedTickets(tickets: TicketSummary[], filter: TicketFilter, ticketIds: Set<Id>, changeTicket: ChangeTicket, currentAgentId: Id): TicketSummary[] {
   const shown: TicketSummary[] = [];
   for (const ticket of tickets) {
     if (!ticketIds.has(ticket.id)) {
       shown.push(ticket);
       continue;
     }
-    const changed = withChange(ticket, change);
+    const changed = changeTicket(ticket);
     if (belongsInList(changed, filter, currentAgentId)) {
       shown.push(changed);
     }
@@ -72,11 +82,11 @@ function changedTickets(tickets: TicketSummary[], filter: TicketFilter, ticketId
 }
 
 /** Every loaded page with the change shown. The view's total drops by the tickets that left it. */
-function changedList(list: CachedList, filter: TicketFilter, ticketIds: Set<Id>, change: BulkTicketChange, currentAgentId: Id): CachedList {
+function changedList(list: CachedList, filter: TicketFilter, ticketIds: Set<Id>, changeTicket: ChangeTicket, currentAgentId: Id): CachedList {
   const changedItems: TicketSummary[][] = [];
   let removed = 0;
   for (const page of list.pages) {
-    const items = changedTickets(page.items, filter, ticketIds, change, currentAgentId);
+    const items = changedTickets(page.items, filter, ticketIds, changeTicket, currentAgentId);
     removed += page.items.length - items.length;
     changedItems.push(items);
   }
@@ -92,13 +102,13 @@ export function snapshotLists(queryClient: QueryClient): ListSnapshot {
 }
 
 /** Shows the change to these tickets in every loaded list. */
-export function showChangeInLists(queryClient: QueryClient, ticketIds: Set<Id>, change: BulkTicketChange, currentAgentId: Id): void {
+export function showChangeInLists(queryClient: QueryClient, ticketIds: Set<Id>, changeTicket: ChangeTicket, currentAgentId: Id): void {
   for (const [queryKey, list] of snapshotLists(queryClient)) {
     if (!list) {
       continue;
     }
     const filter = queryKey[2] as TicketFilter;
-    queryClient.setQueryData(queryKey, changedList(list, filter, ticketIds, change, currentAgentId));
+    queryClient.setQueryData(queryKey, changedList(list, filter, ticketIds, changeTicket, currentAgentId));
   }
 }
 

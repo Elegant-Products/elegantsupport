@@ -1,7 +1,8 @@
 import { useNavigate } from "react-router";
 import { useTranslation } from "react-i18next";
 import type { TrashItemRef } from "../api/queries";
-import { useMoveToTrash, useRestoreFromTrash } from "../api/queries";
+import { useRestoreFromTrash } from "../api/queries";
+import { useMoveToTrash } from "../api/trash-queries";
 import { useToast } from "../components/toast";
 import { getTrashKind } from "../extensions";
 import { errorMessage } from "../lib/validation";
@@ -18,8 +19,9 @@ interface RestoreOptions {
 
 /**
  * Moving to Trash and restoring, the same everywhere. Moving needs no
- * confirmation because the toast offers Undo. A failure is returned as
- * `error`, for the screen to show next to the control that was used.
+ * confirmation because the toast offers Undo. The record leaves its list
+ * straight away. A failure puts it back and is returned as `error`, for the
+ * screen to show next to the control that was used.
  *
  * The toasts wait on mutateAsync rather than mutate's callbacks, so they still
  * show when the screen has gone by then: the restored row has left the Trash
@@ -61,15 +63,22 @@ export function useTrashActions() {
     }
   }
 
-  /** Moves the record to Trash, then runs `onMoved` (e.g. to leave its page) and offers Undo. */
-  async function moveToTrash(target: TrashTarget, onMoved?: () => void) {
+  /**
+   * Moves the record to Trash and offers Undo. `leavePage` runs straight away,
+   * without waiting for the save, so a failure is then said in a toast that offers Retry.
+   */
+  async function moveToTrash(target: TrashTarget, leavePage?: () => void) {
+    const move = moveMutation.mutateAsync(target);
+    leavePage?.();
     try {
-      await moveMutation.mutateAsync(target);
+      await move;
     } catch {
-      // Shown by the screen, read from `error`.
+      if (leavePage) {
+        showToast(t("toast.moveFailed", { name: target.name }), "error", { label: t("toast.retry"), onSelect: () => void moveToTrash(target, () => {}) });
+      }
+      // Without a page to leave, the screen shows it, read from `error`.
       return;
     }
-    onMoved?.();
     showToast(t("toast.moved", { name: target.name }), "success", { label: t("toast.undo"), onSelect: () => void undoMove(target) });
   }
 

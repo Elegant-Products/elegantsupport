@@ -92,6 +92,7 @@
     "assigned": "Assigned to {{name}}",
     "unassigned": "Ticket unassigned",
     "updateFailed": "Couldn't update the ticket. Try again.",
+    "changeFailed": "Couldn't update #{{number}}. Check your connection and try again.",
     "notFoundTitle": "This ticket doesn't exist",
     "notFoundBody": "It may have been deleted or merged into another ticket.",
     "close": "Close ticket",

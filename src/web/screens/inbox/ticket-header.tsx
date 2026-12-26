@@ -5,8 +5,6 @@ import { AlarmClock, Check, ChevronDown, Ellipsis, Merge, Trash2 } from "lucide-
 import type { Ticket } from "../../../shared/types";
 import { useCurrentAgent, useTickets } from "../../api/queries";
 import { Button, IconButton } from "../../components/button";
-import { errorMessage } from "../../lib/validation";
-import { InlineMessage } from "../../components/states";
 import { Menu, MenuItem } from "../../components/menu";
 import { formatDateTime } from "../../lib/format";
 import { MergeModal } from "./merge-modal";
@@ -35,7 +33,7 @@ import { useCanTrash } from "../../lib/permissions";
 export function TicketHeader({ ticket }: { ticket: Ticket }) {
   const { t } = useTranslation("inbox");
   const navigate = useNavigate();
-  const changes = useTicketChanges(ticket.id);
+  const changes = useTicketChanges(ticket);
   const me = useCurrentAgent();
   const filter = useInboxFilter();
   const listedTickets = useTickets(filter);
@@ -104,8 +102,6 @@ export function TicketHeader({ ticket }: { ticket: Ticket }) {
           <TicketProperties ticket={ticket} />
         </div>
       ) : null}
-      {changes.error ? <InlineMessage tone="error">{errorMessage(changes.error, t("ticket.updateFailed"))}</InlineMessage> : null}
-      {trash.error ? <InlineMessage tone="error">{trash.error}</InlineMessage> : null}
       {openModal === "snooze" ? (
         <SnoozeModal
           ticket={ticket}
