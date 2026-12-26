@@ -14,6 +14,7 @@ import {
   countArticleView,
   findArticlePage,
   findCollectionPage,
+  findRenamedArticleSlug,
   findRenamedCollectionSlug,
   loadPublicHelpCentre,
   presentMenu,
@@ -166,8 +167,14 @@ helpCentreApp.get("/collections/:slug", async (context) => {
 
 helpCentreApp.get("/articles/:slug", async (context) => {
   const { db, help, page } = context.var;
-  const article = findArticlePage(help, context.req.param("slug"));
+  const slug = context.req.param("slug");
+  const article = findArticlePage(help, slug);
   if (!article) {
+    // A renamed article's old address moves for good to its new one.
+    const currentSlug = await findRenamedArticleSlug(db, help, slug);
+    if (currentSlug) {
+      return context.redirect(pageLink(helpCentrePaths.article(currentSlug)), 301);
+    }
     return notFoundPage(context);
   }
   // An agent's preview isn't a reader's visit.

@@ -1,7 +1,7 @@
 import { and, asc, count, desc, eq, gt, isNotNull, isNull, ne, type SQL, sql } from "drizzle-orm";
 import type { Id, KbArticle, KbArticleInput, KbCategory, KbCategoryInput, Workspace } from "../../shared/types";
 import { runTogether, type Db, type Statement } from "../db/client";
-import { agents, kbArticles, kbCategories, kbCategoryOldSlugs, users } from "../db/schema";
+import { agents, kbArticleOldSlugs, kbArticles, kbCategories, kbCategoryOldSlugs, users } from "../db/schema";
 import type { SignedInMember } from "../env";
 import { notFound, RequestError } from "../lib/errors";
 import { newId } from "../lib/ids";
@@ -299,9 +299,23 @@ function checkPublishable(input: KbArticleInput): void {
   }
 }
 
+/** An article that takes an address another article used to have wins it: that old address stops redirecting. */
+function forgetOldArticleSlug(db: Db, workspaceId: Id, slug: string): Statement {
+  return db.delete(kbArticleOldSlugs).where(and(eq(kbArticleOldSlugs.workspaceId, workspaceId), eq(kbArticleOldSlugs.slug, slug)));
+}
+
+/** Keeps a renamed article's previous slug, so its old help centre address redirects to the new one. */
+function keepOldArticleSlug(db: Db, workspaceId: Id, slug: string, articleId: Id): Statement {
+  return db
+    .insert(kbArticleOldSlugs)
+    .values({ workspaceId, slug, articleId })
+    .onConflictDoUpdate({ target: [kbArticleOldSlugs.workspaceId, kbArticleOldSlugs.slug], set: { articleId } });
+}
+
 /**
  * Creates an article, or updates it when `input.id` is given. The slug
- * follows the title (`shared/slugs.ts`, which the mock uses too). A new article's author is the
+ * follows the title (`shared/slugs.ts`, which the mock uses too); a renamed article keeps its
+ * old slug as well, so links to its old address still reach it. A new article's author is the
  * agent saving it; an update keeps the author, the views and the votes.
  */
 export async function saveKbArticle(db: Db, member: SignedInMember, input: KbArticleInput, now: Date): Promise<KbArticle> {
@@ -311,18 +325,24 @@ export async function saveKbArticle(db: Db, member: SignedInMember, input: KbArt
   const updatedAt = isoTime(now);
 
   if (input.id) {
-    await findArticleRow(db, workspaceId, input.id);
+    const existing = await findArticleRow(db, workspaceId, input.id);
     const slug = await uniqueSlug(db, workspaceId, input.title, input.id);
-    await db
-      .update(kbArticles)
-      .set({ categoryId: input.categoryId, title: input.title, body: input.body, status: input.status, slug, updatedAt })
-      .where(and(eq(kbArticles.workspaceId, workspaceId), eq(kbArticles.id, input.id)));
+    const statements: Statement[] = [
+      db
+        .update(kbArticles)
+        .set({ categoryId: input.categoryId, title: input.title, body: input.body, status: input.status, slug, updatedAt })
+        .where(and(eq(kbArticles.workspaceId, workspaceId), eq(kbArticles.id, input.id))),
+    ];
+    if (slug !== existing.slug) {
+      statements.push(forgetOldArticleSlug(db, workspaceId, slug), keepOldArticleSlug(db, workspaceId, existing.slug, input.id));
+    }
+    await runTogether(db, statements);
     return getKbArticle(db, workspaceId, input.id);
   }
 
   const articleId = newId("ka");
   const slug = await uniqueSlug(db, workspaceId, input.title, articleId);
-  await db.insert(kbArticles).values({
+  const newArticle = db.insert(kbArticles).values({
     id: articleId,
     workspaceId,
     categoryId: input.categoryId,
@@ -337,5 +357,6 @@ export async function saveKbArticle(db: Db, member: SignedInMember, input: KbArt
     updatedAt,
     trashedAt: null,
   });
+  await runTogether(db, [newArticle, forgetOldArticleSlug(db, workspaceId, slug)]);
   return getKbArticle(db, workspaceId, articleId);
 }

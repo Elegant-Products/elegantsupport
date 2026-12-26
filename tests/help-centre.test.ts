@@ -5,8 +5,9 @@ import type { HelpCentrePreview, HelpCentreSettingsInput, StoredWidgetSettings }
 import { hashToken } from "../src/worker/auth/tokens";
 import { customers, helpCentrePreviews, kbArticles, messages, tickets } from "../src/worker/db/schema";
 import { createHelpCentrePreview } from "../src/worker/domain/help-centre-preview";
-import { updateKbCategory } from "../src/worker/domain/knowledge-base";
+import { saveKbArticle, updateKbCategory } from "../src/worker/domain/knowledge-base";
 import { writeSettingsDocument } from "../src/worker/domain/workspace-settings";
+import { memberFor } from "./support/email-world";
 import { addHelpCentreWorkspace, addKbArticle, addKbCategory, addMailbox, callHelpCentre, postForm } from "./support/knowledge-base-world";
 import { addAgent, addWorkspace, callApi, db, jsonRequest, signInAs } from "./support/world";
 
@@ -67,6 +68,26 @@ describe("the help centre's pages", () => {
     expect(response.status).toBe(301);
     expect(response.headers.get("Location")).toBe("/help/collections/plans-and-billing");
     expect((await page(`/collections/${hidden.slug}`)).status).toBe(404);
+  });
+
+  it("send a renamed article's old address to its new one for good, until another article takes it", async () => {
+    const member = await memberFor(await addAgent(workspaceId));
+    const input = { categoryId: publicCategory.id, body: "Open Billing.", status: "published" as const };
+    const article = await saveKbArticle(db, member, { ...input, title: "Paying by card" }, new Date());
+    await saveKbArticle(db, member, { ...input, id: article.id, title: "Paying by card or bank" }, new Date());
+    await saveKbArticle(db, member, { ...input, id: article.id, title: "Ways to pay" }, new Date());
+
+    for (const oldSlug of ["paying-by-card", "paying-by-card-or-bank"]) {
+      const response = await callHelpCentre(`/articles/${oldSlug}`, { redirect: "manual" });
+      expect(response.status).toBe(301);
+      expect(response.headers.get("Location")).toBe("/help/articles/ways-to-pay");
+    }
+
+    await saveKbArticle(db, member, { ...input, title: "Paying by card" }, new Date());
+    expect((await page("/articles/paying-by-card")).status).toBe(200);
+    // Taken off the help centre, its old addresses lead nowhere either.
+    await saveKbArticle(db, member, { ...input, id: article.id, title: "Ways to pay", status: "draft" }, new Date());
+    expect((await page("/articles/paying-by-card-or-bank")).status).toBe(404);
   });
 
   it("show public collections on the home page, with the title, description and canonical address", async () => {

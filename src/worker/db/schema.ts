@@ -547,6 +547,19 @@ export const kbArticles = sqliteTable(
   (table) => [uniqueIndex("kb_articles_workspace_slug").on(table.workspaceId, table.slug), index("kb_articles_category").on(table.categoryId)],
 );
 
+/** An article's earlier help centre addresses, kept when it's renamed so /articles/<old slug> redirects. */
+export const kbArticleOldSlugs = sqliteTable(
+  "kb_article_old_slugs",
+  {
+    workspaceId: workspaceId(),
+    slug: text("slug").notNull(),
+    articleId: text("article_id")
+      .notNull()
+      .references(() => kbArticles.id, { onDelete: "cascade" }),
+  },
+  (table) => [primaryKey({ columns: [table.workspaceId, table.slug] }), index("kb_article_old_slugs_article").on(table.articleId)],
+);
+
 /**
  * A preview link for a help centre that's off (domain/help-centre-preview.ts). The link
  * carries the random token; only its SHA-256 is stored. Short-lived, for one workspace.

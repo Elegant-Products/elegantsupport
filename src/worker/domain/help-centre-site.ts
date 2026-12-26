@@ -12,7 +12,7 @@ import type {
   Workspace,
 } from "../../shared/types";
 import { selectByIds, type Db } from "../db/client";
-import { kbArticles, kbCategories, kbCategoryOldSlugs, workspaces } from "../db/schema";
+import { kbArticleOldSlugs, kbArticles, kbCategories, kbCategoryOldSlugs, workspaces } from "../db/schema";
 import { notFound } from "../lib/errors";
 import { readHelpCentreSettings } from "./help-centre-settings";
 import { toWorkspace } from "./workspace";
@@ -213,6 +213,22 @@ export function findArticlePage(help: PublicHelpCentre, slug: string): HelpCentr
     }
   }
   return { ...summariseFromStart(help, article), body: article.body, related };
+}
+
+/**
+ * The current slug of a public article that used to be at this address before it was
+ * renamed, so the help centre can redirect there. Null when no public article had it.
+ */
+export async function findRenamedArticleSlug(db: Db, help: PublicHelpCentre, oldSlug: string): Promise<string | null> {
+  const [row] = await db
+    .select({ articleId: kbArticleOldSlugs.articleId })
+    .from(kbArticleOldSlugs)
+    .where(and(eq(kbArticleOldSlugs.workspaceId, help.workspace.id), eq(kbArticleOldSlugs.slug, oldSlug)));
+  if (!row) {
+    return null;
+  }
+  const article = help.articles.find((candidate) => candidate.id === row.articleId);
+  return article?.slug ?? null;
 }
 
 /** A reader opened the article, like the knowledge base's view count. */
