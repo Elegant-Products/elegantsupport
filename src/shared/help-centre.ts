@@ -12,6 +12,8 @@ export const helpCentrePaths = {
   collection: (slug: string) => `/collections/${slug}`,
   article: (slug: string) => `/articles/${slug}`,
   search: (query: string) => `/search?q=${encodeURIComponent(query)}`,
+  /** Every article's text, for the search box to search in the browser. */
+  searchIndex: "/search/index.json",
   /** Every page for search engines (help-centre/sitemap.ts). */
   sitemap: "/sitemap.xml",
   /** Contact us, with the message started, e.g. with what the reader searched for. */

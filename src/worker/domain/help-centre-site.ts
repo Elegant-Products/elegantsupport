@@ -1,5 +1,6 @@
 import { and, asc, eq, inArray, isNull, sql } from "drizzle-orm";
-import { excerptAround, plainText, SEARCH_MIN_LENGTH } from "../../shared/search";
+import { searchHelpArticles, type SearchableArticle, type SearchIndexArticle } from "../../shared/help-centre-search";
+import { excerptAround, plainText } from "../../shared/search";
 import type {
   HelpCentreArticle,
   HelpCentreArticleSummary,
@@ -280,78 +281,33 @@ export function listSitemapPages(help: PublicHelpCentre): SitemapPages {
 
 // ---------- Search ----------
 
-export function searchWords(query: string): string[] {
-  const words: string[] = [];
-  for (const word of query.toLowerCase().split(/\s+/)) {
-    if (word.length >= SEARCH_MIN_LENGTH) {
-      words.push(word);
-    }
-  }
-  return words;
+/** A public article with its text as readers see it, ready to search. */
+interface SearchableRow extends SearchableArticle {
+  row: ArticleRow;
 }
 
-interface SearchMatch {
-  article: ArticleRow;
-  score: number;
-  /** The first word found in the text, which the excerpt centres on. */
-  excerptWord: string;
-}
-
-/** How well an article matches: 3 for each word in the title, 1 for each only in the text. Null when a word is missing. */
-function matchArticle(article: ArticleRow, words: string[]): SearchMatch | null {
-  const title = article.title.toLowerCase();
-  const text = plainText(article.body).toLowerCase();
-  let score = 0;
-  let excerptWord = "";
-  for (const word of words) {
-    const inTitle = title.includes(word);
-    const inText = text.includes(word);
-    if (!inTitle && !inText) {
-      return null;
-    }
-    if (inTitle) {
-      score += 3;
-    } else {
-      score += 1;
-    }
-    if (excerptWord === "" && inText) {
-      excerptWord = word;
-    }
-  }
-  return { article, score, excerptWord };
-}
-
-/** Higher score first; between equal scores, the most read article first. */
-function bestMatchFirst(a: SearchMatch, b: SearchMatch): number {
-  if (a.score !== b.score) {
-    return b.score - a.score;
-  }
-  return b.article.views - a.article.views;
+/** Most read first, which decides between equal matches. */
+function searchableRows(help: PublicHelpCentre): SearchableRow[] {
+  return help.articles.map((row) => ({ row, title: row.title, text: plainText(row.body) }));
 }
 
 /**
  * Articles that contain every word of the query, best match first, each with
- * the text around its first match. A help centre holds tens or hundreds of
- * articles, so matching them in the Worker is quick and keeps the mock's rules.
+ * the text around its first match (shared/help-centre-search.ts).
  */
 export function searchArticles(help: PublicHelpCentre, query: string): HelpCentreArticleSummary[] {
-  const words = searchWords(query);
-  if (words.length === 0) {
-    return [];
-  }
-  const matches: SearchMatch[] = [];
-  for (const article of help.articles) {
-    const match = matchArticle(article, words);
-    if (match) {
-      matches.push(match);
-    }
-  }
-  matches.sort(bestMatchFirst);
-  const results: HelpCentreArticleSummary[] = [];
-  for (const match of matches) {
-    results.push(summarise(help, match.article, excerptAround(plainText(match.article.body), match.excerptWord)));
-  }
-  return results;
+  const results = searchHelpArticles(searchableRows(help), query);
+  return results.map((result) => summarise(help, result.article.row, result.excerpt));
+}
+
+/** Every public article for the search box to search in the browser, in the same order the results page reads them. */
+export function buildSearchIndex(help: PublicHelpCentre, articleUrl: (slug: string) => string): SearchIndexArticle[] {
+  return searchableRows(help).map(({ row, title, text }) => ({
+    url: articleUrl(row.slug),
+    title,
+    collection: findCategory(help, row.categoryId).name,
+    text: text.replace(/\s+/g, " ").trim(),
+  }));
 }
 
 // ---------- "Was this helpful?" ----------

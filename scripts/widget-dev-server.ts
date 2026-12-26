@@ -1,7 +1,8 @@
 import { readFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
-import { build, type Plugin } from "vite";
+import type { Plugin } from "vite";
 import { widgetSettings } from "../src/web/api/mock/fixtures";
+import { buildScript } from "./build-script";
 
 /**
  * The website widget under the dev server:
@@ -15,20 +16,8 @@ const EMBED_PAGE = new URL("./widget-embed-page.html", import.meta.url);
 /** Found from this file, so a host's dev server (the cloud edition) builds the same widget. */
 const WIDGET_CONFIG = fileURLToPath(new URL("../vite.widget.config.ts", import.meta.url));
 
-async function buildWidget(): Promise<string> {
-  const result = await build({ configFile: WIDGET_CONFIG, logLevel: "error", build: { write: false } });
-  const outputs = Array.isArray(result) ? result : [result];
-  for (const output of outputs) {
-    if (!("output" in output)) {
-      continue;
-    }
-    for (const file of output.output) {
-      if (file.type === "chunk") {
-        return file.code;
-      }
-    }
-  }
-  throw new Error("The widget build produced no script.");
+function buildWidget(): Promise<string> {
+  return buildScript({ configFile: WIDGET_CONFIG });
 }
 
 /** The embed key from ?key=, or the demo workspace's (scripts/seed-demo.ts loads it from the mock's fixtures). */

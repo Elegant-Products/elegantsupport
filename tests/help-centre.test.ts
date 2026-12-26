@@ -2,6 +2,7 @@ import { env, exports } from "cloudflare:workers";
 import { and, eq } from "drizzle-orm";
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import type { HelpCentrePreview, HelpCentreSettingsInput, StoredWidgetSettings } from "../src/shared/types";
+import { searchHelpArticles, type SearchIndexArticle } from "../src/shared/help-centre-search";
 import { hashToken } from "../src/worker/auth/tokens";
 import { customers, helpCentrePreviews, kbArticles, messages, tickets } from "../src/worker/db/schema";
 import { createHelpCentrePreview } from "../src/worker/domain/help-centre-preview";
@@ -210,33 +211,32 @@ describe("the help centre's pages", () => {
 });
 
 describe("the search box's live matches", () => {
-  it("are the results page's own, as a piece of a page kept out of search engines", async () => {
-    const article = await addKbArticle(workspaceId, publicCategory.id, { title: "Export <your> invoices", body: "Open Billing." });
-    await addKbArticle(workspaceId, privateCategory.id, { title: "Export private invoices" });
-    const response = await callHelpCentre("/search/suggestions?q=export%20invoices");
-    const html = await response.text();
+  it("search an index of every public article's plain text, kept by the browser and out of search engines", async () => {
+    const collection = await addKbCategory(workspaceId, { name: "Exports" });
+    await useSettings({ publicCategoryIds: [collection.id] });
+    const article = await addKbArticle(workspaceId, collection.id, { title: "Export invoices", body: "## Start\n\nOpen **Billing**.", views: 9 });
+    await addKbArticle(workspaceId, collection.id, { title: "Seldom read" });
+    await addKbArticle(workspaceId, collection.id, { title: "A draft", status: "draft" });
+    await addKbArticle(workspaceId, privateCategory.id, { title: "Private" });
+
+    const response = await callHelpCentre("/search/index.json");
     expect(response.headers.get("X-Robots-Tag")).toBe("noindex");
-    expect(html).not.toContain("<html");
-    expect(html).toContain("1 result for");
-    expect(html).toContain(`href="/help/articles/${article.slug}"`);
-    expect(html).toContain("&lt;your&gt;");
-    expect(html).not.toContain("private");
+    expect(response.headers.get("Cache-Control")).toBe("private, max-age=300");
+    const index = await response.json<SearchIndexArticle[]>();
+    expect(index.map((row) => row.title)).toEqual(["Export invoices", "Seldom read"]);
+    expect(index[0]).toEqual({ url: `/help/articles/${article.slug}`, title: "Export invoices", collection: "Exports", text: "Start Open Billing." });
   });
 
-  it("show eight, then a link to every result", async () => {
-    for (let number = 1; number <= 9; number += 1) {
-      await addKbArticle(workspaceId, publicCategory.id, { title: `Zebra guide ${number}` });
-    }
-    const { html } = await page("/search/suggestions?q=zebra");
-    expect(html.match(/href="\/help\/articles\//g)).toHaveLength(8);
-    expect(html).toContain('href="/help/search?q=zebra"');
-    expect(html).toContain("See all 9 results");
-  });
-
-  it("say so when nothing matches", async () => {
-    const { html } = await page("/search/suggestions?q=qwertyuiop");
-    expect(html).toContain("No results for");
-    expect(html).not.toContain('role="option"');
+  it("find articles with every word, title matches first, then most read", () => {
+    const articles = [
+      { title: "Orders", text: "How to refund an order." },
+      { title: "Refund an order", text: "Open the order." },
+      { title: "Refunds", text: "Nothing else." },
+      { title: "Policy", text: "An order can have a refund." },
+    ];
+    const titles = searchHelpArticles(articles, " Refund ORDER ").map((result) => result.article.title);
+    expect(titles).toEqual(["Refund an order", "Orders", "Policy"]);
+    expect(searchHelpArticles(articles, "r")).toEqual([]);
   });
 });
 

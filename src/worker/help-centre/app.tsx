@@ -11,6 +11,7 @@ import { previewExpiry } from "../domain/help-centre-preview";
 import { helpCentreAddress } from "../domain/help-centre-settings";
 import { getHelpCentreHosting } from "../extensions";
 import {
+  buildSearchIndex,
   countArticleView,
   findArticlePage,
   findCollectionPage,
@@ -35,7 +36,6 @@ import { helpCentreTranslator } from "./i18n";
 import { pageLink, type PageContext } from "./page-context";
 import { readPreviewToken, setPreviewCookie } from "./preview-cookie";
 import { SearchPage } from "./search-page";
-import { SearchSuggestions } from "./search-suggestions";
 import { buildSitemap } from "./sitemap";
 import { MessagePage, NotFoundPage, PreviewExpiredPage, TurnedOffPage } from "./status-pages";
 import { readHelpfulAnswer, rememberHelpfulAnswer, type HelpfulAnswer } from "./votes-cookie";
@@ -215,12 +215,18 @@ helpCentreApp.get("/search", (context) => {
   return sendPage(context, <SearchPage page={context.var.page} query={query} results={results} />);
 });
 
-/** The search box's matches while someone types (search-suggestions.tsx), kept out of search engines. */
-helpCentreApp.get("/search/suggestions", (context) => {
-  const query = (context.req.query("q") ?? "").trim();
-  const results = searchArticles(context.var.help, query);
+/**
+ * Every article's text, which the search box loads once and searches in the browser
+ * (src/web/help-centre/search.ts). A reader's browser keeps it for five minutes, so going from
+ * page to page doesn't load it again; the results page always reads the articles as they are now.
+ */
+helpCentreApp.get(helpCentrePaths.searchIndex, (context) => {
+  const index = buildSearchIndex(context.var.help, (slug) => pageLink(helpCentrePaths.article(slug)));
   context.header("X-Robots-Tag", "noindex");
-  return context.html(<SearchSuggestions page={context.var.page} query={query} results={results} />);
+  if (!context.var.page.preview) {
+    context.header("Cache-Control", "private, max-age=300");
+  }
+  return context.json(index);
 });
 
 helpCentreApp.get(helpCentrePaths.sitemap, (context) => {

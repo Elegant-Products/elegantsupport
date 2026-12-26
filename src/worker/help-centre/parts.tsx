@@ -1,11 +1,10 @@
 import { HELP_CENTRE_ROUTE, helpCentrePaths } from "../../shared/help-centre";
-import { SEARCH_MIN_LENGTH } from "../../shared/search";
 import type { HelpCentreArticleSummary } from "../../shared/types";
 import { cx } from "../../web/lib/cx";
 import type { ArticleHeading } from "./article-body";
 import { ChevronRight, Icon, Search, ThumbsDown, ThumbsUp, X } from "./icons";
 import { pageLink, type PageContext } from "./page-context";
-import { ButtonLink, Highlight, RowList, SubmitButton } from "./ui";
+import { ButtonLink, Highlight, Mark, RowList, SubmitButton } from "./ui";
 import type { HelpfulAnswer } from "./votes-cookie";
 
 /** Pieces several help-centre pages share. */
@@ -26,8 +25,10 @@ export function SearchBox({ page, query = "", compact = false }: { page: PageCon
       method="get"
       action={`${HELP_CENTRE_ROUTE}/search`}
       data-live-search=""
-      data-suggestions-url={`${HELP_CENTRE_ROUTE}/search/suggestions`}
-      data-min-length={SEARCH_MIN_LENGTH}
+      data-index-url={pageLink(helpCentrePaths.searchIndex)}
+      data-one-result={t("search.oneResult")}
+      data-many-results={t("search.manyResults", { total: "{count}" })}
+      data-no-results={t("search.noResultsTitle", { query: "{query}" })}
       data-searching={t("search.searching")}
       data-failed={t("search.failed")}
       class={cx("relative w-full text-left text-text", compact ? null : "max-w-xl")}
@@ -77,8 +78,34 @@ export function SearchBox({ page, query = "", compact = false }: { page: PageCon
         <p data-search-status="" aria-live="polite" class="px-3 pt-1.5 pb-1 text-xs font-semibold text-muted" />
         <div id={SEARCH_RESULTS_ID} role="listbox" aria-label={t("search.crumb")} data-search-list="" />
       </div>
+      <SearchMatchTemplates page={page} />
       <script src="/help-centre/search.js" defer />
     </form>
+  );
+}
+
+const matchClasses = "block rounded-control px-3 py-2.5 hover:bg-brand-50 aria-selected:bg-brand-50";
+
+/** What the live search copies for each match, for a marked word and for the link to every result. */
+function SearchMatchTemplates({ page }: { page: PageContext }) {
+  return (
+    <>
+      <template data-search-match="">
+        <a role="option" aria-selected="false" class={matchClasses}>
+          <span data-match-title="" class="block font-semibold text-ink" />
+          <span data-match-collection="" class="block text-xs text-brand-ink" />
+          <span data-match-excerpt="" class="block truncate text-[13px] text-muted" />
+        </a>
+      </template>
+      <template data-search-mark="">
+        <Mark />
+      </template>
+      <template data-search-see-all="">
+        <a role="option" aria-selected="false" class={cx(matchClasses, "text-[13px] font-semibold text-brand-ink")}>
+          {page.t("search.seeAll", { total: "{count}" })}
+        </a>
+      </template>
+    </>
   );
 }
 

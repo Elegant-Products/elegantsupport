@@ -26,7 +26,8 @@ help-centre/        The public help centre at /help: server-rendered Hono JSX pa
                     (help-centre.css, built by Vite and linked with ?url) and strings (locales/helpCentreSite).
                     /help/sitemap.xml (sitemap.ts) lists every public page, built on each request.
                     A renamed article's or collection's old address answers 301 with the new one.
-                    Its only scripts are public/help-centre/search.js, the search box's live matches,
+                    Its only scripts are /help-centre/search.js, the search box's live matches (built from
+                    src/web/help-centre/search.ts, which searches /help/search/index.json in the browser),
                     public/help-centre/viewer.js, the article image viewer,
                     public/help-centre/video.js, the article video player, and
                     public/help-centre/spam-check.js, Contact us's spam check (see "Cloudflare Turnstile").

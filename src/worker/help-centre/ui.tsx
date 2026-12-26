@@ -153,6 +153,11 @@ export function WorkspaceLogo({ name, logoUrl, brandColor }: { name: string; log
   );
 }
 
+/** A searched word in a result. */
+export function Mark({ children }: { children?: Child }) {
+  return <mark class="rounded-sm bg-brand-100 text-ink">{children}</mark>;
+}
+
 /** Text with each word of the query marked, like the dashboard's Highlight. */
 export function Highlight({ text, query }: { text: string; query: string }) {
   const ranges = matchRanges(text, query);
@@ -165,7 +170,7 @@ export function Highlight({ text, query }: { text: string; query: string }) {
     if (start > position) {
       parts.push(text.slice(position, start));
     }
-    parts.push(<mark class="rounded-sm bg-brand-100 text-ink">{text.slice(start, end)}</mark>);
+    parts.push(<Mark>{text.slice(start, end)}</Mark>);
     position = end;
   }
   if (position < text.length) {
