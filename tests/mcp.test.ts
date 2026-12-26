@@ -218,6 +218,7 @@ describe("MCP tools", () => {
       "get_article",
       "save_draft_article",
       "publish_article",
+      "update_published_article",
       "create_kb_category",
       "update_kb_category",
       "reorder_kb_categories",
@@ -349,6 +350,28 @@ describe("MCP tools", () => {
     for (const refusedId of [draft.id, empty.id, trashed.id, theirs.id]) {
       expect((await callTool(token, "publish_article", { articleId: refusedId })).isError).toBe(true);
     }
+  });
+
+  it("change a published article, only the fields named, and refuse a draft, a trashed or a foreign one", async () => {
+    const { workspaceId, cookie } = await signedInAs("admin");
+    const other = await signedInAs("admin");
+    const category = await addKbCategory(workspaceId);
+    const theirCategory = await addKbCategory(other.workspaceId);
+    const published = await addKbArticle(workspaceId, category.id, { title: "Refunds", body: "Within 30 days." });
+    const draft = await addKbArticle(workspaceId, category.id, { title: "Draft", status: "draft" });
+    const trashed = await addKbArticle(workspaceId, category.id, { title: "Old" });
+    await db.update(kbArticles).set({ trashedAt: new Date().toISOString() }).where(eq(kbArticles.id, trashed.id));
+    const theirs = await addKbArticle(other.workspaceId, theirCategory.id, { title: "Theirs" });
+    const { access_token: token } = await connectApp(cookie);
+
+    const changed = await callTool(token, "update_published_article", { articleId: published.id, body: "Within 14 days." });
+    expect(changed.value).toMatchObject({ id: published.id, title: "Refunds", categoryId: category.id, body: "Within 14 days.", status: "published" });
+
+    expect((await callTool(token, "update_published_article", { articleId: published.id, body: " " })).isError).toBe(true);
+    for (const refusedId of [draft.id, trashed.id, theirs.id]) {
+      expect((await callTool(token, "update_published_article", { articleId: refusedId, body: "Changed" })).isError).toBe(true);
+    }
+    expect((await callTool(token, "get_article", { articleId: published.id })).value).toMatchObject({ body: "Within 14 days." });
   });
 
   it("find customers and send replies", async () => {

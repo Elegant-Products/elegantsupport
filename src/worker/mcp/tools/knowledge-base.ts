@@ -14,9 +14,14 @@ import { RequestError } from "../../lib/errors";
 import { articleInputSchema, categoryInputSchema } from "../../lib/schemas";
 import { defineTool, MAX_LISTED, type McpTool } from "./tool";
 
-/** The knowledge base: search, list, read, draft, publish, and categories. Changing a published article stays with a person in the dashboard. */
+/** The knowledge base: search, list, read, draft, publish, change a published article, and categories. Taking one down stays with a person in the dashboard. */
 
 const articleId = z.string().min(1).describe("The article's id, like ka_….");
+
+/** What an article's Markdown can hold, for the tools that write one. */
+const BODY_FORMAT =
+  "Write the body in Markdown: ## and ### headings, lists, links, images, code, quotes and tables. " +
+  "A YouTube video is an image whose address is the video's, on a line of its own: ![Its title](https://www.youtube.com/watch?v=…).";
 
 const searchKnowledgeBase = defineTool({
   name: "search_knowledge_base",
@@ -78,8 +83,8 @@ const saveDraftArticle = defineTool({
   title: "Create or update a draft article",
   description:
     "Saves a knowledge base article as a draft, which only teammates see until it is published. Without articleId it creates a new draft; " +
-    "with one it replaces that draft's category, title and body. A published article can't be changed here. " +
-    "Write the body in Markdown. Category ids come from get_workspace_reference.",
+    "with one it replaces that draft's category, title and body. For a published article, use update_published_article. " +
+    `${BODY_FORMAT} Category ids come from get_workspace_reference.`,
   input: articleInputSchema.pick({ categoryId: true, title: true, body: true }).extend({
     articleId: articleId.optional().describe("The draft to update. Leave it out to create a new draft."),
   }),
@@ -89,7 +94,7 @@ const saveDraftArticle = defineTool({
     if (input.articleId) {
       const existing = await getKbArticle(db, member.workspace.id, input.articleId);
       if (existing.status === "published") {
-        throw new RequestError(409, "This article is published, so it can't be changed here. Ask a teammate to edit it in the dashboard.");
+        throw new RequestError(409, "This article is published, so it isn't a draft. Change it with update_published_article.");
       }
     }
     return saveKbArticle(db, member, { id: input.articleId, categoryId: input.categoryId, title: input.title, body: input.body, status: "draft" }, now);
@@ -102,7 +107,7 @@ const publishArticle = defineTool({
   description:
     "Publishes a draft article as it is saved now. In a public category it is on the help centre straight away, where anyone can read it, " +
     "and the AI teammate and the widget can use it. Read it with get_article first, and publish only when the person you work for asked for it. " +
-    "Only a teammate can take it down or change it afterwards, in the dashboard.",
+    "Change it afterwards with update_published_article; only a teammate can take it down, in the dashboard.",
   input: z.object({ articleId }),
   readOnly: false,
   permission: "editKnowledgeBase",
@@ -117,6 +122,30 @@ const publishArticle = defineTool({
     const { categoryId, title, body } = draft;
     const published = await saveKbArticle(db, member, { id: draft.id, categoryId, title, body, status: "published" }, now);
     return { id: published.id, title: published.title, categoryId: published.categoryId, status: published.status, updatedAt: published.updatedAt };
+  },
+});
+
+const updatePublishedArticle = defineTool({
+  name: "update_published_article",
+  title: "Change a published article",
+  description:
+    "Changes a published article's title, body or category; leave out what shouldn't change. Readers see it straight away on the help centre, " +
+    "so read it with get_article first, and change only what the person you work for asked for. A body replaces the whole text. " +
+    `${BODY_FORMAT} A new title also changes the article's address on the help centre, and the old address stops working. ` +
+    "A category that isn't public takes the article off the help centre. For a draft, use save_draft_article.",
+  input: articleInputSchema.pick({ categoryId: true, title: true, body: true }).partial().extend({ articleId }),
+  readOnly: false,
+  permission: "editKnowledgeBase",
+  run: async ({ db, member, now }, input) => {
+    const existing = await getKbArticle(db, member.workspace.id, input.articleId);
+    if (existing.trashedAt) {
+      throw new RequestError(409, "This article is in Trash. Ask a teammate to restore it first.");
+    }
+    if (existing.status !== "published") {
+      throw new RequestError(409, "This article is a draft. Change it with save_draft_article.");
+    }
+    const { categoryId = existing.categoryId, title = existing.title, body = existing.body } = input;
+    return saveKbArticle(db, member, { id: existing.id, categoryId, title, body, status: "published" }, now);
   },
 });
 
@@ -189,6 +218,7 @@ export const knowledgeBaseTools: McpTool[] = [
   getArticle,
   saveDraftArticle,
   publishArticle,
+  updatePublishedArticle,
   createCategory,
   updateCategory,
   reorderCategories,
