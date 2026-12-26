@@ -24,7 +24,7 @@ export function ConversationSidebar({ ticket }: { ticket: Ticket }) {
     >
       {canChange ? <TicketProperties ticket={ticket} /> : null}
       <CustomerCard customerId={ticket.customerId} />
-      <PurchaseCards customerId={ticket.customerId} />
+      <PurchaseCards ticket={ticket} />
       <OtherConversationsCard ticket={ticket} />
     </aside>
   );

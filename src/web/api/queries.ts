@@ -25,6 +25,7 @@ import type {
   Notification,
   PushTestMessage,
   Ticket,
+  TicketLicenceRef,
   TicketFilter,
   TicketPatch,
   TrashKind,
@@ -75,6 +76,7 @@ export const keys = {
   // Purchases come from the connected stores, so connecting or disconnecting one refreshes them all.
   purchases: ["purchases"] as QueryKey,
   customerPurchases: (customerId: Id) => ["purchases", customerId] as QueryKey,
+  licenceSites: (ref: TicketLicenceRef) => ["licence-sites", ref] as QueryKey,
   widgetSettings: ["widget-settings"] as QueryKey,
   apiKeys: ["api-keys"] as QueryKey,
   mcpServerUrl: ["mcp-server-url"] as QueryKey,
@@ -727,6 +729,7 @@ export function useCustomerRatings(customerId: Id) {
 export const useSaveAiSettings = () => useApiMutation(api.saveAiSettings, [keys.aiSettings]);
 
 export const useSaveFluentCartSettings = () => useApiMutation(api.saveFluentCartSettings, [keys.fluentCartSettings, keys.purchases]);
+export const useSaveLicenceActions = () => useApiMutation(api.saveLicenceActions, [keys.fluentCartSettings, keys.purchases]);
 export const useStartFluentCartApproval = () => useMutation({ mutationFn: api.startFluentCartApproval });
 export const useTestFluentCartConnection = () => useMutation({ mutationFn: api.testFluentCartConnection });
 export const useDisconnectFluentCart = () => useApiMutation(api.disconnectFluentCart, [keys.fluentCartSettings, keys.purchases]);
@@ -744,6 +747,45 @@ export function useRefreshCustomerPurchases(customerId: Id) {
     mutationFn: () => api.getCustomerPurchases(customerId, true),
     onSuccess: (purchases) => queryClient.setQueryData(keys.customerPurchases(customerId), purchases),
   });
+}
+
+/** Asked for when the agent opens the list, so a ticket opens without waiting for it. */
+export function useLicenceSites(ref: TicketLicenceRef) {
+  return useQuery({ queryKey: keys.licenceSites(ref), queryFn: () => api.getLicenceSites(ref) });
+}
+
+/** The key isn't kept in the query cache; the ticket refreshes to show the copy in its history. */
+export function useCopyLicenceKey(ref: TicketLicenceRef) {
+  return useApiMutation(() => api.copyLicenceKey(ref), [keys.ticket(ref.ticketId)]);
+}
+
+/**
+ * Changes a licence in the store, then reads the purchases, its sites and the ticket's
+ * history again. After an error too: a store that didn't answer may have done it.
+ */
+function useLicenceChange<TInput>(ref: TicketLicenceRef, customerId: Id, change: (input: TInput) => Promise<void>) {
+  const queryClient = useQueryClient();
+  const refreshPurchases = useRefreshCustomerPurchases(customerId);
+  return useMutation({
+    mutationFn: change,
+    onSettled: async () => {
+      refreshPurchases.mutate();
+      await queryClient.invalidateQueries({ queryKey: keys.licenceSites(ref) });
+      await queryClient.invalidateQueries({ queryKey: keys.ticket(ref.ticketId) });
+    },
+  });
+}
+
+export function useRemoveLicenceSite(ref: TicketLicenceRef, customerId: Id) {
+  return useLicenceChange(ref, customerId, (siteId: string) => api.removeLicenceSite(ref, siteId));
+}
+
+export function useExtendLicence(ref: TicketLicenceRef, customerId: Id) {
+  return useLicenceChange(ref, customerId, (expiresAt: string) => api.extendLicence(ref, expiresAt));
+}
+
+export function useReplaceLicenceKey(ref: TicketLicenceRef, customerId: Id) {
+  return useLicenceChange(ref, customerId, () => api.replaceLicenceKey(ref));
 }
 
 export const useCreateApiKey = () => useApiMutation(api.createApiKey, [keys.apiKeys]);

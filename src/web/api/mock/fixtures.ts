@@ -967,6 +967,7 @@ function buildTicket(seed: TicketSeed): Ticket {
     unread: seed.unread,
     messageCount: messages.length,
     trashedAt: agoOrNull(seed.trashedMsAgo),
+    customerEmailConfirmed: seed.channel === "email",
     messages,
   };
 }
@@ -1393,6 +1394,7 @@ export const fluentCartSettings: FluentCartSettings = {
   connected: true,
   storeUrl: "https://getassistant.io",
   username: "helpdesk",
+  licenceActions: false,
 };
 
 export const apiKeys: ApiKey[] = [

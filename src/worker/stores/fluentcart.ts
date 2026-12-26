@@ -1,17 +1,18 @@
-import { emptyStoreSnapshot } from "../../shared/stores";
+import { emptyStoreSnapshot, normalizeStoreUrl } from "../../shared/stores";
 import type {
   FluentCartApproval,
   FluentCartApprovalProblem,
   StoreConnectionTest,
   StoreCustomerSnapshot,
   StoreLicence,
+  StoreLicenceSite,
   StoreLicencesUnavailable,
   StoreOrder,
   StoreProblem,
   StoreSubscription,
 } from "../../shared/types";
 import { toBase64 } from "../lib/secret-box";
-import { STORE_LIST_LIMIT, STORE_REQUEST_TIMEOUT_MS, StoreError, type StoreConnector } from "./connector";
+import { STORE_LIST_LIMIT, STORE_REQUEST_TIMEOUT_MS, StoreError, type StoreConnector, type StoreLicenceActions, type StoreLicenceRecord } from "./connector";
 
 /**
  * FluentCart's REST API (https://dev.fluentcart.com/restapi), read with a WordPress
@@ -24,6 +25,11 @@ import { STORE_LIST_LIMIT, STORE_REQUEST_TIMEOUT_MS, StoreError, type StoreConne
  * - GET /subscriptions?search=<email>: kept only when customer_id is theirs. Needs subscriptions/view.
  * - GET /licensing/licenses/customer/{id}: FluentCart Pro only. Without Pro (404) or
  *   without licenses/view (403) the snapshot has no licences and says why.
+ * - GET /wp-json/?_fields=url: where WordPress itself is, for links to its admin.
+ *
+ * Copying a key or listing a licence's sites reads GET /licensing/licenses/{id}. Changing
+ * a licence, when the workspace turned that on, is a POST under the same address and needs
+ * licenses/manage: deactivate_site, extend-validity and regenerate-key.
  *
  * Money is in cents and times are GMT ("2026-01-15 00:00:00"), as FluentCart documents.
  * Fields are read defensively: a missing one becomes empty, never an error. Requests
@@ -35,6 +41,8 @@ export interface FluentCartCredentials {
   storeUrl: string;
   username: string;
   applicationPassword: string;
+  /** The workspace lets its team change licences. */
+  licenceActions: boolean;
 }
 
 const API_PATH = "/wp-json/fluent-cart/v2";
@@ -133,6 +141,19 @@ function apiUrl(credentials: FluentCartCredentials, path: string, query: Query):
   return url.toString();
 }
 
+/** The given fields of WordPress's REST index, or null when it doesn't answer. */
+async function readRestIndex(storeUrl: string, fields: string): Promise<JsonObject | null> {
+  try {
+    const response = await fetchStore(`${storeUrl}/wp-json/?_fields=${fields}`, "/wp-json/", { Accept: "application/json" });
+    if (!response.ok) {
+      return null;
+    }
+    return asObject(await response.json());
+  } catch {
+    return null;
+  }
+}
+
 /** WordPress's error code from a refusal, like "rest_no_route"; "" when the body isn't WordPress's JSON. */
 async function errorCodeOf(response: Response): Promise<string> {
   try {
@@ -142,11 +163,20 @@ async function errorCodeOf(response: Response): Promise<string> {
   }
 }
 
-/** One GET to the store. No answer in time, or a redirect, is "unreachable". */
-async function fetchStore(url: string, path: string, headers: Record<string, string>): Promise<Response> {
+/** What a request that changes something sends. Without one, a request only reads. */
+type Change = Record<string, string>;
+
+/** One request to the store: a GET, or a POST when it carries a change. No answer in time, or a redirect, is "unreachable". */
+async function fetchStore(url: string, path: string, headers: Record<string, string>, change?: Change): Promise<Response> {
+  const request: RequestInit = { headers, redirect: "manual", signal: AbortSignal.timeout(STORE_REQUEST_TIMEOUT_MS) };
+  if (change) {
+    request.method = "POST";
+    request.headers = { ...headers, "Content-Type": "application/json" };
+    request.body = JSON.stringify(change);
+  }
   let response: Response;
   try {
-    response = await fetch(url, { headers, redirect: "manual", signal: AbortSignal.timeout(STORE_REQUEST_TIMEOUT_MS) });
+    response = await fetch(url, request);
   } catch (error) {
     const reason = error instanceof Error ? error.name : "unknown";
     console.error("Elegant Support couldn't reach the FluentCart store", { path, reason });
@@ -159,9 +189,9 @@ async function fetchStore(url: string, path: string, headers: Record<string, str
   return response;
 }
 
-async function requestStore(credentials: FluentCartCredentials, path: string, query: Query): Promise<StoreAnswer> {
+async function requestStore(credentials: FluentCartCredentials, path: string, query: Query, change?: Change): Promise<StoreAnswer> {
   const headers = { Authorization: authorization(credentials), Accept: "application/json" };
-  const response = await fetchStore(apiUrl(credentials, path, query), path, headers);
+  const response = await fetchStore(apiUrl(credentials, path, query), path, headers, change);
   if (!response.ok) {
     const code = await errorCodeOf(response);
     console.error("The FluentCart store refused a request", { path, status: response.status, code });
@@ -338,17 +368,34 @@ async function readLicences(credentials: FluentCartCredentials, email: string, c
   return { licences, unavailable: null };
 }
 
-async function lookupCustomer(credentials: FluentCartCredentials, email: string): Promise<StoreCustomerSnapshot> {
+async function findCustomer(credentials: FluentCartCredentials, email: string): Promise<JsonObject | null> {
   const search = await getJson(credentials, "/customers", { search: email, per_page: String(CUSTOMER_SEARCH_SIZE) });
-  const customer = customerWithEmail(pageRows(search, "customers"), email);
+  return customerWithEmail(pageRows(search, "customers"), email);
+}
+
+/**
+ * Where WordPress's admin is. WordPress can live in another folder or on another host than
+ * the site's address, and only its REST index says so. Without an answer, the store's address.
+ */
+async function readAdminUrl(storeUrl: string): Promise<string> {
+  const index = await readRestIndex(storeUrl, "url");
+  if (index === null) {
+    return storeUrl;
+  }
+  return normalizeStoreUrl(readText(index.url)) ?? storeUrl;
+}
+
+async function lookupCustomer(credentials: FluentCartCredentials, email: string): Promise<StoreCustomerSnapshot> {
+  const customer = await findCustomer(credentials, email);
   if (!customer) {
     return emptyStoreSnapshot();
   }
   const customerId = readText(customer.id);
-  const [orders, subscriptions, licencesRead] = await Promise.all([
+  const [orders, subscriptions, licencesRead, adminUrl] = await Promise.all([
     readOrders(credentials, customerId),
     readSubscriptions(credentials, email, customerId),
     readLicences(credentials, email, customerId),
+    readAdminUrl(credentials.storeUrl),
   ]);
   let currency: string | null = null;
   if (orders.length > 0) {
@@ -356,6 +403,8 @@ async function lookupCustomer(credentials: FluentCartCredentials, email: string)
   }
   return {
     found: true,
+    customerId,
+    adminUrl,
     lifetimeValue: readNumber(customer.ltv),
     purchaseCount: readNumber(customer.purchase_count),
     currency,
@@ -363,6 +412,72 @@ async function lookupCustomer(credentials: FluentCartCredentials, email: string)
     licencesUnavailable: licencesRead.unavailable,
     subscriptions,
     orders,
+  };
+}
+
+/** The sites in a licence's activations. */
+function toLicenceSites(activations: JsonObject[]): StoreLicenceSite[] {
+  const sites: StoreLicenceSite[] = [];
+  for (const activation of activations) {
+    sites.push({
+      id: readText(activation.id),
+      address: readText(asObject(activation.site).site_url),
+      isLocal: readNumber(activation.is_local) === 1,
+    });
+  }
+  return sites;
+}
+
+/** FluentCart's own 404 for a licence that isn't there, unlike WordPress's for a missing route. */
+const LICENCE_NOT_FOUND = "fluent_cart_entity_not_found";
+
+/** The customer is looked up again rather than trusted from the snapshot, so a licence counts as theirs by the same rule. */
+async function readLicence(credentials: FluentCartCredentials, email: string, licenceId: string): Promise<StoreLicenceRecord | null> {
+  if (!/^\d+$/.test(licenceId)) {
+    return null;
+  }
+  const [customer, answer] = await Promise.all([findCustomer(credentials, email), requestStore(credentials, `/licensing/licenses/${licenceId}`, {})]);
+  if (!answer.ok) {
+    if (answer.code === LICENCE_NOT_FOUND) {
+      return null;
+    }
+    throw new StoreError(problemFor(answer.status, answer.code));
+  }
+  const row = asObject(answer.body.license);
+  if (customer === null || readText(row.customer_id) !== readText(customer.id)) {
+    return null;
+  }
+  return {
+    // This answer holds the product beside the licence, not in it like the list.
+    licence: toLicence({ ...row, product: answer.body.product }),
+    key: readText(row.license_key),
+    sites: toLicenceSites(asList(answer.body.activations)),
+  };
+}
+
+// ---------- Changing a licence ----------
+
+/** FluentCart keeps times in GMT as "2026-01-15 00:00:00". */
+function toStoreTime(time: Date): string {
+  return time.toISOString().slice(0, 19).replace("T", " ");
+}
+
+/** The licence id was checked by readLicence, which found the licence. */
+async function changeLicence(credentials: FluentCartCredentials, licenceId: string, action: string, change: Change): Promise<void> {
+  const answer = await requestStore(credentials, `/licensing/licenses/${licenceId}/${action}`, {}, change);
+  if (!answer.ok) {
+    throw new StoreError(problemFor(answer.status, answer.code));
+  }
+}
+
+function licenceActionsFor(credentials: FluentCartCredentials): StoreLicenceActions | null {
+  if (!credentials.licenceActions) {
+    return null;
+  }
+  return {
+    removeSite: (licenceId, siteId) => changeLicence(credentials, licenceId, "deactivate_site", { activation_id: siteId }),
+    extend: (licenceId, newExpiry) => changeLicence(credentials, licenceId, "extend-validity", { expiration_date: toStoreTime(newExpiry) }),
+    replaceKey: (licenceId) => changeLicence(credentials, licenceId, "regenerate-key", {}),
   };
 }
 
@@ -393,32 +508,18 @@ export function fluentCartConnector(credentials: FluentCartCredentials): StoreCo
     id: "fluentcart",
     storeUrl: credentials.storeUrl,
     lookupCustomer: (email) => lookupCustomer(credentials, email),
+    readLicence: (email, licenceId) => readLicence(credentials, email, licenceId),
+    licenceActions: licenceActionsFor(credentials),
     testConnection: () => testConnection(credentials),
   };
 }
 
 // ---------- Approving the connection in WordPress ----------
 
-/** WordPress's REST index: which plugins' APIs are there, and where its Authorize Application screen is. */
-const REST_INDEX_PATH = "/wp-json/?_fields=namespaces,authentication";
 const FLUENTCART_NAMESPACE = "fluent-cart/v2";
 
 function noApproval(problem: FluentCartApprovalProblem): FluentCartApproval {
   return { approvalUrl: null, problem };
-}
-
-/** The site's REST index, or null when no WordPress site answers there. */
-async function readRestIndex(storeUrl: string): Promise<JsonObject | null> {
-  try {
-    const response = await fetchStore(`${storeUrl}${REST_INDEX_PATH}`, "/wp-json/", { Accept: "application/json" });
-    if (!response.ok) {
-      return null;
-    }
-    const index = asObject(await response.json());
-    return Array.isArray(index.namespaces) ? index : null;
-  } catch {
-    return null;
-  }
 }
 
 /** Whether a link the store gave opens on the store itself, over https. */
@@ -433,11 +534,12 @@ function isOnStore(link: string, storeUrl: string): boolean {
 
 /** Finds the screen where the store's owner approves, checking first that a connection could work. */
 export async function findFluentCartApproval(storeUrl: string): Promise<FluentCartApproval> {
-  const index = await readRestIndex(storeUrl);
-  if (index === null) {
+  // Which plugins' APIs are there, and where the Authorize Application screen is.
+  const index = await readRestIndex(storeUrl, "namespaces,authentication");
+  if (index === null || !Array.isArray(index.namespaces)) {
     return noApproval("unreachable");
   }
-  if (!(index.namespaces as unknown[]).includes(FLUENTCART_NAMESPACE)) {
+  if (!index.namespaces.includes(FLUENTCART_NAMESPACE)) {
     return noApproval("notInstalled");
   }
   const applicationPasswords = asObject(asObject(index.authentication)["application-passwords"]);

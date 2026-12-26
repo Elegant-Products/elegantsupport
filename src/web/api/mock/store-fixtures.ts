@@ -55,7 +55,15 @@ function ordersFor(demo: DemoPlan): StoreOrder[] {
   for (let paymentsAgo = 0; paymentsAgo < demo.paymentsMade; paymentsAgo++) {
     const id = demo.number * 10 + paymentsAgo;
     const createdAt = daysFromNow(-(demo.lastPaidDaysAgo + periodDays * paymentsAgo));
-    orders.push({ id: String(id), invoiceNumber: `INV-${id}`, createdAt, total: PRICES[demo.plan], currency: "USD", status: "completed", paymentStatus: "paid" });
+    orders.push({
+      id: String(id),
+      invoiceNumber: `INV-${id}`,
+      createdAt,
+      total: PRICES[demo.plan],
+      currency: "USD",
+      status: "completed",
+      paymentStatus: "paid",
+    });
   }
   return orders;
 }
@@ -91,6 +99,8 @@ export function demoStoreSnapshot(email: string): StoreCustomerSnapshot | null {
   }
   return {
     found: true,
+    customerId: String(demo.number),
+    adminUrl: "https://getassistant.io",
     lifetimeValue,
     purchaseCount: orders.length,
     currency: "USD",

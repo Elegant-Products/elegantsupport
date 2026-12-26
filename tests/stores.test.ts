@@ -15,6 +15,7 @@ import {
   stubFluentCart,
   TOM_EMAIL,
   TOM_LICENCE_KEY,
+  WORDPRESS_URL,
 } from "./support/fluentcart-world";
 import { callTool, mcpCall } from "./support/mcp-world";
 import { addAgent, addWorkspace, callApi, db, jsonRequest, signInAs, withCookie } from "./support/world";
@@ -52,7 +53,7 @@ describe("Settings → FluentCart", () => {
   it("starts not connected", async () => {
     const { cookie } = await signedIn();
     const response = await callApi("/settings/fluentcart", withCookie(cookie));
-    expect(await response.json()).toEqual({ connected: false, storeUrl: "", username: "" });
+    expect(await response.json()).toEqual({ connected: false, storeUrl: "", username: "", licenceActions: false });
   });
 
   it("stores the application password encrypted and never returns it", async () => {
@@ -61,7 +62,7 @@ describe("Settings → FluentCart", () => {
     expect(response.status).toBe(200);
     const text = await response.text();
     expect(text).not.toContain("abcd");
-    expect(JSON.parse(text)).toEqual({ connected: true, storeUrl: STORE_URL, username: STORE_USERNAME });
+    expect(JSON.parse(text)).toEqual({ connected: true, storeUrl: STORE_URL, username: STORE_USERNAME, licenceActions: false });
 
     const read = await callApi("/settings/fluentcart", withCookie(cookie));
     expect(await read.text()).not.toContain("abcd");
@@ -179,6 +180,8 @@ describe("a customer's purchases", () => {
     expect(store).toMatchObject({ connector: "fluentcart", storeName: "shop.lumenplugins.com", storeUrl: STORE_URL, problem: null });
     expect(store.snapshot).toEqual({
       found: true,
+      customerId: "7",
+      adminUrl: WORDPRESS_URL,
       lifetimeValue: 46700,
       purchaseCount: 3,
       currency: "EUR",
@@ -290,7 +293,7 @@ describe("a customer's purchases", () => {
     const calls = stubFluentCart();
     const [first] = await readPurchases(cookie, customerId);
     const callsForOneLookup = calls.length;
-    expect(callsForOneLookup).toBe(4);
+    expect(callsForOneLookup).toBe(5);
 
     const [cached] = await readPurchases(cookie, customerId);
     expect(calls).toHaveLength(callsForOneLookup);

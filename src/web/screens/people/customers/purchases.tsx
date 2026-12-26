@@ -1,35 +1,43 @@
 import type { ReactNode } from "react";
 import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
-import { RefreshCw, ShoppingBag } from "lucide-react";
-import type { StoreCustomerSnapshot, StoreLicence, StoreOrder, StorePurchases, StoreSubscription } from "../../../../shared/types";
+import { AlertTriangle, RefreshCw, ShoppingBag } from "lucide-react";
+import type { StoreCustomerSnapshot, StoreOrder, StorePurchases, StoreSubscription, Ticket } from "../../../../shared/types";
 import { useCustomerPurchases, useRefreshCustomerPurchases } from "../../../api/queries";
-import { Badge, type BadgeTone } from "../../../components/badges";
+import type { BadgeTone } from "../../../components/badges";
 import { Button, IconButton } from "../../../components/button";
+import { Callout } from "../../../components/callout";
 import { Panel } from "../../../components/layout";
 import { PropertyList, PropertyRow, PropertyTextRow } from "../../../components/property-list";
 import { SidebarCard, SidebarCardFootnote, SidebarCardSubheading, SidebarCardText } from "../../../components/sidebar-card";
 import { SectionError, Skeleton, SkeletonRows } from "../../../components/states";
 import { formatDate, formatNumber, formatStoreAmount, relativeTime } from "../../../lib/format";
+import { PurchaseLicence } from "./purchase-licence";
+import { purchaseProblems } from "./purchase-problems";
+import { PurchaseRecordRow, StoreRecordLink, type StoreAdmin } from "./purchase-record-row";
 
 /**
  * A customer's purchases from each connected store (FluentCart…): what they have
- * spent, their licences, active subscriptions and newest orders, looked up live by
- * their email. The ticket sidebar shows a card per store, the customer page a panel
- * per store; both show the same body. With no store connected, nothing shows.
+ * spent, their licences, subscriptions and newest orders, looked up live by their
+ * email, with anything wrong at the top. The ticket sidebar shows a card per store, the
+ * customer page a panel per store; both show the same body, and a ticket's can also copy
+ * a licence's key and list its sites. With no store connected, nothing shows.
  */
 
 /** In the ticket sidebar, the newest few orders; the customer page shows every order the store sent. */
 const SIDEBAR_ORDERS = 3;
 
-const LICENCE_TONES: Record<string, BadgeTone> = { active: "success", expired: "warn", disabled: "neutral" };
 const ORDER_TONES: Record<string, BadgeTone> = { completed: "success", processing: "info", "on-hold": "warn", failed: "danger" };
-/** Subscriptions that still bill. The store's other statuses (cancelled, expired…) aren't shown. */
+const SUBSCRIPTION_TONES: Record<string, BadgeTone> = { active: "success", trialing: "info", failing: "danger", past_due: "danger", expired: "warn" };
+/** Subscriptions that will bill again. */
 const BILLING_SUBSCRIPTIONS = ["active", "trialing"];
+/** A checkout that was started and never paid: not something the customer has. */
+const NEVER_STARTED_SUBSCRIPTION = "intended";
 
 /** The ticket sidebar's cards. */
-export function PurchaseCards({ customerId }: { customerId: string }) {
+export function PurchaseCards({ ticket }: { ticket: Ticket }) {
   const { t } = useTranslation("stores");
+  const customerId = ticket.customerId;
   const purchases = useCustomerPurchases(customerId);
 
   if (purchases.isPending) {
@@ -54,7 +62,7 @@ export function PurchaseCards({ customerId }: { customerId: string }) {
           icon={<ShoppingBag className="size-4" />}
           action={<RefreshButton customerId={customerId} storeName={store.storeName} />}
         >
-          <StoreBody customerId={customerId} store={store} ordersShown={SIDEBAR_ORDERS} />
+          <StoreBody customerId={customerId} store={store} ticket={ticket} />
           <StoreFootnote store={store} />
         </SidebarCard>
       ))}
@@ -87,7 +95,7 @@ export function PurchasePanels({ customerId }: { customerId: string }) {
           description={<StoreFootnoteText store={store} />}
           actions={<RefreshButton customerId={customerId} storeName={store.storeName} />}
         >
-          <StoreBody customerId={customerId} store={store} ordersShown={null} />
+          <StoreBody customerId={customerId} store={store} ticket={null} />
         </Panel>
       ))}
     </>
@@ -122,7 +130,7 @@ function StoreFootnote({ store }: { store: StorePurchases }) {
 }
 
 /** One store's answer: a problem, nothing found, or what they bought. An older answer shows under a note when the store couldn't be read again. */
-function StoreBody({ customerId, store, ordersShown }: { customerId: string; store: StorePurchases; ordersShown: number | null }) {
+function StoreBody({ customerId, store, ticket }: { customerId: string; store: StorePurchases; ticket: Ticket | null }) {
   const { t } = useTranslation("stores");
 
   if (store.snapshot === null) {
@@ -146,13 +154,20 @@ function StoreBody({ customerId, store, ordersShown }: { customerId: string; sto
       </>
     );
   }
+  const admin: StoreAdmin = { connector: store.connector, adminUrl: store.snapshot.adminUrl, licenceActions: store.licenceActions };
+  let orders = store.snapshot.orders;
+  if (ticket !== null) {
+    orders = orders.slice(0, SIDEBAR_ORDERS);
+  }
   return (
     <>
       {staleNote}
-      <Totals snapshot={store.snapshot} />
-      <Licences snapshot={store.snapshot} connector={store.connector} />
-      <Subscriptions snapshot={store.snapshot} />
-      <Orders orders={store.snapshot.orders} ordersShown={ordersShown} />
+      {ticket !== null && !ticket.customerEmailConfirmed ? <UnconfirmedEmail /> : null}
+      <Problems problems={purchaseProblems(store.snapshot, t)} />
+      <Totals snapshot={store.snapshot} admin={admin} />
+      <Licences snapshot={store.snapshot} admin={admin} ticket={ticket} />
+      <Subscriptions snapshot={store.snapshot} admin={admin} />
+      <Orders orders={orders} admin={admin} />
     </>
   );
 }
@@ -171,27 +186,61 @@ function StoreProblemNote({ customerId, message }: { customerId: string; message
   );
 }
 
-function Totals({ snapshot }: { snapshot: StoreCustomerSnapshot }) {
+/** The purchases belong to whoever owns the address, who may not be the person in the chat. */
+function UnconfirmedEmail() {
+  const { t } = useTranslation("stores");
+  return (
+    <div className="px-1.5 pb-2">
+      <Callout tone="warn" title={t("unconfirmedEmail.title")}>
+        {t("unconfirmedEmail.body")}
+      </Callout>
+    </div>
+  );
+}
+
+function Problems({ problems }: { problems: string[] }) {
+  const { t } = useTranslation("stores");
+  if (problems.length === 0) {
+    return null;
+  }
+  return (
+    <ul aria-label={t("purchaseProblems.label")} className="flex flex-col gap-1.5 px-2.5 pt-0.5 pb-2.5">
+      {problems.map((problem) => (
+        <li key={problem} className="flex items-start gap-2 text-[13px] text-ink">
+          <AlertTriangle className="mt-0.5 size-3.5 shrink-0 text-warn" aria-hidden="true" />
+          <span className="min-w-0 break-words">{problem}</span>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function Totals({ snapshot, admin }: { snapshot: StoreCustomerSnapshot; admin: StoreAdmin }) {
   const { t } = useTranslation("stores");
   return (
     <PropertyList>
+      <PropertyRow label={t("card.customer")}>
+        <StoreRecordLink admin={admin} kind="customer" id={snapshot.customerId}>
+          {t(`card.openCustomer.${admin.connector}`)}
+        </StoreRecordLink>
+      </PropertyRow>
       <PropertyTextRow label={t("card.lifetimeValue")} value={formatStoreAmount(snapshot.lifetimeValue, snapshot.currency)} />
       <PropertyTextRow label={t("card.orderCount")} value={formatNumber(snapshot.purchaseCount)} />
     </PropertyList>
   );
 }
 
-function Licences({ snapshot, connector }: { snapshot: StoreCustomerSnapshot; connector: StorePurchases["connector"] }) {
+function Licences({ snapshot, admin, ticket }: { snapshot: StoreCustomerSnapshot; admin: StoreAdmin; ticket: Ticket | null }) {
   const { t } = useTranslation("stores");
   let body: ReactNode;
   if (snapshot.licencesUnavailable === "notSupported") {
-    body = <SidebarCardText>{t(`card.licencesNotSupported.${connector}`)}</SidebarCardText>;
+    body = <SidebarCardText>{t(`card.licencesNotSupported.${admin.connector}`)}</SidebarCardText>;
   } else if (snapshot.licencesUnavailable === "missingPermission") {
     body = <SidebarCardText>{t("card.licencesNoPermission")}</SidebarCardText>;
   } else if (snapshot.licences.length === 0) {
     body = <SidebarCardText>{t("card.noLicences")}</SidebarCardText>;
   } else {
-    body = snapshot.licences.map((licence) => <LicenceRows key={licence.id} licence={licence} />);
+    body = snapshot.licences.map((licence) => <PurchaseLicence key={licence.id} admin={admin} licence={licence} ticket={ticket} />);
   }
   return (
     <>
@@ -201,108 +250,83 @@ function Licences({ snapshot, connector }: { snapshot: StoreCustomerSnapshot; co
   );
 }
 
-function licenceName(licence: StoreLicence): string {
-  if (licence.plan === null) {
-    return licence.product;
-  }
-  return `${licence.product} ${licence.plan}`;
+function isBilling(subscription: StoreSubscription): boolean {
+  return BILLING_SUBSCRIPTIONS.includes(subscription.status);
 }
 
-/** Product and status, when it expires, sites used of the limit, and the key's last four characters. The full key never reaches the dashboard. */
-function LicenceRows({ licence }: { licence: StoreLicence }) {
+/** The ones still billing first, then the ended ones. */
+function Subscriptions({ snapshot, admin }: { snapshot: StoreCustomerSnapshot; admin: StoreAdmin }) {
   const { t } = useTranslation("stores");
-  let expires = t("card.lifetime");
-  if (licence.expiresAt !== null) {
-    expires = formatDate(licence.expiresAt);
-  }
-  let sites: string;
-  if (licence.siteLimit === null) {
-    sites = t("card.sitesUnlimited", { used: formatNumber(licence.sitesUsed) });
-  } else {
-    sites = t("card.sitesOf", { used: formatNumber(licence.sitesUsed), limit: formatNumber(licence.siteLimit) });
-  }
-  return (
-    <PropertyList>
-      <PropertyRow label={licenceName(licence)}>
-        <Badge tone={LICENCE_TONES[licence.status] ?? "neutral"}>{statusLabel(licence.status, t)}</Badge>
-      </PropertyRow>
-      <PropertyTextRow label={t("card.expires")} value={expires} />
-      <PropertyTextRow label={t("card.sites")} value={sites} />
-      <PropertyTextRow label={t("card.key")} value={t("card.keyEnding", { ending: licence.keyEnding })} />
-    </PropertyList>
-  );
-}
-
-function Subscriptions({ snapshot }: { snapshot: StoreCustomerSnapshot }) {
-  const { t } = useTranslation("stores");
-  const billing: StoreSubscription[] = [];
-  for (const subscription of snapshot.subscriptions) {
-    if (BILLING_SUBSCRIPTIONS.includes(subscription.status)) {
-      billing.push(subscription);
-    }
-  }
-  if (billing.length === 0) {
+  const started = snapshot.subscriptions.filter((subscription) => subscription.status !== NEVER_STARTED_SUBSCRIPTION);
+  if (started.length === 0) {
     return null;
   }
+  const billing = started.filter(isBilling);
+  const ended = started.filter((subscription) => !isBilling(subscription));
   return (
     <>
       <SidebarCardSubheading>{t("card.subscriptions")}</SidebarCardSubheading>
       <PropertyList>
-        {billing.map((subscription) => (
-          <PropertyTextRow key={subscription.id} label={subscription.product} value={renewal(subscription, snapshot.currency, t)} />
+        {[...billing, ...ended].map((subscription) => (
+          <PurchaseRecordRow
+            key={subscription.id}
+            admin={admin}
+            kind="subscription"
+            id={subscription.id}
+            name={subscription.product}
+            detail={renewal(subscription, snapshot.currency, t)}
+            status={subscription.status}
+            tone={SUBSCRIPTION_TONES[subscription.status] ?? "neutral"}
+          />
         ))}
       </PropertyList>
     </>
   );
 }
 
-/** "$99.00 on 17 Nov 2026", or just the amount when the store gives no date. */
+/** "Renews at $99.00 on 17 Nov 2026", without the date when the store gives none. Just the price once it no longer bills. */
 function renewal(subscription: StoreSubscription, currency: string | null, t: TFunction): string {
   const amount = formatStoreAmount(subscription.amount, currency);
-  if (subscription.nextBillingAt === null) {
+  if (!isBilling(subscription)) {
     return amount;
+  }
+  if (subscription.nextBillingAt === null) {
+    return t("card.renewsAt", { amount });
   }
   return t("card.renewsOn", { amount, date: formatDate(subscription.nextBillingAt) });
 }
 
-function Orders({ orders, ordersShown }: { orders: StoreOrder[]; ordersShown: number | null }) {
+function Orders({ orders, admin }: { orders: StoreOrder[]; admin: StoreAdmin }) {
   const { t } = useTranslation("stores");
   if (orders.length === 0) {
     return null;
-  }
-  let shown = orders;
-  if (ordersShown !== null) {
-    shown = orders.slice(0, ordersShown);
   }
   return (
     <>
       <SidebarCardSubheading>{t("card.recentOrders")}</SidebarCardSubheading>
       <PropertyList>
-        {shown.map((order) => (
-          <OrderRow key={order.id} order={order} />
+        {orders.map((order) => (
+          <PurchaseRecordRow
+            key={order.id}
+            admin={admin}
+            kind="order"
+            id={order.id}
+            name={order.invoiceNumber}
+            detail={dateAndAmount(order)}
+            status={order.status}
+            tone={ORDER_TONES[order.status] ?? "neutral"}
+          />
         ))}
       </PropertyList>
     </>
   );
 }
 
-/** Invoice number, then the date and amount with the order's status. The store's admin has no documented address per order, so there is no link. */
-function OrderRow({ order }: { order: StoreOrder }) {
-  const { t } = useTranslation("stores");
-  const parts: string[] = [];
-  if (order.createdAt !== null) {
-    parts.push(formatDate(order.createdAt));
+/** "20 Sept 2026 · €199.00". */
+function dateAndAmount(order: StoreOrder): string {
+  const amount = formatStoreAmount(order.total, order.currency);
+  if (order.createdAt === null) {
+    return amount;
   }
-  parts.push(formatStoreAmount(order.total, order.currency));
-  return (
-    <PropertyRow label={order.invoiceNumber}>
-      <span className="text-[13px] text-ink">{parts.join(" · ")}</span>
-      <Badge tone={ORDER_TONES[order.status] ?? "neutral"}>{statusLabel(order.status, t)}</Badge>
-    </PropertyRow>
-  );
-}
-
-/** The store's own word for a status, in the reader's language when it is one we know ("active", "completed"…). */
-function statusLabel(status: string, t: TFunction): string {
-  return t(`card.statuses.${status}`, { defaultValue: status });
+  return `${formatDate(order.createdAt)} · ${amount}`;
 }

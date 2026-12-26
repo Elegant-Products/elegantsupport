@@ -13,6 +13,8 @@ import { db } from "./world";
  */
 
 export const STORE_URL = "https://shop.lumenplugins.com";
+/** WordPress itself lives in a folder of the store's site, so its admin does too. */
+export const WORDPRESS_URL = "https://shop.lumenplugins.com/wp";
 export const STORE_USERNAME = "support-bot";
 export const APPLICATION_PASSWORD = "abcd EFGH ijkl MNOP qrst UVWX";
 /** The email the demo customer bought with; the helpdesk keeps it lower-case. */
@@ -203,11 +205,32 @@ function licenceSearch() {
   };
 }
 
+/** One licence with its sites. FluentCart puts the product and the activations beside it, not in it. */
+function oneLicence(id: number) {
+  const { data } = licenceSearch().licenses;
+  const found = data.find((licence) => licence.id === id);
+  if (!found) {
+    return null;
+  }
+  const { product, ...license } = found;
+  return {
+    license,
+    product,
+    activations: [
+      { id: 91, license_id: id, site_id: 61, status: "active", is_local: "0", site: { id: 61, site_url: "shipbench.ai" } },
+      { id: 92, license_id: id, site_id: 62, status: "active", is_local: "1", site: { id: 62, site_url: "shipbench.test" } },
+    ],
+  };
+}
+
 // ---------- The stand-in store ----------
 
 export interface StoreCall {
   url: URL;
   authorization: string | null;
+  method: string;
+  /** What a change sent; null for a read. */
+  body: unknown;
 }
 
 /** How the stand-in answers: per part of the API, a JSON body (the docs' examples by default), a refusal, or no answer. */
@@ -215,6 +238,8 @@ export interface StoreBehaviour {
   customers?: number | "unreachable";
   subscriptions?: number;
   licences?: number;
+  /** Changing a licence, while reading still works. */
+  licenceChanges?: number | "unreachable";
 }
 
 const WORDPRESS_ERRORS: Record<number, { code: string; message: string }> = {
@@ -233,7 +258,15 @@ function answerFor(path: string, behaviour: StoreBehaviour): Response {
     if (behaviour.licences) {
       return refusal(behaviour.licences);
     }
-    return Response.json(licenceSearch());
+    const oneLicenceId = path.match(/^\/licensing\/licenses\/(\d+)$/)?.[1];
+    if (oneLicenceId === undefined) {
+      return Response.json(licenceSearch());
+    }
+    const licence = oneLicence(Number(oneLicenceId));
+    if (licence === null) {
+      return Response.json({ data: { message: "License not found" }, code: "fluent_cart_entity_not_found" }, { status: 404 });
+    }
+    return Response.json(licence);
   }
   if (path.startsWith("/subscriptions")) {
     if (behaviour.subscriptions) {
@@ -250,15 +283,32 @@ function answerFor(path: string, behaviour: StoreBehaviour): Response {
   return Response.json(customerSearch());
 }
 
+function answerForChange(behaviour: StoreBehaviour): Response {
+  if (behaviour.licenceChanges === "unreachable") {
+    throw new DOMException("The operation was aborted due to timeout", "TimeoutError");
+  }
+  if (behaviour.licenceChanges) {
+    return refusal(behaviour.licenceChanges);
+  }
+  return Response.json({ message: "License updated successfully" });
+}
+
 /** Answers every request to the store and returns them, as the store received them. */
 export function stubFluentCart(behaviour: StoreBehaviour = {}): StoreCall[] {
   const calls: StoreCall[] = [];
   vi.spyOn(globalThis, "fetch").mockImplementation(async (input, init) => {
     const request = new Request(input, init);
     const url = new URL(request.url);
-    calls.push({ url, authorization: request.headers.get("Authorization") });
+    const isChange = request.method !== "GET";
+    calls.push({ url, authorization: request.headers.get("Authorization"), method: request.method, body: isChange ? await request.json() : null });
     if (behaviour.customers === "unreachable") {
       throw new DOMException("The operation was aborted due to timeout", "TimeoutError");
+    }
+    if (url.pathname === "/wp-json/") {
+      return Response.json({ url: WORDPRESS_URL });
+    }
+    if (isChange) {
+      return answerForChange(behaviour);
     }
     const path = url.pathname.replace("/wp-json/fluent-cart/v2", "");
     return answerFor(path, behaviour);

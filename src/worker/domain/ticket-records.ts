@@ -2,7 +2,7 @@ import { and, asc, eq, gt, inArray, isNull, type SQL, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/sqlite-core";
 import type { Assignee, Attachment, Id, LiveChat, Message, MessageDelivery, Ticket, TicketRef, TicketSummary } from "../../shared/types";
 import type { Db } from "../db/client";
-import { attachments, customers, messages, tickets } from "../db/schema";
+import { attachments, customers, messages, tickets, widgetVisitors } from "../db/schema";
 import { notFound } from "../lib/errors";
 
 /**
@@ -24,6 +24,8 @@ const visibleTagIdsJson = sql<string>`(
 const summaryColumns = {
   ticket: tickets,
   customerName: customers.name,
+  customerEmail: customers.email,
+  visitorVerifiedEmail: widgetVisitors.verifiedEmail,
   mergedIntoNumber: mergedInto.number,
   tagIdsJson: visibleTagIdsJson,
 };
@@ -33,6 +35,9 @@ type TicketRow = typeof tickets.$inferSelect;
 interface SummaryRow {
   ticket: TicketRow;
   customerName: string;
+  customerEmail: string;
+  /** The address the widget's visitor confirmed with a code; null without a visitor, or until they do. */
+  visitorVerifiedEmail: string | null;
   mergedIntoNumber: number | null;
   tagIdsJson: string;
 }
@@ -66,6 +71,14 @@ function toMergedInto(row: SummaryRow): TicketRef | null {
   return { id: row.ticket.mergedIntoTicketId, number: row.mergedIntoNumber };
 }
 
+/** A reply to an emailed ticket goes to the address itself; any other channel needs the code the widget emails. */
+function isCustomerEmailConfirmed(row: SummaryRow): boolean {
+  if (row.ticket.channel === "email") {
+    return true;
+  }
+  return row.visitorVerifiedEmail !== null && row.visitorVerifiedEmail.toLowerCase() === row.customerEmail.toLowerCase();
+}
+
 function toTicketSummary(row: SummaryRow): TicketSummary {
   const ticket = row.ticket;
   return {
@@ -89,6 +102,7 @@ function toTicketSummary(row: SummaryRow): TicketSummary {
     snoozedUntil: ticket.snoozedUntil,
     mergedInto: toMergedInto(row),
     trashedAt: ticket.trashedAt,
+    customerEmailConfirmed: isCustomerEmailConfirmed(row),
   };
 }
 
@@ -102,6 +116,7 @@ export function ticketSummaryQuery(db: Db, workspaceId: Id, condition: SQL | und
     .from(tickets)
     .innerJoin(customers, eq(customers.id, tickets.customerId))
     .leftJoin(mergedInto, eq(mergedInto.id, tickets.mergedIntoTicketId))
+    .leftJoin(widgetVisitors, eq(widgetVisitors.id, tickets.widgetVisitorId))
     .where(and(eq(tickets.workspaceId, workspaceId), condition))
     .$dynamic();
 }

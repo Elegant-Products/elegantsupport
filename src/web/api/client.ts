@@ -78,10 +78,13 @@ import type {
   InstallStatus,
   InstallSetupInput,
   StoreConnectionTest,
+  StoreLicenceKey,
+  StoreLicenceSite,
   StorePurchases,
   SiteConnectionDecision,
   SiteConnectionRequest,
   SiteWorkspace,
+  TicketLicenceRef,
 } from "../../shared/types";
 import type { ListPage } from "../../shared/pages";
 
@@ -275,10 +278,20 @@ export interface ApiClient {
    * is connected. Answers can be up to 10 minutes old; `refresh` asks the stores again.
    */
   getCustomerPurchases(customerId: Id, refresh: boolean): Promise<StorePurchases[]>;
+  /** The sites one of the ticket's customer's licences is active on, read from the store now. */
+  getLicenceSites(ref: TicketLicenceRef): Promise<StoreLicenceSite[]>;
+  /** The licence's whole key. The ticket's history records who copied it. */
+  copyLicenceKey(ref: TicketLicenceRef): Promise<StoreLicenceKey>;
+  /** Changing a licence in the store: needs changeLicences, and Settings → FluentCart to allow it. The ticket's history records each. */
+  removeLicenceSite(ref: TicketLicenceRef, siteId: string): Promise<void>;
+  extendLicence(ref: TicketLicenceRef, expiresAt: string): Promise<void>;
+  replaceLicenceKey(ref: TicketLicenceRef): Promise<void>;
   // Settings → FluentCart. The application password never comes back.
   getFluentCartSettings(): Promise<FluentCartSettings>;
   /** Needs the application password when connecting, and when the address or username changes. */
   saveFluentCartSettings(input: FluentCartSettingsInput): Promise<FluentCartSettings>;
+  /** Lets people whose role has changeLicences change licences in the store, or stops them. */
+  saveLicenceActions(allowed: boolean): Promise<FluentCartSettings>;
   /** Finds the WordPress screen where the store's owner approves the connection. */
   startFluentCartApproval(storeUrl: string): Promise<FluentCartApproval>;
   /** Reads one row of each list with the saved credentials and says what, if anything, is wrong. A 409 before connecting. */

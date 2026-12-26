@@ -36,7 +36,7 @@ function isFresh(fetchedAt: string, now: Date): boolean {
 }
 
 async function purchasesFrom(db: Db, workspaceId: Id, store: StoreConnector, email: string, refresh: boolean, now: Date): Promise<StorePurchases> {
-  const base = { connector: store.id, storeName: storeNameOf(store.storeUrl), storeUrl: store.storeUrl };
+  const base = { connector: store.id, storeName: storeNameOf(store.storeUrl), storeUrl: store.storeUrl, licenceActions: store.licenceActions !== null };
   const cached = await readCachedLookup(db, workspaceId, store.id, email);
   if (cached && !refresh && isFresh(cached.fetchedAt, now)) {
     return { ...base, snapshot: cached.snapshot, fetchedAt: cached.fetchedAt, problem: null };

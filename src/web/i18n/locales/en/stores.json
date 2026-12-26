@@ -56,6 +56,12 @@
       "workingWithoutLicencePermission": "Connected, but this user can't view licences, so tickets show orders and subscriptions only.",
       "failed": "The test didn't run. Try again."
     },
+    "licenceActions": {
+      "title": "Licences",
+      "label": "Let the team change licences",
+      "description": "Elegant Support will be able to remove sites, extend licences and make new keys in your store.",
+      "permissions": "Only people whose role has Change licences can do it, from a ticket, and the ticket's history records each change. The connected WordPress user needs FluentCart's permission to manage licences."
+    },
     "disconnect": {
       "action": "Disconnect",
       "title": "Disconnect FluentCart?",
@@ -78,6 +84,13 @@
     "fromUpdated": "From {{store}}, updated {{time}}",
     "stale": "Couldn't refresh from {{store}}. Showing what it said {{time}}.",
     "notFound": "No purchases found for this email in {{store}}.",
+    "openInStore": {
+      "fluentcart": "Open {{name}} in FluentCart"
+    },
+    "customer": "Customer",
+    "openCustomer": {
+      "fluentcart": "Open in FluentCart"
+    },
     "lifetimeValue": "Lifetime value",
     "orderCount": "Orders",
     "licences": "Licences",
@@ -94,7 +107,8 @@
     "key": "Key",
     "keyEnding": "•••• {{ending}}",
     "subscriptions": "Subscriptions",
-    "renewsOn": "{{amount}} on {{date}}",
+    "renewsOn": "Renews at {{amount}} on {{date}}",
+    "renewsAt": "Renews at {{amount}}",
     "recentOrders": "Recent orders",
     "statuses": {
       "active": "Active",
@@ -108,7 +122,82 @@
       "canceled": "Cancelled",
       "refunded": "Refunded",
       "failed": "Failed",
-      "inactive": "Not activated"
+      "inactive": "Not activated",
+      "past_due": "Payment overdue",
+      "failing": "Payment failing",
+      "paused": "Paused",
+      "expiring": "Ending"
+    }
+  },
+  "purchaseProblems": {
+    "label": "Needs attention",
+    "licenceExpired": "{{name}}: licence expired",
+    "licenceExpiredSince": "{{name}}: licence expired {{when}}",
+    "licenceDisabled": "{{name}}: licence disabled",
+    "siteLimit": "{{name}}: site limit reached, {{used}} of {{limit}}",
+    "subscription": {
+      "canceled": "{{name}}: subscription cancelled",
+      "expired": "{{name}}: subscription expired",
+      "paused": "{{name}}: subscription paused",
+      "failing": "{{name}}: subscription payment failing",
+      "past_due": "{{name}}: subscription payment overdue"
+    }
+  },
+  "unconfirmedEmail": {
+    "title": "Email not confirmed",
+    "body": "Anyone can type an address into the chat or contact form, so this may not be the customer below."
+  },
+  "licence": {
+    "showSites": "Show the sites using {{name}}",
+    "hideSites": "Hide the sites using {{name}}",
+    "sites": "The licence's sites",
+    "noSites": "It isn't active on any site.",
+    "localSite": "Local, not counted",
+    "copyKey": "Copy the licence key for {{name}}",
+    "copied": "Licence key copied",
+    "copyFailed": "The key couldn't be read. Try again.",
+    "confirmCopy": {
+      "title": "Copy this licence key?",
+      "body": "This person hasn't confirmed they own {{name}}'s email. Send the key by email instead of in the chat.",
+      "action": "Copy key"
+    },
+    "manualCopy": {
+      "title": "Copy the licence key",
+      "body": "Your browser blocked the clipboard. Select the key and copy it.",
+      "done": "Done"
+    },
+    "changeFailed": "Something went wrong, so check the licence before you try again.",
+    "unconfirmedChange": "This person hasn't confirmed they own {{name}}'s email. Make sure it's really them first.",
+    "removeSite": {
+      "label": "Remove {{site}} from the licence",
+      "title": "Remove this site?",
+      "body": "{{site}} is taken off the licence for {{name}}, which frees a place. The product on that site stops being licensed until it's activated again.",
+      "action": "Remove site",
+      "done": "Site removed"
+    },
+    "replaceKey": {
+      "label": "Make a new licence key for {{name}}",
+      "title": "Make a new key?",
+      "body": "The key ending in {{ending}} stops working, and every site using it must be given the new one. FluentCart doesn't email the new key, so send it to the customer yourself.",
+      "action": "Make new key",
+      "done": "New licence key made"
+    },
+    "extend": {
+      "label": "Extend the licence for {{name}}",
+      "title": "Extend this licence",
+      "body": "{{name}} works until the new date, and starts working again if it had expired or was disabled. The customer isn't charged, and a subscription keeps its own dates.",
+      "by": "Extend by",
+      "choices": {
+        "week": "7 days",
+        "month": "30 days",
+        "year": "1 year",
+        "custom": "Pick a date"
+      },
+      "until": "Until {{date}}",
+      "day": "New expiry date",
+      "dayInvalid": "Pick a date from {{first}} to {{last}}.",
+      "action": "Extend licence",
+      "done": "Licence extended"
     }
   }
 }

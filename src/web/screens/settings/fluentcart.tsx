@@ -14,6 +14,7 @@ import { useToast } from "../../components/toast";
 import { SectionPage } from "../../components/section-layout";
 import { errorMessage, focusFirstError, hasErrors } from "../../lib/validation";
 import { ApprovalPanel } from "./fluentcart-approval-panel";
+import { LicenceActionsPanel } from "./fluentcart-licence-panel";
 import { FormFooter } from "./settings-parts";
 
 type FluentCartField = "storeUrl" | "username" | "applicationPassword";
@@ -44,6 +45,7 @@ export function FluentCartSettingsPage() {
       {settings.data && !enteringPassword ? (
         <div className="flex flex-col gap-6">
           <ApprovalPanel key={String(settings.data.connected)} settings={settings.data} onEnterPassword={() => setEnteringPassword(true)} />
+          {settings.data.connected ? <LicenceActionsPanel settings={settings.data} /> : null}
           {settings.data.connected ? <ConnectionChecks settings={settings.data} testConnection={testConnection} /> : null}
         </div>
       ) : null}

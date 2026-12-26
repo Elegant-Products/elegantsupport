@@ -91,6 +91,7 @@ export interface RolePermissions {
   workTickets: true;
   deleteTickets: true;
   exportData: true;
+  changeLicences: true;
 }
 
 /** What a role lets its people do. Owner, Admin and Agent each have a fixed set; custom roles pick their own. */
@@ -258,6 +259,11 @@ export interface TicketSummary {
   mergedInto: TicketRef | null;
   /** When it was moved to Trash; null while it isn't in Trash. */
   trashedAt: string | null;
+  /**
+   * Whether the customer has shown the address is theirs: the ticket came by email, or the
+   * widget's visitor typed the code sent to it. An address typed into a chat or form proves nothing.
+   */
+  customerEmailConfirmed: boolean;
 }
 
 /** Where a live chat stands, and what the customer is doing. */
@@ -283,8 +289,23 @@ export type MessageKind = "customer" | "reply" | "note" | "event";
  * - "rated": the customer rated the conversation; authorName is the customer and the message's rating holds the score and comment.
  * - "assignedByRule": an automation rule assigned the ticket; authorName is the rule and eventDetail the assignee's first name.
  * - "autoClosed": auto-close closed a ticket left in Pending; eventDetail is how many days it waited.
+ * - "licenceKeyCopied": authorName copied a store licence's key; eventDetail is a LicenceEventDetail as JSON (shared/licence-events.ts).
+ * - "licenceSiteRemoved", "licenceExtended", "licenceKeyReplaced": authorName changed a store licence; eventDetail is the same.
  */
-export type ConversationEvent = "joined" | "ended" | "reopened" | "mergedInto" | "mergedFrom" | "snoozeEnded" | "rated" | "assignedByRule" | "autoClosed";
+export type ConversationEvent =
+  | "joined"
+  | "ended"
+  | "reopened"
+  | "mergedInto"
+  | "mergedFrom"
+  | "snoozeEnded"
+  | "rated"
+  | "assignedByRule"
+  | "autoClosed"
+  | "licenceKeyCopied"
+  | "licenceSiteRemoved"
+  | "licenceExtended"
+  | "licenceKeyReplaced";
 
 export interface Attachment {
   id: Id;
@@ -678,8 +699,29 @@ export interface StoreLicence {
   sitesUsed: number;
   /** Null for unlimited sites. */
   siteLimit: number | null;
-  /** The key's last four characters. The full key never leaves the server. */
+  /** The key's last four characters. The full key is only sent when an agent copies it from a ticket. */
   keyEnding: string;
+}
+
+/** A site a licence is active on. */
+export interface StoreLicenceSite {
+  /** The store's id for this licence being active on this site. */
+  id: string;
+  address: string;
+  /** A development site, which the store doesn't count towards the limit. */
+  isLocal: boolean;
+}
+
+/** One licence of a ticket's customer, in one connected store. */
+export interface TicketLicenceRef {
+  ticketId: Id;
+  connector: StoreConnectorId;
+  licenceId: string;
+}
+
+/** What Copy key answers. */
+export interface StoreLicenceKey {
+  key: string;
 }
 
 export interface StoreSubscription {
@@ -707,6 +749,10 @@ export interface StoreOrder {
 export interface StoreCustomerSnapshot {
   /** False when the store has no customer with this email; everything below is then empty. */
   found: boolean;
+  /** The store's id for the customer; "" when it has none with this email. */
+  customerId: string;
+  /** Where the store's admin pages are, which isn't always the store's own address. */
+  adminUrl: string;
   /** What they have spent in all, in `currency`. */
   lifetimeValue: number;
   purchaseCount: number;
@@ -726,6 +772,8 @@ export interface StorePurchases {
   /** The store's host name, like "elegantproducts.ai". */
   storeName: string;
   storeUrl: string;
+  /** The workspace lets its team change licences in this store. */
+  licenceActions: boolean;
   /** Null when the store couldn't be read and nothing was read before. */
   snapshot: StoreCustomerSnapshot | null;
   /** When the snapshot was read from the store. */
@@ -740,6 +788,8 @@ export interface FluentCartSettings {
   /** "" until connected. */
   storeUrl: string;
   username: string;
+  /** People whose role has changeLicences may change licences in the store. Off until someone turns it on. */
+  licenceActions: boolean;
 }
 
 export interface FluentCartSettingsInput {

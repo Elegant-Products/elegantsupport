@@ -78,6 +78,7 @@ export function startConversation(input: NewConversationInput): Ticket {
     chat: null,
     snoozedUntil: null,
     mergedInto: null,
+    customerEmailConfirmed: true,
     tagIds: input.tagIds,
     customerId: customer.id,
     customerName: customer.name,
