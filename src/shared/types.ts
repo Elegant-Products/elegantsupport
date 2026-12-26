@@ -1442,8 +1442,8 @@ export interface BusinessHours {
   /** Each weekday's opening hours, earliest first, never overlapping. A day without any is closed. */
   days: Record<Weekday, TimeRange[]>;
   holidays: Holiday[];
-  /** Sent as a reply when a customer writes in by email or the widget's form while the team is closed. */
-  awayReply: { enabled: boolean; body: string };
+  /** Sent as a reply when a customer writes in from the widget while the team is closed, and by email too when answersEmail is on. */
+  awayReply: { enabled: boolean; answersEmail: boolean; body: string };
 }
 
 // ---------- Automation rules ----------

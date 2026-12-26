@@ -168,7 +168,7 @@ export const businessHoursSchema = z.object({
     sunday: z.array(timeRangeSchema),
   }),
   holidays: z.array(z.object({ date: z.string(), name: z.string() })),
-  awayReply: z.object({ enabled: z.boolean(), body: z.string() }),
+  awayReply: z.object({ enabled: z.boolean(), answersEmail: z.boolean(), body: z.string() }),
 }) satisfies z.ZodType<BusinessHours>;
 
 const automationConditionSchema = z.discriminatedUnion("kind", [

@@ -337,6 +337,20 @@ describe("the automation engine", () => {
     expect((await ticketOf(workspaceId, chat)).messageCount).toBe(2);
   });
 
+  it("sends the out-of-hours reply to the widget only when it doesn't answer email", async () => {
+    const { workspaceId } = await workspaceWithAdmin();
+    await addMailbox(workspaceId);
+    const hours = nineToFive();
+    hours.awayReply.answersEmail = false;
+    const email = await addTicket(workspaceId);
+    const contactForm = await contactFormTicket(workspaceId, "visitor@example.com", true);
+    await useHours(workspaceId, hours);
+    await runAutomationRules(env, db, workspaceId, "conversation_created", email, AFTER_HOURS);
+    await runAutomationRules(env, db, workspaceId, "conversation_created", contactForm, AFTER_HOURS);
+    expect((await ticketOf(workspaceId, email)).messageCount).toBe(1);
+    expect((await ticketOf(workspaceId, contactForm)).messageCount).toBe(2);
+  });
+
   it("sends no out-of-hours reply while open", async () => {
     const { workspaceId } = await workspaceWithAdmin();
     await useHours(workspaceId, nineToFive());

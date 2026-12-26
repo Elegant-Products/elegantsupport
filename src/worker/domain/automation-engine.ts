@@ -194,6 +194,9 @@ async function sendAwayReply(run: Run): Promise<void> {
   if (!awayReply.enabled || isOpenAt(run.hours, run.now)) {
     return;
   }
+  if (run.ticket.channel === "email" && !awayReply.answersEmail) {
+    return;
+  }
   // Someone is there to answer the chat, whatever the hours say.
   if (run.ticket.channel === "chat" && (await someoneIsOnline(run.db, run.workspaceId))) {
     return;

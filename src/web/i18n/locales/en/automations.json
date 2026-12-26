@@ -189,7 +189,9 @@
     },
     "awayReply": {
       "label": "Out-of-hours reply",
-      "hint": "Sent straight away to customers who write in by email or the widget's form while you're closed.",
+      "hint": "Sent straight away to customers who write in while you're closed.",
+      "answersEmail": "Reply to emails too",
+      "answersEmailHint": "When this is off, only people who write from the widget get the reply. Emails still become tickets.",
       "body": "Reply",
       "required": "Write the reply, or turn it off."
     },

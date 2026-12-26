@@ -83,7 +83,8 @@ const updateBusinessHours = defineTool({
   description:
     'Changes when the team answers. Leave out what shouldn\'t change. days takes only the weekdays to change, each a list of { "start": "09:00", "end": "17:00" } ranges; ' +
     'an empty list closes the day. holidays replaces the whole list of { "date": "YYYY-MM-DD", "name" }. ' +
-    "awayReply is sent to customers who write in by email or the contact form while the team is closed, so turn it on only when asked to.",
+    "awayReply is sent to customers who write in while the team is closed, so turn it on only when asked to. " +
+    "Its answersEmail says whether people who write in by email get it too, or only people using the widget. Changing awayReply takes all of its fields.",
   input: businessHoursSchema.partial().extend({ days: businessHoursSchema.shape.days.partial().optional() }),
   readOnly: false,
   permission: "manageSettings",

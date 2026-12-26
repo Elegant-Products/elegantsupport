@@ -10,7 +10,7 @@ import { useLeaveGuard, valuesDiffer } from "../../../components/leave-guard";
 import { Select } from "../../../components/select";
 import { InlineMessage, SectionError } from "../../../components/states";
 import { useToast } from "../../../components/toast";
-import { Switch } from "../../../components/toggles";
+import { Checkbox, Switch } from "../../../components/toggles";
 import { formatWeekdayAndTime } from "../../../lib/format";
 import { errorMessage, focusField } from "../../../lib/validation";
 import { FormFooter } from "../settings-parts";
@@ -138,6 +138,14 @@ function BusinessHoursForm({ saved }: { saved: BusinessHours }) {
             value={hours.awayReply.body}
             error={errors.awayReply}
             onChange={(event) => change("awayReply", { ...hours.awayReply, body: event.target.value })}
+          />
+        ) : null}
+        {hours.awayReply.enabled ? (
+          <Checkbox
+            checked={hours.awayReply.answersEmail}
+            onChange={(answersEmail) => change("awayReply", { ...hours.awayReply, answersEmail })}
+            label={t("hours.awayReply.answersEmail")}
+            description={t("hours.awayReply.answersEmailHint")}
           />
         ) : null}
         <FormFooter error={saveError} unsaved={isDirty}>

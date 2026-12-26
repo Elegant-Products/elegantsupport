@@ -34,6 +34,7 @@ export const businessHours: BusinessHours = {
   ],
   awayReply: {
     enabled: true,
+    answersEmail: true,
     body: "Thanks for writing in. Our team is offline right now: we answer Monday to Friday, 9am to 5:30pm UK time. We'll reply as soon as we're back.",
   },
 };

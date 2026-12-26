@@ -83,7 +83,7 @@ describe("the widget's config", () => {
         timezone: "UTC",
         days: { monday: allDay, tuesday: allDay, wednesday: allDay, thursday: allDay, friday: allDay, saturday: allDay, sunday: allDay },
         holidays: [{ date: today, name: "Closed today" }],
-        awayReply: { enabled: false, body: "" },
+        awayReply: { enabled: false, answersEmail: true, body: "" },
       },
       new Date(),
     );

@@ -41,7 +41,7 @@ export function nineToFive(): BusinessHours {
     timezone: "UTC",
     days: everyDay([{ start: "09:00", end: "17:00" }]),
     holidays: [],
-    awayReply: { enabled: true, body: "We're closed right now. We'll reply in the morning." },
+    awayReply: { enabled: true, answersEmail: true, body: "We're closed right now. We'll reply in the morning." },
   };
 }
 

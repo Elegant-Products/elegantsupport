@@ -30,7 +30,7 @@ function defaultBusinessHours(workspace: Workspace): BusinessHours {
       sunday: [],
     },
     holidays: [],
-    awayReply: { enabled: false, body: "" },
+    awayReply: { enabled: false, answersEmail: true, body: "" },
   };
 }
 

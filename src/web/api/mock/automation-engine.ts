@@ -131,10 +131,13 @@ function apply(rule: AutomationRule, action: AutomationAction, ticket: Ticket): 
   }
 }
 
-/** Customers who write in by email or the widget's form while the team is closed get the out-of-hours reply. A live chat has its own away message. */
+/** Customers who write in by the widget's form, or by email when answersEmail is on, get the out-of-hours reply while the team is closed. A live chat has its own away message. */
 function sendAwayReply(ticket: Ticket): void {
   const awayReply = automationStore.businessHours.awayReply;
   if (!awayReply.enabled || ticket.channel === "chat" || isOpenNow()) {
+    return;
+  }
+  if (ticket.channel === "email" && !awayReply.answersEmail) {
     return;
   }
   appendMessage(ticket, { kind: "reply", authorId: AUTOMATION_AUTHOR_ID, authorName: store.workspace.name, body: awayReply.body, event: null });
