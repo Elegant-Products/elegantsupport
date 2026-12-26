@@ -22,13 +22,13 @@ function sizeClasses(enlarged: boolean, sideBySide: boolean): string {
 
 /**
  * The widget's open panel. It sits above the launcher and shrinks to fit a short
- * window; enlarged, it moves to the middle of the page with the page dimmed behind it,
- * and pressing the dimmed page makes it small again.
+ * window; enlarged, it moves to the middle of the page with the page dimmed and blurred behind it,
+ * and pressing the page makes it small again.
  */
 export function WidgetPanel({ open, enlarged, sideBySide, label, onShrink, children }: WidgetPanelProps) {
   return (
     <>
-      {open && enlarged ? <div className="fixed inset-0 z-10 bg-black/45" onClick={onShrink} aria-hidden="true" /> : null}
+      {open && enlarged ? <div className="fixed inset-0 z-10 bg-black/45 backdrop-blur-xs" onClick={onShrink} aria-hidden="true" /> : null}
       <div
         role="dialog"
         aria-label={label}
