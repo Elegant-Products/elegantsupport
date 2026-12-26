@@ -239,6 +239,45 @@ export async function countArticleView(db: Db, workspaceId: Id, articleId: Id): 
     .where(and(eq(kbArticles.workspaceId, workspaceId), eq(kbArticles.id, articleId)));
 }
 
+// ---------- Sitemap ----------
+
+interface SitemapPage {
+  slug: string;
+  /** When the page last changed; for a collection, its newest article's change. */
+  updatedAt: string;
+}
+
+export interface SitemapPages {
+  /** The home page's last change. Null while nothing is published. */
+  updatedAt: string | null;
+  collections: SitemapPage[];
+  articles: SitemapPage[];
+}
+
+/** The newest change among these articles; null when there are none. ISO times sort as text. */
+function newestChange(articles: ArticleRow[]): string | null {
+  let newest: string | null = null;
+  for (const article of articles) {
+    if (newest === null || article.updatedAt > newest) {
+      newest = article.updatedAt;
+    }
+  }
+  return newest;
+}
+
+/** What the sitemap lists: every public collection with a published article, and every public article. */
+export function listSitemapPages(help: PublicHelpCentre): SitemapPages {
+  const collections: SitemapPage[] = [];
+  for (const category of help.categories) {
+    const updatedAt = newestChange(articlesIn(help, category.id));
+    if (updatedAt !== null) {
+      collections.push({ slug: category.slug, updatedAt });
+    }
+  }
+  const articles = help.articles.map((article) => ({ slug: article.slug, updatedAt: article.updatedAt }));
+  return { updatedAt: newestChange(help.articles), collections, articles };
+}
+
 // ---------- Search ----------
 
 export function searchWords(query: string): string[] {

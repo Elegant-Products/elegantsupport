@@ -36,6 +36,7 @@ import { pageLink, type PageContext } from "./page-context";
 import { readPreviewToken, setPreviewCookie } from "./preview-cookie";
 import { SearchPage } from "./search-page";
 import { SearchSuggestions } from "./search-suggestions";
+import { buildSitemap } from "./sitemap";
 import { MessagePage, NotFoundPage, PreviewExpiredPage, TurnedOffPage } from "./status-pages";
 import { readHelpfulAnswer, rememberHelpfulAnswer, type HelpfulAnswer } from "./votes-cookie";
 
@@ -220,6 +221,11 @@ helpCentreApp.get("/search/suggestions", (context) => {
   const results = searchArticles(context.var.help, query);
   context.header("X-Robots-Tag", "noindex");
   return context.html(<SearchSuggestions page={context.var.page} query={query} results={results} />);
+});
+
+helpCentreApp.get(helpCentrePaths.sitemap, (context) => {
+  const sitemap = buildSitemap(context.var.help, context.var.page.site.url);
+  return context.body(sitemap, 200, { "Content-Type": "application/xml; charset=utf-8" });
 });
 
 // ---------- Contact us ----------

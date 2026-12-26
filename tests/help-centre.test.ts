@@ -90,6 +90,28 @@ describe("the help centre's pages", () => {
     expect((await page("/articles/paying-by-card-or-bank")).status).toBe(404);
   });
 
+  it("list every public page in the sitemap, with when it last changed, and nothing private", async () => {
+    const collection = await addKbCategory(workspaceId, { name: "Sitemap" });
+    const empty = await addKbCategory(workspaceId, { name: "Nothing yet" });
+    await useSettings({ publicCategoryIds: [collection.id, empty.id] });
+    const older = await addKbArticle(workspaceId, collection.id, { updatedAt: "2026-01-02T00:00:00.000Z" });
+    const newer = await addKbArticle(workspaceId, collection.id, { updatedAt: "2026-03-04T00:00:00.000Z" });
+    const draft = await addKbArticle(workspaceId, collection.id, { status: "draft" });
+    const hidden = await addKbArticle(workspaceId, privateCategory.id);
+
+    const response = await callHelpCentre("/sitemap.xml");
+    const xml = await response.text();
+    const address = "https://helpdesk.example.com/help";
+    expect(response.headers.get("Content-Type")).toBe("application/xml; charset=utf-8");
+    expect(xml).toContain(`<url><loc>${address}</loc><lastmod>2026-03-04T00:00:00.000Z</lastmod></url>`);
+    expect(xml).toContain(`<loc>${address}/collections/${collection.slug}</loc><lastmod>2026-03-04T00:00:00.000Z</lastmod>`);
+    expect(xml).toContain(`<loc>${address}/articles/${older.slug}</loc><lastmod>2026-01-02T00:00:00.000Z</lastmod>`);
+    expect(xml).toContain(newer.slug);
+    for (const slug of [empty.slug, draft.slug, hidden.slug]) {
+      expect(xml).not.toContain(slug);
+    }
+  });
+
   it("show public collections on the home page, with the title, description and canonical address", async () => {
     await addKbArticle(workspaceId, publicCategory.id, { title: "Install the plugin" });
     const { status, html } = await page("");
