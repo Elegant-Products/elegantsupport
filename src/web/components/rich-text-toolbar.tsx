@@ -228,6 +228,27 @@ function Divider() {
   return <span className="mx-1 h-5 w-px bg-line" aria-hidden="true" />;
 }
 
+/**
+ * The fields of a toolbar dialog, where Enter does the same as its main button. Not a <form>:
+ * the editor often sits inside one, and the browser doesn't tell React when a form inside a
+ * form is submitted, so Enter would reload the page and lose the text.
+ */
+function DialogFields({ onEnter, children }: { onEnter: () => void; children: ReactNode }) {
+  return (
+    <div
+      className="flex flex-col gap-4"
+      onKeyDown={(event) => {
+        if (event.key === "Enter" && !event.nativeEvent.isComposing) {
+          event.preventDefault();
+          onEnter();
+        }
+      }}
+    >
+      {children}
+    </div>
+  );
+}
+
 /** Add, change or remove the link on the selected text. */
 function LinkDialog({ editor, open, onClose }: { editor: Editor; open: boolean; onClose: () => void }) {
   const { t } = useTranslation();
@@ -277,13 +298,7 @@ function LinkDialog({ editor, open, onClose }: { editor: Editor; open: boolean; 
         </>
       }
     >
-      <form
-        noValidate
-        onSubmit={(event) => {
-          event.preventDefault();
-          apply();
-        }}
-      >
+      <DialogFields onEnter={apply}>
         <TextInput
           label={t("editor.linkUrl")}
           type="url"
@@ -296,7 +311,7 @@ function LinkDialog({ editor, open, onClose }: { editor: Editor; open: boolean; 
           error={error}
           required
         />
-      </form>
+      </DialogFields>
     </Modal>
   );
 }
