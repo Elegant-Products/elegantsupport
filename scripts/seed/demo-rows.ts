@@ -48,6 +48,7 @@ export interface DemoRows {
   invites: Insert<typeof schema.invites>[];
   passwordResets: Insert<typeof schema.passwordResets>[];
   mcpConnections: Insert<typeof schema.mcpConnections>[];
+  mcpConnectionWorkspaces: Insert<typeof schema.mcpConnectionWorkspaces>[];
 }
 
 /** Every active teammate signs in with this password on a seeded local database. */
@@ -239,27 +240,28 @@ function settings(): DemoRows["workspaceSettings"] {
   return rows;
 }
 
-async function developerAccess(): Promise<Pick<DemoRows, "apiKeys" | "mcpConnections">> {
+async function developerAccess(): Promise<Pick<DemoRows, "apiKeys" | "mcpConnections" | "mcpConnectionWorkspaces">> {
   const apiKeys: DemoRows["apiKeys"] = [];
   for (const key of data.apiKeys) {
     // The demo keys' secrets were never shown to anyone, so they are random and unusable.
     apiKeys.push({ ...key, workspaceId, agentId: data.currentAgentId, secretHash: await hashToken(randomToken()) });
   }
   const mcpConnections: DemoRows["mcpConnections"] = [];
+  const mcpConnectionWorkspaces: DemoRows["mcpConnectionWorkspaces"] = [];
   for (const connection of data.mcpConnections) {
     const agentId = agentIdByName(connection.agentName) ?? data.currentAgentId;
     mcpConnections.push({
       id: connection.id,
-      workspaceId,
-      agentId,
+      userId: userIdOf(agentId),
+      grantOwnerId: userIdOf(agentId),
       // The demo connections have no sign-in behind them, so no app can use them.
       clientId: `demo-${connection.id}`,
       clientName: connection.clientName,
       connectedAt: connection.connectedAt,
-      lastUsedAt: connection.lastUsedAt,
     });
+    mcpConnectionWorkspaces.push({ connectionId: connection.id, workspaceId, agentId, lastUsedAt: connection.lastUsedAt });
   }
-  return { apiKeys, mcpConnections };
+  return { apiKeys, mcpConnections, mcpConnectionWorkspaces };
 }
 
 const HOUR_MS = 60 * 60_000;
@@ -310,7 +312,7 @@ export async function demoRows(): Promise<DemoRows> {
   const { users, agents } = await people();
   const { tickets, ticketTags, messages, attachments } = conversations();
   const { kbCategories, kbArticles } = knowledgeBase();
-  const { apiKeys, mcpConnections } = await developerAccess();
+  const { apiKeys, mcpConnections, mcpConnectionWorkspaces } = await developerAccess();
   const { invites, passwordResets } = await accountLinks();
 
   const teamMembers: DemoRows["teamMembers"] = [];
@@ -360,6 +362,7 @@ export async function demoRows(): Promise<DemoRows> {
     automationRoundRobin: Object.entries(lastRoundRobinAgents).map(([teamId, lastAgentId]) => ({ workspaceId, teamId, lastAgentId })),
     apiKeys,
     mcpConnections,
+    mcpConnectionWorkspaces,
     invites,
     passwordResets,
   };

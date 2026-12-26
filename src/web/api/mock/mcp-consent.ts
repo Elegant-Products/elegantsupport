@@ -1,6 +1,6 @@
 import type { McpConsentDecision, McpConsentRequest } from "../../../shared/types";
 import { ApiError } from "../client";
-import { currentAgent, newId, store } from "./store";
+import { currentAgent, newId, notFound, store } from "./store";
 
 /**
  * The connect page's server side, for the demo: an app's sign-in request read from the
@@ -68,6 +68,7 @@ export function getMcpConsent(request: string): McpConsentRequest {
   const redirect = redirectUrl(redirectUri);
   const clientDomain = publishedDomain(clientId);
   const clientName = appName(clientId, clientDomain);
+  const role = store.roles.find((candidate) => candidate.id === currentAgent().roleId) ?? notFound("role");
   const handle = newId("consent");
   pendingByHandle.set(handle, { clientId, clientName, redirectUri: redirect.toString(), state: query.get("state") ?? "" });
   return {
@@ -76,7 +77,7 @@ export function getMcpConsent(request: string): McpConsentRequest {
     clientDomain,
     redirectHost: redirect.hostname,
     redirectIsLoopback: LOOPBACK_HOSTS.includes(redirect.hostname),
-    workspaceName: store.workspace.name,
+    workspaces: [{ id: store.workspace.id, name: store.workspace.name, role, selected: true }],
   };
 }
 

@@ -43,14 +43,9 @@ interface AgentOptions {
   trashed?: boolean;
 }
 
-export async function addAgent(workspaceId: Id, options: AgentOptions = {}): Promise<TestAgent> {
-  const userId = newId("us");
+/** Puts someone in a workspace. Their agent id there. */
+async function addMembership(userId: Id, workspaceId: Id, options: AgentOptions): Promise<Id> {
   const agentId = newId("ag");
-  const email = `${userId}@example.com`;
-  const name = `Agent ${userId.slice(-4)}`;
-  await db
-    .insert(users)
-    .values({ id: userId, email, name, jobTitle: "", avatarUrl: null, pendingEmail: null, passwordHash: await hashPassword(PASSWORD), createdAt: NOW });
   await db.insert(agents).values({
     id: agentId,
     workspaceId,
@@ -64,7 +59,24 @@ export async function addAgent(workspaceId: Id, options: AgentOptions = {}): Pro
     createdAt: NOW,
     trashedAt: options.trashed ? NOW : null,
   });
+  return agentId;
+}
+
+export async function addAgent(workspaceId: Id, options: AgentOptions = {}): Promise<TestAgent> {
+  const userId = newId("us");
+  const email = `${userId}@example.com`;
+  const name = `Agent ${userId.slice(-4)}`;
+  await db
+    .insert(users)
+    .values({ id: userId, email, name, jobTitle: "", avatarUrl: null, pendingEmail: null, passwordHash: await hashPassword(PASSWORD), createdAt: NOW });
+  const agentId = await addMembership(userId, workspaceId, options);
   return { agentId, userId, workspaceId, name, email };
+}
+
+/** The same person in another workspace too. */
+export async function joinWorkspace(person: TestAgent, workspaceId: Id, roleId = "agent"): Promise<TestAgent> {
+  const agentId = await addMembership(person.userId, workspaceId, { roleId });
+  return { ...person, agentId, workspaceId };
 }
 
 export async function addTag(workspaceId: Id, trashed = false): Promise<Id> {

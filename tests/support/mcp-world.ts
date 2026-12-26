@@ -1,8 +1,10 @@
-import { exports } from "cloudflare:workers";
+import { env, exports } from "cloudflare:workers";
 import { expect } from "vitest";
-import type { McpConsentDecision, McpConsentRequest } from "../../src/shared/types";
+import type { Id, McpConsentDecision, McpConsentRequest } from "../../src/shared/types";
+import { mcpConnections, mcpConnectionWorkspaces } from "../../src/worker/db/schema";
 import { newId } from "../../src/worker/lib/ids";
-import { callApi, jsonRequest } from "./world";
+import { oauthHelpers } from "../../src/worker/mcp/oauth";
+import { callApi, db, jsonRequest, type TestAgent } from "./world";
 
 /** The MCP server and its OAuth sign-in, driven the way Claude or Codex drives them. */
 
@@ -82,8 +84,25 @@ export async function readConsent(sessionCookie: string, connectQuery: string): 
   return { consent: (await response.json()) as McpConsentRequest, cookies: `${sessionCookie}; ${binding}` };
 }
 
-export async function decide(decision: "allow" | "deny", shown: ShownConsent): Promise<Response> {
-  return callApi(`/mcp/consent/${decision}`, jsonRequest("POST", { handle: shown.consent.handle }, shown.cookies));
+/** The workspaces ticked when the connect page opens. */
+export function tickedWorkspaces(consent: McpConsentRequest): Id[] {
+  const ids: Id[] = [];
+  for (const workspace of consent.workspaces) {
+    if (workspace.selected) {
+      ids.push(workspace.id);
+    }
+  }
+  return ids;
+}
+
+/** Allow, with the workspaces the page ticked unless told otherwise, or Cancel. */
+export async function decide(decision: "allow" | "deny", shown: ShownConsent, workspaceIds?: Id[]): Promise<Response> {
+  const { handle } = shown.consent;
+  if (decision === "deny") {
+    return callApi("/mcp/consent/deny", jsonRequest("POST", { handle }, shown.cookies));
+  }
+  const body = { handle, workspaceIds: workspaceIds ?? tickedWorkspaces(shown.consent) };
+  return callApi("/mcp/consent/allow", jsonRequest("POST", body, shown.cookies));
 }
 
 export interface AppTokens {
@@ -117,13 +136,43 @@ export function refresh(clientId: string, refreshToken: string): Promise<Respons
   return tokenRequest({ grant_type: "refresh_token", refresh_token: refreshToken, client_id: clientId });
 }
 
+export type ConnectedApp = AppTokens & { clientId: string };
+
 /** The whole sign-in, for the agent the session cookie belongs to: the app's tokens. */
-export async function connectApp(sessionCookie: string, name = "Claude"): Promise<AppTokens & { clientId: string }> {
-  const started = await startSignIn(await registerApp(name));
+export async function connectApp(sessionCookie: string, name = "Claude", workspaceIds?: Id[]): Promise<ConnectedApp> {
+  return connectAgain(sessionCookie, await registerApp(name), workspaceIds);
+}
+
+/** The sign-in of an app that registered before. */
+export async function connectAgain(sessionCookie: string, clientId: string, workspaceIds?: Id[]): Promise<ConnectedApp> {
+  const started = await startSignIn(clientId);
   const shown = await readConsent(sessionCookie, started.connectQuery);
-  const allowed = await decide("allow", shown);
+  const allowed = await decide("allow", shown, workspaceIds);
   expect(allowed.status).toBe(200);
   const { redirectTo } = (await allowed.json()) as McpConsentDecision;
+  return { ...(await exchangeCode(started, redirectTo)), clientId: started.clientId };
+}
+
+/**
+ * A connection as it was made before an app could reach several workspaces, after
+ * migration 0033: one workspace, and a grant stored under the agent's id.
+ */
+export async function connectAppTheOldWay(agent: TestAgent): Promise<ConnectedApp> {
+  const started = await startSignIn(await registerApp());
+  const connectionId = newId("mcp");
+  const helpers = oauthHelpers(env);
+  const { redirectTo } = await helpers.completeAuthorization({
+    request: await helpers.parseAuthRequest(new Request(`${APP_ORIGIN}/oauth/authorize?${started.connectQuery}`)),
+    userId: agent.agentId,
+    metadata: { connectionId, workspaceId: agent.workspaceId },
+    scope: [],
+    props: { connectionId },
+  });
+  const connectedAt = new Date().toISOString();
+  await db
+    .insert(mcpConnections)
+    .values({ id: connectionId, userId: agent.userId, grantOwnerId: agent.agentId, clientId: started.clientId, clientName: "Claude", connectedAt });
+  await db.insert(mcpConnectionWorkspaces).values({ connectionId, workspaceId: agent.workspaceId, agentId: agent.agentId });
   return { ...(await exchangeCode(started, redirectTo)), clientId: started.clientId };
 }
 

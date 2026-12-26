@@ -34,7 +34,7 @@ export const developersApi: Pick<
   listMcpConnections: () => requestJson<McpConnection[]>("GET", "/mcp/connections"),
   revokeMcpConnection: (connectionId) => requestJson<void>("DELETE", `/mcp/connections/${encodeURIComponent(connectionId)}`),
   getMcpConsent: (request) => requestJson<McpConsentRequest>("GET", `/mcp/consent${queryString({ request })}`),
-  allowMcpConsent: (handle) => requestJson<McpConsentDecision>("POST", "/mcp/consent/allow", { handle }),
+  allowMcpConsent: (input) => requestJson<McpConsentDecision>("POST", "/mcp/consent/allow", input),
   denyMcpConsent: (handle) => requestJson<McpConsentDecision>("POST", "/mcp/consent/deny", { handle }),
   listWebhookEndpoints: () => requestJson<WebhookEndpoint[]>("GET", "/webhooks"),
   createWebhookEndpoint: (input) => requestJson<{ endpoint: WebhookEndpoint; secret: string }>("POST", "/webhooks", input),

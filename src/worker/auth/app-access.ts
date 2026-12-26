@@ -17,17 +17,16 @@ function agentIdsOf(db: Db, userId: Id) {
 
 /** Deletes the person's API keys and MCP connections. Batch them with the password change. */
 export function deleteAppAccessStatements(db: Db, userId: Id): Statement[] {
-  return [
-    db.delete(apiKeys).where(inArray(apiKeys.agentId, agentIdsOf(db, userId))),
-    db.delete(mcpConnections).where(inArray(mcpConnections.agentId, agentIdsOf(db, userId))),
-  ];
+  return [db.delete(apiKeys).where(inArray(apiKeys.agentId, agentIdsOf(db, userId))), db.delete(mcpConnections).where(eq(mcpConnections.userId, userId))];
 }
 
 /**
  * After the rows are gone (which already refuses the apps), revokes the OAuth grants
- * behind them, so the apps can't refresh their tokens either.
+ * behind them, so the apps can't refresh their tokens either. Grants are stored under the
+ * person's id, and older ones under their agent id (mcp_connections.grant_owner_id).
  */
 export async function revokeMcpGrants(env: Env, db: Db, userId: Id): Promise<void> {
+  await revokeAllGrants(env, userId);
   const rows = await agentIdsOf(db, userId);
   for (const agent of rows) {
     await revokeAllGrants(env, agent.id);

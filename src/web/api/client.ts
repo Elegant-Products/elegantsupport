@@ -305,8 +305,8 @@ export interface ApiClient {
   revokeMcpConnection(connectionId: Id): Promise<void>;
   /** The connect page (/connect): what the app asking to connect wants. `request` is the query the app's sign-in opened the page with. */
   getMcpConsent(request: string): Promise<McpConsentRequest>;
-  /** Allow or Cancel on the connect page; the answer says where to send the browser back to the app. */
-  allowMcpConsent(handle: string): Promise<McpConsentDecision>;
+  /** Allow or Cancel on the connect page; the answer says where to send the browser back to the app. Allow names the workspaces the app may reach. */
+  allowMcpConsent(input: { handle: string; workspaceIds: Id[] }): Promise<McpConsentDecision>;
   denyMcpConsent(handle: string): Promise<McpConsentDecision>;
 
   // Account: password reset and invites. Their pages sit outside the app frame, before anyone is signed in.

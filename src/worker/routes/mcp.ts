@@ -1,7 +1,7 @@
 import { Hono, type Context } from "hono";
 import { z } from "zod";
 import { requireSession } from "../auth/middleware";
-import { deleteMcpConnection, listMcpConnections } from "../domain/mcp-connections";
+import { disconnectFromWorkspace, listMcpConnections } from "../domain/mcp-connections";
 import type { AppEnv } from "../env";
 import { jsonBody, queryParams } from "../lib/validation";
 import { allowConsent, denyConsent, readConsent, revokeConnectionGrant } from "../mcp/consent";
@@ -17,6 +17,7 @@ export const mcpRoutes = new Hono<AppEnv>();
 
 const consentQuerySchema = z.object({ request: z.string().min(1).max(8192) });
 const consentDecisionSchema = z.object({ handle: z.string().min(1).max(256) });
+const consentAllowSchema = consentDecisionSchema.extend({ workspaceIds: z.array(z.string().min(1).max(256)).min(1).max(100) });
 
 /** JSON with the consent cookies the library set, never cached. */
 function jsonWithCookies(context: Context<AppEnv>, body: unknown, headers: Headers): Response {
@@ -37,9 +38,10 @@ mcpRoutes.get("/mcp/connections", requireSession, async (context) => {
 });
 
 mcpRoutes.delete("/mcp/connections/:connectionId", requireSession, async (context) => {
-  const connectionId = context.req.param("connectionId");
-  const { agentId } = await deleteMcpConnection(context.var.db, context.var.member, connectionId);
-  await revokeConnectionGrant(context.env, agentId, connectionId);
+  const endedGrant = await disconnectFromWorkspace(context.var.db, context.var.member, context.req.param("connectionId"));
+  if (endedGrant) {
+    await revokeConnectionGrant(context.env, endedGrant);
+  }
   return context.body(null, 204);
 });
 
@@ -47,13 +49,13 @@ mcpRoutes.delete("/mcp/connections/:connectionId", requireSession, async (contex
 
 mcpRoutes.get("/mcp/consent", requireSession, queryParams(consentQuerySchema), async (context) => {
   const { request } = context.req.valid("query");
-  const consent = await readConsent(context.env, context.var.member, request);
+  const consent = await readConsent(context.env, context.var.db, context.var.member, request);
   return jsonWithCookies(context, consent.result, consent.headers);
 });
 
-mcpRoutes.post("/mcp/consent/allow", requireSession, jsonBody(consentDecisionSchema), async (context) => {
-  const { handle } = context.req.valid("json");
-  const decision = await allowConsent(context.env, context.var.db, context.var.member, context.req.raw, handle, new Date());
+mcpRoutes.post("/mcp/consent/allow", requireSession, jsonBody(consentAllowSchema), async (context) => {
+  const { handle, workspaceIds } = context.req.valid("json");
+  const decision = await allowConsent(context.env, context.var.db, context.var.member, context.req.raw, handle, workspaceIds, new Date());
   return jsonWithCookies(context, decision.result, decision.headers);
 });
 

@@ -562,7 +562,7 @@ export function createMockApi(): ApiClient {
       }),
     // The connect page: an app's MCP sign-in (mcp-consent.ts).
     getMcpConsent: (request) => respond("getMcpConsent", () => getMcpConsent(request)),
-    allowMcpConsent: (handle) => respond("allowMcpConsent", () => allowMcpConsent(handle)),
+    allowMcpConsent: ({ handle }) => respond("allowMcpConsent", () => allowMcpConsent(handle)),
     denyMcpConsent: (handle) => respond("denyMcpConsent", () => denyMcpConsent(handle)),
 
     // ---------- Account: password reset and invites ----------

@@ -234,7 +234,7 @@
       "revoke": "Revoke",
       "revokeLabel": "Revoke {{name}}",
       "revokeTitle": "Revoke {{name}}?",
-      "revokeBody": "{{name}} loses access straight away. You can connect it again later.",
+      "revokeBody": "{{name}} loses access to this workspace straight away. Any other workspace it was connected to keeps it. You can connect it again later.",
       "revokeConfirm": "Revoke access",
       "revoked": "{{name}} was revoked",
       "empty": {

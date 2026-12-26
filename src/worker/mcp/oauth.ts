@@ -8,7 +8,7 @@ import {
 } from "@cloudflare/workers-oauth-provider";
 import type { Id } from "../../shared/types";
 import { findApiKeyMember } from "../auth/api-key-auth";
-import { findMcpConnectionMember } from "../auth/mcp-connection-auth";
+import { findMcpConnectionMembers } from "../auth/mcp-connection-auth";
 import { openDb } from "../db/client";
 import { API_KEY_START } from "../domain/api-keys";
 import { appOrigin } from "../lib/app-url";
@@ -30,9 +30,9 @@ import { handleMcpRequest } from "./protocol";
  *   token, and hands the caller to the MCP handler (protocol.ts).
  *
  * A token is one of two things. An OAuth access token (15 minutes, refreshed by the app)
- * names its connection, whose row is read on every call; an API key (es_live_…) works
- * here too, for headless agents. Either way the caller acts as one agent, with that
- * agent's role, in that agent's workspace: the dashboard's own rules.
+ * names its connection, whose workspaces are read on every call; an API key (es_live_…)
+ * works here too, for headless agents, in its one workspace. Either way each call acts as
+ * one agent, with that agent's role, in that agent's workspace: the dashboard's own rules.
  *
  * The issuer and the MCP address come from APP_URL, the dashboard's public address.
  */
@@ -60,7 +60,10 @@ export interface GrantProps {
 
 /** What the MCP handler is handed: who is calling. */
 export interface McpCaller {
-  member: SignedInMember;
+  /** Who the caller may act as, one per workspace it reaches. Never empty. */
+  members: SignedInMember[];
+  /** The connected app's connection; null for an API key. */
+  connectionId: Id | null;
 }
 
 export function withOAuthStore(env: Env): OAuthEnv {
@@ -84,10 +87,10 @@ async function validateApiKey(env: Env, resource: string, key: string): Promise<
   if (!member) {
     return null;
   }
-  return { props: { member }, audience: resource };
+  return { props: { members: [member], connectionId: null }, audience: resource };
 }
 
-/** An OAuth access token: the caller is the agent of the connection it names, while that connection exists. */
+/** An OAuth access token: the caller is the person whose connection it names, in the workspaces that connection still reaches. */
 async function validateAccessToken(
   env: OAuthEnv,
   authorization: OAuthAuthorizationServer<OAuthEnv>,
@@ -98,12 +101,13 @@ async function validateAccessToken(
   if (!validated) {
     return null;
   }
-  const member = await findMcpConnectionMember(openDb(env.DB), validated.props.connectionId, new Date());
-  if (!member) {
+  const { connectionId } = validated.props;
+  const members = await findMcpConnectionMembers(openDb(env.DB), connectionId);
+  if (members.length === 0) {
     return null;
   }
   return {
-    props: { member },
+    props: { members, connectionId },
     audience: validated.audience,
     expiresAt: validated.expiresAt,
     scope: validated.scope,
@@ -140,7 +144,7 @@ function buildServers(issuer: string): OAuthServers {
       return validateAccessToken(env, authorization, resourceUrl, token);
     },
     handler: {
-      fetch: (request, env, context) => handleMcpRequest(request, env, context.props.member),
+      fetch: (request, env, context) => handleMcpRequest(request, env, context.props),
     },
   });
   return { issuer, authorization, resource };

@@ -13,6 +13,7 @@ import { SectionError, Skeleton } from "../components/states";
 import { useToast } from "../components/toast";
 import { Checkbox, Switch } from "../components/toggles";
 import { ExtensionSlot } from "../extensions";
+import { toggleId } from "../lib/toggle-id";
 import { errorMessage, focusField } from "../lib/validation";
 import { FormFooter } from "../screens/settings/settings-parts";
 import { HelpCentrePreviewButton } from "./preview-button";
@@ -152,20 +153,6 @@ function HelpCentreForm({ saved }: { saved: HelpCentreSettings }) {
       {leaveDialog}
     </form>
   );
-}
-
-/** Adds or removes one id, keeping the order the categories are listed in. */
-function toggleId(ids: Id[], id: Id, include: boolean): Id[] {
-  const next: Id[] = [];
-  for (const existing of ids) {
-    if (existing !== id) {
-      next.push(existing);
-    }
-  }
-  if (include) {
-    next.push(id);
-  }
-  return next;
 }
 
 /** Which knowledge base categories customers can see. Loads and fails on its own. */

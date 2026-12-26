@@ -1,7 +1,7 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import type { ApiKey, McpConnection, McpConsentDecision, Message, Ticket } from "../src/shared/types";
-import { agents, kbArticles, mcpConnections } from "../src/worker/db/schema";
+import { agents, kbArticles, mcpConnectionWorkspaces } from "../src/worker/db/schema";
 import { workspaceWithAdmin } from "./support/automation-world";
 import { signedInAs } from "./support/inbox-world";
 import { addKbArticle, addKbCategory } from "./support/knowledge-base-world";
@@ -158,7 +158,7 @@ describe("MCP sign-in", () => {
 
     const adminsApp = adminSees.find((connection) => connection.clientName === "Claude")!;
     expect((await callApi(`/mcp/connections/${adminsApp.id}`, sameOrigin(agentCookie))).status).toBe(404);
-    const rows = await db.select().from(mcpConnections).where(eq(mcpConnections.workspaceId, workspaceId));
+    const rows = await db.select().from(mcpConnectionWorkspaces).where(eq(mcpConnectionWorkspaces.workspaceId, workspaceId));
     expect(rows).toHaveLength(2);
   });
 
@@ -212,6 +212,7 @@ describe("MCP tools", () => {
     const { access_token: token } = await connectApp(cookie);
 
     expect(await toolNames(token)).toEqual([
+      "list_workspaces",
       "search_knowledge_base",
       "list_articles",
       "get_article",

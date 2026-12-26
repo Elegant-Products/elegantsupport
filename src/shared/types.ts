@@ -1014,8 +1014,17 @@ export interface McpConsentRequest {
   redirectHost: string;
   /** The redirect goes to an app on this computer (like Claude Code or Codex). */
   redirectIsLoopback: boolean;
-  /** The workspace the app would reach. */
-  workspaceName: string;
+  /** The person's workspaces, for them to choose which the app may reach. */
+  workspaces: McpConsentWorkspace[];
+}
+
+export interface McpConsentWorkspace {
+  id: Id;
+  name: string;
+  /** The person's role there, which the app acts with. */
+  role: Role;
+  /** Ticked when the page opens: the workspace they're in now, and any the app already reaches. */
+  selected: boolean;
 }
 
 /** Where the browser goes after Allow or Cancel: back to the app. */

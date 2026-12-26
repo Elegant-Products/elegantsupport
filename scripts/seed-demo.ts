@@ -120,6 +120,7 @@ async function main(): Promise<void> {
   await capture.insert(schema.automationRoundRobin).values(rows.automationRoundRobin);
   await capture.insert(schema.apiKeys).values(rows.apiKeys);
   await capture.insert(schema.mcpConnections).values(rows.mcpConnections);
+  await capture.insert(schema.mcpConnectionWorkspaces).values(rows.mcpConnectionWorkspaces);
   await capture.insert(schema.invites).values(rows.invites);
   await capture.insert(schema.passwordResets).values(rows.passwordResets);
   const webhooks = webhookRows();

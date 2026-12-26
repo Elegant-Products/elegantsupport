@@ -13,8 +13,10 @@ import type { SignedInMember } from "../../env";
 export interface ToolContext {
   env: Env;
   db: Db;
-  /** Who is calling: the agent an OAuth connection or API key acts as. */
+  /** Who is calling: the agent an OAuth connection or API key acts as, in the workspace this call works in. */
   member: SignedInMember;
+  /** Everyone the caller may act as, one per workspace. Only list_workspaces needs it. */
+  members: SignedInMember[];
   now: Date;
 }
 
@@ -28,6 +30,8 @@ export interface McpTool {
   readOnly: boolean;
   /** What the caller's role must allow, the same as the matching REST route; null when every member may. */
   permission: Permission | null;
+  /** True for a tool about the connection itself, which takes no workspaceId when the caller reaches several workspaces. */
+  outsideWorkspaces?: boolean;
   /** Runs with arguments already checked against `input`. Returns an object, shown to the agent as JSON. */
   run(context: ToolContext, args: unknown): Promise<object>;
 }
@@ -39,6 +43,7 @@ interface ToolDefinition<Input extends z.ZodObject> {
   input: Input;
   readOnly: boolean;
   permission: Permission | null;
+  outsideWorkspaces?: boolean;
   run(context: ToolContext, input: z.output<Input>): Promise<object>;
 }
 

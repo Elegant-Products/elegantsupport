@@ -655,21 +655,42 @@ export const apiKeys = sqliteTable(
   (table) => [index("api_keys_workspace").on(table.workspaceId)],
 );
 
+/** An app a person connected over MCP: one OAuth grant. mcpConnectionWorkspaces says where it may work. */
 export const mcpConnections = sqliteTable(
   "mcp_connections",
   {
     id: text("id").primaryKey(),
-    workspaceId: workspaceId(),
-    agentId: text("agent_id")
+    userId: text("user_id")
       .notNull()
-      .references(() => agents.id, { onDelete: "cascade" }),
+      .references(() => users.id, { onDelete: "cascade" }),
+    /** The id the OAuth grant is stored under: the person's, or an agent's for a connection made before one could reach several workspaces. */
+    grantOwnerId: text("grant_owner_id").notNull(),
     /** The OAuth app this connection is a grant for. Connecting the same app again replaces the row. */
     clientId: text("client_id").notNull(),
     clientName: text("client_name").notNull(),
     connectedAt: text("connected_at").notNull(),
+  },
+  (table) => [index("mcp_connections_user").on(table.userId)],
+);
+
+/** A workspace a connected app may work in, as the person's agent there. */
+export const mcpConnectionWorkspaces = sqliteTable(
+  "mcp_connection_workspaces",
+  {
+    connectionId: text("connection_id")
+      .notNull()
+      .references(() => mcpConnections.id, { onDelete: "cascade" }),
+    workspaceId: workspaceId(),
+    agentId: text("agent_id")
+      .notNull()
+      .references(() => agents.id, { onDelete: "cascade" }),
     lastUsedAt: text("last_used_at"),
   },
-  (table) => [index("mcp_connections_workspace").on(table.workspaceId)],
+  (table) => [
+    primaryKey({ columns: [table.connectionId, table.workspaceId] }),
+    index("mcp_connection_workspaces_workspace").on(table.workspaceId),
+    index("mcp_connection_workspaces_agent").on(table.agentId),
+  ],
 );
 
 /**
