@@ -166,6 +166,37 @@ describe("the help centre's pages", () => {
   });
 });
 
+describe("the search box's live matches", () => {
+  it("are the results page's own, as a piece of a page kept out of search engines", async () => {
+    const article = await addKbArticle(workspaceId, publicCategory.id, { title: "Export <your> invoices", body: "Open Billing." });
+    await addKbArticle(workspaceId, privateCategory.id, { title: "Export private invoices" });
+    const response = await callHelpCentre("/search/suggestions?q=export%20invoices");
+    const html = await response.text();
+    expect(response.headers.get("X-Robots-Tag")).toBe("noindex");
+    expect(html).not.toContain("<html");
+    expect(html).toContain("1 result for");
+    expect(html).toContain(`href="/help/articles/${article.slug}"`);
+    expect(html).toContain("&lt;your&gt;");
+    expect(html).not.toContain("private");
+  });
+
+  it("show eight, then a link to every result", async () => {
+    for (let number = 1; number <= 9; number += 1) {
+      await addKbArticle(workspaceId, publicCategory.id, { title: `Zebra guide ${number}` });
+    }
+    const { html } = await page("/search/suggestions?q=zebra");
+    expect(html.match(/href="\/help\/articles\//g)).toHaveLength(8);
+    expect(html).toContain('href="/help/search?q=zebra"');
+    expect(html).toContain("See all 9 results");
+  });
+
+  it("say so when nothing matches", async () => {
+    const { html } = await page("/search/suggestions?q=qwertyuiop");
+    expect(html).toContain("No results for");
+    expect(html).not.toContain('role="option"');
+  });
+});
+
 describe("was this helpful?", () => {
   it("counts one answer per browser and then says thanks", async () => {
     const article = await addKbArticle(workspaceId, publicCategory.id);

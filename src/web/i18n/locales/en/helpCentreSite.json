@@ -17,7 +17,10 @@
   "search": {
     "label": "Search the help centre",
     "placeholder": "Search articles",
-    "submit": "Search",
+    "clear": "Clear search",
+    "searching": "Searching…",
+    "failed": "Search didn't load. Press Enter to try again.",
+    "seeAll": "See all {{count}} results",
     "crumb": "Search results",
     "pageTitle": "Search: {{query}}",
     "pageDescription": "Search results from {{name}}.",

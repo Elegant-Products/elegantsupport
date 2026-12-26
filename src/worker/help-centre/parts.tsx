@@ -1,33 +1,83 @@
 import { HELP_CENTRE_ROUTE, helpCentrePaths } from "../../shared/help-centre";
+import { SEARCH_MIN_LENGTH } from "../../shared/search";
 import type { HelpCentreArticleSummary } from "../../shared/types";
+import { cx } from "../../web/lib/cx";
 import type { ArticleHeading } from "./article-body";
-import { ChevronRight, Icon, Search, ThumbsDown, ThumbsUp } from "./icons";
+import { ChevronRight, Icon, Search, ThumbsDown, ThumbsUp, X } from "./icons";
 import { pageLink, type PageContext } from "./page-context";
-import { ButtonLink, fieldClasses, Highlight, RowList, SubmitButton } from "./ui";
+import { ButtonLink, Highlight, RowList, SubmitButton } from "./ui";
 import type { HelpfulAnswer } from "./votes-cookie";
 
 /** Pieces several help-centre pages share. */
 
-/** The search field at the top of every page. A plain GET form: searching opens the results page, with or without JavaScript. */
-export function SearchBox({ page, query = "" }: { page: PageContext; query?: string }) {
+const SEARCH_RESULTS_ID = "help-centre-suggestions";
+
+/**
+ * The search field on every page. Matching articles drop down under it while
+ * someone types (/help-centre/search.js). It is a plain GET form, so Enter opens
+ * the results page, with or without JavaScript. `compact` is the smaller one
+ * above the side menu; its matches open wider than the field.
+ */
+export function SearchBox({ page, query = "", compact = false }: { page: PageContext; query?: string; compact?: boolean }) {
   const { t } = page;
   return (
-    <form role="search" method="get" action={`${HELP_CENTRE_ROUTE}/search`} class="flex w-full max-w-xl items-start gap-2">
-      <div class="relative flex-1">
-        <span class="pointer-events-none absolute inset-y-0 left-3 flex items-center text-muted">
-          <Icon icon={Search} className="size-4" />
-        </span>
+    <form
+      role="search"
+      method="get"
+      action={`${HELP_CENTRE_ROUTE}/search`}
+      data-live-search=""
+      data-suggestions-url={`${HELP_CENTRE_ROUTE}/search/suggestions`}
+      data-min-length={SEARCH_MIN_LENGTH}
+      data-searching={t("search.searching")}
+      data-failed={t("search.failed")}
+      class={cx("relative w-full text-left text-text", compact ? null : "max-w-xl")}
+    >
+      <div
+        class={cx(
+          "flex items-center gap-2.5 rounded-full border border-line-strong bg-surface pr-1.5 pl-4 transition-[border-color,box-shadow] duration-150 focus-within:border-brand-500 focus-within:shadow-focus",
+          compact ? "h-11" : "h-13",
+        )}
+      >
+        <Icon icon={Search} className="size-4 shrink-0 text-muted" />
         <input
           type="search"
           name="q"
           value={query}
           required
+          autocomplete="off"
+          spellcheck={false}
+          role="combobox"
+          aria-autocomplete="list"
+          aria-expanded="false"
+          aria-controls={SEARCH_RESULTS_ID}
           aria-label={t("search.label")}
           placeholder={t("search.placeholder")}
-          class={fieldClasses(false, "h-control pr-3 pl-9 text-sm")}
+          data-search-input=""
+          class="h-full min-w-0 flex-1 bg-transparent text-ink placeholder:text-muted focus-visible:shadow-none [&::-webkit-search-cancel-button]:hidden"
         />
+        <button
+          type="button"
+          hidden
+          data-search-clear=""
+          aria-label={t("search.clear")}
+          title={t("search.clear")}
+          class="inline-flex size-8 shrink-0 items-center justify-center rounded-full text-muted hover:bg-sunken hover:text-ink"
+        >
+          <Icon icon={X} className="size-4" />
+        </button>
       </div>
-      <SubmitButton>{t("search.submit")}</SubmitButton>
+      <div
+        hidden
+        data-search-panel=""
+        class={cx(
+          "absolute top-full left-0 z-10 mt-2 max-h-[min(28rem,70dvh)] overflow-y-auto rounded-panel border border-line bg-surface p-2 shadow-modal",
+          compact ? "w-full @4xl:w-[28rem]" : "w-full",
+        )}
+      >
+        <p data-search-status="" aria-live="polite" class="px-3 pt-1.5 pb-1 text-xs font-semibold text-muted" />
+        <div id={SEARCH_RESULTS_ID} role="listbox" aria-label={t("search.crumb")} data-search-list="" />
+      </div>
+      <script src="/help-centre/search.js" defer />
     </form>
   );
 }
@@ -106,14 +156,15 @@ export function ArticleList({ articles, query = "", showCollection = false }: Ar
   );
 }
 
-/** "On this page": a link to each heading of a long article. `id` tells the two copies (narrow and wide layouts) apart. */
-export function TableOfContents({ page, headings, id }: { page: PageContext; headings: ArticleHeading[]; id: string }) {
+/** "On this page": a link to each heading of a long article, closed until it's opened. */
+export function TableOfContents({ page, headings }: { page: PageContext; headings: ArticleHeading[] }) {
   return (
-    <nav aria-labelledby={id} class="flex flex-col gap-2 rounded-panel border border-line bg-surface p-4">
-      <h2 id={id} class="text-[13px] font-semibold text-ink">
+    <details class="group rounded-panel border border-line px-5">
+      <summary class="flex cursor-pointer list-none items-center justify-between gap-3 py-3 text-[13px] font-semibold text-ink [&::-webkit-details-marker]:hidden">
         {page.t("article.contents")}
-      </h2>
-      <ol class="flex flex-col gap-1.5 text-[13px]">
+        <Icon icon={ChevronRight} className="size-4 shrink-0 text-muted transition-transform duration-150 group-open:rotate-90" />
+      </summary>
+      <ol class="flex flex-col gap-1.5 pb-4 text-[13px]">
         {headings.map((heading) => (
           <li class={heading.level === 3 ? "pl-3" : undefined}>
             <a href={`#${heading.id}`} class="text-muted hover:text-brand-ink hover:underline">
@@ -122,7 +173,7 @@ export function TableOfContents({ page, headings, id }: { page: PageContext; hea
           </li>
         ))}
       </ol>
-    </nav>
+    </details>
   );
 }
 

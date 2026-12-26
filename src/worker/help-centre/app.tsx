@@ -33,14 +33,16 @@ import { helpCentreTranslator } from "./i18n";
 import { pageLink, type PageContext } from "./page-context";
 import { readPreviewToken, setPreviewCookie } from "./preview-cookie";
 import { SearchPage } from "./search-page";
+import { SearchSuggestions } from "./search-suggestions";
 import { MessagePage, NotFoundPage, PreviewExpiredPage, TurnedOffPage } from "./status-pages";
 import { readHelpfulAnswer, rememberHelpfulAnswer, type HelpfulAnswer } from "./votes-cookie";
 
 /**
  * The public help centre, server-rendered: plain HTML pages that work without
  * JavaScript, so search engines read every page. The open app serves it at
- * /help on the install's own address. Only the image viewer and the video player are
- * scripts, besides Contact us's spam check while the widget's spam protection is on.
+ * /help on the install's own address. Only the live search, the image viewer and the
+ * video player are scripts, besides Contact us's spam check while the widget's spam
+ * protection is on.
  */
 
 interface HelpCentreEnv {
@@ -201,6 +203,14 @@ helpCentreApp.get("/search", (context) => {
   const query = (context.req.query("q") ?? "").trim();
   const results = searchArticles(context.var.help, query);
   return sendPage(context, <SearchPage page={context.var.page} query={query} results={results} />);
+});
+
+/** The search box's matches while someone types (search-suggestions.tsx), kept out of search engines. */
+helpCentreApp.get("/search/suggestions", (context) => {
+  const query = (context.req.query("q") ?? "").trim();
+  const results = searchArticles(context.var.help, query);
+  context.header("X-Robots-Tag", "noindex");
+  return context.html(<SearchSuggestions page={context.var.page} query={query} results={results} />);
 });
 
 // ---------- Contact us ----------
