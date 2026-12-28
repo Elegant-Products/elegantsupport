@@ -127,8 +127,8 @@ export function createWidgetApi(apiBase: string) {
       const response = await send("GET", `/widget/chat/attachments/${encodeURIComponent(attachmentId)}`, token);
       return response.blob();
     },
-    listenToChat: (token: string, onEvent: (event: WidgetChatEvent) => void, onReconnect: () => void, signal: AbortSignal) =>
-      listenToChat(apiBase, token, onEvent, onReconnect, signal),
+    listenToChat: (token: string, onEvent: (event: WidgetChatEvent) => void, onConnected: () => void, signal: AbortSignal) =>
+      listenToChat(apiBase, token, onEvent, onConnected, signal),
 
     requestVisitorCode: (input: WidgetVisitorCodeRequest) => call<WidgetVisitorCodeSent>("POST", "/widget/visitor/code", null, input),
     verifyVisitorCode: (visitorToken: string, code: string) => call<WidgetVisitorHistory>("POST", "/widget/visitor/verify", visitorToken, { code }),
@@ -174,7 +174,13 @@ function isRefused(status: number): boolean {
  * Reads one connection until it ends; false when the server refused it for good.
  * EventSource can't send the token, so this reads the stream with fetch.
  */
-async function readStream(apiBase: string, token: string, onEvent: (event: WidgetChatEvent) => void, signal: AbortSignal): Promise<boolean> {
+async function readStream(
+  apiBase: string,
+  token: string,
+  onEvent: (event: WidgetChatEvent) => void,
+  onConnected: () => void,
+  signal: AbortSignal,
+): Promise<boolean> {
   const response = await fetch(`${apiBase}/widget/chat/events`, { headers: { Authorization: `Bearer ${token}` }, signal });
   if (isRefused(response.status)) {
     return false;
@@ -182,6 +188,7 @@ async function readStream(apiBase: string, token: string, onEvent: (event: Widge
   if (!response.ok || !response.body) {
     return true;
   }
+  onConnected();
   const reader = response.body.getReader();
   const decoder = new TextDecoder();
   let buffer = "";
@@ -201,24 +208,19 @@ async function readStream(apiBase: string, token: string, onEvent: (event: Widge
 
 /**
  * Listens for changes to the chat and a teammate typing, reconnecting when the
- * connection drops, until `signal` aborts or the server refuses the chat. `onReconnect` runs after each reconnect,
- * so the caller can fetch whatever changed in between.
+ * connection drops, until `signal` aborts or the server refuses the chat. `onConnected` runs each time the
+ * stream opens, the first time too, so the caller can fetch whatever changed before it did.
  */
 async function listenToChat(
   apiBase: string,
   token: string,
   onEvent: (event: WidgetChatEvent) => void,
-  onReconnect: () => void,
+  onConnected: () => void,
   signal: AbortSignal,
 ): Promise<void> {
-  let firstConnection = true;
   while (!signal.aborted) {
-    if (!firstConnection) {
-      onReconnect();
-    }
-    firstConnection = false;
     try {
-      const keepListening = await readStream(apiBase, token, onEvent, signal);
+      const keepListening = await readStream(apiBase, token, onEvent, onConnected, signal);
       if (!keepListening) {
         return;
       }

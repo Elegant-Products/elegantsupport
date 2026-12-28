@@ -75,8 +75,11 @@ describe("starting a chat from the widget", () => {
     expect(ticket.subject).toBe("Hi! The contact form stopped sending emails.");
     expect(ticket.number).toBeGreaterThan(0);
 
-    const notified = await callApi("/notifications", withCookie(cookie));
-    expect(((await notified.json()) as Array<{ kind: string }>).map((notification) => notification.kind)).toEqual(["chat_started"]);
+    // Teammates are notified after the customer has their answer.
+    await vi.waitFor(async () => {
+      const notified = await callApi("/notifications", withCookie(cookie));
+      expect(((await notified.json()) as Array<{ kind: string }>).map((notification) => notification.kind)).toEqual(["chat_started"]);
+    });
     await stream.close();
   });
 

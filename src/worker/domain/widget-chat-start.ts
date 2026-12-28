@@ -1,10 +1,11 @@
 import type { Id, StoredWidgetSettings, WidgetChatSession, WidgetContactMessage } from "../../shared/types";
 import { runTogether, type Db } from "../db/client";
 import { notifyAgent } from "../hooks/realtime";
+import { runAfterAnswer } from "../lib/after-answer";
 import { RequestError } from "../lib/errors";
 import { answeringAgents } from "./chat-team";
 import { checkedFormValues } from "./contact-form";
-import { createCustomerConversation } from "./customer-conversations";
+import { announceCustomerConversation, saveCustomerConversation, type CustomerConversation } from "./customer-conversations";
 import { getTicketSummary } from "./ticket-records";
 import { checkHuman, createChatSession, findOpenWidget, type WidgetCaller } from "./widget-access";
 import { getWidgetChat } from "./widget-chat";
@@ -29,8 +30,7 @@ export async function startWidgetChat(env: Env, db: Db, caller: WidgetCaller, me
   const turnstilePassed = await checkHuman(env, db, { workspaceId, settings }, { turnstileToken: message.turnstileToken, ip: caller.ip });
 
   const { visitor, token: visitorToken } = await visitorForBrowser(db, workspaceId, message.visitorToken, now);
-  const conversation = await createCustomerConversation(
-    env,
+  const conversation = await saveCustomerConversation(
     db,
     workspaceId,
     {
@@ -48,8 +48,7 @@ export async function startWidgetChat(env: Env, db: Db, caller: WidgetCaller, me
   const session = await createChatSession(db, workspaceId, ticketId, now);
   await runTogether(db, [session.statement]);
 
-  const ticket = await getTicketSummary(db, workspaceId, ticketId);
-  await tellAnsweringAgents(env, db, workspaceId, ticketId, conversation.customer.name, ticket.subject);
+  runAfterAnswer("announcing a new chat", announceChat(env, db, workspaceId, conversation));
   return { token: session.token, chat: await getWidgetChat(db, { workspaceId, ticketId }), visitorToken };
 }
 
@@ -66,9 +65,16 @@ function checkNotABot(message: WidgetContactMessage): void {
   }
 }
 
-/** Each teammate who answers chats gets a notification. (createCustomerConversation already popped the chat up on every dashboard and ran the hooks.) */
-async function tellAnsweringAgents(env: Env, db: Db, workspaceId: Id, ticketId: Id, customerName: string, subject: string): Promise<void> {
+/**
+ * Pops the chat up on every dashboard and runs the hooks, then notifies each teammate who
+ * answers chats. An out-of-hours reply reaches the widget through the chat's event stream.
+ */
+async function announceChat(env: Env, db: Db, workspaceId: Id, conversation: CustomerConversation): Promise<void> {
+  await announceCustomerConversation(env, db, workspaceId, conversation);
+  const { ticketId } = conversation;
+  const { subject } = await getTicketSummary(db, workspaceId, ticketId);
+  const title = `${conversation.customer.name} started a chat`;
   for (const agent of await answeringAgents(db, workspaceId)) {
-    await notifyAgent(env, db, workspaceId, { agentId: agent.id, kind: "chat_started", ticketId, title: `${customerName} started a chat`, body: subject });
+    await notifyAgent(env, db, workspaceId, { agentId: agent.id, kind: "chat_started", ticketId, title, body: subject });
   }
 }

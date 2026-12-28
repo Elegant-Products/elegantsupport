@@ -1,7 +1,8 @@
 import { env } from "cloudflare:workers";
 import { eq } from "drizzle-orm";
-import { describe, expect, it } from "vitest";
-import { attachments, messages } from "../src/worker/db/schema";
+import { describe, expect, it, vi } from "vitest";
+import { attachments, messages, tickets } from "../src/worker/db/schema";
+import { receiveContactForm } from "../src/worker/domain/contact-form";
 import { createCustomerConversation, type CustomerConversationInput } from "../src/worker/domain/customer-conversations";
 import { addMailbox, ticketRow } from "./support/email-world";
 import { addUpload } from "./support/inbox-world";
@@ -77,5 +78,27 @@ describe("createCustomerConversation", () => {
     await expect(createCustomerConversation(env, db, workspaceId, input({ attachmentIds: [theirUpload] }), new Date())).rejects.toThrow(
       "One of the files didn't finish uploading",
     );
+  });
+});
+
+describe("receiveContactForm", () => {
+  it("answers once the message is saved, and tells the workspace afterwards", async () => {
+    const workspaceId = await addWorkspace();
+    await addMailbox(workspaceId);
+    // Holds back the first thing that follows a saved message, until the test lets go.
+    let letGo = () => {};
+    const held = new Promise<void>((resolve) => {
+      letGo = resolve;
+    });
+    const publish = vi.fn(() => held);
+    const slowEnv = { ...env, REALTIME: { getByName: () => ({ publish }) } } as unknown as Env;
+
+    const form = { name: "Marco Rossi", email: "marco@example.com", subject: "", message: "Hello, the button stays grey." };
+    await receiveContactForm(slowEnv, db, workspaceId, form, true, null, new Date());
+
+    const saved = await db.select().from(tickets).where(eq(tickets.workspaceId, workspaceId));
+    expect(saved).toHaveLength(1);
+    expect(publish).toHaveBeenCalledOnce();
+    letGo();
   });
 });

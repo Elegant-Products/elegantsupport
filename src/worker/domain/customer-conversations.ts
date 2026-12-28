@@ -16,9 +16,11 @@ import { addThreadMessage, findUploadedFiles } from "./thread";
 /**
  * A customer starting a conversation, however they reach the workspace: an email to
  * a mailbox, the help centre's contact form, or a chat from the website widget. Every
- * new customer conversation comes through createCustomerConversation, so each one
- * finds or adds its customer the same way, is numbered the same way, and runs the
- * same hooks. A customer's later messages go through addCustomerMessage.
+ * new customer conversation is saved by saveCustomerConversation and announced by
+ * announceCustomerConversation, so each one finds or adds its customer the same way, is
+ * numbered the same way, and runs the same hooks. An email does both in one go
+ * (createCustomerConversation); a form or chat answers the customer in between. A
+ * customer's later messages go through addCustomerMessage.
  */
 
 export interface CustomerConversationInput {
@@ -41,6 +43,7 @@ export interface CustomerConversationInput {
 export interface CustomerConversation {
   ticketId: Id;
   messageId: Id;
+  channel: TicketChannel;
   customer: { id: Id; name: string; email: string };
   /** The address wrote in for the first time, so the customer was just added. */
   newCustomer: boolean;
@@ -200,18 +203,8 @@ function arrivalEvent(ticketId: Id, channel: TicketChannel, customerName: string
   return { type: "ticket_changed", ticketId };
 }
 
-/**
- * Creates the ticket with the customer's first message (and its files) in one batch,
- * then tells everyone: open dashboards, webhooks (a new customer first), the
- * "conversation created" rules, and the AI teammate.
- */
-export async function createCustomerConversation(
-  env: Env,
-  db: Db,
-  workspaceId: Id,
-  input: CustomerConversationInput,
-  now: Date,
-): Promise<CustomerConversation> {
+/** Saves the ticket with the customer's first message (and its files) in one batch, without running rules or telling anyone. */
+export async function saveCustomerConversation(db: Db, workspaceId: Id, input: CustomerConversationInput, now: Date): Promise<CustomerConversation> {
   const mailboxId = await mailboxFor(db, workspaceId, input.mailboxId);
   const files = await findUploadedFiles(db, workspaceId, input.attachmentIds);
   const customer = await upsertCustomer(db, workspaceId, input.customer, now);
@@ -225,13 +218,36 @@ export async function createCustomerConversation(
   );
   await runTogether(db, [takeTicketNumber(db, workspaceId), insertTicket(db, workspaceId, ticketId, mailboxId, customer.id, input, now), ...added.statements]);
 
-  await publishLiveEvent(env, workspaceId, arrivalEvent(ticketId, input.channel, customer.name));
   const customerData = { id: customer.id, name: customer.name, email: customer.email };
-  if (customer.isNew) {
-    await emitWebhookEvent(env, db, workspaceId, "customer.created", { customer: customerData });
+  return { ticketId, messageId: added.messageId, channel: input.channel, customer: customerData, newCustomer: customer.isNew };
+}
+
+/**
+ * Tells everyone about a saved conversation: open dashboards, webhooks (a new customer
+ * first), the "conversation created" rules, and the AI teammate. It takes seconds when a
+ * rule or the out-of-hours reply sends something, so a form or chat runs it after its
+ * answer (lib/after-answer.ts).
+ */
+export async function announceCustomerConversation(env: Env, db: Db, workspaceId: Id, saved: CustomerConversation): Promise<void> {
+  const { ticketId, channel, customer } = saved;
+  await publishLiveEvent(env, workspaceId, arrivalEvent(ticketId, channel, customer.name));
+  if (saved.newCustomer) {
+    await emitWebhookEvent(env, db, workspaceId, "customer.created", { customer });
   }
   await emitConversationEvent(env, db, workspaceId, "conversation.created", await getTicketSummary(db, workspaceId, ticketId), {});
   await runAutomations(env, db, workspaceId, "conversation_created", ticketId);
   await answerNewConversation(env, db, workspaceId, ticketId);
-  return { ticketId, messageId: added.messageId, customer: customerData, newCustomer: customer.isNew };
+}
+
+/** Saves the conversation, then runs what follows. */
+export async function createCustomerConversation(
+  env: Env,
+  db: Db,
+  workspaceId: Id,
+  input: CustomerConversationInput,
+  now: Date,
+): Promise<CustomerConversation> {
+  const saved = await saveCustomerConversation(db, workspaceId, input, now);
+  await announceCustomerConversation(env, db, workspaceId, saved);
+  return saved;
 }

@@ -3,7 +3,8 @@ import { contactFormProblems, type ContactFormValues } from "../../shared/widget
 import type { Db } from "../db/client";
 import { helpCentreTranslator } from "../help-centre/i18n";
 import { RequestError } from "../lib/errors";
-import { createCustomerConversation, type CustomerConversation } from "./customer-conversations";
+import { runAfterAnswer } from "../lib/after-answer";
+import { announceCustomerConversation, saveCustomerConversation } from "./customer-conversations";
 
 /**
  * Whether this IP address may send the contact form again: the widget's and the help
@@ -19,7 +20,8 @@ export async function contactSendAllowed(env: Env, ipAddress: string | undefined
  * A customer's message from the contact form, in the website widget or on the help
  * centre's Contact us page: a new conversation on the "widget" channel, in the
  * workspace's first mailbox. The caller checks the form with contactFormProblems
- * (shared/widget.ts); createCustomerConversation does the rest. An empty subject
+ * (shared/widget.ts). The customer hears back once the message is saved; rules, automatic
+ * replies and alerts follow after the answer. An empty subject
  * lets the message's first line stand in. `turnstilePassed` says whether the form
  * passed the spam check, which decides whether automatic replies may email the address
  * it gives (domain/automatic-replies.ts). `widgetVisitorId` is the widget visitor who sent it, null from the help centre.
@@ -32,9 +34,8 @@ export async function receiveContactForm(
   turnstilePassed: boolean,
   widgetVisitorId: Id | null,
   now: Date,
-): Promise<CustomerConversation> {
-  return createCustomerConversation(
-    env,
+): Promise<void> {
+  const conversation = await saveCustomerConversation(
     db,
     workspaceId,
     {
@@ -48,6 +49,7 @@ export async function receiveContactForm(
     },
     now,
   );
+  runAfterAnswer("announcing a contact form message", announceCustomerConversation(env, db, workspaceId, conversation));
 }
 
 // ---------- The widget's form ----------
