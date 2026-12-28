@@ -1,9 +1,10 @@
 import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
-import type { WebhookDeliveryResult, WebhookEvent } from "../../../shared/types";
+import type { WebhookDeliveryResult, WebhookEndpoint, WebhookEvent } from "../../../shared/types";
 import { WEBHOOK_EVENTS, WEBHOOK_TIMEOUT_SECONDS } from "../../../shared/webhooks";
 import { Badge } from "../../components/badges";
 import type { SelectOption } from "../../components/select";
+import { relativeTime } from "../../lib/format";
 
 /** Each event's name lives in webhooks.json under events.<key>. */
 const eventLabelKeys: Record<WebhookEvent, string> = {
@@ -47,5 +48,38 @@ export function DeliveryResultBadge({ result }: { result: WebhookDeliveryResult 
     <span title={title}>
       <Badge tone={tone}>{resultLabel(result, t)}</Badge>
     </span>
+  );
+}
+
+/** The events the endpoint is sent. */
+export function EventBadges({ endpoint }: { endpoint: WebhookEndpoint }) {
+  const { t } = useTranslation("webhooks");
+  return (
+    <ul aria-label={t("endpoint.eventCount", { count: endpoint.events.length })} className="flex flex-wrap gap-1.5">
+      {endpoint.events.map((event) => (
+        <li key={event}>
+          <Badge>{eventLabel(event, t)}</Badge>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/** How the endpoint's last delivery went, and when. */
+export function LastDelivery({ endpoint }: { endpoint: WebhookEndpoint }) {
+  const { t } = useTranslation("webhooks");
+  const last = endpoint.lastDelivery;
+  return (
+    <p className="flex flex-wrap items-center gap-2 text-[13px] text-muted">
+      <span>{t("endpoint.lastDelivery")}</span>
+      {last ? (
+        <>
+          <DeliveryResultBadge result={last} />
+          <time dateTime={last.at}>{relativeTime(last.at, t)}</time>
+        </>
+      ) : (
+        <span className="text-muted">{t("endpoint.noDeliveries")}</span>
+      )}
+    </p>
   );
 }

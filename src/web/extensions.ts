@@ -177,6 +177,8 @@ export interface TrashKindDisplay<Kind extends TrashKind = TrashKind> {
   openPath(record: TrashRecords[Kind]): string;
   /** Set when that page also shows the record while it is in Trash, so its row in Trash links there. */
   opensInTrash?: boolean;
+  /** For a kind without a page of its own: what a dialog shows, to read, when its row in Trash is pressed. */
+  trashDetails?: TrashDetails<Kind>;
   /** Replaces the usual "… restored" toast when restoring doesn't bring everything back, like an agent's conversations. Gets {{name}}. */
   restoredToastKey?: string;
   /**
@@ -186,6 +188,12 @@ export interface TrashKindDisplay<Kind extends TrashKind = TrashKind> {
   deleteForeverWarning?(record: TrashRecords[Kind]): DeleteForeverWarning | null;
   /** Lower comes first. Core kinds use 10, 20, 30…; extensions fit between. */
   order: number;
+}
+
+export interface TrashDetails<Kind extends TrashKind> {
+  /** "This saved reply is in Trash", and so on. */
+  noticeKey: string;
+  render(record: TrashRecords[Kind]): ReactNode;
 }
 
 /** An i18n key and the values it needs, like { key: "trash:deleteForever.customerBody", values: { count: 4 } }. */

@@ -1,5 +1,6 @@
 import type { TFunction } from "i18next";
 import type { AutomationAction, AutomationAssignee, AutomationCondition, AutomationRule } from "../../../../shared/types";
+import { relativeTime } from "../../../lib/format";
 import type { RuleLookups } from "./rule-lookups";
 
 /**
@@ -93,4 +94,12 @@ export function ruleSentence(rule: AutomationRule, lookups: RuleLookups, t: TFun
     conditions.push(conditionText(condition, lookups, t));
   }
   return t("automations:summary.withConditions", { when, conditions: joinWithAnd(conditions, t), then });
+}
+
+/** How often the rule ran, and when it last did. */
+export function ruleRunStats(rule: AutomationRule, t: TFunction): string {
+  if (rule.lastRunAt === null) {
+    return t("automations:rules.neverRan");
+  }
+  return t("automations:rules.ran", { count: rule.runCount, when: relativeTime(rule.lastRunAt, t) });
 }

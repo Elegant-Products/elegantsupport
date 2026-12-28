@@ -7,12 +7,13 @@ import { useDeleteForever } from "../api/queries";
 import { IconButton } from "../components/button";
 import { ConfirmDialog } from "../components/modal";
 import { InlineMessage, Spinner } from "../components/states";
-import { RowLink, TableRow, Td } from "../components/table";
+import { RowButton, RowLink, TableRow, Td } from "../components/table";
 import { useToast } from "../components/toast";
 import type { TrashKindDisplay } from "../extensions";
 import { formatDate } from "../lib/format";
 import { errorMessage } from "../lib/validation";
 import { DaysLeftBadge } from "./days-left";
+import { TrashDetailsDialog } from "./trash-details-dialog";
 import { useTrashActions, type TrashTarget } from "./use-trash-actions";
 
 interface TrashRowProps {
@@ -34,16 +35,24 @@ function nameColumnClasses(index: number): string | undefined {
 
 interface TrashCellProps extends TrashRowProps {
   index: number;
+  onOpenDetails: () => void;
 }
 
-/** One of the kind's own columns. The first, which names the record, opens it when its page works in Trash. */
-function TrashCell({ display, record, index }: TrashCellProps) {
+/** One of the kind's own columns. The first, which names the record, opens its page or its details. */
+function TrashCell({ display, record, index, onOpenDetails }: TrashCellProps) {
   const content = display.columns[index].render(record);
   if (index === 0 && display.opensInTrash) {
     return (
       <RowLink to={display.openPath(record)} className="block min-w-0">
         {content}
       </RowLink>
+    );
+  }
+  if (index === 0 && display.trashDetails) {
+    return (
+      <RowButton onClick={onOpenDetails} className="block w-full min-w-0">
+        {content}
+      </RowButton>
     );
   }
   return <>{content}</>;
@@ -70,15 +79,17 @@ function deleteForeverBody(display: TrashKindDisplay, record: InTrash<TrashRecor
   return t(warning.key, warning.values);
 }
 
-/** One record in Trash, a link to its page when that works in Trash: the kind's own columns, when it was trashed, how long it has left, then Restore and Delete forever as icon buttons. */
+/** One record in Trash, opening its page or its details: the kind's own columns, when it was trashed, how long it has left, then Restore and Delete forever as icon buttons. */
 export function TrashRow({ display, record }: TrashRowProps) {
   const { t } = useTranslation("trash");
   const { showToast } = useToast();
   const trash = useTrashActions();
   const deleteForever = useDeleteForever();
   const [confirmingDelete, setConfirmingDelete] = useState(false);
+  const [detailsOpen, setDetailsOpen] = useState(false);
   const name = display.nameOf(record);
   const target: TrashTarget = { kind: display.kind, id: record.id, name };
+  const opens = display.opensInTrash || display.trashDetails !== undefined;
   const isPending = trash.isRestoring || deleteForever.isPending;
 
   async function confirmDelete() {
@@ -98,10 +109,10 @@ export function TrashRow({ display, record }: TrashRowProps) {
   }
 
   return (
-    <TableRow linked={display.opensInTrash} pending={isPending}>
+    <TableRow linked={opens} pending={isPending}>
       {display.columns.map((column, index) => (
         <Td key={column.labelKey} className={nameColumnClasses(index)}>
-          <TrashCell display={display} record={record} index={index} />
+          <TrashCell display={display} record={record} index={index} onOpenDetails={() => setDetailsOpen(true)} />
         </Td>
       ))}
       <Td muted nowrap hideWhenNarrow>
@@ -128,6 +139,9 @@ export function TrashRow({ display, record }: TrashRowProps) {
           </div>
           {trash.error ? <InlineMessage tone="error">{trash.error}</InlineMessage> : null}
         </div>
+        {display.trashDetails && detailsOpen ? (
+          <TrashDetailsDialog details={display.trashDetails} record={record} target={target} onClose={() => setDetailsOpen(false)} />
+        ) : null}
         <ConfirmDialog
           open={confirmingDelete}
           onClose={closeDialog}

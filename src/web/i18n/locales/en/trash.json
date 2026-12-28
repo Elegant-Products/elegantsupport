@@ -67,10 +67,18 @@
       "restored": "{{name}} restored. Their conversations stay unassigned."
     }
   },
+  "details": {
+    "onceRestored": "Once restored",
+    "on": "On",
+    "off": "Off"
+  },
   "notice": {
     "conversation": "This conversation is in Trash",
     "article": "This article is in Trash",
     "customer": "This customer is in Trash",
+    "savedReply": "This saved reply is in Trash",
+    "automationRule": "This automation rule is in Trash",
+    "webhookEndpoint": "This webhook endpoint is in Trash",
     "daysLeft_one": "It will be deleted for good in {{count}} day. Restore it to work on it again.",
     "daysLeft_other": "It will be deleted for good in {{count}} days. Restore it to work on it again.",
     "today": "It will be deleted for good today. Restore it to work on it again."

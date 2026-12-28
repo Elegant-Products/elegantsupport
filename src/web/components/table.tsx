@@ -114,7 +114,7 @@ export function Td({ align = "left", muted = false, nowrap = false, numeric = fa
 }
 
 interface TableRowProps {
-  /** Set when the row holds a RowLink, so the whole row reacts to the pointer. */
+  /** Set when the row holds a RowLink or RowButton, so the whole row reacts to the pointer. */
   linked?: boolean;
   /** Dims the row while an action on it runs, like restoring it from Trash. */
   pending?: boolean;
@@ -138,5 +138,14 @@ export function RowLink({ to, className, children }: { to: string; className?: s
     <Link to={to} className={cx("font-medium text-ink after:absolute after:inset-0", className)}>
       {children}
     </Link>
+  );
+}
+
+/** Like RowLink, for a row that opens a dialog. */
+export function RowButton({ onClick, className, children }: { onClick: () => void; className?: string; children: ReactNode }) {
+  return (
+    <button type="button" onClick={onClick} className={cx("text-left font-medium text-ink after:absolute after:inset-0", className)}>
+      {children}
+    </button>
   );
 }

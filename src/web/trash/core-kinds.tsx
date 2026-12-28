@@ -1,6 +1,6 @@
 import { useTranslation } from "react-i18next";
 import { BookOpen, Headset, Inbox, MessageSquareText, Tag as TagIcon, User, UsersRound } from "lucide-react";
-import type { TicketSummary } from "../../shared/types";
+import type { SavedReply, TicketSummary } from "../../shared/types";
 import { TagChip } from "../components/badges";
 import type { TrashKindDisplay } from "../extensions";
 import { ChannelBadge } from "../screens/inbox/channel-badge";
@@ -27,6 +27,16 @@ function ConversationCell({ ticket }: { ticket: TicketSummary }) {
 function MemberCount({ count }: { count: number }) {
   const { t } = useTranslation("people");
   return <>{t("teams.memberCount", { count })}</>;
+}
+
+function SavedReplyDetails({ reply }: { reply: SavedReply }) {
+  const { t } = useTranslation("settings");
+  return (
+    <div className="flex flex-col gap-3">
+      <p className="wrap-anywhere whitespace-pre-wrap text-ink">{reply.body}</p>
+      <p className="text-[13px] text-muted">{t("savedReplies.usedCount", { count: reply.usageCount })}</p>
+    </div>
+  );
 }
 
 function firstLine(text: string): string {
@@ -78,6 +88,7 @@ export const savedReplyTrash: TrashKindDisplay<"savedReply"> = {
   columns: [{ labelKey: "trash:columns.savedReply", render: (reply) => <NameCell name={reply.name} detail={firstLine(reply.body)} /> }],
   nameOf: (reply) => reply.name,
   openPath: () => "/settings/saved-replies",
+  trashDetails: { noticeKey: "trash:notice.savedReply", render: (reply) => <SavedReplyDetails reply={reply} /> },
   order: 30,
 };
 

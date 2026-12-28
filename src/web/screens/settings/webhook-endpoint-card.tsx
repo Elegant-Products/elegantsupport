@@ -3,15 +3,13 @@ import { useTranslation } from "react-i18next";
 import { ChevronDown, ChevronUp, KeyRound, MoreHorizontal, Pencil, Send, Trash2 } from "lucide-react";
 import type { WebhookDelivery, WebhookEndpoint } from "../../../shared/types";
 import { useSendWebhookTestEvent, useSetWebhookEndpointEnabled } from "../../api/queries";
-import { Badge } from "../../components/badges";
 import { Button, IconButton } from "../../components/button";
 import { Menu, MenuDivider, MenuItem } from "../../components/menu";
 import { InlineMessage } from "../../components/states";
 import { useToast } from "../../components/toast";
 import { Switch } from "../../components/toggles";
-import { relativeTime } from "../../lib/format";
 import { errorMessage } from "../../lib/validation";
-import { DeliveryResultBadge, eventLabel, resultLabel } from "./webhook-labels";
+import { EventBadges, LastDelivery, resultLabel } from "./webhook-labels";
 import { WebhookDeliveries } from "./webhook-deliveries";
 import { EditWebhookModal } from "./webhook-add-modal";
 import { RollSecretDialog } from "./webhook-roll-secret";
@@ -126,36 +124,5 @@ export function WebhookEndpointCard({ endpoint, onTrash }: WebhookEndpointCardPr
       {rollOpen ? <RollSecretDialog endpoint={endpoint} onClose={() => setRollOpen(false)} /> : null}
       {editOpen ? <EditWebhookModal endpoint={endpoint} onClose={() => setEditOpen(false)} /> : null}
     </article>
-  );
-}
-
-function EventBadges({ endpoint }: { endpoint: WebhookEndpoint }) {
-  const { t } = useTranslation("webhooks");
-  return (
-    <ul aria-label={t("endpoint.eventCount", { count: endpoint.events.length })} className="flex flex-wrap gap-1.5">
-      {endpoint.events.map((event) => (
-        <li key={event}>
-          <Badge>{eventLabel(event, t)}</Badge>
-        </li>
-      ))}
-    </ul>
-  );
-}
-
-function LastDelivery({ endpoint }: { endpoint: WebhookEndpoint }) {
-  const { t } = useTranslation("webhooks");
-  const last = endpoint.lastDelivery;
-  return (
-    <p className="flex flex-wrap items-center gap-2 text-[13px] text-muted">
-      <span>{t("endpoint.lastDelivery")}</span>
-      {last ? (
-        <>
-          <DeliveryResultBadge result={last} />
-          <time dateTime={last.at}>{relativeTime(last.at, t)}</time>
-        </>
-      ) : (
-        <span className="text-muted">{t("endpoint.noDeliveries")}</span>
-      )}
-    </p>
   );
 }

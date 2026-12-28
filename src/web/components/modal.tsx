@@ -126,8 +126,8 @@ export function Modal({ open, onClose, title, description, children, footer, wid
         {open ? (
           <div className="flex flex-col">
             <div className="flex items-start justify-between gap-4 px-5 pt-5">
-              <div className="flex flex-col gap-1">
-                <h2 id={titleId} className="text-base font-semibold">
+              <div className="flex min-w-0 flex-col gap-1">
+                <h2 id={titleId} className="text-base font-semibold wrap-anywhere">
                   {title}
                 </h2>
                 {description ? <p className="text-muted">{description}</p> : null}

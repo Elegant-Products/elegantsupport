@@ -3,9 +3,8 @@ import { ArrowDown, ArrowUp, Pencil, Trash2 } from "lucide-react";
 import type { AutomationRule } from "../../../../shared/types";
 import { IconButton } from "../../../components/button";
 import { Switch } from "../../../components/toggles";
-import { relativeTime } from "../../../lib/format";
 import type { RuleLookups } from "./rule-lookups";
-import { ruleSentence } from "./rule-text";
+import { ruleRunStats, ruleSentence } from "./rule-text";
 
 interface RuleRowProps {
   rule: AutomationRule;
@@ -24,17 +23,10 @@ interface RuleRowProps {
 export function RuleRow({ rule, position, lookups, isFirst, isLast, onToggle, onMove, onEdit, onTrash }: RuleRowProps) {
   const { t } = useTranslation("automations");
 
-  function runStats(): string {
-    if (rule.lastRunAt === null) {
-      return t("rules.neverRan");
-    }
-    return t("rules.ran", { count: rule.runCount, when: relativeTime(rule.lastRunAt, t) });
-  }
-
   const description = (
     <>
       <span className="block">{ruleSentence(rule, lookups, t)}</span>
-      <span className="mt-1 block text-xs">{runStats()}</span>
+      <span className="mt-1 block text-xs">{ruleRunStats(rule, t)}</span>
     </>
   );
 
