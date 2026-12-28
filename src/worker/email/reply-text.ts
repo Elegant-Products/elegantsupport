@@ -1,3 +1,5 @@
+import { isWebOrEmailLink } from "../../shared/links";
+
 /**
  * The part of a customer's email worth showing in the thread. Mail programs quote
  * the whole conversation under every reply and add a signature; the thread already
@@ -96,13 +98,71 @@ function withoutIndentation(text: string): string {
     .trim();
 }
 
-/** An HTML-only email as plain text: line breaks kept, tags and the quoted conversation's markup dropped. */
-export function htmlToText(html: string): string {
-  const text = html
-    .replace(/<(style|script|head)[\s\S]*?<\/\1>/gi, "")
+function decodeEntities(text: string): string {
+  return text.replace(/&(nbsp|amp|lt|gt|quot|#39);/g, (entity) => ENTITIES[entity]);
+}
+
+/** Tags dropped, with a line break where a block ended. Entities stay as they are. */
+function withoutTags(html: string): string {
+  return html
     .replace(/<br\s*\/?>\s*/gi, "\n")
     .replace(/<\/(p|div|li|tr|h[1-6]|blockquote)>/gi, "\n")
-    .replace(/<[^>]+>/g, "")
-    .replace(/&(nbsp|amp|lt|gt|quot|#39);/g, (entity) => ENTITIES[entity]);
-  return withoutIndentation(text);
+    .replace(/<[^>]+>/g, "");
+}
+
+const LINK = /<a\b([^>]*)>([\s\S]*?)<\/a>/gi;
+const HREF = /(?:^|\s)href\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'>]+))/i;
+
+/** The web or email address a link opens, or null for any other link (a script, a phone number, a place in the page). */
+function addressOfLink(attributes: string): string | null {
+  const match = HREF.exec(attributes);
+  const href = decodeEntities(match?.[1] ?? match?.[2] ?? match?.[3] ?? "").trim();
+  if (!isWebOrEmailLink(href) || !URL.canParse(href)) {
+    return null;
+  }
+  const url = new URL(href);
+  if (url.protocol === "mailto:") {
+    return url.pathname;
+  }
+  return url.href;
+}
+
+/** Whether a link's words are already its address, as in <a href="https://acme.com/">www.acme.com</a>. */
+function readsAsAddress(words: string, address: string): boolean {
+  const bare = (text: string) =>
+    text
+      .toLowerCase()
+      .replace(/^https?:\/\//, "")
+      .replace(/^www\./, "")
+      .replace(/\/$/, "");
+  return bare(words) === bare(address);
+}
+
+/**
+ * Links as "Open report (https://acme.com/report)". The thread makes the address clickable,
+ * and the agent sees where it goes before opening it. A link around only a picture has no
+ * words to show, so it is dropped with the picture.
+ */
+function withLinkAddresses(html: string): string {
+  return html.replace(LINK, (_link, attributes: string, content: string) => {
+    const text = withoutTags(content);
+    const words = text.trimEnd();
+    const lineBreaks = text.slice(words.length);
+    const address = addressOfLink(attributes);
+    if (address === null || decodeEntities(words).trim() === "") {
+      return text;
+    }
+    // The whole email's entities are decoded last, so the address must survive that.
+    const escapedAddress = address.replaceAll("&", "&amp;");
+    if (readsAsAddress(decodeEntities(words).trim(), address)) {
+      return escapedAddress + lineBreaks;
+    }
+    return `${words} (${escapedAddress})${lineBreaks}`;
+  });
+}
+
+/** An HTML-only email as plain text: line breaks and links' addresses kept, tags and the quoted conversation's markup dropped. */
+export function htmlToText(html: string): string {
+  const visible = html.replace(/<(style|script|head)[\s\S]*?<\/\1>/gi, "");
+  return withoutIndentation(decodeEntities(withoutTags(withLinkAddresses(visible))));
 }

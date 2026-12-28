@@ -267,8 +267,14 @@ function MessageBody({ body, markdownLinks }: { body: string; markdownLinks: boo
   );
 }
 
+const LINK_LOOK = "text-brand-ink underline";
+/** A tracking link in a customer's email can run to hundreds of characters, so an address keeps to one line. Copying still takes all of it. */
+const ADDRESS_LINK = `inline-block max-w-full truncate align-bottom ${LINK_LOOK}`;
+const LABELLED_LINK = `wrap-anywhere ${LINK_LOOK}`;
+
 /** The text with each `backticked` part shown as code, and the addresses in the rest as links. */
 function withCodeAndLinks(text: string, markdownLinks: boolean): ReactNode[] {
+  const linkClassName = markdownLinks ? LABELLED_LINK : ADDRESS_LINK;
   const parts: ReactNode[] = [];
   const pieces = text.split(/(`[^`]+`)/);
   for (let index = 0; index < pieces.length; index += 1) {
@@ -281,7 +287,7 @@ function withCodeAndLinks(text: string, markdownLinks: boolean): ReactNode[] {
         </code>,
       );
     } else {
-      parts.push(<LinkedText key={index} text={piece} linkClassName="wrap-anywhere text-brand-ink underline" markdownLinks={markdownLinks} />);
+      parts.push(<LinkedText key={index} text={piece} linkClassName={linkClassName} markdownLinks={markdownLinks} />);
     }
   }
   return parts;

@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 import type { OriginalEmail } from "../src/shared/types";
 import { attachments, customers, emailMessages, mailboxes, messages, tickets } from "../src/worker/db/schema";
 import { getFullTicket } from "../src/worker/domain/ticket-records";
+import { splitLinks } from "../src/shared/links";
 import { htmlToText, withoutQuotedHistory } from "../src/worker/email/reply-text";
 import { addMailbox, customerWrites, deliver, rawEmail, ticketRow, ticketsOf, TINY_PNG_BASE64 } from "./support/email-world";
 import { addSavedReply, workspaceWithAdmin } from "./support/automation-world";
@@ -283,6 +284,25 @@ describe("an HTML-only email as text", () => {
       </tr>
     </table>`;
     expect(htmlToText(html)).toBe("Your weekly report\n\nHi, your report is ready.\nWe found some issues.");
+  });
+
+  it("keeps where each link goes, so the thread can open it", () => {
+    const report = '<p>Hi,</p><a href="https://acme.com/report?id=1&amp;week=52"><div>Open <b>report</b></div></a><p>Thanks</p>';
+    const text = htmlToText(report);
+    expect(text).toBe("Hi,\nOpen report (https://acme.com/report?id=1&week=52)\nThanks");
+    expect(splitLinks(text)[1]).toEqual({ text: "https://acme.com/report?id=1&week=52", href: "https://acme.com/report?id=1&week=52" });
+    expect(htmlToText("<a class=x href='mailto:help@acme.com?subject=Hi'>Contact us</a>")).toBe("Contact us (help@acme.com)");
+  });
+
+  it("writes an address once when the link already reads as it, and shows both when they differ", () => {
+    expect(htmlToText('<a href="https://www.acme.com/">acme.com</a>')).toBe("https://www.acme.com/");
+    expect(htmlToText('On Tue, Sara &lt;<a href="mailto:sara@acme.com">sara@acme.com</a>&gt; wrote:')).toBe("On Tue, Sara <sara@acme.com> wrote:");
+    expect(htmlToText('<a href="https://evil.example/">https://bank.example</a>')).toBe("https://bank.example (https://evil.example/)");
+  });
+
+  it("leaves out addresses that aren't web or email, and links around a picture", () => {
+    expect(htmlToText('<a href="javascript:alert(1)">Click</a> <a href="#top">Top</a> <a>Plain</a>')).toBe("Click Top Plain");
+    expect(htmlToText('Hello<a href="https://acme.com"><img src="logo.png"></a>')).toBe("Hello");
   });
 });
 
