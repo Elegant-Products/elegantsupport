@@ -252,7 +252,8 @@ function NotDelivered({ problem }: { problem: string }) {
 
 /** Plain text with paragraphs, links and `inline code`; `markdownLinks` as in LinkedText. Customer email HTML is never rendered as-is. */
 function MessageBody({ body, markdownLinks }: { body: string; markdownLinks: boolean }) {
-  const paragraphs = body.split(/\n{2,}/);
+  // Lines with only spaces count as blank, or an email's layout leaves tall gaps in the thread.
+  const paragraphs = body.split(/\n\s*\n/);
   return (
     <div className="flex flex-col gap-2.5 text-sm leading-relaxed text-text">
       {paragraphs.map((paragraph, index) => (

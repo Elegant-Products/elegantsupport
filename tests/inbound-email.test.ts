@@ -3,7 +3,7 @@ import { and, asc, eq, sql } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { attachments, customers, emailMessages, mailboxes, messages, tickets } from "../src/worker/db/schema";
 import { getFullTicket } from "../src/worker/domain/ticket-records";
-import { withoutQuotedHistory } from "../src/worker/email/reply-text";
+import { htmlToText, withoutQuotedHistory } from "../src/worker/email/reply-text";
 import { addMailbox, customerWrites, deliver, rawEmail, ticketRow, ticketsOf, TINY_PNG_BASE64 } from "./support/email-world";
 import { addSavedReply, workspaceWithAdmin } from "./support/automation-world";
 import { addWorkspace, callApi, db, jsonRequest } from "./support/world";
@@ -192,7 +192,13 @@ describe("loop and duplicate protection", () => {
     const { workspaceId, adminCookie } = await workspaceWithAdmin();
     const mailbox = await addMailbox(workspaceId);
     const savedReplyId = await addSavedReply(workspaceId, "Thanks, we got your message.");
-    const rule = { name: "Reply to everyone", enabled: true, trigger: "conversation_created", conditions: [], actions: [{ kind: "sendSavedReply", savedReplyId }] };
+    const rule = {
+      name: "Reply to everyone",
+      enabled: true,
+      trigger: "conversation_created",
+      conditions: [],
+      actions: [{ kind: "sendSavedReply", savedReplyId }],
+    };
     expect((await callApi("/automation-rules", jsonRequest("POST", rule, adminCookie))).status).toBe(200);
 
     await customerWrites(mailbox, { from: "Gmail Team <forwarding-noreply@google.com>", subject: "(#123456789) Gmail Forwarding Confirmation" });
@@ -250,5 +256,31 @@ describe("cutting quoted history", () => {
 
   it("keeps a line that only starts like a quote header", () => {
     expect(withoutQuotedHistory("Le plan est bon.\nEl martes funciona.")).toBe("Le plan est bon.\nEl martes funciona.");
+  });
+});
+
+describe("an HTML-only email as text", () => {
+  it("leaves no gaps where the layout's nested tables were", () => {
+    const html = `<table>
+      <tr>
+        <td>
+          <table>
+            <tr>
+              <td><h1>Your weekly report</h1></td>
+            </tr>
+          </table>
+        </td>
+      </tr>
+      <tr>
+        <td>&nbsp;</td>
+      </tr>
+      <tr>
+        <td>
+          <p>Hi, your report is ready.<br>
+          We found some issues.</p>
+        </td>
+      </tr>
+    </table>`;
+    expect(htmlToText(html)).toBe("Your weekly report\n\nHi, your report is ready.\nWe found some issues.");
   });
 });

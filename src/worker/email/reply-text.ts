@@ -87,13 +87,22 @@ export function withoutQuotedHistory(text: string): string {
 
 const ENTITIES: Record<string, string> = { "&nbsp;": " ", "&amp;": "&", "&lt;": "<", "&gt;": ">", "&quot;": '"', "&#39;": "'" };
 
+/** Each line without the spaces around it, and never more than one blank line in a row: HTML's indentation isn't part of the text. */
+function withoutIndentation(text: string): string {
+  const lines = text.split("\n").map((line) => line.trim());
+  return lines
+    .join("\n")
+    .replace(/\n{3,}/g, "\n\n")
+    .trim();
+}
+
 /** An HTML-only email as plain text: line breaks kept, tags and the quoted conversation's markup dropped. */
 export function htmlToText(html: string): string {
   const text = html
     .replace(/<(style|script|head)[\s\S]*?<\/\1>/gi, "")
-    .replace(/<br\s*\/?>/gi, "\n")
+    .replace(/<br\s*\/?>\s*/gi, "\n")
     .replace(/<\/(p|div|li|tr|h[1-6]|blockquote)>/gi, "\n")
     .replace(/<[^>]+>/g, "")
     .replace(/&(nbsp|amp|lt|gt|quot|#39);/g, (entity) => ENTITIES[entity]);
-  return text.replace(/\n{3,}/g, "\n\n").trim();
+  return withoutIndentation(text);
 }
