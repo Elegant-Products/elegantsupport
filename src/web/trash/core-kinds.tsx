@@ -47,6 +47,7 @@ export const conversationTrash: TrashKindDisplay<"conversation"> = {
   ],
   nameOf: (ticket) => ticket.subject,
   openPath: (ticket) => ticketPath(ticket.id, ticket.status, ticket.snoozedUntil),
+  opensInTrash: true,
   order: 10,
 };
 
@@ -63,6 +64,7 @@ export const articleTrash: TrashKindDisplay<"article"> = {
   ],
   nameOf: (article) => article.title,
   openPath: (article) => `/kb/articles/${article.id}`,
+  opensInTrash: true,
   order: 20,
 };
 
@@ -92,6 +94,7 @@ export const customerTrash: TrashKindDisplay<"customer"> = {
   ],
   nameOf: (customer) => customer.name,
   openPath: (customer) => `/people/customers/${customer.id}`,
+  opensInTrash: true,
   // Their conversations go with them, so the confirmation says how many.
   deleteForeverWarning: (customer) => {
     if (customer.conversationCount === 0) {

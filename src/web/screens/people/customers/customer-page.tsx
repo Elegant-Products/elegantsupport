@@ -1,4 +1,3 @@
-import type { ReactNode } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import { useTranslation } from "react-i18next";
 import { MessageSquare, Trash2, UserX } from "lucide-react";
@@ -10,6 +9,7 @@ import { Card, DetailList, PageHeader, Panel } from "../../../components/layout"
 import { EmptyState, InlineMessage, SectionError, Skeleton, SkeletonRows } from "../../../components/states";
 import { formatDate, relativeTime } from "../../../lib/format";
 import { isNotFound } from "../../../lib/validation";
+import { RestoreButton } from "../../../trash/restore-button";
 import { TrashedNotice } from "../../../trash/trashed-notice";
 import { useTrashActions } from "../../../trash/use-trash-actions";
 import { ticketPath } from "../../inbox/links";
@@ -29,8 +29,8 @@ export function CustomerPage() {
 
   return (
     <div className="flex flex-col gap-6">
-      {customer.data && customer.data.trashedAt !== null ? <TrashedCustomerNotice customer={customer.data} trashedAt={customer.data.trashedAt} /> : null}
       <CustomerHeader customerId={customerId} />
+      {customer.data && customer.data.trashedAt !== null ? <TrashedCustomerNotice trashedAt={customer.data.trashedAt} /> : null}
       <div className="grid items-start gap-6 @3xl:grid-cols-2">
         <DetailsPanel customerId={customerId} />
         <PurchasePanels customerId={customerId} />
@@ -41,10 +41,10 @@ export function CustomerPage() {
   );
 }
 
-/** A customer in Trash, opened by their address. Their details stay readable; Restore brings them back to the list. */
-function TrashedCustomerNotice({ customer, trashedAt }: { customer: Customer; trashedAt: string }) {
+/** A customer in Trash, opened from there or by their address. Their details stay readable; Restore brings them back to the list. */
+function TrashedCustomerNotice({ trashedAt }: { trashedAt: string }) {
   const { t } = useTranslation("trash");
-  return <TrashedNotice target={{ kind: "customer", id: customer.id, name: customer.name }} trashedAt={trashedAt} title={t("notice.customer")} />;
+  return <TrashedNotice trashedAt={trashedAt} title={t("notice.customer")} />;
 }
 
 function CustomerNotFound() {
@@ -84,9 +84,9 @@ function CustomerHeader({ customerId }: { customerId: string }) {
 
   const data = customer.data;
   const contact = data.company ? t("detail.contact", { email: data.email, company: data.company }) : data.email;
-  let actions: ReactNode = null;
-  if (data.trashedAt === null) {
-    actions = <MoveCustomerToTrash customer={data} />;
+  let actions = <MoveCustomerToTrash customer={data} />;
+  if (data.trashedAt !== null) {
+    actions = <RestoreButton target={{ kind: "customer", id: data.id, name: data.name }} />;
   }
   return (
     <div className="flex items-start gap-4">

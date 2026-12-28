@@ -175,6 +175,8 @@ export interface TrashKindDisplay<Kind extends TrashKind = TrashKind> {
   nameOf(record: TrashRecords[Kind]): string;
   /** Where the record lives once it is restored, for the toast's Open action. */
   openPath(record: TrashRecords[Kind]): string;
+  /** Set when that page also shows the record while it is in Trash, so its row in Trash links there. */
+  opensInTrash?: boolean;
   /** Replaces the usual "… restored" toast when restoring doesn't bring everything back, like an agent's conversations. Gets {{name}}. */
   restoredToastKey?: string;
   /**

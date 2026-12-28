@@ -7,7 +7,7 @@ import { useDeleteForever } from "../api/queries";
 import { IconButton } from "../components/button";
 import { ConfirmDialog } from "../components/modal";
 import { InlineMessage, Spinner } from "../components/states";
-import { TableRow, Td } from "../components/table";
+import { RowLink, TableRow, Td } from "../components/table";
 import { useToast } from "../components/toast";
 import type { TrashKindDisplay } from "../extensions";
 import { formatDate } from "../lib/format";
@@ -32,6 +32,23 @@ function nameColumnClasses(index: number): string | undefined {
   return undefined;
 }
 
+interface TrashCellProps extends TrashRowProps {
+  index: number;
+}
+
+/** One of the kind's own columns. The first, which names the record, opens it when its page works in Trash. */
+function TrashCell({ display, record, index }: TrashCellProps) {
+  const content = display.columns[index].render(record);
+  if (index === 0 && display.opensInTrash) {
+    return (
+      <RowLink to={display.openPath(record)} className="block min-w-0">
+        {content}
+      </RowLink>
+    );
+  }
+  return <>{content}</>;
+}
+
 /** A spinner while the record is being restored. */
 function RestoreIcon({ restoring }: { restoring: boolean }) {
   if (restoring) {
@@ -53,7 +70,7 @@ function deleteForeverBody(display: TrashKindDisplay, record: InTrash<TrashRecor
   return t(warning.key, warning.values);
 }
 
-/** One record in Trash: the kind's own columns, when it was trashed, how long it has left, then Restore and Delete forever as icon buttons. */
+/** One record in Trash, a link to its page when that works in Trash: the kind's own columns, when it was trashed, how long it has left, then Restore and Delete forever as icon buttons. */
 export function TrashRow({ display, record }: TrashRowProps) {
   const { t } = useTranslation("trash");
   const { showToast } = useToast();
@@ -81,10 +98,10 @@ export function TrashRow({ display, record }: TrashRowProps) {
   }
 
   return (
-    <TableRow pending={isPending}>
+    <TableRow linked={display.opensInTrash} pending={isPending}>
       {display.columns.map((column, index) => (
         <Td key={column.labelKey} className={nameColumnClasses(index)}>
-          {column.render(record)}
+          <TrashCell display={display} record={record} index={index} />
         </Td>
       ))}
       <Td muted nowrap hideWhenNarrow>
@@ -93,7 +110,7 @@ export function TrashRow({ display, record }: TrashRowProps) {
       <Td nowrap>
         <DaysLeftBadge trashedAt={record.trashedAt} />
       </Td>
-      <Td>
+      <Td className="relative z-10">
         <div className="flex flex-col items-end gap-1">
           <div className="flex items-center justify-end gap-1">
             <IconButton

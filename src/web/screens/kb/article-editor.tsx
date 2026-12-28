@@ -2,12 +2,14 @@ import type { ReactNode } from "react";
 import { useParams } from "react-router";
 import { useTranslation } from "react-i18next";
 import { FileX } from "lucide-react";
-import type { KbCategory } from "../../../shared/types";
+import type { KbArticle, KbCategory } from "../../../shared/types";
 import { useKbArticle, useKbCategories } from "../../api/queries";
+import { ArticleText } from "../../components/article-text";
 import { ButtonLink } from "../../components/button";
 import { Card, PageFrame, PageHeader } from "../../components/layout";
 import { EmptyState, SectionError, Skeleton } from "../../components/states";
 import { isNotFound } from "../../lib/validation";
+import { RestoreButton } from "../../trash/restore-button";
 import { TrashedNotice } from "../../trash/trashed-notice";
 import { ArticleForm } from "./article-form";
 
@@ -53,21 +55,28 @@ function ExistingArticle({ articleId }: { articleId: string }) {
 
   const loadedArticle = article.data;
   if (loadedArticle.trashedAt !== null) {
-    return (
-      <>
-        <PageHeader title={loadedArticle.title} />
-        <TrashedNotice
-          target={{ kind: "article", id: loadedArticle.id, name: loadedArticle.title }}
-          trashedAt={loadedArticle.trashedAt}
-          title={t("trash:notice.article")}
-        />
-      </>
-    );
+    return <TrashedArticle article={loadedArticle} trashedAt={loadedArticle.trashedAt} />;
   }
   return (
     <CategoriesGate categories={categories}>
       {(loadedCategories) => <ArticleForm key={loadedArticle.id} article={loadedArticle} categories={loadedCategories} />}
     </CategoriesGate>
+  );
+}
+
+/** An article in Trash, opened from there or by its address: its text to read, and Restore instead of the form. */
+function TrashedArticle({ article, trashedAt }: { article: KbArticle; trashedAt: string }) {
+  const { t } = useTranslation("trash");
+  return (
+    <>
+      <PageHeader title={article.title} actions={<RestoreButton target={{ kind: "article", id: article.id, name: article.title }} />} />
+      <TrashedNotice trashedAt={trashedAt} title={t("notice.article")} />
+      <Card>
+        <div className="p-5">
+          <ArticleText markdown={article.body} />
+        </div>
+      </Card>
+    </>
   );
 }
 

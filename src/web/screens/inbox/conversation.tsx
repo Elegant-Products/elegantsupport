@@ -16,6 +16,7 @@ import { firstName, formatDateTime, relativeTime } from "../../lib/format";
 import { cx } from "../../lib/cx";
 import { isNotFound } from "../../lib/validation";
 import { useReadTicketNotifications } from "../../notifications/use-read-ticket-notifications";
+import { RestoreButton } from "../../trash/restore-button";
 import { TrashedNotice } from "../../trash/trashed-notice";
 import { TicketHeader, TicketTitle } from "./ticket-header";
 import { OriginalEmailButton } from "./original-email";
@@ -94,14 +95,19 @@ function ConversationColumn({ children }: { children: ReactNode }) {
   );
 }
 
-/** A ticket in Trash, opened by its address or a notification: the thread to read, and Restore instead of the controls and composer. */
+/** A ticket in Trash, opened from there, by its address or a notification: the thread to read, and Restore instead of the controls and composer. */
 function TrashedConversation({ ticket, trashedAt }: { ticket: Ticket; trashedAt: string }) {
   const { t } = useTranslation("inbox");
   return (
     <ConversationColumn>
       <div className="flex flex-col gap-3 border-b border-line bg-surface px-(--es-column-gutter) py-4">
-        <TicketTitle ticket={ticket} />
-        <TrashedNotice target={{ kind: "conversation", id: ticket.id, name: ticket.subject }} trashedAt={trashedAt} title={t("trash:notice.conversation")} />
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+          <div className="min-w-44 flex-1">
+            <TicketTitle ticket={ticket} />
+          </div>
+          <RestoreButton size="small" target={{ kind: "conversation", id: ticket.id, name: ticket.subject }} />
+        </div>
+        <TrashedNotice trashedAt={trashedAt} title={t("trash:notice.conversation")} />
       </div>
       <Thread ticket={ticket} />
     </ConversationColumn>
