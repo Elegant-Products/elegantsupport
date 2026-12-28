@@ -21,17 +21,17 @@ export const settingsApi: Pick<
   | "saveAiSettings"
 > = {
   getWidgetSettings: () => requestJson<WidgetSettings>("GET", "/settings/widget"),
-  saveWidgetSettings: (settings) => requestJson<WidgetSettings>("PUT", "/settings/widget", settings),
+  saveWidgetSettings: (changes) => requestJson<WidgetSettings>("PUT", "/settings/widget", changes),
   getSatisfactionSettings: () => requestJson<SatisfactionSettings>("GET", "/settings/satisfaction"),
-  saveSatisfactionSettings: (settings) => requestJson<SatisfactionSettings>("PUT", "/settings/satisfaction", settings),
+  saveSatisfactionSettings: (changes) => requestJson<SatisfactionSettings>("PUT", "/settings/satisfaction", changes),
   listCustomerRatings: (customerId) => requestJson<CustomerRating[]>("GET", `/customers/${encodeURIComponent(customerId)}/ratings`),
   getBusinessHours: () => requestJson<BusinessHours>("GET", "/settings/business-hours"),
-  saveBusinessHours: (hours) => requestJson<BusinessHours>("PUT", "/settings/business-hours", hours),
+  saveBusinessHours: (changes) => requestJson<BusinessHours>("PUT", "/settings/business-hours", changes),
   listAutomationRules: () => requestJson<AutomationRule[]>("GET", "/automation-rules"),
   saveAutomationRule: (input) => requestJson<AutomationRule>("POST", "/automation-rules", input),
   reorderAutomationRules: (ruleIds) => requestJson<AutomationRule[]>("PUT", "/automation-rules/order", { ruleIds }),
   getAutoClose: () => requestJson<AutoCloseSettings>("GET", "/settings/auto-close"),
-  saveAutoClose: (settings) => requestJson<AutoCloseSettings>("PUT", "/settings/auto-close", settings),
+  saveAutoClose: (changes) => requestJson<AutoCloseSettings>("PUT", "/settings/auto-close", changes),
   getAiSettings: () => requestJson<AiSettings>("GET", "/settings/ai"),
-  saveAiSettings: (input) => requestJson<AiSettings>("PUT", "/settings/ai", input),
+  saveAiSettings: (changes) => requestJson<AiSettings>("PUT", "/settings/ai", changes),
 };

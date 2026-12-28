@@ -9,6 +9,7 @@ import { useLeaveGuard } from "../../../components/leave-guard";
 import { SectionError } from "../../../components/states";
 import { useToast } from "../../../components/toast";
 import { Switch } from "../../../components/toggles";
+import { useSettingChanges } from "../../../lib/use-setting-changes";
 import { errorMessage, focusField } from "../../../lib/validation";
 import { FormFooter } from "../settings-parts";
 
@@ -42,15 +43,13 @@ function AutoCloseForm({ saved }: { saved: AutoCloseSettings }) {
   const { t } = useTranslation("automations");
   const { showToast } = useToast();
   const saveAutoClose = useSaveAutoClose();
-  const [enabled, setEnabled] = useState(saved.enabled);
-  // Kept as typed, so a half-written number can be corrected without jumping.
-  const [daysText, setDaysText] = useState(String(saved.days));
+  // The days are kept as typed, so a half-written number can be corrected without jumping.
+  const { values, changes, change, forgetSaved, isDirty } = useSettingChanges({ enabled: saved.enabled, days: String(saved.days) });
   const [daysError, setDaysError] = useState<string | null>(null);
-  const isDirty = enabled !== saved.enabled || daysText !== String(saved.days);
   const { leaveDialog } = useLeaveGuard(isDirty);
 
   function checkDays(): number | null {
-    const days = parseDays(daysText);
+    const days = parseDays(values.days);
     setDaysError(days === null ? t("autoClose.daysInvalid", { max: MAX_DAYS }) : null);
     return days;
   }
@@ -62,17 +61,34 @@ function AutoCloseForm({ saved }: { saved: AutoCloseSettings }) {
       focusField(DAYS_ID);
       return;
     }
-    saveAutoClose.mutate({ enabled, days }, { onSuccess: () => showToast(t("autoClose.saved")) });
+    const toSave: Partial<AutoCloseSettings> = {};
+    if (changes.enabled !== undefined) {
+      toSave.enabled = changes.enabled;
+    }
+    if (changes.days !== undefined) {
+      toSave.days = days;
+    }
+    saveAutoClose.mutate(toSave, {
+      onSuccess: () => {
+        forgetSaved(changes);
+        showToast(t("autoClose.saved"));
+      },
+    });
   }
 
-  const shownDays = parseDays(daysText) ?? saved.days;
+  const shownDays = parseDays(values.days) ?? saved.days;
   const saveError = errorMessage(saveAutoClose.error, t("common:states.saveFailed"));
 
   return (
     <form noValidate onSubmit={submit}>
       <Panel title={t("autoClose.title")} description={t("autoClose.description")}>
-        <Switch checked={enabled} onChange={setEnabled} label={t("autoClose.enabled")} description={t("autoClose.enabledHint", { count: shownDays })} />
-        {enabled ? (
+        <Switch
+          checked={values.enabled}
+          onChange={(value) => change("enabled", value)}
+          label={t("autoClose.enabled")}
+          description={t("autoClose.enabledHint", { count: shownDays })}
+        />
+        {values.enabled ? (
           <TextInput
             id={DAYS_ID}
             type="number"
@@ -82,10 +98,10 @@ function AutoCloseForm({ saved }: { saved: AutoCloseSettings }) {
             label={t("autoClose.days")}
             hint={t("autoClose.daysHint")}
             required
-            value={daysText}
+            value={values.days}
             error={daysError}
             onChange={(event) => {
-              setDaysText(event.target.value);
+              change("days", event.target.value);
               setDaysError(null);
             }}
             onBlur={checkDays}

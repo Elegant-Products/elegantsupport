@@ -6,7 +6,7 @@ import { appOrigin } from "../lib/app-url";
 import { widgetSettingsSchema } from "../lib/schemas";
 import { jsonBody } from "../lib/validation";
 
-/** Settings → Website widget: every member reads it (the inbox shows what the widget offers); saving needs manageSettings. */
+/** Settings → Website widget: every member reads it (the inbox shows what the widget offers); saving needs manageSettings, and changes only the fields sent. */
 export const widgetSettingsRoutes = new Hono<AppEnv>();
 
 widgetSettingsRoutes.get("/settings/widget", async (context) => {
@@ -14,7 +14,7 @@ widgetSettingsRoutes.get("/settings/widget", async (context) => {
   return context.json(withScriptUrl(settings, appOrigin(context.env)));
 });
 
-widgetSettingsRoutes.put("/settings/widget", requirePermission("manageSettings"), jsonBody(widgetSettingsSchema), async (context) => {
+widgetSettingsRoutes.put("/settings/widget", requirePermission("manageSettings"), jsonBody(widgetSettingsSchema.partial()), async (context) => {
   const input = context.req.valid("json");
   const settings = await saveWidgetSettings(context.var.db, context.var.member.workspace.id, input, new Date());
   return context.json(withScriptUrl(settings, appOrigin(context.env)));

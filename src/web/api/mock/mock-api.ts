@@ -497,33 +497,33 @@ export function createMockApi(): ApiClient {
 
     // ---------- Help centre settings ----------
     getHelpCentreSettings: () => respond("getHelpCentreSettings", helpCentreSettings),
-    saveHelpCentreSettings: (input) => respond("saveHelpCentreSettings", () => saveHelpCentreSettings(input)),
+    saveHelpCentreSettings: (changes) => respond("saveHelpCentreSettings", () => saveHelpCentreSettings(changes)),
     createHelpCentrePreview: () => respond("createHelpCentrePreview", helpCentrePreview),
 
     // ---------- Website widget ----------
     getWidgetSettings: () => respond("getWidgetSettings", () => withScriptUrl(store.widgetSettings)),
-    saveWidgetSettings: (settings) =>
+    saveWidgetSettings: (changes) =>
       respond("saveWidgetSettings", () => {
-        store.widgetSettings = { ...settings, embedKey: store.widgetSettings.embedKey };
+        store.widgetSettings = { ...store.widgetSettings, ...changes };
         return withScriptUrl(store.widgetSettings);
       }),
 
     // ---------- Satisfaction ratings ----------
     getSatisfactionSettings: () => respond("getSatisfactionSettings", getSatisfactionSettings),
-    saveSatisfactionSettings: (settings) => respond("saveSatisfactionSettings", () => saveSatisfactionSettings(settings)),
+    saveSatisfactionSettings: (changes) => respond("saveSatisfactionSettings", () => saveSatisfactionSettings(changes)),
     listCustomerRatings: (customerId) => respond("listCustomerRatings", () => listCustomerRatings(customerId)),
     // ---------- Business hours and automations ----------
     getBusinessHours: () => respond("getBusinessHours", () => automationStore.businessHours),
-    saveBusinessHours: (hours) => respond("saveBusinessHours", () => saveBusinessHours(hours)),
+    saveBusinessHours: (changes) => respond("saveBusinessHours", () => saveBusinessHours(changes)),
     listAutomationRules: () => respond("listAutomationRules", listRules),
     saveAutomationRule: (input) => respond("saveAutomationRule", () => saveRule(input)),
     reorderAutomationRules: (ruleIds) => respond("reorderAutomationRules", () => reorderRules(ruleIds)),
     getAutoClose: () => respond("getAutoClose", () => automationStore.autoClose),
-    saveAutoClose: (settings) => respond("saveAutoClose", () => saveAutoClose(settings)),
+    saveAutoClose: (changes) => respond("saveAutoClose", () => saveAutoClose(changes)),
 
     // ---------- AI teammate ----------
     getAiSettings: () => respond("getAiSettings", () => store.aiSettings),
-    saveAiSettings: ({ apiKey, removeApiKey, ...settings }) =>
+    saveAiSettings: ({ apiKey, removeApiKey, ...changes }) =>
       respond("saveAiSettings", () => {
         let keyHint = store.aiSettings.keyHint;
         if (removeApiKey) {
@@ -531,7 +531,7 @@ export function createMockApi(): ApiClient {
         } else if (apiKey) {
           keyHint = apiKey.slice(-4);
         }
-        store.aiSettings = { ...settings, keyHint, hostProvidesModel: store.aiSettings.hostProvidesModel };
+        store.aiSettings = { ...store.aiSettings, ...changes, keyHint };
         return store.aiSettings;
       }),
 

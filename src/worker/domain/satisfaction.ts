@@ -31,7 +31,9 @@ export async function getSatisfactionSettings(db: Db, workspaceId: Id): Promise<
   return saved ?? DEFAULT_SATISFACTION;
 }
 
-export async function saveSatisfactionSettings(db: Db, workspaceId: Id, input: SatisfactionSettings, now: Date): Promise<SatisfactionSettings> {
+/** Saves the fields given; the rest stay as saved now. */
+export async function saveSatisfactionSettings(db: Db, workspaceId: Id, changes: Partial<SatisfactionSettings>, now: Date): Promise<SatisfactionSettings> {
+  const input: SatisfactionSettings = { ...(await getSatisfactionSettings(db, workspaceId)), ...changes };
   const question = input.question.trim();
   if (input.enabled && question === "") {
     throw new RequestError(400, "Write the question customers are asked.");

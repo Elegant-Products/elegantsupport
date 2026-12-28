@@ -39,8 +39,9 @@ export async function getAutoClose(db: Db, workspaceId: Id): Promise<AutoCloseSe
   return saved ?? DEFAULT_AUTO_CLOSE;
 }
 
-/** Saves the setting. Tickets already past the limit close on the next hourly sweep, not inside this request. */
-export async function saveAutoClose(db: Db, workspaceId: Id, settings: AutoCloseSettings, now: Date): Promise<AutoCloseSettings> {
+/** Saves the fields given; the rest stay as saved now. Tickets already past the limit close on the next hourly sweep, not inside this request. */
+export async function saveAutoClose(db: Db, workspaceId: Id, changes: Partial<AutoCloseSettings>, now: Date): Promise<AutoCloseSettings> {
+  const settings: AutoCloseSettings = { ...(await getAutoClose(db, workspaceId)), ...changes };
   const wholeDays = Number.isInteger(settings.days) && settings.days >= 1 && settings.days <= MAX_DAYS;
   if (!wholeDays) {
     throw new RequestError(422, `Auto-close needs a whole number of days from 1 to ${MAX_DAYS}.`);

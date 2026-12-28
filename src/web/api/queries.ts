@@ -115,7 +115,8 @@ export const useTags = () => useQuery({ queryKey: keys.tags, queryFn: api.listTa
 export const useInboxCounts = () => useQuery({ queryKey: keys.inboxCounts, queryFn: api.getInboxCounts });
 export const useSavedReplies = () => useQuery({ queryKey: keys.savedReplies, queryFn: api.listSavedReplies });
 export const useKbCategories = () => useQuery({ queryKey: keys.kbCategories, queryFn: api.listKbCategories });
-export const useWidgetSettings = () => useQuery({ queryKey: keys.widgetSettings, queryFn: api.getWidgetSettings });
+/** Read again on coming back to the tab: the allowed websites are saved as a whole list, so the form starts from the latest one. */
+export const useWidgetSettings = () => useQuery({ queryKey: keys.widgetSettings, queryFn: api.getWidgetSettings, refetchOnWindowFocus: true });
 export const useAiSettings = () => useQuery({ queryKey: keys.aiSettings, queryFn: api.getAiSettings });
 export const useFluentCartSettings = () => useQuery({ queryKey: keys.fluentCartSettings, queryFn: api.getFluentCartSettings });
 export const useApiKeys = () => useQuery({ queryKey: keys.apiKeys, queryFn: api.listApiKeys });

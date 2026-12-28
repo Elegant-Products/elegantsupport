@@ -103,8 +103,10 @@ function checkComplete(env: Env, input: AiSettingsInput, key: SavedKey): void {
   }
 }
 
-export async function saveAiSettings(env: Env, db: Db, workspaceId: Id, input: AiSettingsInput, now: Date): Promise<AiSettings> {
+/** Saves the fields given; the rest, the key included, stay as saved now. */
+export async function saveAiSettings(env: Env, db: Db, workspaceId: Id, changes: Partial<AiSettingsInput>, now: Date): Promise<AiSettings> {
   const current = await readAiSettings(db, workspaceId);
+  const input: AiSettingsInput = { ...current, removeApiKey: false, ...changes };
   const key = await keyToStore(env.SETTINGS_ENCRYPTION_KEY, workspaceId, current, input);
   checkComplete(env, input, key);
   const stored: StoredAiSettings = {

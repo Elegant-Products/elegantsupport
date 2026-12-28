@@ -31,12 +31,13 @@ export function closeStalePendingTickets(): void {
   }
 }
 
-export function saveAutoClose(settings: AutoCloseSettings): AutoCloseSettings {
+export function saveAutoClose(changes: Partial<AutoCloseSettings>): AutoCloseSettings {
+  const settings = { ...automationStore.autoClose, ...changes };
   const wholeDays = Number.isInteger(settings.days) && settings.days >= 1 && settings.days <= MAX_DAYS;
   if (!wholeDays) {
     throw new ApiError(`Auto-close needs a whole number of days from 1 to ${MAX_DAYS}.`, 422);
   }
-  automationStore.autoClose = { ...settings };
+  automationStore.autoClose = settings;
   closeStalePendingTickets();
   return automationStore.autoClose;
 }

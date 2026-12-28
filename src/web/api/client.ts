@@ -244,23 +244,24 @@ export interface ApiClient {
   // Help centre settings
   getHelpCentreSettings(): Promise<HelpCentreSettings>;
   /** Saves everything but the address, which the install (or an extension's custom domain) decides. */
-  saveHelpCentreSettings(input: HelpCentreSettingsInput): Promise<HelpCentreSettings>;
+  /** Saves only the fields given, as do the other settings below that take a Partial. */
+  saveHelpCentreSettings(changes: Partial<HelpCentreSettingsInput>): Promise<HelpCentreSettings>;
   /** A short-lived link that opens the help centre even while it's off, on whichever address it has. */
   createHelpCentrePreview(): Promise<HelpCentrePreview>;
 
   // Website widget
   getWidgetSettings(): Promise<WidgetSettings>;
-  saveWidgetSettings(settings: WidgetSettingsInput): Promise<WidgetSettings>;
+  saveWidgetSettings(changes: Partial<WidgetSettingsInput>): Promise<WidgetSettings>;
 
   // Satisfaction ratings
   getSatisfactionSettings(): Promise<SatisfactionSettings>;
-  saveSatisfactionSettings(settings: SatisfactionSettings): Promise<SatisfactionSettings>;
+  saveSatisfactionSettings(changes: Partial<SatisfactionSettings>): Promise<SatisfactionSettings>;
   /** The customer's ratings, newest first. Conversations in Trash are left out. */
   listCustomerRatings(customerId: Id): Promise<CustomerRating[]>;
   // Business hours and automations
   getBusinessHours(): Promise<BusinessHours>;
   /** Refuses ranges that end before they start or overlap, and an out-of-hours reply with no text. */
-  saveBusinessHours(hours: BusinessHours): Promise<BusinessHours>;
+  saveBusinessHours(changes: Partial<BusinessHours>): Promise<BusinessHours>;
   /** Every rule not in Trash, in the order they run. Rules go to Trash through moveToTrash("automationRule", id). */
   listAutomationRules(): Promise<AutomationRule[]>;
   /** Creates a rule at the bottom of the list, or updates it when `id` is given. */
@@ -269,11 +270,11 @@ export interface ApiClient {
   reorderAutomationRules(ruleIds: Id[]): Promise<AutomationRule[]>;
   getAutoClose(): Promise<AutoCloseSettings>;
   /** Refuses days outside 1 to 365. Closes any ticket already past the new limit straight away. */
-  saveAutoClose(settings: AutoCloseSettings): Promise<AutoCloseSettings>;
+  saveAutoClose(changes: Partial<AutoCloseSettings>): Promise<AutoCloseSettings>;
 
   // AI teammate
   getAiSettings(): Promise<AiSettings>;
-  saveAiSettings(input: AiSettingsInput): Promise<AiSettings>;
+  saveAiSettings(changes: Partial<AiSettingsInput>): Promise<AiSettings>;
 
   // Stores
   /**

@@ -102,6 +102,32 @@ describe("widget settings", () => {
     expect(await getJson<WidgetSettings>(cookie, "/settings/widget")).toEqual(saved);
   });
 
+  it("change only the fields sent, so an old copy of the page never undoes a newer save", async () => {
+    const { cookie } = await signedInWorkspace();
+    await put(cookie, "/settings/widget", { allowedDomains: ["lumenplugins.com"], welcomeMessage: "Hi there" });
+    const response = await put(cookie, "/settings/widget", { position: "left" });
+    expect(response.status).toBe(200);
+    expect(await response.json()).toMatchObject({ allowedDomains: ["lumenplugins.com"], welcomeMessage: "Hi there", position: "left" });
+
+    await put(cookie, "/settings/help-centre", { title: "Lumen Help", intro: "Ask us" });
+    expect(await (await put(cookie, "/settings/help-centre", { contactUs: false })).json()).toMatchObject({
+      title: "Lumen Help",
+      intro: "Ask us",
+      contactUs: false,
+    });
+    await put(cookie, "/settings/satisfaction", { question: "How was it?" });
+    expect(await (await put(cookie, "/settings/satisfaction", { delayHours: 4 })).json()).toMatchObject({ question: "How was it?", delayHours: 4 });
+    await put(cookie, "/settings/business-hours", { timezone: "Europe/London" });
+    expect(await (await put(cookie, "/settings/business-hours", { days: { monday: [] } })).json()).toMatchObject({
+      timezone: "Europe/London",
+      days: { monday: [], tuesday: [{ start: "09:00", end: "17:00" }] },
+    });
+    await put(cookie, "/settings/auto-close", { days: 30 });
+    expect(await (await put(cookie, "/settings/auto-close", { enabled: true })).json()).toEqual({ enabled: true, days: 30 });
+    await put(cookie, "/settings/ai", { ...aiInput, apiKey: "sk-ant-secret-1234" });
+    expect(await (await put(cookie, "/settings/ai", { dailyCallLimit: 50 })).json()).toMatchObject({ enabled: true, keyHint: "1234", dailyCallLimit: 50 });
+  });
+
   it("refuse a site that isn't a website address, and a launcher label that's too long", async () => {
     const { cookie } = await signedInWorkspace();
     expect((await put(cookie, "/settings/widget", { ...widgetInput, allowedDomains: ["https://lumenplugins.com/pricing"] })).status).toBe(400);

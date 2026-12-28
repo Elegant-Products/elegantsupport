@@ -17,11 +17,12 @@ import { Callout } from "../../components/callout";
 import { ChoiceGroup } from "../../components/choice-group";
 import { Textarea, TextInput } from "../../components/fields";
 import { CopyField, LoadingCard, Panel } from "../../components/layout";
-import { useLeaveGuard, valuesDiffer } from "../../components/leave-guard";
+import { useLeaveGuard } from "../../components/leave-guard";
 import { Select, type SelectOption } from "../../components/select";
 import { SectionError } from "../../components/states";
 import { useToast } from "../../components/toast";
 import { Segmented, Switch } from "../../components/toggles";
+import { useSettingChanges } from "../../lib/use-setting-changes";
 import { errorMessage } from "../../lib/validation";
 import { WidgetPreview } from "../../widget/widget-preview";
 import { useHelpCentreSettings } from "../../help-centre/queries";
@@ -96,14 +97,10 @@ function WidgetForm({ saved }: { saved: WidgetSettings }) {
   const { t } = useTranslation("settings");
   const { showToast } = useToast();
   const saveWidget = useSaveWidgetSettings();
-  const [settings, setSettings] = useState<EditableSettings>(() => editableFrom(saved));
-
-  function change<Key extends keyof EditableSettings>(key: Key, value: EditableSettings[Key]) {
-    setSettings((current) => ({ ...current, [key]: value }));
-  }
+  const { values: settings, changes, change, forgetSaved, isDirty: hasChanges } = useSettingChanges(editableFrom(saved));
 
   const domainStaging = useDomainStaging(settings.allowedDomains, (domains) => change("allowedDomains", domains));
-  const isDirty = valuesDiffer(settings, editableFrom(saved)) || domainStaging.hasDraft;
+  const isDirty = hasChanges || domainStaging.hasDraft;
   const { leaveDialog } = useLeaveGuard(isDirty);
 
   function submit(event: FormEvent) {
@@ -113,7 +110,16 @@ function WidgetForm({ saved }: { saved: WidgetSettings }) {
     if (domains === null) {
       return;
     }
-    saveWidget.mutate({ ...settings, allowedDomains: domains }, { onSuccess: () => showToast(t("widget.saved")) });
+    const toSave: Partial<EditableSettings> = { ...changes };
+    if (domainStaging.hasDraft) {
+      toSave.allowedDomains = domains;
+    }
+    saveWidget.mutate(toSave, {
+      onSuccess: () => {
+        forgetSaved(toSave);
+        showToast(t("widget.saved"));
+      },
+    });
   }
 
   const saveError = errorMessage(saveWidget.error, t("common:states.saveFailed"));

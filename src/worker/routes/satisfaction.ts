@@ -12,7 +12,7 @@ satisfactionRoutes.get("/settings/satisfaction", async (context) => {
   return context.json(await getSatisfactionSettings(context.var.db, context.var.member.workspace.id));
 });
 
-satisfactionRoutes.put("/settings/satisfaction", requirePermission("manageSettings"), jsonBody(satisfactionSchema), async (context) => {
+satisfactionRoutes.put("/settings/satisfaction", requirePermission("manageSettings"), jsonBody(satisfactionSchema.partial()), async (context) => {
   const settings = context.req.valid("json");
   return context.json(await saveSatisfactionSettings(context.var.db, context.var.member.workspace.id, settings, new Date()));
 });

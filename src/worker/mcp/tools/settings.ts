@@ -13,7 +13,7 @@ import { RequestError } from "../../lib/errors";
 import {
   aiSettingsSchema,
   autoCloseSchema,
-  businessHoursSchema,
+  businessHoursChangesSchema,
   helpCentreSettingsSchema,
   satisfactionSchema,
   widgetSettingsSchema,
@@ -89,16 +89,14 @@ const updateBusinessHours = defineTool({
     'an empty list closes the day. holidays replaces the whole list of { "date": "YYYY-MM-DD", "name" }. ' +
     "awayReply is sent to customers who write in while the team is closed. " +
     "Its answersEmail says whether people who write in by email get it too, or only people using the widget. Changing awayReply takes all of its fields.",
-  input: businessHoursSchema.partial().extend({ days: businessHoursSchema.shape.days.partial().optional() }),
+  input: businessHoursChangesSchema,
   readOnly: false,
   destructive: true,
   openWorld: true,
   permission: "manageSettings",
   run: async ({ db, member, now }, input) => {
     requireChanges(input);
-    const current = await getBusinessHours(db, member.workspace);
-    const hours = { ...current, ...input, days: { ...current.days, ...input.days } };
-    return saveBusinessHours(db, member.workspace, hours, now);
+    return saveBusinessHours(db, member.workspace, input, now);
   },
 });
 
@@ -115,8 +113,7 @@ const updateAutoClose = defineTool({
   permission: "manageSettings",
   run: async ({ db, member, now }, input) => {
     requireChanges(input);
-    const current = await getAutoClose(db, member.workspace.id);
-    return saveAutoClose(db, member.workspace.id, { ...current, ...input }, now);
+    return saveAutoClose(db, member.workspace.id, input, now);
   },
 });
 
@@ -133,8 +130,7 @@ const updateSatisfactionSettings = defineTool({
   permission: "manageSettings",
   run: async ({ db, member, now }, input) => {
     requireChanges(input);
-    const current = await getSatisfactionSettings(db, member.workspace.id);
-    return saveSatisfactionSettings(db, member.workspace.id, { ...current, ...input }, now);
+    return saveSatisfactionSettings(db, member.workspace.id, input, now);
   },
 });
 
@@ -153,8 +149,7 @@ const updateHelpCentreSettings = defineTool({
   run: async ({ env, db, member, now }, input) => {
     requireChanges(input);
     const address = await helpCentreAddress(env, db, member.workspace.id);
-    const current = await getHelpCentreSettings(db, member.workspace, address);
-    return saveHelpCentreSettings(db, member.workspace, { ...current, ...input }, address, now);
+    return saveHelpCentreSettings(db, member.workspace, input, address, now);
   },
 });
 
@@ -172,8 +167,7 @@ const updateWidgetSettings = defineTool({
   permission: "manageSettings",
   run: async ({ env, db, member, now }, input) => {
     requireChanges(input);
-    const current = await readWidgetSettings(db, member.workspace.id, now);
-    const saved = await saveWidgetSettings(db, member.workspace.id, { ...current, ...input }, now);
+    const saved = await saveWidgetSettings(db, member.workspace.id, input, now);
     return withScriptUrl(saved, appOrigin(env));
   },
 });
@@ -192,8 +186,7 @@ const updateAiSettings = defineTool({
   permission: "manageSettings",
   run: async ({ env, db, member, now }, input) => {
     requireChanges(input);
-    const current = await getAiSettings(env, db, member.workspace.id);
-    return saveAiSettings(env, db, member.workspace.id, { ...current, ...input, removeApiKey: false }, now);
+    return saveAiSettings(env, db, member.workspace.id, input, now);
   },
 });
 

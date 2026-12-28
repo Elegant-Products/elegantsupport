@@ -26,7 +26,8 @@ export function getSatisfactionSettings(): SatisfactionSettings {
   return settings;
 }
 
-export function saveSatisfactionSettings(input: SatisfactionSettings): SatisfactionSettings {
+export function saveSatisfactionSettings(changes: Partial<SatisfactionSettings>): SatisfactionSettings {
+  const input = { ...settings, ...changes };
   const question = input.question.trim();
   if (input.enabled && question === "") {
     throw new ApiError("Write the question customers are asked.", 400);

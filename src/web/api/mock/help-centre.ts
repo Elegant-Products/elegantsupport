@@ -19,8 +19,8 @@ export function helpCentreSettings(): HelpCentreSettings {
   return settings;
 }
 
-export function saveHelpCentreSettings(input: HelpCentreSettingsInput): HelpCentreSettings {
-  settings = { ...input, url: settings.url };
+export function saveHelpCentreSettings(changes: Partial<HelpCentreSettingsInput>): HelpCentreSettings {
+  settings = { ...settings, ...changes };
   return settings;
 }
 

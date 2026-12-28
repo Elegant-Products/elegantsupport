@@ -7,12 +7,13 @@ import { useSaveSatisfactionSettings, useSatisfactionSettings } from "../../api/
 import { Button } from "../../components/button";
 import { TextInput } from "../../components/fields";
 import { LoadingCard, Panel } from "../../components/layout";
-import { useLeaveGuard, valuesDiffer } from "../../components/leave-guard";
+import { useLeaveGuard } from "../../components/leave-guard";
 import { SectionPage } from "../../components/section-layout";
 import { Select, type SelectOption } from "../../components/select";
 import { SectionError } from "../../components/states";
 import { useToast } from "../../components/toast";
 import { Switch } from "../../components/toggles";
+import { useSettingChanges } from "../../lib/use-setting-changes";
 import { errorMessage } from "../../lib/validation";
 import { FormFooter } from "./settings-parts";
 import { SatisfactionEmailPreview } from "./satisfaction-email-preview";
@@ -60,14 +61,9 @@ function SatisfactionForm({ saved }: { saved: SatisfactionSettings }) {
   const { t } = useTranslation("satisfaction");
   const { showToast } = useToast();
   const saveSettings = useSaveSatisfactionSettings();
-  const [settings, setSettings] = useState<SatisfactionSettings>(saved);
+  const { values: settings, changes, change, forgetSaved, isDirty } = useSettingChanges(saved);
   const [questionError, setQuestionError] = useState<string | null>(null);
-  const isDirty = valuesDiffer(settings, saved);
   const { leaveDialog } = useLeaveGuard(isDirty);
-
-  function change<Key extends keyof SatisfactionSettings>(key: Key, value: SatisfactionSettings[Key]) {
-    setSettings((current) => ({ ...current, [key]: value }));
-  }
 
   function changeQuestion(question: string) {
     change("question", question);
@@ -80,7 +76,12 @@ function SatisfactionForm({ saved }: { saved: SatisfactionSettings }) {
       setQuestionError(t("settings.questionRequired"));
       return;
     }
-    saveSettings.mutate(settings, { onSuccess: () => showToast(t("settings.saved")) });
+    saveSettings.mutate(changes, {
+      onSuccess: () => {
+        forgetSaved(changes);
+        showToast(t("settings.saved"));
+      },
+    });
   }
 
   const saveError = errorMessage(saveSettings.error, t("common:states.saveFailed"));

@@ -55,9 +55,10 @@ export async function readWidgetSettings(db: Db, workspaceId: Id, now: Date): Pr
   return settings;
 }
 
-/** Everything but the embed key. Allowed sites are kept once each, in the order they were added. */
-export async function saveWidgetSettings(db: Db, workspaceId: Id, input: WidgetSettingsInput, now: Date): Promise<StoredWidgetSettings> {
+/** Saves the fields given, everything but the embed key; the rest stay as saved now. Allowed sites are kept once each, in the order they were added. */
+export async function saveWidgetSettings(db: Db, workspaceId: Id, changes: Partial<WidgetSettingsInput>, now: Date): Promise<StoredWidgetSettings> {
   const current = await readWidgetSettings(db, workspaceId, now);
+  const input: WidgetSettingsInput = { ...current, ...changes };
   const settings: StoredWidgetSettings = {
     enabled: input.enabled,
     embedKey: current.embedKey,

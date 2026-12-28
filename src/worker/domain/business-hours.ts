@@ -67,9 +67,13 @@ function isKnownTimezone(timezone: string): boolean {
   }
 }
 
-/** Each day's hours earliest first, holidays by date. Refuses what the mock refuses, and a timezone that doesn't exist. */
-export async function saveBusinessHours(db: Db, workspace: Workspace, hours: BusinessHours, now: Date): Promise<BusinessHours> {
-  const saved = structuredClone(hours);
+/** The fields to change. `days` names only the weekdays to change. */
+export type BusinessHoursChanges = Partial<Omit<BusinessHours, "days">> & { days?: Partial<BusinessHours["days"]> };
+
+/** Saves the fields given; the rest stay as saved now. Each day's hours earliest first, holidays by date. Refuses what the mock refuses, and a timezone that doesn't exist. */
+export async function saveBusinessHours(db: Db, workspace: Workspace, changes: BusinessHoursChanges, now: Date): Promise<BusinessHours> {
+  const current = await getBusinessHours(db, workspace);
+  const saved: BusinessHours = structuredClone({ ...current, ...changes, days: { ...current.days, ...changes.days } });
   if (!isKnownTimezone(saved.timezone)) {
     invalid("Pick a timezone from the list.");
   }

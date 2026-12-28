@@ -6,12 +6,13 @@ import { useBusinessHours, useSaveBusinessHours } from "../../../api/automation-
 import { Button } from "../../../components/button";
 import { Textarea } from "../../../components/fields";
 import { LoadingCard, Panel } from "../../../components/layout";
-import { useLeaveGuard, valuesDiffer } from "../../../components/leave-guard";
+import { useLeaveGuard } from "../../../components/leave-guard";
 import { Select } from "../../../components/select";
 import { InlineMessage, SectionError } from "../../../components/states";
 import { useToast } from "../../../components/toast";
 import { Checkbox, Switch } from "../../../components/toggles";
 import { formatWeekdayAndTime } from "../../../lib/format";
+import { useSettingChanges } from "../../../lib/use-setting-changes";
 import { errorMessage, focusField } from "../../../lib/validation";
 import { FormFooter } from "../settings-parts";
 import { timezoneOptions } from "../timezone-options";
@@ -43,15 +44,10 @@ function BusinessHoursForm({ saved }: { saved: BusinessHours }) {
   const { t } = useTranslation("automations");
   const { showToast } = useToast();
   const saveHours = useSaveBusinessHours();
-  const [hours, setHours] = useState<BusinessHours>(saved);
+  const { values: hours, changes, change, forgetSaved, isDirty } = useSettingChanges(saved);
   // Missing dates and names show once Save is pressed, not while a new row is still being filled in.
   const [submitted, setSubmitted] = useState(false);
-  const isDirty = valuesDiffer(hours, saved);
   const { leaveDialog } = useLeaveGuard(isDirty);
-
-  function change<Key extends keyof BusinessHours>(key: Key, value: BusinessHours[Key]) {
-    setHours((current) => ({ ...current, [key]: value }));
-  }
 
   function checkForm(): FormErrors {
     const holidays: HolidayErrors[] = [];
@@ -96,9 +92,9 @@ function BusinessHoursForm({ saved }: { saved: BusinessHours }) {
       focusField(problemId);
       return;
     }
-    saveHours.mutate(hours, {
-      onSuccess: (savedHours) => {
-        setHours(savedHours);
+    saveHours.mutate(changes, {
+      onSuccess: () => {
+        forgetSaved(changes);
         showToast(t("hours.saved"));
       },
     });

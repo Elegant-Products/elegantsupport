@@ -4,7 +4,7 @@ import { getAutoClose, saveAutoClose } from "../domain/auto-close";
 import { listAutomationRules, reorderAutomationRules, saveAutomationRule } from "../domain/automation-rules";
 import { getBusinessHours, saveBusinessHours } from "../domain/business-hours";
 import type { AppEnv } from "../env";
-import { autoCloseSchema, automationRuleInputSchema, automationRuleOrderSchema, businessHoursSchema } from "../lib/schemas";
+import { autoCloseSchema, automationRuleInputSchema, automationRuleOrderSchema, businessHoursChangesSchema } from "../lib/schemas";
 import { jsonBody } from "../lib/validation";
 
 /** Business hours, automation rules and auto-close. Every member can read them; changing them needs Manage settings. */
@@ -18,7 +18,7 @@ automationRoutes.get("/settings/business-hours", async (context) => {
   return context.json(await getBusinessHours(context.var.db, context.var.member.workspace));
 });
 
-automationRoutes.put("/settings/business-hours", canManageSettings, jsonBody(businessHoursSchema), async (context) => {
+automationRoutes.put("/settings/business-hours", canManageSettings, jsonBody(businessHoursChangesSchema), async (context) => {
   const hours = context.req.valid("json");
   return context.json(await saveBusinessHours(context.var.db, context.var.member.workspace, hours, new Date()));
 });
@@ -44,7 +44,7 @@ automationRoutes.get("/settings/auto-close", async (context) => {
   return context.json(await getAutoClose(context.var.db, context.var.member.workspace.id));
 });
 
-automationRoutes.put("/settings/auto-close", canManageSettings, jsonBody(autoCloseSchema), async (context) => {
+automationRoutes.put("/settings/auto-close", canManageSettings, jsonBody(autoCloseSchema.partial()), async (context) => {
   const settings = context.req.valid("json");
   return context.json(await saveAutoClose(context.var.db, context.var.member.workspace.id, settings, new Date()));
 });

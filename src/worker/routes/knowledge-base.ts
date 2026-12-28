@@ -80,7 +80,7 @@ knowledgeBaseRoutes.get("/settings/help-centre", async (context) => {
   return context.json(await getHelpCentreSettings(context.var.db, context.var.member.workspace, address));
 });
 
-knowledgeBaseRoutes.put("/settings/help-centre", requirePermission("manageSettings"), jsonBody(helpCentreSettingsSchema), async (context) => {
+knowledgeBaseRoutes.put("/settings/help-centre", requirePermission("manageSettings"), jsonBody(helpCentreSettingsSchema.partial()), async (context) => {
   const address = await helpCentreAddress(context.env, context.var.db, context.var.member.workspace.id);
   const input = context.req.valid("json");
   return context.json(await saveHelpCentreSettings(context.var.db, context.var.member.workspace, input, address, new Date()));

@@ -5,13 +5,18 @@ import { queryString, requestJson } from "./request";
 /** The knowledge base and the help centre's settings. The public help centre itself is server-rendered by the Worker. */
 export const knowledgeBaseApi: Pick<
   ApiClient,
-  "listKbCategories"
+  | "listKbCategories"
   | "createKbCategory"
   | "updateKbCategory"
   | "reorderKbCategories"
   | "deleteKbCategory"
   | "reorderKbArticles"
-  | "listKbArticles" | "getKbArticle" | "saveKbArticle" | "getHelpCentreSettings" | "saveHelpCentreSettings" | "createHelpCentrePreview"
+  | "listKbArticles"
+  | "getKbArticle"
+  | "saveKbArticle"
+  | "getHelpCentreSettings"
+  | "saveHelpCentreSettings"
+  | "createHelpCentrePreview"
 > = {
   listKbCategories: () => requestJson<KbCategory[]>("GET", "/kb/categories"),
   createKbCategory: (input) => requestJson<KbCategory>("POST", "/kb/categories", input),
@@ -24,6 +29,6 @@ export const knowledgeBaseApi: Pick<
   getKbArticle: (articleId) => requestJson<KbArticle>("GET", `/kb/articles/${encodeURIComponent(articleId)}`),
   saveKbArticle: (input) => requestJson<KbArticle>("POST", "/kb/articles", input),
   getHelpCentreSettings: () => requestJson<HelpCentreSettings>("GET", "/settings/help-centre"),
-  saveHelpCentreSettings: (input) => requestJson<HelpCentreSettings>("PUT", "/settings/help-centre", input),
+  saveHelpCentreSettings: (changes) => requestJson<HelpCentreSettings>("PUT", "/settings/help-centre", changes),
   createHelpCentrePreview: () => requestJson<HelpCentrePreview>("POST", "/settings/help-centre/preview"),
 };

@@ -8,10 +8,11 @@ import { ChoiceGroup } from "../../components/choice-group";
 import { Textarea, TextInput } from "../../components/fields";
 import { Select } from "../../components/select";
 import { LoadingCard, Panel } from "../../components/layout";
-import { useLeaveGuard, valuesDiffer } from "../../components/leave-guard";
+import { useLeaveGuard } from "../../components/leave-guard";
 import { SectionError } from "../../components/states";
 import { Checkbox, Switch } from "../../components/toggles";
 import { useToast } from "../../components/toast";
+import { useSettingChanges } from "../../lib/use-setting-changes";
 import { errorMessage, focusFirstError, hasErrors } from "../../lib/validation";
 import { FormFooter } from "./settings-parts";
 import { SectionPage } from "../../components/section-layout";
@@ -66,18 +67,27 @@ export function AiTeammateSettings() {
   );
 }
 
+/** The daily limit is kept as typed, so a half-written number can be corrected without jumping. */
+type AiFormValues = Omit<AiSettings, "keyHint" | "hostProvidesModel" | "dailyCallLimit"> & { dailyCallLimit: string };
+
+function formValuesFrom(settings: AiSettings): AiFormValues {
+  return {
+    enabled: settings.enabled,
+    provider: settings.provider,
+    model: settings.model,
+    mode: settings.mode,
+    useKnowledgeBase: settings.useKnowledgeBase,
+    handoffMessage: settings.handoffMessage,
+    dailyCallLimit: String(settings.dailyCallLimit),
+  };
+}
+
 function AiSettingsForm({ settings }: { settings: AiSettings }) {
   const { t } = useTranslation("settings");
   const { showToast } = useToast();
   const saveSettings = useSaveAiSettings();
-  const [enabled, setEnabled] = useState(settings.enabled);
-  const [provider, setProvider] = useState<AiProvider>(settings.provider);
-  const [model, setModel] = useState(settings.model);
-  const [mode, setMode] = useState(settings.mode);
-  const [useKnowledgeBase, setUseKnowledgeBase] = useState(settings.useKnowledgeBase);
-  const [handoffMessage, setHandoffMessage] = useState(settings.handoffMessage);
-  // Kept as typed, so a half-written number can be corrected without jumping.
-  const [dailyCallLimitText, setDailyCallLimitText] = useState(String(settings.dailyCallLimit));
+  const { values, changes, change, forgetSaved, isDirty: hasChanges } = useSettingChanges(formValuesFrom(settings));
+  const { enabled, provider, model, mode, useKnowledgeBase, handoffMessage, dailyCallLimit } = values;
   const [apiKey, setApiKey] = useState("");
   const [replacingKey, setReplacingKey] = useState(false);
   const [errors, setErrors] = useState<AiErrors>({});
@@ -92,32 +102,29 @@ function AiSettingsForm({ settings }: { settings: AiSettings }) {
   const showKeyField = !hasSavedKey || replacingKey;
   const showHandoff = mode === "resolve_simple";
 
-  /** What Save sends, apart from a new key. On the host's model, the key's provider and model stay as saved. */
-  function valuesToSave(): AiSettingsInput {
-    const dailyCallLimit = parseDailyCallLimit(dailyCallLimitText) ?? settings.dailyCallLimit;
-    const common = { enabled, mode, useKnowledgeBase, handoffMessage: handoffMessage.trim(), dailyCallLimit };
-    if (!usesOwnKey) {
-      const removeApiKey = settings.keyHint !== null;
-      return { ...common, provider: settings.provider, model: settings.model, removeApiKey };
+  /** What Save sends: only what changed. A key and a model only work with their own provider, so those three go together. */
+  function changesToSave(): Partial<AiSettingsInput> {
+    const { provider: changedProvider, model: changedModel, dailyCallLimit: changedLimit, ...toSave } = changes;
+    const input: Partial<AiSettingsInput> = toSave;
+    if (changedLimit !== undefined) {
+      input.dailyCallLimit = parseDailyCallLimit(changedLimit) ?? settings.dailyCallLimit;
     }
-    return { ...common, provider, model: model.trim(), removeApiKey: false };
+    if (!usesOwnKey) {
+      input.removeApiKey = settings.keyHint !== null;
+      return input;
+    }
+    const hasNewKey = showKeyField && apiKey.trim() !== "";
+    if (hasNewKey) {
+      input.apiKey = apiKey.trim();
+    }
+    if (hasNewKey || changedProvider !== undefined || changedModel !== undefined) {
+      input.provider = provider;
+      input.model = model.trim();
+    }
+    return input;
   }
 
-  const savedValues: AiSettingsInput = {
-    enabled: settings.enabled,
-    provider: settings.provider,
-    model: settings.model,
-    mode: settings.mode,
-    useKnowledgeBase: settings.useKnowledgeBase,
-    handoffMessage: settings.handoffMessage,
-    dailyCallLimit: settings.dailyCallLimit,
-    removeApiKey: false,
-  };
-  const isDirty =
-    valuesDiffer(valuesToSave(), savedValues) ||
-    modelSource !== initialModelSource ||
-    apiKey.trim() !== "" ||
-    dailyCallLimitText !== String(settings.dailyCallLimit);
+  const isDirty = hasChanges || modelSource !== initialModelSource || apiKey.trim() !== "";
   const { leaveDialog } = useLeaveGuard(isDirty);
 
   function findError(field: AiField): string | undefined {
@@ -127,7 +134,7 @@ function AiSettingsForm({ settings }: { settings: AiSettings }) {
     if (field === "model" && usesOwnKey && model.trim() === "") {
       return t("ai.connection.modelRequired");
     }
-    if (field === "dailyCallLimit" && parseDailyCallLimit(dailyCallLimitText) === null) {
+    if (field === "dailyCallLimit" && parseDailyCallLimit(dailyCallLimit) === null) {
       return t("ai.behaviour.dailyCallLimitInvalid", { max: AI_DAILY_CALL_LIMIT_MAX.toLocaleString() });
     }
     if (field === "handoffMessage" && showHandoff && handoffMessage.trim() === "") {
@@ -147,8 +154,8 @@ function AiSettingsForm({ settings }: { settings: AiSettings }) {
   /** A model name only works with its own provider, so picking a provider fills in that provider's default model. */
   function changeProvider(value: string) {
     const nextProvider = value as AiProvider;
-    setProvider(nextProvider);
-    setModel(DEFAULT_AI_MODELS[nextProvider]);
+    change("provider", nextProvider);
+    change("model", DEFAULT_AI_MODELS[nextProvider]);
     setErrors({ ...errors, apiKey: undefined, model: undefined });
   }
 
@@ -163,12 +170,9 @@ function AiSettingsForm({ settings }: { settings: AiSettings }) {
       focusFirstError(FIELD_IDS, nextErrors);
       return;
     }
-    const input = valuesToSave();
-    if (usesOwnKey && showKeyField && apiKey.trim() !== "") {
-      input.apiKey = apiKey.trim();
-    }
-    saveSettings.mutate(input, {
+    saveSettings.mutate(changesToSave(), {
       onSuccess: () => {
+        forgetSaved(changes);
         setApiKey("");
         setReplacingKey(false);
         showToast(t("ai.saved"));
@@ -224,7 +228,7 @@ function AiSettingsForm({ settings }: { settings: AiSettings }) {
           value={model}
           error={errors.model}
           onChange={(event) => {
-            setModel(event.target.value);
+            change("model", event.target.value);
             clearError("model");
           }}
           onBlur={() => checkField("model")}
@@ -240,7 +244,7 @@ function AiSettingsForm({ settings }: { settings: AiSettings }) {
   return (
     <form noValidate onSubmit={submit} className="flex flex-col gap-6">
       <Panel>
-        <Switch label={t("ai.enable")} description={t("ai.enableDescription")} checked={enabled} onChange={setEnabled} />
+        <Switch label={t("ai.enable")} description={t("ai.enableDescription")} checked={enabled} onChange={(value) => change("enabled", value)} />
         {usesOwnKey ? <p className="text-[13px] text-muted">{t("ai.billingNote")}</p> : null}
       </Panel>
 
@@ -259,9 +263,9 @@ function AiSettingsForm({ settings }: { settings: AiSettings }) {
       </Panel>
 
       <Panel title={t("ai.behaviour.title")}>
-        <ChoiceGroup label={t("ai.behaviour.mode")} value={mode} options={modeOptions} onChange={setMode} />
+        <ChoiceGroup label={t("ai.behaviour.mode")} value={mode} options={modeOptions} onChange={(value) => change("mode", value)} />
         {showHandoff ? <p className="text-[13px] text-muted">{t("widget.form.automaticEmails")}</p> : null}
-        <Checkbox checked={useKnowledgeBase} onChange={setUseKnowledgeBase} label={t("ai.behaviour.useKnowledgeBase")} />
+        <Checkbox checked={useKnowledgeBase} onChange={(value) => change("useKnowledgeBase", value)} label={t("ai.behaviour.useKnowledgeBase")} />
         <TextInput
           id={FIELD_IDS.dailyCallLimit}
           type="number"
@@ -271,10 +275,10 @@ function AiSettingsForm({ settings }: { settings: AiSettings }) {
           label={t("ai.behaviour.dailyCallLimit")}
           hint={usesOwnKey ? t("ai.behaviour.dailyCallLimitHint") : t("ai.behaviour.dailyCallLimitHostHint")}
           required
-          value={dailyCallLimitText}
+          value={dailyCallLimit}
           error={errors.dailyCallLimit}
           onChange={(event) => {
-            setDailyCallLimitText(event.target.value);
+            change("dailyCallLimit", event.target.value);
             clearError("dailyCallLimit");
           }}
           onBlur={() => checkField("dailyCallLimit")}
@@ -291,7 +295,7 @@ function AiSettingsForm({ settings }: { settings: AiSettings }) {
             value={handoffMessage}
             error={errors.handoffMessage}
             onChange={(event) => {
-              setHandoffMessage(event.target.value);
+              change("handoffMessage", event.target.value);
               clearError("handoffMessage");
             }}
             onBlur={() => checkField("handoffMessage")}

@@ -65,14 +65,15 @@ async function checkCategories(db: Db, workspaceId: Id, categoryIds: Id[]): Prom
   }
 }
 
-/** Saves everything but the address. Repeated category ids are kept once. */
+/** Saves the fields given, everything but the address; the rest stay as saved now. Repeated category ids are kept once. */
 export async function saveHelpCentreSettings(
   db: Db,
   workspace: Workspace,
-  input: HelpCentreSettingsInput,
+  changes: Partial<HelpCentreSettingsInput>,
   address: string,
   now: Date,
 ): Promise<HelpCentreSettings> {
+  const input: HelpCentreSettingsInput = { ...(await readHelpCentreSettings(db, workspace)), ...changes };
   const publicCategoryIds = [...new Set(input.publicCategoryIds)];
   await checkCategories(db, workspace.id, publicCategoryIds);
   const settings: HelpCentreSettingsInput = {

@@ -156,7 +156,7 @@ export const savedReplySchema = z.object({
 
 const timeRangeSchema = z.object({ start: z.string(), end: z.string() }) satisfies z.ZodType<TimeRange>;
 
-export const businessHoursSchema = z.object({
+const businessHoursSchema = z.object({
   timezone: z.string().min(1),
   days: z.object({
     monday: z.array(timeRangeSchema),
@@ -170,6 +170,9 @@ export const businessHoursSchema = z.object({
   holidays: z.array(z.object({ date: z.string(), name: z.string() })),
   awayReply: z.object({ enabled: z.boolean(), answersEmail: z.boolean(), body: z.string() }),
 }) satisfies z.ZodType<BusinessHours>;
+
+/** Only the fields to change, and only the weekdays to change. */
+export const businessHoursChangesSchema = businessHoursSchema.partial().extend({ days: businessHoursSchema.shape.days.partial().optional() });
 
 const automationConditionSchema = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("mailbox"), mailboxId: z.string().min(1) }),

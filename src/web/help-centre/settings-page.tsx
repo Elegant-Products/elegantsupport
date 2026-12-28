@@ -7,13 +7,14 @@ import { useKbCategories } from "../api/queries";
 import { Button } from "../components/button";
 import { Textarea, TextInput } from "../components/fields";
 import { CopyField, LoadingCard, Panel } from "../components/layout";
-import { useLeaveGuard, valuesDiffer } from "../components/leave-guard";
+import { useLeaveGuard } from "../components/leave-guard";
 import { SectionPage } from "../components/section-layout";
 import { SectionError, Skeleton } from "../components/states";
 import { useToast } from "../components/toast";
 import { Checkbox, Switch } from "../components/toggles";
 import { ExtensionSlot } from "../extensions";
 import { toggleId } from "../lib/toggle-id";
+import { useSettingChanges } from "../lib/use-setting-changes";
 import { errorMessage, focusField } from "../lib/validation";
 import { FormFooter } from "../screens/settings/settings-parts";
 import { HelpCentrePreviewButton } from "./preview-button";
@@ -49,25 +50,14 @@ function editableFrom(settings: HelpCentreSettings): HelpCentreSettingsInput {
   };
 }
 
-type ChangeSetting = <Key extends keyof HelpCentreSettingsInput>(key: Key, value: HelpCentreSettingsInput[Key]) => void;
-
 function HelpCentreForm({ saved }: { saved: HelpCentreSettings }) {
   const { t } = useTranslation("helpCentre");
   const { showToast } = useToast();
   const saveSettings = useSaveHelpCentreSettings();
-  const [values, setValues] = useState<HelpCentreSettingsInput>(() => editableFrom(saved));
+  const { values, changes, change, forgetSaved, isDirty } = useSettingChanges(editableFrom(saved));
   const [titleError, setTitleError] = useState<string | null>(null);
 
-  function valuesToSave(): HelpCentreSettingsInput {
-    return { ...values, title: values.title.trim(), intro: values.intro.trim() };
-  }
-
-  const isDirty = valuesDiffer(valuesToSave(), editableFrom(saved));
   const { leaveDialog } = useLeaveGuard(isDirty);
-
-  const change: ChangeSetting = (key, value) => {
-    setValues((current) => ({ ...current, [key]: value }));
-  };
 
   function findTitleError(title: string): string | null {
     if (title.trim() === "") {
@@ -84,7 +74,12 @@ function HelpCentreForm({ saved }: { saved: HelpCentreSettings }) {
       focusField(TITLE_FIELD_ID);
       return;
     }
-    saveSettings.mutate(valuesToSave(), { onSuccess: () => showToast(t("settings.saved")) });
+    saveSettings.mutate(changes, {
+      onSuccess: () => {
+        forgetSaved(changes);
+        showToast(t("settings.saved"));
+      },
+    });
   }
 
   const saveError = errorMessage(saveSettings.error, t("common:states.saveFailed"));

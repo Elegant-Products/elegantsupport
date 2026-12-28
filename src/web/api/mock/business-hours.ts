@@ -31,8 +31,8 @@ function checkHolidays(hours: BusinessHours): void {
   }
 }
 
-export function saveBusinessHours(hours: BusinessHours): BusinessHours {
-  const saved = structuredClone(hours);
+export function saveBusinessHours(changes: Partial<BusinessHours>): BusinessHours {
+  const saved = structuredClone({ ...automationStore.businessHours, ...changes });
   for (const day of WEEKDAYS) {
     saved.days[day].sort(earliestFirst);
     checkDay(saved.days[day]);
