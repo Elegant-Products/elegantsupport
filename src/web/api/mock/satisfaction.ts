@@ -92,6 +92,11 @@ function canBeRated(ticket: Ticket): boolean {
   return settings.enabled && ticket.status === "closed" && ticket.trashedAt === null && ratingOf(ticket.messages) === null;
 }
 
+/** Only a conversation someone answered is asked about, as in the Worker. The out-of-hours reply doesn't count. */
+function hasBeenAnswered(ticket: Ticket): boolean {
+  return ticket.messages.some((message) => message.kind === "reply" && message.authorId !== "automation");
+}
+
 /** The customer answers the rating email: the next demo rating, without its comment when comments are off. */
 function answerRatingEmail(ticket: Ticket): void {
   if (!canBeRated(ticket)) {
@@ -125,11 +130,11 @@ function tellAssigneeAboutBadRating(ticket: Ticket, comment: string): void {
 
 /**
  * Called when a ticket is closed. Asks the customer to rate it, unless
- * ratings are off or they already rated it. If the ticket is reopened,
+ * ratings are off, they already rated it or nobody answered them. If the ticket is reopened,
  * trashed or rated before the answer comes, nothing is added.
  */
 export function askForRating(ticket: Ticket): void {
-  if (!canBeRated(ticket)) {
+  if (!canBeRated(ticket) || !hasBeenAnswered(ticket)) {
     return;
   }
   setTimeout(() => answerRatingEmail(ticket), DEMO_ANSWER_MS);

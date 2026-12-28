@@ -11,13 +11,16 @@ import { deliverSystemEmail } from "../hooks/email";
 import { enqueueJob, type JobHandler } from "../jobs/run-jobs";
 import { appOrigin } from "../lib/app-url";
 import { isoTime } from "../lib/time";
+import { isAutomatedSender } from "./automated-senders";
+import { hasBeenAnswered } from "./automatic-replies";
 import { ratingEmail } from "./rating-email";
 import { getSatisfactionSettings, ratingRefusal } from "./satisfaction";
 
 /**
  * Asking a customer to rate a closed conversation. Closing queues a job for the
  * workspace's delay; when it runs, and the ticket is still closed, unrated and not in
- * Trash, the customer gets an email whose three links each record a rating with one
+ * Trash, the customer gets an email (never when nobody answered them, or when the
+ * sender is a program) whose three links each record a rating with one
  * click. The links need no sign-in: each email holds a random token whose SHA-256 is
  * in rating_requests, and it works for 30 days. A conversation that came by email
  * gets it from its mailbox (email/mailbox-sender.ts) with the ticket's Reply-To, so a
@@ -66,6 +69,10 @@ export const sendRatingEmail: JobHandler = async (db, env, job) => {
     .where(and(eq(tickets.workspaceId, workspaceId), eq(tickets.id, ticketId)))
     .limit(1);
   if (!row) {
+    return;
+  }
+  // There's no help to rate when nobody answered, and no one to rate it when a program wrote in.
+  if (!(await hasBeenAnswered(db, workspaceId, ticketId)) || (await isAutomatedSender(env, db, workspaceId, ticketId, row.customer))) {
     return;
   }
   const now = new Date();

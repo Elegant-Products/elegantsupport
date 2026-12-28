@@ -5,6 +5,7 @@ import { AI_AUTHOR_ID, AUTOMATION_AUTHOR_ID } from "../ai/author";
 import type { Db } from "../db/client";
 import { automationRules, customers, emailMessages, messages, tickets } from "../db/schema";
 import { isoTime } from "../lib/time";
+import { isUnreadAddress } from "./automated-senders";
 
 /**
  * "yes", or why not: a no-reply or bounce address, the ticket's daily limit, or a contact
@@ -57,21 +58,6 @@ export async function mayEmailAutomatically(db: Db, workspaceId: Id, ticket: Tic
   return "unverifiedAddress";
 }
 
-/** "noreply" and its spellings anywhere in the address's local part, as in forwarding-noreply@google.com. */
-const NO_REPLY_ANYWHERE = /noreply|no-reply|donotreply|do-not-reply/;
-
-/** Bounce and mail-system addresses, which start with these words. */
-const MAIL_SYSTEM_AT_START = /^(mailer-daemon|postmaster|bounces?)([+._-]|$)/;
-
-/** No-reply and bounce addresses: nobody reads what is sent to them. */
-function isUnreadAddress(address: string): boolean {
-  const localPart = address.split("@")[0].toLowerCase();
-  if (NO_REPLY_ANYWHERE.test(localPart)) {
-    return true;
-  }
-  return MAIL_SYSTEM_AT_START.test(localPart);
-}
-
 async function customerEmailOf(db: Db, workspaceId: Id, customerId: Id): Promise<string> {
   const customer = await db.query.customers.findFirst({
     columns: { email: true },
@@ -108,6 +94,20 @@ export async function isAutomationAuthor(db: Db, workspaceId: Id, authorId: stri
   }
   const rule = await db.query.automationRules.findFirst({ where: and(eq(automationRules.workspaceId, workspaceId), eq(automationRules.id, authorId)) });
   return rule !== undefined;
+}
+
+/** Whether a person or the AI teammate answered the customer. The out-of-hours reply and rules' saved replies don't count. */
+export async function hasBeenAnswered(db: Db, workspaceId: Id, ticketId: Id): Promise<boolean> {
+  const replies = await db
+    .selectDistinct({ authorId: messages.authorId })
+    .from(messages)
+    .where(and(eq(messages.workspaceId, workspaceId), eq(messages.ticketId, ticketId), eq(messages.kind, "reply")));
+  for (const { authorId } of replies) {
+    if (authorId === AI_AUTHOR_ID || !(await isAutomationAuthor(db, workspaceId, authorId))) {
+      return true;
+    }
+  }
+  return false;
 }
 
 const DAY_MS = 24 * 60 * 60_000;

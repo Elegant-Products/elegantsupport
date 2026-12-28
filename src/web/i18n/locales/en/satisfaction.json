@@ -10,7 +10,7 @@
     "panelTitle": "Ratings",
     "panelDescription": "Customers answer with one click: Good, Okay or Bad.",
     "enabled": "Ask customers to rate conversations",
-    "enabledHint": "Closed tickets get a short email. Customers who end a live chat are asked in the widget straight away.",
+    "enabledHint": "Closed tickets get a short email, unless nobody replied or the sender is automated. Customers who end a live chat are asked in the widget straight away.",
     "question": "Question",
     "questionHint": "Shown above the three choices, in the email and in the widget.",
     "questionRequired": "Write the question customers are asked.",

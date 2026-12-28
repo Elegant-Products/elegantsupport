@@ -12,9 +12,33 @@ import { jobHandlers } from "../src/worker/jobs/handlers";
 import { runDueJobs } from "../src/worker/jobs/run-jobs";
 import { newId } from "../src/worker/lib/ids";
 import { workspaceWithAdmin } from "./support/automation-world";
+import { addMailbox, customerWrites, ticketsOf } from "./support/email-world";
 import { addAgent, addTicket, addWorkspace, callApi, db, jsonRequest, signInAs, withCookie } from "./support/world";
 
 const HOUR_MS = 60 * 60_000;
+
+/** A reply in the ticket's thread, by an agent unless said otherwise. */
+async function addReply(workspaceId: string, ticketId: string, authorId = "ag_someone"): Promise<void> {
+  await db.insert(messages).values({
+    id: newId("msg"),
+    workspaceId,
+    ticketId,
+    kind: "reply",
+    authorId,
+    authorName: "Sara Malik",
+    body: "Here you go.",
+    createdAt: new Date().toISOString(),
+  });
+}
+
+/** Closes the ticket and runs the rating job once its delay has passed. Returns how many emails asked for a rating. */
+async function ratingEmailsAfterClosing(workspaceId: string, ticketId: string): Promise<number> {
+  await db.update(tickets).set({ status: "closed" }).where(eq(tickets.id, ticketId));
+  await askForRating(env, db, workspaceId, ticketId);
+  await runDueJobs(db, env, jobHandlers, new Date(Date.now() + 25 * HOUR_MS));
+  const requests = await db.select().from(ratingRequests).where(eq(ratingRequests.ticketId, ticketId));
+  return requests.length;
+}
 const ORIGIN = "https://helpdesk.example.com";
 
 /** A rating link for the ticket, as the email would carry it. */
@@ -76,6 +100,7 @@ describe("asking for a rating", () => {
   it("queues the email for the delay, then sends it with three one-click links", async () => {
     const { workspaceId } = await workspaceWithAdmin();
     const ticketId = await addTicket(workspaceId, { status: "closed", subject: "Export stops at 1,000 rows" });
+    await addReply(workspaceId, ticketId);
     await askForRating(env, db, workspaceId, ticketId);
     const [job] = await db.select().from(jobs).where(eq(jobs.workspaceId, workspaceId));
     expect(job.kind).toBe("satisfaction.ask");
@@ -115,6 +140,7 @@ describe("asking for a rating", () => {
   it("asks nobody when ratings are off, the ticket is rated, or it reopened before the email went", async () => {
     const { workspaceId, adminCookie } = await workspaceWithAdmin();
     const reopened = await addTicket(workspaceId, { status: "closed" });
+    await addReply(workspaceId, reopened);
     await askForRating(env, db, workspaceId, reopened);
     await db.update(tickets).set({ status: "open" }).where(eq(tickets.id, reopened));
     await runDueJobs(db, env, jobHandlers, new Date(Date.now() + 25 * HOUR_MS));
@@ -128,6 +154,37 @@ describe("asking for a rating", () => {
       .from(jobs)
       .where(and(eq(jobs.workspaceId, workspaceId), eq(jobs.status, "pending")));
     expect(queued).toHaveLength(0);
+  });
+
+  it("asks only when a person or the AI teammate answered", async () => {
+    const { workspaceId } = await workspaceWithAdmin();
+    const unanswered = await addTicket(workspaceId);
+    expect(await ratingEmailsAfterClosing(workspaceId, unanswered)).toBe(0);
+
+    const awayReplyOnly = await addTicket(workspaceId);
+    await addReply(workspaceId, awayReplyOnly, "automation");
+    expect(await ratingEmailsAfterClosing(workspaceId, awayReplyOnly)).toBe(0);
+
+    const answeredByAi = await addTicket(workspaceId);
+    await addReply(workspaceId, answeredByAi, "ai");
+    expect(await ratingEmailsAfterClosing(workspaceId, answeredByAi)).toBe(1);
+  });
+
+  it("never asks an automated sender, even after a reply", async () => {
+    const senders = [
+      { from: "marco@example.com", headers: [], emails: 1 },
+      { from: "reports@example.com", headers: ["Feedback-ID: 1.us-east-1.abc:AmazonSES"], emails: 0 },
+      { from: "news@example.com", headers: ["List-Unsubscribe: <https://example.com/unsubscribe>"], emails: 0 },
+      { from: "alerts@example.com", headers: [], emails: 0 },
+      { from: "no-reply@example.com", headers: [], emails: 0 },
+    ];
+    for (const { from, headers, emails } of senders) {
+      const workspaceId = await addWorkspace();
+      await customerWrites(await addMailbox(workspaceId), { from, headers });
+      const [ticket] = await ticketsOf(workspaceId);
+      await addReply(workspaceId, ticket.id);
+      expect(await ratingEmailsAfterClosing(workspaceId, ticket.id), from).toBe(emails);
+    }
   });
 
   it("writes the email like the settings preview", () => {
