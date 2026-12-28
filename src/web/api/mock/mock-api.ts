@@ -2,7 +2,9 @@ import type { Agent, Attachment, KbArticle, KbCategory, LiveChat, Ticket, TrashK
 import { firstName } from "../../lib/format";
 import { TOO_LARGE_FOR_ONE_EMAIL_MESSAGE, tooLargeForItsEmail } from "../../../shared/attachments";
 import { isUploadableImageType } from "../../../shared/images";
+import { inCategoryOrder, lastPlace } from "../../../shared/knowledge-base";
 import { articleSlug, categorySlug } from "../../../shared/slugs";
+import { inIdOrder } from "../../lib/reorder";
 import { ApiError, type ApiClient } from "../client";
 import * as data from "./fixtures";
 import { respond } from "./simulate";
@@ -68,8 +70,16 @@ function readAsDataUrl(file: File): Promise<string> {
   });
 }
 
+/** A category's articles that aren't in Trash, in its order. */
 function articlesIn(categoryId: string): KbArticle[] {
-  return notTrashed(store.kbArticles).filter((article) => article.categoryId === categoryId);
+  return notTrashed(store.kbArticles)
+    .filter((article) => article.categoryId === categoryId)
+    .sort(inCategoryOrder);
+}
+
+/** The place after a category's last article, counting any in Trash, as the Worker does. */
+function lastPlaceInCategory(categoryId: string): number {
+  return lastPlace(store.kbArticles.filter((article) => article.categoryId === categoryId));
 }
 
 /** Slugs of every other article, in Trash or not, as the Worker counts them. */
@@ -425,8 +435,20 @@ export function createMockApi(): ApiClient {
       }),
     listKbArticles: (categoryId) =>
       respond("listKbArticles", () =>
-        (categoryId ? articlesIn(categoryId) : notTrashed(store.kbArticles)).sort((a, b) => b.updatedAt.localeCompare(a.updatedAt)),
+        categoryId ? articlesIn(categoryId) : notTrashed(store.kbArticles).sort((a, b) => b.updatedAt.localeCompare(a.updatedAt)),
       ),
+    reorderKbArticles: (categoryId, articleIds) =>
+      respond("reorderKbArticles", () => {
+        const articles = articlesIn(categoryId);
+        const reordered = inIdOrder(articles, articleIds);
+        if (reordered.length !== articles.length) {
+          throw new ApiError("The articles in this category changed while you were ordering them. Reload the page and try again.", 409);
+        }
+        reordered.forEach((article, position) => {
+          article.position = position;
+        });
+        return articlesIn(categoryId);
+      }),
     getKbArticle: (articleId) => respond("getKbArticle", () => store.kbArticles.find((article) => article.id === articleId) ?? notFound("article")),
     saveKbArticle: (input) =>
       respond("saveKbArticle", () => {
@@ -437,7 +459,8 @@ export function createMockApi(): ApiClient {
         const updatedAt = new Date().toISOString();
         if (input.id) {
           const existing = store.kbArticles.find((article) => article.id === input.id) ?? notFound("article");
-          Object.assign(existing, input, { slug, updatedAt });
+          const position = input.categoryId === existing.categoryId ? existing.position : lastPlaceInCategory(input.categoryId);
+          Object.assign(existing, input, { position, slug, updatedAt });
           return existing;
         }
         const article: KbArticle = {
@@ -446,6 +469,7 @@ export function createMockApi(): ApiClient {
           title: input.title,
           body: input.body,
           status: input.status,
+          position: lastPlaceInCategory(input.categoryId),
           slug,
           updatedAt,
           views: 0,

@@ -536,6 +536,8 @@ export const kbArticles = sqliteTable(
     /** Markdown. */
     body: text("body").notNull(),
     status: text("status").$type<ArticleStatus>().notNull(),
+    /** Its place in its category, lowest first. */
+    position: integer("position").notNull(),
     authorAgentId: text("author_agent_id").references(() => agents.id, { onDelete: "set null" }),
     views: integer("views").notNull(),
     /** Answers to the help centre's "Was this helpful?". */

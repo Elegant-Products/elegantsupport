@@ -241,6 +241,12 @@ export const categoryOrderSchema = z.object({
   categoryIds: z.array(z.string().min(1)).max(MAX_PUBLIC_CATEGORIES),
 });
 
+const MAX_ORDERED_ARTICLES = 5000;
+
+export const articleOrderSchema = z.object({
+  articleIds: z.array(z.string().min(1)).max(MAX_ORDERED_ARTICLES),
+});
+
 const widgetFieldRuleSchema = z.enum(["required", "optional", "hidden"]);
 
 export const widgetSettingsSchema = z.object({

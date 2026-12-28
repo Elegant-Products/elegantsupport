@@ -133,16 +133,17 @@ describe("the help centre's pages", () => {
     expect(html).not.toContain("Beta features");
   });
 
-  it("list a collection's published articles, most read first, leaving drafts and Trash out", async () => {
+  it("list a collection's published articles in its own order, leaving drafts and Trash out", async () => {
     const collection = await addKbCategory(workspaceId, { name: "Billing" });
     await useSettings({ publicCategoryIds: [publicCategory.id, collection.id] });
-    await addKbArticle(workspaceId, collection.id, { title: "Seldom read", views: 2 });
-    await addKbArticle(workspaceId, collection.id, { title: "Often read", views: 90 });
+    await addKbArticle(workspaceId, collection.id, { title: "Second", position: 1, views: 90 });
+    await addKbArticle(workspaceId, collection.id, { title: "First", position: 0, views: 2 });
     await addKbArticle(workspaceId, collection.id, { title: "Still a draft", status: "draft" });
     await addKbArticle(workspaceId, collection.id, { title: "In Trash", trashed: true });
     const { status, html } = await page(`/collections/${collection.slug}`);
     expect(status).toBe(200);
-    expect(html.indexOf("Often read")).toBeLessThan(html.indexOf("Seldom read"));
+    expect(html.indexOf(">First<")).toBeGreaterThan(-1);
+    expect(html.indexOf(">First<")).toBeLessThan(html.indexOf(">Second<"));
     expect(html).not.toContain("Still a draft");
     expect(html).not.toContain("In Trash");
     expect(html).toContain('"@type":"BreadcrumbList"');

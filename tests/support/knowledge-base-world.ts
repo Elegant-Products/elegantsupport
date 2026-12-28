@@ -34,6 +34,7 @@ interface ArticleOptions {
   title?: string;
   body?: string;
   status?: ArticleStatus;
+  position?: number;
   views?: number;
   trashed?: boolean;
   updatedAt?: string;
@@ -51,6 +52,7 @@ export async function addKbArticle(workspaceId: Id, categoryId: Id, options: Art
     slug,
     body: options.body ?? "Download the zip and upload it.",
     status: options.status ?? "published",
+    position: options.position ?? 0,
     authorAgentId: options.authorAgentId ?? null,
     views: options.views ?? 0,
     helpfulCount: 0,

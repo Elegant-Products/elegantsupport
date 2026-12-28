@@ -212,6 +212,7 @@ function knowledgeBase(): Pick<DemoRows, "kbCategories" | "kbArticles"> {
       slug: article.slug,
       body: article.body,
       status: article.status,
+      position: article.position,
       authorAgentId: agentIdByName(article.authorName),
       views: article.views,
       helpfulCount: article.helpfulVotes.helpful,

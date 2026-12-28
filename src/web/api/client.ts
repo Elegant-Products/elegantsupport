@@ -218,7 +218,10 @@ export interface ApiClient {
   reorderKbCategories(categoryIds: Id[]): Promise<KbCategory[]>;
   /** Deletes an empty category for good. One with articles, counting any in Trash, is refused. */
   deleteKbCategory(categoryId: Id): Promise<void>;
+  /** Every article, most recently updated first; or one category's, in its order. */
   listKbArticles(categoryId: Id | null): Promise<KbArticle[]>;
+  /** Puts a category's articles in this order, the help centre's and the widget's too, and returns them. */
+  reorderKbArticles(categoryId: Id, articleIds: Id[]): Promise<KbArticle[]>;
   getKbArticle(articleId: Id): Promise<KbArticle>;
   saveKbArticle(input: KbArticleInput): Promise<KbArticle>;
   /** Stores an image for an article or reply and returns its public URL (R2 in production). */

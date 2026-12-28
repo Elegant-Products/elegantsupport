@@ -11,7 +11,7 @@ interface CollectionPageProps {
   content: HelpCentreCollectionPage;
 }
 
-/** /collections/:slug: one collection's articles, most read first, beside the side menu. */
+/** /collections/:slug: one collection's articles, in its order, beside the side menu. */
 export function CollectionPage({ page, menu, content }: CollectionPageProps) {
   const { site, t } = page;
   const collection = content.collection;

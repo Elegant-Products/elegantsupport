@@ -5,6 +5,7 @@ import { agents, kbArticleOldSlugs, kbArticles, kbCategories, kbCategoryOldSlugs
 import type { SignedInMember } from "../env";
 import { notFound, RequestError } from "../lib/errors";
 import { newId } from "../lib/ids";
+import { inCategoryOrder, lastPlace } from "../../shared/knowledge-base";
 import { articleSlug, categorySlug } from "../../shared/slugs";
 import { isoTime } from "../lib/time";
 import { sameIds } from "../lib/order";
@@ -91,10 +92,6 @@ async function articlesInCategory(db: Db, workspaceId: Id, categoryId: Id): Prom
 export async function createKbCategory(db: Db, workspace: Workspace, input: KbCategoryInput, now: Date): Promise<KbCategory> {
   const categories = await categoryRows(db, workspace.id);
   const name = input.name.trim();
-  let lastPosition = -1;
-  for (const category of categories) {
-    lastPosition = Math.max(lastPosition, category.position);
-  }
   const row: CategoryRow = {
     id: newId("kc"),
     workspaceId: workspace.id,
@@ -102,7 +99,7 @@ export async function createKbCategory(db: Db, workspace: Workspace, input: KbCa
     slug: slugForName(categories, name, null),
     description: input.description.trim(),
     icon: input.icon,
-    position: lastPosition + 1,
+    position: lastPlace(categories),
   };
   await keepPublicCategoriesAsTheyAre(db, workspace, now);
   await runTogether(db, [db.insert(kbCategories).values(row), forgetOldSlug(db, workspace.id, row.slug)]);
@@ -200,6 +197,7 @@ function toKbArticle(row: ArticleRow, authorName: string | null): KbArticle {
     slug: row.slug,
     body: row.body,
     status: row.status,
+    position: row.position,
     updatedAt: row.updatedAt,
     views: row.views,
     helpfulVotes: { helpful: row.helpfulCount, notHelpful: row.notHelpfulCount },
@@ -244,13 +242,39 @@ export async function kbArticlePage(db: Db, workspaceId: Id, afterPosition: numb
   return page;
 }
 
-/** Every article not in Trash, or one category's, most recently updated first. */
+/** Every article not in Trash, most recently updated first; or one category's, in its order. */
 export async function listKbArticles(db: Db, workspaceId: Id, categoryId: Id | null): Promise<KbArticle[]> {
-  let inCategory: SQL | undefined;
-  if (categoryId) {
-    inCategory = eq(kbArticles.categoryId, categoryId);
+  const notInTrash = isNull(kbArticles.trashedAt);
+  if (!categoryId) {
+    return selectArticles(db, workspaceId, notInTrash);
   }
-  return selectArticles(db, workspaceId, and(isNull(kbArticles.trashedAt), inCategory));
+  const articles = await selectArticles(db, workspaceId, and(notInTrash, eq(kbArticles.categoryId, categoryId)));
+  return articles.sort(inCategoryOrder);
+}
+
+/** Puts a category's articles in this order, drafts included: the knowledge base's, the help centre's and the widget's. */
+export async function reorderKbArticles(db: Db, workspaceId: Id, categoryId: Id, articleIds: Id[]): Promise<KbArticle[]> {
+  await checkCategory(db, workspaceId, categoryId);
+  const articles = await listKbArticles(db, workspaceId, categoryId);
+  if (!sameIds(articleIds, articles)) {
+    throw new RequestError(409, "The articles in this category changed while you were ordering them. Reload the page and try again.");
+  }
+  // One statement however many articles there are: json_each's key is an id's place in the list.
+  const newOrder = sql`json_each(${JSON.stringify(articleIds)}) AS new_order`;
+  await db
+    .update(kbArticles)
+    .set({ position: sql`(SELECT new_order.key FROM ${newOrder} WHERE new_order.value = kb_articles.id)` })
+    .where(and(eq(kbArticles.workspaceId, workspaceId), sql`kb_articles.id IN (SELECT new_order.value FROM ${newOrder})`));
+  return listKbArticles(db, workspaceId, categoryId);
+}
+
+/** The place after a category's last article, counting any in Trash, which can come back. */
+async function lastPlaceInCategory(db: Db, workspaceId: Id, categoryId: Id): Promise<number> {
+  const articles = await db
+    .select({ position: kbArticles.position })
+    .from(kbArticles)
+    .where(and(eq(kbArticles.workspaceId, workspaceId), eq(kbArticles.categoryId, categoryId)));
+  return lastPlace(articles);
 }
 
 /** The articles in Trash, for the Trash page. */
@@ -316,7 +340,8 @@ function keepOldArticleSlug(db: Db, workspaceId: Id, slug: string, articleId: Id
  * Creates an article, or updates it when `input.id` is given. The slug
  * follows the title (`shared/slugs.ts`, which the mock uses too); a renamed article keeps its
  * old slug as well, so links to its old address still reach it. A new article's author is the
- * agent saving it; an update keeps the author, the views and the votes.
+ * agent saving it; an update keeps the author, the views and the votes. An article new to
+ * its category goes last there.
  */
 export async function saveKbArticle(db: Db, member: SignedInMember, input: KbArticleInput, now: Date): Promise<KbArticle> {
   checkPublishable(input);
@@ -327,10 +352,14 @@ export async function saveKbArticle(db: Db, member: SignedInMember, input: KbArt
   if (input.id) {
     const existing = await findArticleRow(db, workspaceId, input.id);
     const slug = await uniqueSlug(db, workspaceId, input.title, input.id);
+    let position = existing.position;
+    if (input.categoryId !== existing.categoryId) {
+      position = await lastPlaceInCategory(db, workspaceId, input.categoryId);
+    }
     const statements: Statement[] = [
       db
         .update(kbArticles)
-        .set({ categoryId: input.categoryId, title: input.title, body: input.body, status: input.status, slug, updatedAt })
+        .set({ categoryId: input.categoryId, title: input.title, body: input.body, status: input.status, position, slug, updatedAt })
         .where(and(eq(kbArticles.workspaceId, workspaceId), eq(kbArticles.id, input.id))),
     ];
     if (slug !== existing.slug) {
@@ -350,6 +379,7 @@ export async function saveKbArticle(db: Db, member: SignedInMember, input: KbArt
     slug,
     body: input.body,
     status: input.status,
+    position: await lastPlaceInCategory(db, workspaceId, input.categoryId),
     authorAgentId: member.agent.id,
     views: 0,
     helpfulCount: 0,

@@ -1,11 +1,12 @@
+import type { ReactNode } from "react";
 import { useNavigate, useSearchParams } from "react-router";
 import { useTranslation } from "react-i18next";
-import { BookOpen, Plus } from "lucide-react";
+import { ArrowDown, ArrowUp, BookOpen, Plus } from "lucide-react";
 import type { ArticleStatus, KbArticle } from "../../../shared/types";
-import { useKbArticles } from "../../api/queries";
-import { ButtonLink } from "../../components/button";
+import { useKbArticles, useReorderKbArticles } from "../../api/queries";
+import { ButtonLink, IconButton } from "../../components/button";
 import { EmptyCard, LoadingCard, PageFrame, PageHeader } from "../../components/layout";
-import { SectionError } from "../../components/states";
+import { InlineMessage, SectionError } from "../../components/states";
 import { RowLink, Table, TableBody, TableHeader, TableRow, Td, Th } from "../../components/table";
 import { Segmented } from "../../components/toggles";
 import { formatNumber, relativeTime } from "../../lib/format";
@@ -15,6 +16,8 @@ import { ShortcutHint } from "../../shortcuts/shortcut-hint";
 import { HelpCentreLink } from "../../help-centre/help-centre-link";
 import { helpCentrePaths } from "../../../shared/help-centre";
 import { useCan } from "../../lib/permissions";
+import { movedIds } from "../../lib/reorder";
+import { errorMessage } from "../../lib/validation";
 import { CategoryList } from "./category-list";
 
 type StatusFilter = "all" | ArticleStatus;
@@ -138,6 +141,11 @@ function ArticleListBody({ articles, categoryId, status, isPending, isError, ret
   }
 
   const visibleArticles = filterByStatus(articles, status);
+  // An order names every article in the category, so it can't be changed while a status filter hides some.
+  const canReorder = canEdit && categoryId !== null && status === "all";
+  if (canReorder && visibleArticles.length > 1) {
+    return <OrderedArticleTable categoryId={categoryId} articles={visibleArticles} />;
+  }
   if (visibleArticles.length > 0) {
     return <ArticleTable articles={visibleArticles} />;
   }
@@ -163,12 +171,36 @@ function ArticleListBody({ articles, categoryId, status, isPending, isError, ret
   );
 }
 
-function ArticleTable({ articles }: { articles: KbArticle[] }) {
+/** One category's articles in the help centre's order, with buttons to move each up or down. */
+function OrderedArticleTable({ categoryId, articles }: { categoryId: string; articles: KbArticle[] }) {
+  const { t } = useTranslation("kb");
+  const reorder = useReorderKbArticles(categoryId);
+  const reorderError = errorMessage(reorder.error, t("common:states.saveFailed"));
+
+  return (
+    <>
+      <ArticleTable articles={articles} onMove={(index, offset) => reorder.mutate(movedIds(articles, index, offset))} />
+      {reorderError ? <InlineMessage tone="error">{reorderError}</InlineMessage> : null}
+    </>
+  );
+}
+
+/** Room for the Order column without squeezing the titles. */
+const ORDERED_TABLE_MIN_WIDTH = 880;
+
+interface ArticleTableProps {
+  articles: KbArticle[];
+  /** Moves the article at `index` up (-1) or down (1). Left out, the table has no Order column. */
+  onMove?: (index: number, offset: -1 | 1) => void;
+}
+
+function ArticleTable({ articles, onMove }: ArticleTableProps) {
   const { t } = useTranslation("kb");
 
   return (
-    <Table caption={t("list.label")}>
+    <Table caption={t("list.label")} minWidth={onMove ? ORDERED_TABLE_MIN_WIDTH : undefined}>
       <TableHeader>
+        {onMove ? <Th>{t("list.columns.order")}</Th> : null}
         <Th>{t("list.columns.title")}</Th>
         <Th>{t("list.columns.status")}</Th>
         <Th align="right">{t("list.columns.views")}</Th>
@@ -177,19 +209,55 @@ function ArticleTable({ articles }: { articles: KbArticle[] }) {
         <Th>{t("list.columns.author")}</Th>
       </TableHeader>
       <TableBody>
-        {articles.map((article) => (
-          <ArticleRow key={article.id} article={article} />
+        {articles.map((article, index) => (
+          <ArticleRow
+            key={article.id}
+            article={article}
+            moveButtons={
+              onMove ? (
+                <MoveButtons title={article.title} isFirst={index === 0} isLast={index === articles.length - 1} onMove={(offset) => onMove(index, offset)} />
+              ) : null
+            }
+          />
         ))}
       </TableBody>
     </Table>
   );
 }
 
-function ArticleRow({ article }: { article: KbArticle }) {
+interface MoveButtonsProps {
+  title: string;
+  isFirst: boolean;
+  isLast: boolean;
+  onMove: (offset: -1 | 1) => void;
+}
+
+function MoveButtons({ title, isFirst, isLast, onMove }: MoveButtonsProps) {
+  const { t } = useTranslation("kb");
+
+  return (
+    <>
+      <IconButton size="small" label={t("list.moveUp", { title })} disabled={isFirst} onClick={() => onMove(-1)}>
+        <ArrowUp className="size-4" aria-hidden="true" />
+      </IconButton>
+      <IconButton size="small" label={t("list.moveDown", { title })} disabled={isLast} onClick={() => onMove(1)}>
+        <ArrowDown className="size-4" aria-hidden="true" />
+      </IconButton>
+    </>
+  );
+}
+
+function ArticleRow({ article, moveButtons }: { article: KbArticle; moveButtons: ReactNode }) {
   const { t } = useTranslation("kb");
 
   return (
     <TableRow linked>
+      {moveButtons ? (
+        // Above the row's link, which covers the whole row.
+        <Td nowrap className="relative z-10">
+          {moveButtons}
+        </Td>
+      ) : null}
       <Td className="w-full max-w-0">
         <RowLink to={`/kb/articles/${article.id}`} className="block truncate">
           {article.title}

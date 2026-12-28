@@ -163,14 +163,14 @@ describe("articles in the widget", () => {
     expect(await suggest(embedKey, "")).toEqual([]);
   });
 
-  it("lists the public categories in the knowledge base's order, each with its articles, most read first", async () => {
+  it("lists the public categories in the knowledge base's order, each with its articles in its own order", async () => {
     const { workspaceId, embedKey } = await widgetWorkspace();
     const billing = await addKbCategory(workspaceId, { name: "Billing", icon: "cart", position: 1 });
     const start = await addKbCategory(workspaceId, { name: "Getting started", icon: "rocket", position: 0 });
     const empty = await addKbCategory(workspaceId, { name: "Beta", position: 2 });
     const refunds = await addKbArticle(workspaceId, billing.id, { title: "Refunds", views: 900 });
-    const activate = await addKbArticle(workspaceId, start.id, { title: "Activate", views: 5 });
-    const install = await addKbArticle(workspaceId, start.id, { title: "Install", views: 50 });
+    const activate = await addKbArticle(workspaceId, start.id, { title: "Activate", position: 1, views: 50 });
+    const install = await addKbArticle(workspaceId, start.id, { title: "Install", position: 0, views: 5 });
     await addKbArticle(workspaceId, empty.id, { title: "Not ready", status: "draft" });
 
     const response = await callWidget(`/widget/collections?key=${embedKey}`, "GET", undefined);

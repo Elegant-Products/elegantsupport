@@ -17,6 +17,7 @@ import type {
   CoreSetupStepId,
   DataExport,
   Id,
+  KbArticle,
   KbCategory,
   KbCategoryInput,
   LiveEvent,
@@ -320,12 +321,14 @@ export const useUpdateAgentRole = () => useApiMutation((input: { agentId: Id; ro
 /**
  * A mutation whose result shows straight away: `preview` changes the loaded
  * query to how it will look, and the save follows. If saving fails, the query
- * goes back to what was saved and the mutation's error says why.
+ * goes back to what was saved and the mutation's error says why. That query
+ * refreshes afterwards; `refreshKey` widens it to others that show the same data.
  */
 export function useOptimisticMutation<TInput, TData>(
   mutationFn: (input: TInput) => Promise<unknown>,
   queryKey: QueryKey,
   preview: (current: TData, input: TInput) => TData,
+  refreshKey: QueryKey = queryKey,
 ) {
   const queryClient = useQueryClient();
   return useMutation({
@@ -343,7 +346,7 @@ export function useOptimisticMutation<TInput, TData>(
         queryClient.setQueryData<TData>(queryKey, context.before);
       }
     },
-    onSettled: () => queryClient.invalidateQueries({ queryKey }),
+    onSettled: () => queryClient.invalidateQueries({ queryKey: refreshKey }),
   });
 }
 
@@ -690,6 +693,9 @@ export const useUpdateKbCategory = () =>
   useApiMutation((change: { categoryId: Id; input: KbCategoryInput }) => api.updateKbCategory(change.categoryId, change.input), [keys.kbCategories]);
 /** Saves a new order for the categories, shown straight away. */
 export const useReorderKbCategories = () => useOptimisticMutation(api.reorderKbCategories, keys.kbCategories, inIdOrder<KbCategory>);
+/** Saves a new order for a category's articles, shown straight away. */
+export const useReorderKbArticles = (categoryId: Id) =>
+  useOptimisticMutation((articleIds: Id[]) => api.reorderKbArticles(categoryId, articleIds), keys.kbArticles(categoryId), inIdOrder<KbArticle>, keys.kb);
 export const useDeleteKbCategory = () => useApiMutation(api.deleteKbCategory, [keys.kbCategories, keys.helpCentreSettings]);
 export const useUploadImage = () => useMutation({ mutationFn: api.uploadImage });
 

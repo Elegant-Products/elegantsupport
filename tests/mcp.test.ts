@@ -222,6 +222,7 @@ describe("MCP tools", () => {
       "create_kb_category",
       "update_kb_category",
       "reorder_kb_categories",
+      "reorder_kb_articles",
       "delete_kb_category",
       "get_workspace_reference",
       "list_automation_rules",
@@ -294,7 +295,8 @@ describe("MCP tools", () => {
     const { workspaceId, cookie } = await signedInAs("admin");
     const billing = await addKbCategory(workspaceId, { name: "Billing", position: 0 });
     const guides = await addKbCategory(workspaceId, { name: "Guides", position: 1 });
-    await addKbArticle(workspaceId, guides.id);
+    const install = await addKbArticle(workspaceId, guides.id, { position: 0 });
+    const activate = await addKbArticle(workspaceId, guides.id, { position: 1 });
     const { access_token: token } = await connectApp(cookie);
 
     const renamed = await callTool(token, "update_kb_category", { categoryId: billing.id, name: "Plans", description: "Prices.", icon: "cart" });
@@ -303,6 +305,9 @@ describe("MCP tools", () => {
     const reordered = await callTool(token, "reorder_kb_categories", { categoryIds: [guides.id, billing.id] });
     expect((reordered.value as { categories: Array<{ id: string }> }).categories.map((each) => each.id)).toEqual([guides.id, billing.id]);
     expect((await callTool(token, "reorder_kb_categories", { categoryIds: [guides.id] })).isError).toBe(true);
+
+    const articleOrder = await callTool(token, "reorder_kb_articles", { categoryId: guides.id, articleIds: [activate.id, install.id] });
+    expect((articleOrder.value as { articles: Array<{ id: string }> }).articles.map((each) => each.id)).toEqual([activate.id, install.id]);
 
     expect((await callTool(token, "delete_kb_category", { categoryId: guides.id })).isError).toBe(true);
     expect((await callTool(token, "delete_kb_category", { categoryId: billing.id })).value).toEqual({ deleted: billing.id });

@@ -844,6 +844,8 @@ export interface KbArticle {
   /** Markdown. */
   body: string;
   status: ArticleStatus;
+  /** Its place in its category, lowest first. The help centre and the widget follow it. */
+  position: number;
   updatedAt: string;
   views: number;
   /** What readers answered to "Was this helpful?" on the help centre. */
@@ -945,7 +947,7 @@ export interface HelpCentreArticleSummary {
 export interface HelpCentreArticle extends HelpCentreArticleSummary {
   /** Markdown. */
   body: string;
-  /** Up to three other articles from the same collection, most read first. */
+  /** Up to three other articles from the same collection, in its order. */
   related: HelpCentreArticleSummary[];
 }
 
@@ -953,13 +955,13 @@ export interface HelpCentreArticle extends HelpCentreArticleSummary {
 export interface HelpCentreMenuCollection {
   slug: string;
   name: string;
-  /** Most read first. */
+  /** In the collection's order. */
   articles: { slug: string; title: string }[];
 }
 
 export interface HelpCentreCollectionPage {
   collection: HelpCentreCollection;
-  /** Most read first. */
+  /** In the collection's order. */
   articles: HelpCentreArticleSummary[];
 }
 
@@ -1281,7 +1283,7 @@ export interface WidgetCollection {
   id: Id;
   name: string;
   icon: KbCategoryIcon;
-  /** Most read first, as on the help centre. */
+  /** In the category's order, as on the help centre. */
   articles: WidgetArticleSummary[];
 }
 

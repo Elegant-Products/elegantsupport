@@ -37,20 +37,20 @@ describe("knowledge base lists", () => {
     expect(categories[1].id).toBe(second.id);
   });
 
-  it("list articles newest first, by category, without Trash", async () => {
+  it("list every article newest first and a category's in its order, without Trash", async () => {
     const { workspaceId, me, cookie } = await signedInWorkspace();
     const start = await addKbCategory(workspaceId);
     const billing = await addKbCategory(workspaceId);
-    const older = await addKbArticle(workspaceId, start.id, { updatedAt: "2026-01-01T00:00:00.000Z", authorAgentId: me.agentId });
-    const newer = await addKbArticle(workspaceId, start.id, { updatedAt: "2026-02-01T00:00:00.000Z" });
+    const older = await addKbArticle(workspaceId, start.id, { position: 0, updatedAt: "2026-01-01T00:00:00.000Z", authorAgentId: me.agentId });
+    const newer = await addKbArticle(workspaceId, start.id, { position: 1, updatedAt: "2026-02-01T00:00:00.000Z" });
     const elsewhere = await addKbArticle(workspaceId, billing.id);
     await addKbArticle(workspaceId, start.id, { trashed: true });
 
     const all = await getJson<KbArticle[]>(cookie, "/kb/articles");
     expect(all.map((article) => article.id)).toEqual([elsewhere.id, newer.id, older.id]);
     const inStart = await getJson<KbArticle[]>(cookie, `/kb/articles?categoryId=${start.id}`);
-    expect(inStart.map((article) => article.id)).toEqual([newer.id, older.id]);
-    expect(inStart[1].authorName).toBe(me.name);
+    expect(inStart.map((article) => article.id)).toEqual([older.id, newer.id]);
+    expect(inStart[0].authorName).toBe(me.name);
     expect(inStart[0].helpfulVotes).toEqual({ helpful: 0, notHelpful: 0 });
   });
 
@@ -121,6 +121,50 @@ describe("saving an article", () => {
     const category = await addKbCategory(workspaceId);
     const response = await saveArticle(cookie, { categoryId: category.id, title: "Mine", body: "Text", status: "draft" });
     expect(response.status).toBe(403);
+  });
+});
+
+describe("ordering a category's articles", () => {
+  const idsIn = async (cookie: string, categoryId: string) =>
+    (await getJson<KbArticle[]>(cookie, `/kb/articles?categoryId=${categoryId}`)).map((each) => each.id);
+
+  it("saves the order, refusing one that leaves an article out or names another category's", async () => {
+    const { workspaceId, cookie } = await signedInWorkspace();
+    const category = await addKbCategory(workspaceId);
+    const other = await addKbCategory(workspaceId, { name: "Other", position: 1 });
+    const first = await addKbArticle(workspaceId, category.id, { position: 0 });
+    const second = await addKbArticle(workspaceId, category.id, { position: 1 });
+    const draft = await addKbArticle(workspaceId, category.id, { position: 2, status: "draft" });
+    await addKbArticle(workspaceId, category.id, { position: 3, trashed: true });
+    const elsewhere = await addKbArticle(workspaceId, other.id, { position: 5 });
+    const order = (articleIds: string[]) => callApi(`/kb/categories/${category.id}/articles/order`, jsonRequest("PUT", { articleIds }, cookie));
+
+    const response = await order([draft.id, first.id, second.id]);
+    expect(response.status).toBe(200);
+    expect(((await response.json()) as KbArticle[]).map((each) => [each.id, each.position])).toEqual([
+      [draft.id, 0],
+      [first.id, 1],
+      [second.id, 2],
+    ]);
+    expect(await idsIn(cookie, category.id)).toEqual([draft.id, first.id, second.id]);
+    expect((await order([first.id, second.id])).status).toBe(409);
+    expect((await order([first.id, second.id, elsewhere.id])).status).toBe(409);
+    expect((await getJson<KbArticle>(cookie, `/kb/articles/${elsewhere.id}`)).position).toBe(5);
+  });
+
+  it("puts a new article last, and one moved from another category too, while an edit keeps its place", async () => {
+    const { workspaceId, cookie } = await signedInWorkspace();
+    const category = await addKbCategory(workspaceId);
+    const other = await addKbCategory(workspaceId, { name: "Other", position: 1 });
+    const first = await addKbArticle(workspaceId, category.id, { position: 0 });
+    const second = await addKbArticle(workspaceId, category.id, { position: 1 });
+    const moved = await addKbArticle(workspaceId, other.id, { position: 0 });
+    const input = (title: string) => ({ categoryId: category.id, title, body: "Text", status: "published" });
+
+    const created = (await (await saveArticle(cookie, input("New"))).json()) as KbArticle;
+    await saveArticle(cookie, { ...input("Moved"), id: moved.id });
+    await saveArticle(cookie, { ...input("Edited"), id: first.id });
+    expect(await idsIn(cookie, category.id)).toEqual([first.id, second.id, created.id, moved.id]);
   });
 });
 

@@ -1,5 +1,6 @@
 import { and, asc, eq, isNull, sql } from "drizzle-orm";
 import { searchHelpArticles, type SearchableArticle, type SearchIndexArticle } from "../../shared/help-centre-search";
+import { inCategoryOrder } from "../../shared/knowledge-base";
 import { excerptAround, plainText } from "../../shared/search";
 import type {
   HelpCentreArticle,
@@ -48,7 +49,7 @@ export interface PublicHelpCentre {
   settings: HelpCentreSettingsInput;
   /** Every public category, in the knowledge base's order, even an empty one; only the home page hides the empty ones. */
   categories: CategoryRow[];
-  /** Every public article, most read first. */
+  /** Every public article, most read first: what search and the AI teammate go by. Lists of a category's articles follow its own order (articlesIn). */
   articles: ArticleRow[];
 }
 
@@ -83,6 +84,7 @@ export async function loadPublicHelpCentre(db: Db, workspace: Workspace): Promis
 
 // ---------- Collections ----------
 
+/** One category's public articles, in the order the knowledge base gives them. */
 function articlesIn(help: PublicHelpCentre, categoryId: Id): ArticleRow[] {
   const inCategory: ArticleRow[] = [];
   for (const article of help.articles) {
@@ -90,7 +92,7 @@ function articlesIn(help: PublicHelpCentre, categoryId: Id): ArticleRow[] {
       inCategory.push(article);
     }
   }
-  return inCategory;
+  return inCategory.sort(inCategoryOrder);
 }
 
 function presentCollection(help: PublicHelpCentre, category: CategoryRow): HelpCentreCollection {
@@ -169,7 +171,7 @@ function summariseFromStart(help: PublicHelpCentre, article: ArticleRow): HelpCe
 
 // ---------- Pages ----------
 
-/** /collections/:slug: a public collection and its articles, most read first. Null when there's no public collection at that address. */
+/** /collections/:slug: a public collection and its articles, in its order. Null when there's no public collection at that address. */
 export function findCollectionPage(help: PublicHelpCentre, slug: string): HelpCentreCollectionPage | null {
   const category = help.categories.find((candidate) => candidate.slug === slug);
   if (!category) {
@@ -198,7 +200,7 @@ export async function findRenamedCollectionSlug(db: Db, help: PublicHelpCentre, 
   return category?.slug ?? null;
 }
 
-/** /articles/:slug: the article and up to three others from its collection, most read first. Null when no public article has that address. */
+/** /articles/:slug: the article and up to three others from its collection, in its order. Null when no public article has that address. */
 export function findArticlePage(help: PublicHelpCentre, slug: string): HelpCentreArticle | null {
   const article = help.articles.find((candidate) => candidate.slug === slug);
   if (!article) {

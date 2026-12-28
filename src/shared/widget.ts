@@ -1,4 +1,5 @@
 import { isValidEmail } from "./email";
+import { inCategoryOrder } from "./knowledge-base";
 import type { Id, KbCategoryIcon, WidgetArticleSummary, WidgetCollection, WidgetFieldRule } from "./types";
 
 /** Website widget limits and rules the settings screen, the widget and the Worker share. */
@@ -73,11 +74,12 @@ interface GroupedCategory {
 interface GroupedArticle extends MatchableArticle {
   id: Id;
   categoryId: Id;
+  position: number;
 }
 
-/** The knowledge base as the widget's Help lists it: the categories in the order given, without the empty ones, and each one's articles, most read first. */
+/** The knowledge base as the widget's Help lists it: the categories in the order given, without the empty ones, and each one's articles in its own order. */
 export function groupIntoCollections(categories: GroupedCategory[], articles: GroupedArticle[]): WidgetCollection[] {
-  const sortedArticles = [...articles].sort(mostViewedFirst);
+  const sortedArticles = [...articles].sort(inCategoryOrder);
   const collections: WidgetCollection[] = [];
   for (const category of categories) {
     const inCategory: WidgetArticleSummary[] = [];

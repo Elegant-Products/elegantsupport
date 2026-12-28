@@ -128,6 +128,7 @@ describe("the setup checklist", () => {
       slug: "install",
       body: "",
       status: "published",
+      position: 0,
       authorAgentId: null,
       views: 0,
       helpfulCount: 0,

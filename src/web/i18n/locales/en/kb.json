@@ -36,8 +36,11 @@
       "views": "Views",
       "updated": "Updated",
       "author": "Author",
-      "helpful": "Helpful"
+      "helpful": "Helpful",
+      "order": "Order"
     },
+    "moveUp": "Move {{title}} up",
+    "moveDown": "Move {{title}} down",
     "empty": {
       "title": "No articles yet",
       "body": "Write your first article so customers can find answers without opening a ticket.",

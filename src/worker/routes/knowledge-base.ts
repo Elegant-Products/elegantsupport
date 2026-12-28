@@ -9,12 +9,13 @@ import {
   getKbArticle,
   listKbArticles,
   listKbCategories,
+  reorderKbArticles,
   reorderKbCategories,
   saveKbArticle,
   updateKbCategory,
 } from "../domain/knowledge-base";
 import type { AppEnv } from "../env";
-import { articleInputSchema, categoryInputSchema, categoryOrderSchema, helpCentreSettingsSchema } from "../lib/schemas";
+import { articleInputSchema, articleOrderSchema, categoryInputSchema, categoryOrderSchema, helpCentreSettingsSchema } from "../lib/schemas";
 import { jsonBody, queryParams } from "../lib/validation";
 
 /**
@@ -51,6 +52,11 @@ knowledgeBaseRoutes.put("/kb/categories/:categoryId", requirePermission("editKno
 knowledgeBaseRoutes.delete("/kb/categories/:categoryId", requirePermission("editKnowledgeBase"), async (context) => {
   await deleteKbCategory(context.var.db, context.var.member.workspace.id, context.req.param("categoryId"), new Date());
   return context.body(null, 204);
+});
+
+knowledgeBaseRoutes.put("/kb/categories/:categoryId/articles/order", requirePermission("editKnowledgeBase"), jsonBody(articleOrderSchema), async (context) => {
+  const { articleIds } = context.req.valid("json");
+  return context.json(await reorderKbArticles(context.var.db, context.var.member.workspace.id, context.req.param("categoryId"), articleIds));
 });
 
 knowledgeBaseRoutes.get("/kb/articles", queryParams(articleListSchema), async (context) => {

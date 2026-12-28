@@ -10,6 +10,7 @@ export const knowledgeBaseApi: Pick<
   | "updateKbCategory"
   | "reorderKbCategories"
   | "deleteKbCategory"
+  | "reorderKbArticles"
   | "listKbArticles" | "getKbArticle" | "saveKbArticle" | "getHelpCentreSettings" | "saveHelpCentreSettings" | "createHelpCentrePreview"
 > = {
   listKbCategories: () => requestJson<KbCategory[]>("GET", "/kb/categories"),
@@ -18,6 +19,8 @@ export const knowledgeBaseApi: Pick<
   reorderKbCategories: (categoryIds) => requestJson<KbCategory[]>("PUT", "/kb/categories/order", { categoryIds }),
   deleteKbCategory: (categoryId) => requestJson<void>("DELETE", `/kb/categories/${encodeURIComponent(categoryId)}`),
   listKbArticles: (categoryId) => requestJson<KbArticle[]>("GET", `/kb/articles${queryString({ categoryId: categoryId ?? undefined })}`),
+  reorderKbArticles: (categoryId, articleIds) =>
+    requestJson<KbArticle[]>("PUT", `/kb/categories/${encodeURIComponent(categoryId)}/articles/order`, { articleIds }),
   getKbArticle: (articleId) => requestJson<KbArticle>("GET", `/kb/articles/${encodeURIComponent(articleId)}`),
   saveKbArticle: (input) => requestJson<KbArticle>("POST", "/kb/articles", input),
   getHelpCentreSettings: () => requestJson<HelpCentreSettings>("GET", "/settings/help-centre"),

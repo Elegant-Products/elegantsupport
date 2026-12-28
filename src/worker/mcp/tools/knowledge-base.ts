@@ -5,13 +5,14 @@ import {
   deleteKbCategory,
   getKbArticle,
   listKbArticles,
+  reorderKbArticles,
   reorderKbCategories,
   saveKbArticle,
   updateKbCategory,
 } from "../../domain/knowledge-base";
 import { searchArticles } from "../../domain/search";
 import { RequestError } from "../../lib/errors";
-import { articleInputSchema, categoryInputSchema } from "../../lib/schemas";
+import { articleInputSchema, articleOrderSchema, categoryInputSchema } from "../../lib/schemas";
 import { defineTool, MAX_LISTED, type McpTool } from "./tool";
 
 /** The knowledge base: search, list, read, draft, publish, change a published article, and categories. Taking one down stays with a person in the dashboard. */
@@ -46,7 +47,7 @@ const listArticles = defineTool({
   name: "list_articles",
   title: "List articles",
   description:
-    `Lists the knowledge base's articles, most recently updated first, up to ${MAX_LISTED}: each with its id, title, category id, status (draft or published), ` +
+    `Lists the knowledge base's articles, up to ${MAX_LISTED}, most recently updated first, or with categoryId in that category's order: each with its id, title, category id, status (draft or published), ` +
     "views, helpful votes and when it was last updated. Bodies aren't included.",
   input: z.object({
     categoryId: z.string().min(1).optional().describe("Only articles in this category."),
@@ -213,6 +214,23 @@ const reorderCategories = defineTool({
   },
 });
 
+const reorderArticles = defineTool({
+  name: "reorder_kb_articles",
+  title: "Reorder a category's articles",
+  description:
+    "Puts one category's articles in this order, which the help centre and the widget show too. It takes the id of every article in the category exactly once, " +
+    "drafts included and articles in Trash left out, first to last. Returns them in the new order.",
+  input: articleOrderSchema.extend({ categoryId }),
+  readOnly: false,
+  destructive: true,
+  openWorld: true,
+  permission: "editKnowledgeBase",
+  run: async ({ db, member }, input) => {
+    const reordered = await reorderKbArticles(db, member.workspace.id, input.categoryId, input.articleIds);
+    return { articles: reordered.map(({ id, title, status }) => ({ id, title, status })) };
+  },
+});
+
 const deleteCategory = defineTool({
   name: "delete_kb_category",
   title: "Delete an empty category",
@@ -240,5 +258,6 @@ export const knowledgeBaseTools: McpTool[] = [
   createCategory,
   updateCategory,
   reorderCategories,
+  reorderArticles,
   deleteCategory,
 ];
