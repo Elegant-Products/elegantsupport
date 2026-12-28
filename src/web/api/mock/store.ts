@@ -171,6 +171,7 @@ export function appendMessage(ticket: Ticket, input: NewMessage): Message {
     signature: null,
     delivery: null,
     sentBy: null,
+    hasOriginalEmail: false,
   };
   ticket.messages = [...ticket.messages, message];
   ticket.messageCount = ticket.messages.length;

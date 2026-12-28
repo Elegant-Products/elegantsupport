@@ -18,6 +18,7 @@ import { isNotFound } from "../../lib/validation";
 import { useReadTicketNotifications } from "../../notifications/use-read-ticket-notifications";
 import { TrashedNotice } from "../../trash/trashed-notice";
 import { TicketHeader, TicketTitle } from "./ticket-header";
+import { OriginalEmailButton } from "./original-email";
 import { Composer } from "./composer";
 import { ConversationEventLine } from "./chat-status";
 import { RatingEventLine } from "./rating-event";
@@ -234,6 +235,7 @@ function MessageBlock({ message, customerName }: { message: Message; customerNam
       {message.body !== "" ? <MessageBody body={message.body} markdownLinks={message.kind === "reply"} /> : null}
       {message.signature ? <FormattedText markdown={message.signature} className="border-t border-line pt-3 text-[13px] text-muted" /> : null}
       {message.attachments.length > 0 ? <AttachmentList attachments={message.attachments} /> : null}
+      {message.hasOriginalEmail ? <OriginalEmailButton messageId={message.id} /> : null}
       {message.delivery?.status === "failed" ? <NotDelivered problem={message.delivery.problem} /> : null}
     </article>
   );

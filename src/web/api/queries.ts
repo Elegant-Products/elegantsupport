@@ -71,6 +71,7 @@ export const keys = {
   kbArticles: (categoryId: Id | null) => ["kb", "articles", categoryId] as QueryKey,
   kbArticle: (articleId: Id) => ["kb", "article", articleId] as QueryKey,
   attachmentFile: (attachmentId: Id) => ["attachments", "file", attachmentId] as QueryKey,
+  originalEmail: (messageId: Id) => ["original-emails", messageId] as QueryKey,
   attachmentText: (attachmentId: Id) => ["attachments", "text", attachmentId] as QueryKey,
   aiSettings: ["ai-settings"] as QueryKey,
   fluentCartSettings: ["fluentcart-settings"] as QueryKey,
@@ -449,6 +450,7 @@ function pendingMessage(input: NewMessageInput, author: Agent | undefined): Mess
     signature: null,
     delivery: null,
     sentBy: null,
+    hasOriginalEmail: false,
   };
 }
 
@@ -721,6 +723,11 @@ async function readAttachmentText(attachment: Attachment): Promise<string> {
 /** A text attachment's contents, loaded when the viewer shows it. */
 export function useAttachmentText(attachment: Attachment) {
   return useQuery({ queryKey: keys.attachmentText(attachment.id), queryFn: () => readAttachmentText(attachment) });
+}
+
+/** A customer's email as it was sent, loaded when it's opened. */
+export function useOriginalEmail(messageId: Id) {
+  return useQuery({ queryKey: keys.originalEmail(messageId), queryFn: () => api.readOriginalEmail(messageId) });
 }
 
 export const useSaveWidgetSettings = () => useApiMutation(api.saveWidgetSettings, [keys.widgetSettings]);

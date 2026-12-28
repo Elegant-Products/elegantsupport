@@ -896,6 +896,7 @@ function buildMessage(ticketId: string, channel: TicketChannel, entry: ThreadEnt
     signature: seededSignature(kind, authorId, channel),
     delivery: null,
     sentBy: null,
+    hasOriginalEmail: kind === "customer" && channel === "email",
   };
 }
 

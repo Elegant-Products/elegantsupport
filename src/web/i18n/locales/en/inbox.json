@@ -109,6 +109,14 @@
     "notDeliveredBody": "This email didn't reach the customer.",
     "notDeliveredReason": "Reason: {{problem}}"
   },
+  "originalEmail": {
+    "view": "View original email",
+    "title": "Original email",
+    "empty": "This email has no text.",
+    "imagesHidden": "Images are hidden",
+    "imagesHiddenBody": "Loading them can tell the sender that you opened this email.",
+    "showImages": "Show images"
+  },
   "composer": {
     "reply": "Reply",
     "note": "Note",

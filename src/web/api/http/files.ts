@@ -1,4 +1,4 @@
-import type { Attachment } from "../../../shared/types";
+import type { Attachment, OriginalEmail } from "../../../shared/types";
 import type { ApiClient } from "../client";
 import i18n from "../../i18n";
 import { apiErrorFor, errorFrom, networkError, requestJson } from "./request";
@@ -52,8 +52,9 @@ async function readAttachment(attachment: Attachment): Promise<Blob> {
   return response.blob();
 }
 
-export const filesApi: Pick<ApiClient, "uploadImage" | "uploadAttachment" | "readAttachment"> = {
+export const filesApi: Pick<ApiClient, "uploadImage" | "uploadAttachment" | "readAttachment" | "readOriginalEmail"> = {
   uploadImage: (file) => requestJson<{ url: string }>("POST", "/images", uploadForm(file)),
   uploadAttachment: uploadWithProgress,
   readAttachment,
+  readOriginalEmail: (messageId) => requestJson<OriginalEmail>("GET", `/messages/${encodeURIComponent(messageId)}/original-email`),
 };

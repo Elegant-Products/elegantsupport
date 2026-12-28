@@ -341,6 +341,16 @@ export interface Message {
   delivery: MessageDelivery | null;
   /** The address a customer's email came from when it isn't the ticket customer's own (someone else on the thread, or a forged sender). Null otherwise. */
   sentBy: string | null;
+  /** A customer's email whose original is kept, so it can be read as it was sent (readOriginalEmail). */
+  hasOriginalEmail: boolean;
+}
+
+/** A customer's email as it was sent, quoted conversation and signature included. */
+export interface OriginalEmail {
+  /** The sender's own HTML, not safe to show as it is (web/lib/original-email.ts). Null when the email is only text. */
+  html: string | null;
+  /** The plain-text part; empty when it has none. */
+  text: string;
 }
 
 /** "failed": Postmark refused the email, sending it ran out of tries, or it bounced or was reported as spam. The problem is the provider's own words. */

@@ -1,6 +1,7 @@
 import { Hono } from "hono";
 import { requirePermission } from "../auth/middleware";
 import { readAttachmentFile, readImage, uploadAttachment, uploadImage, type IncomingFile, type StoredFile } from "../domain/files";
+import { readOriginalEmail } from "../domain/original-email";
 import type { AppEnv } from "../env";
 import { RequestError } from "../lib/errors";
 import { attachmentDisposition } from "../lib/content-disposition";
@@ -61,6 +62,12 @@ export function attachmentResponse(file: StoredFile): Response {
 fileRoutes.get("/attachments/:attachmentId", requirePermission("workTickets"), async (context) => {
   const file = await readAttachmentFile(context.env, context.var.db, context.var.member, context.req.param("attachmentId"));
   return attachmentResponse(file);
+});
+
+/** A customer's email as it was sent. JSON, so opening the address never runs the sender's HTML. */
+fileRoutes.get("/messages/:messageId/original-email", requirePermission("workTickets"), async (context) => {
+  const email = await readOriginalEmail(context.env, context.var.db, context.var.member.workspace.id, context.req.param("messageId"));
+  return context.json(email);
 });
 
 imageRoutes.get("/images/:workspaceId/:imageName", async (context) => {

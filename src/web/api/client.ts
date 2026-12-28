@@ -7,6 +7,7 @@ import type {
   AiSettingsInput,
   ApiKey,
   Attachment,
+  OriginalEmail,
   Customer,
   FluentCartApproval,
   FluentCartSettings,
@@ -240,6 +241,8 @@ export interface ApiClient {
    * <iframe> pointed at the address can't report.
    */
   readAttachment(attachment: Attachment): Promise<Blob>;
+  /** A customer's email as it was sent, for a message with hasOriginalEmail. */
+  readOriginalEmail(messageId: Id): Promise<OriginalEmail>;
 
   // Help centre settings
   getHelpCentreSettings(): Promise<HelpCentreSettings>;

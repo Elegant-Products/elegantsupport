@@ -20,6 +20,7 @@ function message(kind: Message["kind"], authorName: string, body: string): Messa
     signature: null,
     delivery: null,
     sentBy: null,
+    hasOriginalEmail: false,
   };
 }
 

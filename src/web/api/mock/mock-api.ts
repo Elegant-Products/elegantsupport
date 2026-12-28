@@ -494,6 +494,16 @@ export function createMockApi(): ApiClient {
     // ---------- Attachments ----------
     uploadAttachment,
     readAttachment,
+    readOriginalEmail: (messageId) =>
+      respond("readOriginalEmail", () => {
+        for (const ticket of store.tickets) {
+          const message = ticket.messages.find((candidate) => candidate.id === messageId);
+          if (message) {
+            return { html: null, text: message.body };
+          }
+        }
+        throw new ApiError("We couldn't find that email.", 404);
+      }),
 
     // ---------- Help centre settings ----------
     getHelpCentreSettings: () => respond("getHelpCentreSettings", helpCentreSettings),

@@ -1,12 +1,13 @@
 import { env } from "cloudflare:workers";
 import { and, asc, eq, sql } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
+import type { OriginalEmail } from "../src/shared/types";
 import { attachments, customers, emailMessages, mailboxes, messages, tickets } from "../src/worker/db/schema";
 import { getFullTicket } from "../src/worker/domain/ticket-records";
 import { htmlToText, withoutQuotedHistory } from "../src/worker/email/reply-text";
 import { addMailbox, customerWrites, deliver, rawEmail, ticketRow, ticketsOf, TINY_PNG_BASE64 } from "./support/email-world";
 import { addSavedReply, workspaceWithAdmin } from "./support/automation-world";
-import { addWorkspace, callApi, db, jsonRequest } from "./support/world";
+import { addWorkspace, callApi, db, jsonRequest, withCookie } from "./support/world";
 
 async function threadOf(ticketId: string) {
   return db
@@ -282,5 +283,52 @@ describe("an HTML-only email as text", () => {
       </tr>
     </table>`;
     expect(htmlToText(html)).toBe("Your weekly report\n\nHi, your report is ready.\nWe found some issues.");
+  });
+});
+
+describe("the original email", () => {
+  const LOGO = `data:image/png;base64,${TINY_PNG_BASE64}`;
+
+  function htmlEmail(to: string): string {
+    return [
+      "From: Marco Rossi <marco@example.com>",
+      `To: ${to}`,
+      "Subject: Weekly report",
+      "MIME-Version: 1.0",
+      'Content-Type: multipart/related; boundary="parts"',
+      "",
+      "--parts",
+      "Content-Type: text/html; charset=utf-8",
+      "",
+      '<h1>Weekly report</h1><img src="cid:logo%40example"><img src="cid:logo@example.missing">',
+      "--parts",
+      "Content-Type: image/png",
+      "Content-ID: <logo@example>",
+      "Content-Disposition: inline",
+      "Content-Transfer-Encoding: base64",
+      "",
+      TINY_PNG_BASE64,
+      "--parts--",
+      "",
+    ].join("\r\n");
+  }
+
+  it("is read back with its own images, only by members of its workspace", async () => {
+    const { workspaceId, agentCookie } = await workspaceWithAdmin();
+    const mailbox = await addMailbox(workspaceId);
+    await deliver(htmlEmail(mailbox.inboundAddress), { from: "marco@example.com", to: mailbox.inboundAddress });
+    const [ticket] = await ticketsOf(workspaceId);
+    const [message] = (await getFullTicket(db, workspaceId, ticket.id)).messages;
+    expect(message.hasOriginalEmail).toBe(true);
+
+    const path = `/messages/${message.id}/original-email`;
+    const response = await callApi(path, withCookie(agentCookie));
+    expect(response.headers.get("Content-Type")).toContain("application/json");
+    const { html } = (await response.json()) as OriginalEmail;
+    expect(html).toContain(`<h1>Weekly report</h1><img src="${LOGO}"><img src="cid:logo@example.missing">`);
+
+    const stranger = await workspaceWithAdmin();
+    expect((await callApi(path, withCookie(stranger.agentCookie))).status).toBe(404);
+    expect((await callApi(path)).status).toBe(401);
   });
 });

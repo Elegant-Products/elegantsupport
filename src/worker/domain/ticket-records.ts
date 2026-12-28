@@ -166,7 +166,19 @@ function toEventTicket(row: MessageRow, eventTicketNumber: number | null): Ticke
   return { id: row.eventTicketId, number: eventTicketNumber };
 }
 
-function toMessage(row: MessageRow, eventTicketNumber: number | null, files: Attachment[]): Message {
+/** Whether the message is a customer's email whose original is kept (domain/original-email.ts). */
+const hasOriginalEmail = sql<number>`EXISTS (
+  SELECT 1 FROM email_messages AS original
+   WHERE original.message_id = ${messages.id} AND original.direction = 'inbound' AND original.original_storage_key IS NOT NULL)`;
+
+interface ThreadRow {
+  message: MessageRow;
+  eventTicketNumber: number | null;
+  hasOriginalEmail: number;
+}
+
+function toMessage(threadRow: ThreadRow, files: Attachment[]): Message {
+  const row = threadRow.message;
   let rating: Message["rating"] = null;
   if (row.ratingScore !== null) {
     rating = { score: row.ratingScore, comment: row.ratingComment ?? "" };
@@ -179,7 +191,7 @@ function toMessage(row: MessageRow, eventTicketNumber: number | null, files: Att
     authorName: row.authorName,
     body: row.body,
     event: row.event,
-    eventTicket: toEventTicket(row, eventTicketNumber),
+    eventTicket: toEventTicket(row, threadRow.eventTicketNumber),
     eventDetail: row.eventDetail,
     createdAt: row.createdAt,
     attachments: files,
@@ -187,6 +199,7 @@ function toMessage(row: MessageRow, eventTicketNumber: number | null, files: Att
     signature: row.signature,
     delivery: toDelivery(row),
     sentBy: row.senderEmail,
+    hasOriginalEmail: threadRow.hasOriginalEmail === 1,
   };
 }
 
@@ -236,7 +249,7 @@ async function selectThreads(db: Db, workspaceId: Id, ticketIds: Id[]): Promise<
     return threads;
   }
   const rows = await db
-    .select({ message: messages, eventTicketNumber: eventTicket.number })
+    .select({ message: messages, eventTicketNumber: eventTicket.number, hasOriginalEmail })
     .from(messages)
     .leftJoin(eventTicket, eq(eventTicket.id, messages.eventTicketId))
     .where(and(eq(messages.workspaceId, workspaceId), inArray(messages.ticketId, ticketIds)))
@@ -244,7 +257,7 @@ async function selectThreads(db: Db, workspaceId: Id, ticketIds: Id[]): Promise<
   const files = await attachmentsByMessage(db, workspaceId, ticketIds);
   for (const row of rows) {
     const thread = threads.get(row.message.ticketId) ?? [];
-    thread.push(toMessage(row.message, row.eventTicketNumber, files.get(row.message.id) ?? []));
+    thread.push(toMessage(row, files.get(row.message.id) ?? []));
     threads.set(row.message.ticketId, thread);
   }
   return threads;
