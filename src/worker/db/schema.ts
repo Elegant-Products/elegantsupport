@@ -13,6 +13,7 @@ import type {
   MessageDelivery,
   Mailbox,
   MessageKind,
+  NewMessageInput,
   NotificationKind,
   OutboxEmail,
   SatisfactionScore,
@@ -436,6 +437,28 @@ export const messages = sqliteTable(
     uniqueIndex("messages_one_rating")
       .on(table.ticketId)
       .where(sql`event = 'rated'`),
+  ],
+);
+
+/** The reply or note a teammate is still writing on a ticket: one each, seen only by them. */
+export const replyDrafts = sqliteTable(
+  "reply_drafts",
+  {
+    workspaceId: workspaceId(),
+    ticketId: text("ticket_id")
+      .notNull()
+      .references(() => tickets.id, { onDelete: "cascade" }),
+    agentId: text("agent_id")
+      .notNull()
+      .references(() => agents.id, { onDelete: "cascade" }),
+    kind: text("kind").$type<NewMessageInput["kind"]>().notNull(),
+    body: text("body").notNull(),
+    updatedAt: text("updated_at").notNull(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.ticketId, table.agentId] }),
+    index("reply_drafts_agent").on(table.agentId),
+    index("reply_drafts_workspace").on(table.workspaceId),
   ],
 );
 

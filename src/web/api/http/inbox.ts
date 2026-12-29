@@ -7,6 +7,7 @@ import type {
   InboxCounts,
   Mailbox,
   Message,
+  ReplyDraft,
   SavedReply,
   SearchResults,
   Tag,
@@ -39,6 +40,8 @@ export const inboxApi: Pick<
   | "mergeTicket"
   | "bulkUpdateTickets"
   | "addMessage"
+  | "getReplyDraft"
+  | "saveReplyDraft"
   | "draftAiReply"
   | "startConversation"
   | "acceptChat"
@@ -62,6 +65,8 @@ export const inboxApi: Pick<
   mergeTicket: (sourceId, targetId) => requestJson<Ticket>("POST", `/tickets/${encodeURIComponent(sourceId)}/merge`, { targetId }),
   bulkUpdateTickets,
   addMessage: (ticketId, input) => requestJson<Message>("POST", `/tickets/${encodeURIComponent(ticketId)}/messages`, input),
+  getReplyDraft: (ticketId) => requestJson<ReplyDraft | null>("GET", `/tickets/${encodeURIComponent(ticketId)}/draft`),
+  saveReplyDraft: (ticketId, draft) => requestJson<ReplyDraft | null>("PUT", `/tickets/${encodeURIComponent(ticketId)}/draft`, draft),
   draftAiReply: async (ticketId) => {
     const result = await requestJson<AiDraft>("POST", `/tickets/${encodeURIComponent(ticketId)}/ai-draft`, {});
     return result.draft;

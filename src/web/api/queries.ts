@@ -25,6 +25,8 @@ import type {
   Message,
   Notification,
   PushTestMessage,
+  ReplyDraft,
+  ReplyDraftInput,
   Ticket,
   TicketLicenceRef,
   TicketFilter,
@@ -57,6 +59,8 @@ export const keys = {
   tickets: ["tickets"] as QueryKey,
   ticketList: (filter: TicketFilter) => ["tickets", "list", filter] as QueryKey,
   ticket: (ticketId: Id) => ["tickets", "detail", ticketId] as QueryKey,
+  // Not under "tickets": a ticket changes often, and its draft only when this agent writes.
+  replyDraft: (ticketId: Id) => ["reply-drafts", ticketId] as QueryKey,
   savedReplies: ["saved-replies"] as QueryKey,
   customers: ["customers"] as QueryKey,
   customerList: (search: string) => ["customers", "list", search] as QueryKey,
@@ -487,6 +491,30 @@ export function useAddMessage() {
   });
 }
 
+/** The signed-in agent's unsent reply or note on a ticket, or null. */
+export function useReplyDraft(ticketId: Id | undefined) {
+  return useQuery({ queryKey: keys.replyDraft(ticketId ?? ""), queryFn: () => api.getReplyDraft(ticketId ?? ""), enabled: Boolean(ticketId) });
+}
+
+/**
+ * Saves the draft. The cache has it straight away, so leaving the ticket and coming back
+ * shows it before the server answers. One ticket's saves run in order, so an older one
+ * never lands on top of a newer one.
+ */
+export function useSaveReplyDraft(ticketId: Id) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    scope: { id: `reply-draft-${ticketId}` },
+    mutationFn: (draft: ReplyDraftInput) => api.saveReplyDraft(ticketId, draft),
+    onMutate: async (draft) => {
+      const draftKey = keys.replyDraft(ticketId);
+      await queryClient.cancelQueries({ queryKey: draftKey });
+      const saved: ReplyDraft | null = draft.body.trim() === "" ? null : { ...draft, updatedAt: new Date().toISOString() };
+      queryClient.setQueryData(draftKey, saved);
+    },
+  });
+}
+
 export const useDraftAiReply = () => useMutation({ mutationFn: api.draftAiReply });
 
 /** A merge changes both tickets and the customer's list of conversations. */
@@ -623,6 +651,8 @@ export function useLiveEvents(onEvent: (event: LiveEvent) => void) {
         void queryClient.invalidateQueries({ queryKey: keyForRecords(event.records) });
       } else if (event.type === "customer_typing") {
         showCustomerTyping(queryClient, event.ticketId, event.typing);
+      } else if (event.type === "reply_draft_changed") {
+        void queryClient.invalidateQueries({ queryKey: keys.replyDraft(event.ticketId) });
       } else {
         void queryClient.invalidateQueries({ queryKey: keys.tickets });
         void queryClient.invalidateQueries({ queryKey: keys.inboxCounts });

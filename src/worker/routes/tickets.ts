@@ -7,9 +7,19 @@ import { bulkUpdateTickets } from "../domain/bulk";
 import { startConversation } from "../domain/conversations";
 import { mergeTicket } from "../domain/merge";
 import { addAgentMessage } from "../domain/replies";
+import { getReplyDraft, saveReplyDraft } from "../domain/reply-drafts";
 import { getInboxCounts, listTickets, openTicket, updateTicket } from "../domain/tickets";
 import type { AppEnv } from "../env";
-import { assigneeSchema, attachmentIdsSchema, inboxViewSchema, newMessageSchema, tagIdsSchema, ticketPatchSchema, ticketStatusSchema } from "../lib/schemas";
+import {
+  assigneeSchema,
+  attachmentIdsSchema,
+  inboxViewSchema,
+  newMessageSchema,
+  replyDraftSchema,
+  tagIdsSchema,
+  ticketPatchSchema,
+  ticketStatusSchema,
+} from "../lib/schemas";
 import { jsonBody, queryParams } from "../lib/validation";
 import { dashboardPage } from "../../shared/pages";
 
@@ -97,6 +107,16 @@ ticketRoutes.post("/tickets/:ticketId/messages", canWorkTickets, jsonBody(newMes
   const ticketId = context.req.param("ticketId");
   const input = context.req.valid("json");
   return context.json(await addAgentMessage(context.env, context.var.db, context.var.member, ticketId, input, new Date()), 201);
+});
+
+/** The signed-in teammate's own unsent reply or note on the ticket, or null. */
+ticketRoutes.get("/tickets/:ticketId/draft", canWorkTickets, async (context) => {
+  return context.json(await getReplyDraft(context.var.db, context.var.member, context.req.param("ticketId")));
+});
+
+ticketRoutes.put("/tickets/:ticketId/draft", canWorkTickets, jsonBody(replyDraftSchema), async (context) => {
+  const ticketId = context.req.param("ticketId");
+  return context.json(await saveReplyDraft(context.var.db, context.var.member, ticketId, context.req.valid("json"), new Date()));
 });
 
 ticketRoutes.post("/tickets", canWorkTickets, jsonBody(newConversationSchema), async (context) => {

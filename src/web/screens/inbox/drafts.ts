@@ -2,32 +2,22 @@ import type { Assignee, Attachment, Id, TicketStatus } from "../../../shared/typ
 import type { PickedRecipient } from "./recipient-field";
 
 /**
- * Unsent replies, one per ticket, kept while the dashboard is open. Switching
- * to another ticket and back brings the half-written reply and its uploaded
- * files back; sending it clears it. (Lost on reload; saving drafts to the
- * server comes with the backend.)
+ * The uploaded files of unsent replies, one list per ticket, kept while the dashboard
+ * is open. The words are saved on the server (use-reply-draft.ts); the files are lost
+ * on reload.
  */
+const draftFiles = new Map<Id, Attachment[]>();
 
-export type DraftMode = "reply" | "note";
-
-interface Draft {
-  body: string;
-  mode: DraftMode;
-  attachments: Attachment[];
+export function readDraftFiles(ticketId: Id): Attachment[] {
+  return draftFiles.get(ticketId) ?? [];
 }
 
-const drafts = new Map<string, Draft>();
-
-export function readDraft(ticketId: string): Draft {
-  return drafts.get(ticketId) ?? { body: "", mode: "reply", attachments: [] };
-}
-
-export function saveDraft(ticketId: string, draft: Draft): void {
-  if (draft.body === "" && draft.attachments.length === 0) {
-    drafts.delete(ticketId);
+export function saveDraftFiles(ticketId: Id, files: Attachment[]): void {
+  if (files.length === 0) {
+    draftFiles.delete(ticketId);
     return;
   }
-  drafts.set(ticketId, draft);
+  draftFiles.set(ticketId, files);
 }
 
 // ---------- The New conversation view ----------
@@ -69,8 +59,8 @@ export function clearNewConversationDraft(): void {
   newConversationDraft = emptyNewConversation();
 }
 
-/** Signing out forgets every unsent reply and the conversation being started, so the next person to sign in on this browser never sees them. */
+/** Signing out forgets the files of unsent replies and the conversation being started, so the next person to sign in on this browser never sees them. */
 export function clearAllDrafts(): void {
-  drafts.clear();
+  draftFiles.clear();
   clearNewConversationDraft();
 }

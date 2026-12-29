@@ -12,6 +12,7 @@ import type {
   KbArticleInput,
   KbCategoryInput,
   NewMessageInput,
+  ReplyDraftInput,
   SatisfactionSettings,
   TagColor,
   TicketPatch,
@@ -115,6 +116,8 @@ export const newMessageSchema = z.object({
   body: z.string(),
   attachmentIds: attachmentIdsSchema,
 }) satisfies z.ZodType<NewMessageInput>;
+
+export const replyDraftSchema = newMessageSchema.pick({ kind: true, body: true }) satisfies z.ZodType<ReplyDraftInput>;
 
 // ---------- Knowledge base: the REST route and the MCP tools ----------
 

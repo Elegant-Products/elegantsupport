@@ -8,6 +8,7 @@ import { sendReplyEmail } from "../hooks/email";
 import type { SignedInMember } from "../env";
 import { RequestError } from "../lib/errors";
 import { agentChanger, emitConversationEvent, afterTicketChange } from "./ticket-effects";
+import { removeSentDraft } from "./reply-drafts";
 import { getTicketSummary, selectThread } from "./ticket-records";
 import { statusColumns } from "./ticket-status";
 import { checkNotMerged, checkNotTrashed } from "./tickets";
@@ -78,7 +79,7 @@ export async function addAgentMessage(env: Env, db: Db, member: SignedInMember, 
     { ticketId, kind: input.kind, authorId: member.agent.id, authorName: member.agent.name, body: input.body, signature, senderEmail: null, files },
     now,
   );
-  const statements: Statement[] = [...added.statements];
+  const statements: Statement[] = [...added.statements, removeSentDraft(db, member, ticketId, input.kind)];
   if (input.kind === "reply" && before.status === "closed") {
     statements.push(
       db

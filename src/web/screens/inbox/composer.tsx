@@ -1,13 +1,14 @@
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { Sparkles } from "lucide-react";
-import type { Ticket } from "../../../shared/types";
+import type { ReplyDraft, Ticket } from "../../../shared/types";
 import { useAddMessage, useDraftAiReply, useEndChat } from "../../api/queries";
 import { Button } from "../../components/button";
 import { describedBy, Textarea } from "../../components/fields";
 import { Segmented } from "../../components/toggles";
 import { InlineMessage } from "../../components/states";
-import { readDraft, saveDraft, type DraftMode } from "./drafts";
+import { readDraftFiles, saveDraftFiles } from "./drafts";
+import { useReplyDraftText } from "./use-reply-draft";
 import { useToast } from "../../components/toast";
 import { cx } from "../../lib/cx";
 import { errorMessage } from "../../lib/validation";
@@ -27,11 +28,11 @@ import { SignaturePreview } from "./signature-preview";
 import { replyGoesByEmail } from "../../../shared/signature";
 
 /** A waiting chat shows the Accept bar; everything else gets the reply box. */
-export function Composer({ ticket }: { ticket: Ticket }) {
+export function Composer({ ticket, savedDraft }: { ticket: Ticket; savedDraft: ReplyDraft | null }) {
   if (ticket.chat?.status === "waiting") {
     return <AcceptChatBar ticket={ticket} />;
   }
-  return <ReplyComposer ticket={ticket} />;
+  return <ReplyComposer ticket={ticket} savedDraft={savedDraft} />;
 }
 
 /** What happens once a message is saved: nothing more, close the ticket, or end the chat. */
@@ -43,15 +44,15 @@ type AfterSend = "nothing" | "close" | "endChat";
  * close". Once a chat has ended, replies go by email like any ticket. A reply
  * on a closed ticket moves it to Pending.
  */
-function ReplyComposer({ ticket }: { ticket: Ticket }) {
+function ReplyComposer({ ticket, savedDraft }: { ticket: Ticket; savedDraft: ReplyDraft | null }) {
   const { t } = useTranslation("inbox");
   const { showToast } = useToast();
   // Each ticket keeps its own unsent reply (the composer is remounted per ticket).
-  const [initialDraft] = useState(() => readDraft(ticket.id));
-  const [mode, setMode] = useState<DraftMode>(initialDraft.mode);
-  const [body, setBody] = useState(initialDraft.body);
+  const [initialFiles] = useState(() => readDraftFiles(ticket.id));
+  const draft = useReplyDraftText(ticket.id, savedDraft);
+  const { body, setBody, kind: mode, setKind: setMode } = draft;
   const [validationError, setValidationError] = useState<string | null>(null);
-  const attachments = useMessageAttachments(initialDraft.attachments);
+  const attachments = useMessageAttachments(initialFiles);
   // Sending was stopped by a file still uploading or one that failed.
   const [filesHeldSend, setFilesHeldSend] = useState(false);
   // Which send is in flight, so the button that was pressed is the one that shows the spinner.
@@ -72,8 +73,8 @@ function ReplyComposer({ ticket }: { ticket: Ticket }) {
 
   const uploadedFiles = attachments.uploaded;
   useEffect(() => {
-    saveDraft(ticket.id, { body, mode, attachments: uploadedFiles });
-  }, [ticket.id, body, mode, attachments.files]);
+    saveDraftFiles(ticket.id, uploadedFiles);
+  }, [ticket.id, attachments.files]);
 
   const hasContent = body.trim() !== "" || attachments.files.length > 0;
   // Teammates see "Sara is replying…" while there's something in the box, and "viewing" otherwise.
@@ -175,7 +176,7 @@ function ReplyComposer({ ticket }: { ticket: Ticket }) {
   }
 
   function insert(text: string) {
-    setBody((current) => (current.trim() === "" ? text : `${current}\n\n${text}`));
+    draft.append(text);
     setValidationError(null);
   }
 
@@ -195,7 +196,7 @@ function ReplyComposer({ ticket }: { ticket: Ticket }) {
   const hintId = useId();
 
   function draftWithAi() {
-    draftAiReply.mutate(ticket.id, { onSuccess: (draft) => insert(draft) });
+    draftAiReply.mutate(ticket.id, { onSuccess: (aiReply) => insert(aiReply) });
   }
 
   /**
@@ -323,6 +324,7 @@ function ReplyComposer({ ticket }: { ticket: Ticket }) {
         <AttachmentTray attachments={attachments} />
         {filesError ? <InlineMessage tone="error">{filesError}</InlineMessage> : null}
         {sendError ? <InlineMessage tone="error">{sendError}</InlineMessage> : null}
+        {draft.saveFailed ? <InlineMessage tone="error">{t("composer.draftNotSaved")}</InlineMessage> : null}
         {aiError ? <InlineMessage tone="error">{aiError}</InlineMessage> : null}
         {endError ? <InlineMessage tone="error">{endError}</InlineMessage> : null}
         {closeError ? <InlineMessage tone="error">{closeError}</InlineMessage> : null}

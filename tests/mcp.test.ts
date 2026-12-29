@@ -20,7 +20,7 @@ import {
   startSignIn,
   toolNames,
 } from "./support/mcp-world";
-import { addAgent, addTag, addTicket, callApi, db, jsonRequest, withCookie } from "./support/world";
+import { addAgent, addTag, addTicket, callApi, db, jsonRequest, signInAs, withCookie } from "./support/world";
 
 function sameOrigin(cookie: string): RequestInit {
   return { method: "DELETE", headers: { Cookie: cookie, "Sec-Fetch-Site": "same-origin" } };
@@ -388,6 +388,40 @@ describe("MCP tools", () => {
     expect(customers.value).toMatchObject({ total: 1, customers: [{ name: "Marco Rossi" }] });
     const reply = await callTool(token, "add_message", { conversationId: ticketId, kind: "reply", body: "Thanks, **fixed**." });
     expect((reply.value as unknown as Message).kind).toBe("reply");
+  });
+
+  it("draft a reply only the connected teammate sees, and clear it once it's sent", async () => {
+    const { workspaceId, cookie } = await signedInAs("agent");
+    const ticketId = await addTicket(workspaceId);
+    const { access_token: token } = await connectApp(cookie);
+    const readDraft = async () => (await callApi(`/tickets/${ticketId}/draft`, withCookie(cookie))).json();
+
+    const before = (await callTool(token, "get_conversation", { conversationId: ticketId })).value as unknown as Ticket;
+    await callTool(token, "save_reply_draft", { conversationId: ticketId, body: "First try" });
+    await callTool(token, "save_reply_draft", { conversationId: ticketId, body: "You can have the **refund**." });
+    expect(await readDraft()).toMatchObject({ kind: "reply", body: "You can have the **refund**." });
+
+    // Nothing joined the thread, so nothing went to the customer.
+    const after = (await callTool(token, "get_conversation", { conversationId: ticketId })).value;
+    expect(after).toMatchObject({ messageCount: before.messageCount, draft: { body: "You can have the **refund**." } });
+
+    const teammate = await addAgent(workspaceId, { roleId: "agent" });
+    const theirs = await callApi(`/tickets/${ticketId}/draft`, withCookie(await signInAs(teammate)));
+    expect(await theirs.json()).toBeNull();
+
+    // A note leaves the reply's draft; sending the reply removes it.
+    await callTool(token, "add_message", { conversationId: ticketId, kind: "note", body: "Checked." });
+    expect(await readDraft()).toMatchObject({ kind: "reply" });
+    await callTool(token, "add_message", { conversationId: ticketId, kind: "reply", body: "Done." });
+    expect(await readDraft()).toBeNull();
+
+    await callTool(token, "save_reply_draft", { conversationId: ticketId, body: "Again" });
+    await callTool(token, "save_reply_draft", { conversationId: ticketId, body: "" });
+    expect(await readDraft()).toBeNull();
+
+    const elsewhere = await signedInAs("agent");
+    const theirTicket = await addTicket(elsewhere.workspaceId);
+    expect((await callTool(token, "save_reply_draft", { conversationId: theirTicket, body: "Hi" })).isError).toBe(true);
   });
 
   it("answer an unknown tool as a protocol error", async () => {

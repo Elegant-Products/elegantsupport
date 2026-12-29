@@ -1,4 +1,4 @@
-import type { Agent, Attachment, KbArticle, KbCategory, LiveChat, Ticket, TrashKind } from "../../../shared/types";
+import type { Agent, Attachment, KbArticle, KbCategory, LiveChat, ReplyDraft, Ticket, TrashKind } from "../../../shared/types";
 import { firstName } from "../../lib/format";
 import { TOO_LARGE_FOR_ONE_EMAIL_MESSAGE, tooLargeForItsEmail } from "../../../shared/attachments";
 import { isUploadableImageType } from "../../../shared/images";
@@ -69,6 +69,9 @@ function readAsDataUrl(file: File): Promise<string> {
     reader.readAsDataURL(file);
   });
 }
+
+/** The signed-in agent's unsent replies and notes, by ticket. */
+const replyDrafts = new Map<string, ReplyDraft>();
 
 /** A category's articles that aren't in Trash, in its order. */
 function articlesIn(categoryId: string): KbArticle[] {
@@ -278,6 +281,9 @@ export function createMockApi(): ApiClient {
         if (tooLargeForItsEmail(kind, ticket.chat, attachments)) {
           throw new ApiError(TOO_LARGE_FOR_ONE_EMAIL_MESSAGE, 422);
         }
+        if (replyDrafts.get(ticketId)?.kind === kind) {
+          replyDrafts.delete(ticketId);
+        }
         const message = appendMessage(ticket, { kind, authorId: me.id, authorName: me.name, body, event: null });
         message.attachments = attachments;
         message.signature = signatureForMessage(ticket, kind);
@@ -294,6 +300,20 @@ export function createMockApi(): ApiClient {
           simulateCustomerReply(ticket);
         }
         return message;
+      }),
+    getReplyDraft: (ticketId) => respond("getReplyDraft", () => replyDrafts.get(ticketId) ?? null),
+    saveReplyDraft: (ticketId, { kind, body }) =>
+      respond("saveReplyDraft", () => {
+        const ticket = findTicket(ticketId);
+        checkNotMerged(ticket);
+        checkNotTrashed(ticket);
+        if (body.trim() === "") {
+          replyDrafts.delete(ticketId);
+          return null;
+        }
+        const draft: ReplyDraft = { kind, body, updatedAt: new Date().toISOString() };
+        replyDrafts.set(ticketId, draft);
+        return draft;
       }),
     draftAiReply: (ticketId) =>
       respond("draftAiReply", () => {

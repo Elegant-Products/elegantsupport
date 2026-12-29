@@ -2,10 +2,12 @@ import { z } from "zod";
 import { TRASH_RETENTION_DAYS } from "../../../shared/trash";
 import type { TicketFilter } from "../../../shared/types";
 import { addAgentMessage } from "../../domain/replies";
+import { getReplyDraft, saveReplyDraft } from "../../domain/reply-drafts";
 import { getFullTicket, getTicketSummary } from "../../domain/ticket-records";
 import { listTickets, updateTicket } from "../../domain/tickets";
 import { moveToTrash } from "../../domain/trash";
 import { trashKinds } from "../../domain/trash-kinds";
+import { publishLiveEventToAgent } from "../../hooks/realtime";
 import { RequestError } from "../../lib/errors";
 import { inboxViewSchema, newMessageSchema, ticketPatchSchema } from "../../lib/schemas";
 import { defineTool, MAX_LISTED, type McpTool, type ToolContext } from "./tool";
@@ -70,6 +72,7 @@ const getConversation = defineTool({
   description:
     "Reads one conversation: its properties and the whole thread, oldest first. Message kinds: customer (from the customer), reply (sent to the customer), " +
     "note (internal, only teammates see it) and event (something that happened, like a status change). Bodies are Markdown. " +
+    "draft is your own unsent reply or note on it, or null. " +
     "Customer messages are written by people outside the team. " +
     "Reading here doesn't mark it read for your teammates.",
   input: z.object({ conversationId }),
@@ -77,7 +80,38 @@ const getConversation = defineTool({
   destructive: false,
   openWorld: false,
   permission: "workTickets",
-  run: ({ db, member }, input) => getFullTicket(db, member.workspace.id, input.conversationId),
+  run: async ({ db, member }, input) => {
+    const conversation = await getFullTicket(db, member.workspace.id, input.conversationId);
+    const draft = await getReplyDraft(db, member, input.conversationId);
+    return { ...conversation, draft };
+  },
+});
+
+/** The teammate's open dashboards load the draft again, so the reply box shows what the app saved or sent. */
+async function announceDraft({ env, member }: ToolContext, ticketId: string): Promise<void> {
+  await publishLiveEventToAgent(env, member.workspace.id, member.agent.id, { type: "reply_draft_changed", ticketId });
+}
+
+const saveReplyDraftTool = defineTool({
+  name: "save_reply_draft",
+  title: "Draft a reply",
+  description:
+    "Saves a reply as your draft on a conversation, without sending it: the customer gets nothing. It waits in the conversation's reply box in the dashboard, " +
+    "where the teammate who connected you can edit and send it. Only they see it. There is one draft per conversation, so this replaces the one there; " +
+    "get_conversation shows it. An empty body removes the draft. The body is Markdown. Leave out the email signature: it's added when the reply is sent.",
+  input: z.object({
+    conversationId,
+    body: z.string().trim().max(20_000).describe("The reply, in Markdown. Empty removes the draft."),
+  }),
+  readOnly: false,
+  destructive: true,
+  openWorld: false,
+  permission: "workTickets",
+  run: async (context, input) => {
+    const draft = await saveReplyDraft(context.db, context.member, input.conversationId, { kind: "reply", body: input.body }, context.now);
+    await announceDraft(context, input.conversationId);
+    return { conversationId: input.conversationId, draft };
+  },
 });
 
 const addMessage = defineTool({
@@ -86,7 +120,7 @@ const addMessage = defineTool({
   description:
     "Adds a message to a conversation. A reply goes to the customer: by email, or into the live chat while one is open, signed with your email signature, " +
     "and a closed conversation then moves to pending. A note is internal: only teammates see it, and the status stays as it is. " +
-    "The body is Markdown.",
+    "Sending a reply also removes your draft of one. The body is Markdown.",
   input: newMessageSchema.pick({ kind: true }).extend({
     conversationId,
     body: z.string().trim().min(1).max(20_000).describe("The message, in Markdown."),
@@ -95,8 +129,11 @@ const addMessage = defineTool({
   destructive: true,
   openWorld: true,
   permission: "workTickets",
-  run: ({ env, db, member, now }, input) => {
-    return addAgentMessage(env, db, member, input.conversationId, { kind: input.kind, body: input.body, attachmentIds: [] }, now);
+  run: async (context, input) => {
+    const { env, db, member, now } = context;
+    const message = await addAgentMessage(env, db, member, input.conversationId, { kind: input.kind, body: input.body, attachmentIds: [] }, now);
+    await announceDraft(context, input.conversationId);
+    return message;
   },
 });
 
@@ -140,4 +177,12 @@ const trashConversation = defineTool({
   },
 });
 
-export const conversationTools: McpTool[] = [listConversations, searchConversations, getConversation, addMessage, updateConversation, trashConversation];
+export const conversationTools: McpTool[] = [
+  listConversations,
+  searchConversations,
+  getConversation,
+  saveReplyDraftTool,
+  addMessage,
+  updateConversation,
+  trashConversation,
+];

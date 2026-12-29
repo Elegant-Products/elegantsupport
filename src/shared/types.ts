@@ -360,6 +360,18 @@ export interface Ticket extends TicketSummary {
   messages: Message[];
 }
 
+/** What the composer holds before it's sent. Files aren't part of it: they stay in the open dashboard. */
+export interface ReplyDraftInput {
+  kind: "reply" | "note";
+  /** Markdown. An empty body means there is no draft. */
+  body: string;
+}
+
+/** A teammate's unsent reply or note on a ticket. Only they see it. */
+export interface ReplyDraft extends ReplyDraftInput {
+  updatedAt: string;
+}
+
 /** "chats" holds open live chats: waiting ones first, longest wait first, then active ones. */
 /** Every view but Snoozed leaves snoozed tickets out. */
 export type InboxView = "unassigned" | "chats" | "mine" | "ai" | "all" | "pending" | "snoozed" | "closed";
@@ -459,6 +471,8 @@ export interface TicketPresence {
 /** Pushed to the dashboard as things happen, over the Worker's event stream (Server-Sent Events). */
 export type LiveEvent =
   | { type: "ticket_changed"; ticketId: Id }
+  /** An app connected over MCP saved or cleared your draft on a ticket. Sent only to the teammate whose draft it is. */
+  | { type: "reply_draft_changed"; ticketId: Id }
   /** The customer started or stopped typing in a live chat. It carries the answer, so nothing is fetched again. */
   | { type: "customer_typing"; ticketId: Id; typing: boolean }
   | { type: "chat_arrived"; ticketId: Id; customerName: string }

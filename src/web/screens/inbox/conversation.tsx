@@ -2,7 +2,7 @@ import { useEffect, useRef, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { AlertTriangle, FileWarning, MessagesSquare, StickyNote } from "lucide-react";
 import type { Message, Ticket, TicketRef } from "../../../shared/types";
-import { useAgents, useMailboxes, useTicket } from "../../api/queries";
+import { useAgents, useMailboxes, useReplyDraft, useTicket } from "../../api/queries";
 import { AttachmentList } from "../../components/attachment";
 import { ButtonLink } from "../../components/button";
 import { LinkedText } from "../../components/linked-text";
@@ -30,6 +30,8 @@ import { InboxSetupChecklist } from "../../setup/setup-page";
 export function Conversation({ ticketId }: { ticketId: string | undefined }) {
   const { t } = useTranslation("inbox");
   const ticket = useTicket(ticketId);
+  // Loaded before the composer shows, so a saved draft never arrives on top of what the agent started typing.
+  const replyDraft = useReplyDraft(ticketId);
   useReadTicketNotifications(ticket.data?.id);
 
   if (!ticketId) {
@@ -42,7 +44,7 @@ export function Conversation({ ticketId }: { ticketId: string | undefined }) {
     );
   }
 
-  if (ticket.isPending) {
+  if (ticket.isPending || replyDraft.isPending) {
     return <ConversationSkeleton />;
   }
 
@@ -75,7 +77,7 @@ export function Conversation({ ticketId }: { ticketId: string | undefined }) {
     <ConversationColumn>
       <TicketHeader ticket={ticket.data} />
       <Thread ticket={ticket.data} />
-      <Composer key={ticket.data.id} ticket={ticket.data} />
+      <Composer key={ticket.data.id} ticket={ticket.data} savedDraft={replyDraft.data ?? null} />
     </ConversationColumn>
   );
 }
