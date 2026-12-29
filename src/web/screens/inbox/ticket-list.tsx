@@ -1,9 +1,9 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { Link, useNavigate } from "react-router";
 import { useTranslation } from "react-i18next";
-import { AlarmClock, PartyPopper, SearchX, SquarePen, X } from "lucide-react";
+import { AlarmClock, PartyPopper, PencilLine, SearchX, SquarePen, X } from "lucide-react";
 import type { Tag, TicketFilter, TicketSummary } from "../../../shared/types";
-import { useInboxCounts, useTags, useTickets } from "../../api/queries";
+import { useDraftTicketIds, useInboxCounts, useTags, useTickets } from "../../api/queries";
 import { Badge, PriorityBadge, TagChip } from "../../components/badges";
 import { TextInput } from "../../components/fields";
 import { IconButton } from "../../components/button";
@@ -192,6 +192,8 @@ function ListBody({ filter, selectedTicketId, tickets, tags, selection, isPendin
   const { t } = useTranslation("inbox");
   // While the counts load or if they fail, an empty view keeps its usual text.
   const counts = useInboxCounts();
+  // The labels are an extra: if they fail to load, the list shows without them.
+  const draftTicketIds = useDraftTicketIds();
   const neverHadConversations = counts.data?.hasConversations === false;
 
   if (isPending) {
@@ -223,6 +225,7 @@ function ListBody({ filter, selectedTicketId, tickets, tags, selection, isPendin
             tags={tags}
             selected={ticket.id === selectedTicketId}
             ticked={selection.isSelected(ticket.id)}
+            hasDraft={draftTicketIds.data?.includes(ticket.id) ?? false}
             checkboxShown={selecting}
             to={inboxPath(filter, ticket.id)}
           />
@@ -239,6 +242,17 @@ function SnoozedChip({ until }: { until: string }) {
     <Badge>
       <AlarmClock className="size-3" aria-hidden="true" />
       {t("snooze.badge", { time: formatDateTime(until) })}
+    </Badge>
+  );
+}
+
+/** On a ticket with an unsent reply or note of yours. */
+function DraftChip() {
+  const { t } = useTranslation("inbox");
+  return (
+    <Badge tone="info">
+      <PencilLine className="size-3" aria-hidden="true" />
+      {t("list.draft")}
     </Badge>
   );
 }
@@ -281,11 +295,13 @@ interface TicketRowProps {
   selected: boolean;
   /** Ticked for a bulk action. */
   ticked: boolean;
+  /** The signed-in agent has an unsent reply or note on it. */
+  hasDraft: boolean;
   checkboxShown: boolean;
   to: string;
 }
 
-function TicketRow({ ticket, tags, selected, ticked, checkboxShown, to }: TicketRowProps) {
+function TicketRow({ ticket, tags, selected, ticked, hasDraft, checkboxShown, to }: TicketRowProps) {
   const { t } = useTranslation("inbox");
   const ticketTags = tags.filter((tag) => ticket.tagIds.includes(tag.id));
   const since = waitingSince(ticket);
@@ -294,7 +310,9 @@ function TicketRow({ ticket, tags, selected, ticked, checkboxShown, to }: Ticket
   const presence = customerOnline ? { online: true, label: t("chat.presence.online") } : null;
   const unreadLabel = ticket.unread ? t("list.unread") : undefined;
   const loudPriority = ticket.priority === "high" || ticket.priority === "urgent";
-  const showBadges = ticketTags.length > 0 || loudPriority || since !== null || ticket.snoozedUntil !== null;
+  // The open ticket shows its draft in the reply box, so its row doesn't change height while the agent types.
+  const showDraft = hasDraft && !selected;
+  const showBadges = showDraft || ticketTags.length > 0 || loudPriority || since !== null || ticket.snoozedUntil !== null;
 
   return (
     <Link
@@ -318,6 +336,7 @@ function TicketRow({ ticket, tags, selected, ticked, checkboxShown, to }: Ticket
         <p className="line-clamp-2 text-[13px] text-muted">{ticket.preview}</p>
         {showBadges ? (
           <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
+            {showDraft ? <DraftChip /> : null}
             {since ? <WaitingChip since={since} /> : null}
             {ticket.snoozedUntil ? <SnoozedChip until={ticket.snoozedUntil} /> : null}
             <PriorityBadge priority={ticket.priority} />

@@ -60,7 +60,8 @@ export const keys = {
   ticketList: (filter: TicketFilter) => ["tickets", "list", filter] as QueryKey,
   ticket: (ticketId: Id) => ["tickets", "detail", ticketId] as QueryKey,
   // Not under "tickets": a ticket changes often, and its draft only when this agent writes.
-  replyDraft: (ticketId: Id) => ["reply-drafts", ticketId] as QueryKey,
+  replyDraft: (ticketId: Id) => ["reply-drafts", "detail", ticketId] as QueryKey,
+  draftTicketIds: ["reply-drafts", "ticket-ids"] as QueryKey,
   savedReplies: ["saved-replies"] as QueryKey,
   customers: ["customers"] as QueryKey,
   customerList: (search: string) => ["customers", "list", search] as QueryKey,
@@ -491,13 +492,28 @@ export function useAddMessage() {
   });
 }
 
+/** The tickets the signed-in agent has a draft on. */
+export const useDraftTicketIds = () => useQuery({ queryKey: keys.draftTicketIds, queryFn: api.listDraftTicketIds });
+
 /** The signed-in agent's unsent reply or note on a ticket, or null. */
 export function useReplyDraft(ticketId: Id | undefined) {
   return useQuery({ queryKey: keys.replyDraft(ticketId ?? ""), queryFn: () => api.getReplyDraft(ticketId ?? ""), enabled: Boolean(ticketId) });
 }
 
+/** The tickets with a draft once this one gains or loses its own. Undefined until the list has loaded. */
+function withDraftOn(ticketIds: Id[] | undefined, ticketId: Id, hasDraft: boolean): Id[] | undefined {
+  if (ticketIds === undefined) {
+    return undefined;
+  }
+  const others = ticketIds.filter((id) => id !== ticketId);
+  if (hasDraft) {
+    return [...others, ticketId];
+  }
+  return others;
+}
+
 /**
- * Saves the draft. The cache has it straight away, so leaving the ticket and coming back
+ * Saves the draft. The cache, and the Draft label in the list, have it straight away, so leaving the ticket and coming back
  * shows it before the server answers. One ticket's saves run in order, so an older one
  * never lands on top of a newer one.
  */
@@ -511,7 +527,10 @@ export function useSaveReplyDraft(ticketId: Id) {
       await queryClient.cancelQueries({ queryKey: draftKey });
       const saved: ReplyDraft | null = draft.body.trim() === "" ? null : { ...draft, updatedAt: new Date().toISOString() };
       queryClient.setQueryData(draftKey, saved);
+      await queryClient.cancelQueries({ queryKey: keys.draftTicketIds });
+      queryClient.setQueryData<Id[]>(keys.draftTicketIds, (ticketIds) => withDraftOn(ticketIds, ticketId, saved !== null));
     },
+    onError: () => queryClient.invalidateQueries({ queryKey: keys.draftTicketIds }),
   });
 }
 
@@ -653,6 +672,7 @@ export function useLiveEvents(onEvent: (event: LiveEvent) => void) {
         showCustomerTyping(queryClient, event.ticketId, event.typing);
       } else if (event.type === "reply_draft_changed") {
         void queryClient.invalidateQueries({ queryKey: keys.replyDraft(event.ticketId) });
+        void queryClient.invalidateQueries({ queryKey: keys.draftTicketIds });
       } else {
         void queryClient.invalidateQueries({ queryKey: keys.tickets });
         void queryClient.invalidateQueries({ queryKey: keys.inboxCounts });

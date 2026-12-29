@@ -169,6 +169,8 @@ export interface ApiClient {
   bulkUpdateTickets(ticketIds: Id[], change: BulkTicketChange): Promise<BulkTicketResult>;
   /** Adds a reply or note. `attachmentIds` are files uploaded with uploadAttachment first. A reply that goes by email gets the agent's signature. */
   addMessage(ticketId: Id, input: NewMessageInput): Promise<Message>;
+  /** The tickets the signed-in agent has a draft on. */
+  listDraftTicketIds(): Promise<Id[]>;
   /** The signed-in agent's unsent reply or note on the ticket, or null. Only they see it. */
   getReplyDraft(ticketId: Id): Promise<ReplyDraft | null>;
   /** Replaces their draft; an empty body removes it. Sending a message removes it too. */

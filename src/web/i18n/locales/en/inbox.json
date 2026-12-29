@@ -21,6 +21,7 @@
     "count_one": "{{count}} ticket",
     "count_other": "{{count}} tickets",
     "unread": "Unread",
+    "draft": "Draft",
     "searchingFor": "Results for “{{search}}”",
     "clearSearch": "Clear search",
     "filteredBy": "Filtered by {{name}}",

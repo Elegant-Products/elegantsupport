@@ -7,7 +7,7 @@ import { bulkUpdateTickets } from "../domain/bulk";
 import { startConversation } from "../domain/conversations";
 import { mergeTicket } from "../domain/merge";
 import { addAgentMessage } from "../domain/replies";
-import { getReplyDraft, saveReplyDraft } from "../domain/reply-drafts";
+import { getReplyDraft, listDraftTicketIds, saveReplyDraft } from "../domain/reply-drafts";
 import { getInboxCounts, listTickets, openTicket, updateTicket } from "../domain/tickets";
 import type { AppEnv } from "../env";
 import {
@@ -45,6 +45,11 @@ ticketRoutes.get("/tickets", canWorkTickets, queryParams(ticketListSchema), asyn
 
 ticketRoutes.get("/inbox/counts", canWorkTickets, async (context) => {
   return context.json(await getInboxCounts(context.var.db, context.var.member));
+});
+
+/** The ids of the tickets the signed-in teammate has a draft on. */
+ticketRoutes.get("/inbox/drafts", canWorkTickets, async (context) => {
+  return context.json(await listDraftTicketIds(context.var.db, context.var.member));
 });
 
 ticketRoutes.get("/tickets/:ticketId", canWorkTickets, async (context) => {

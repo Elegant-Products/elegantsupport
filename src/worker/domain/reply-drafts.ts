@@ -21,6 +21,15 @@ export async function getReplyDraft(db: Db, member: SignedInMember, ticketId: Id
   return draft ?? null;
 }
 
+/** The tickets the teammate has a draft on, for the label in their ticket list. */
+export async function listDraftTicketIds(db: Db, member: SignedInMember): Promise<Id[]> {
+  const rows = await db
+    .select({ ticketId: replyDrafts.ticketId })
+    .from(replyDrafts)
+    .where(and(eq(replyDrafts.workspaceId, member.workspace.id), eq(replyDrafts.agentId, member.agent.id)));
+  return rows.map((row) => row.ticketId);
+}
+
 /** Replaces the teammate's draft on the ticket. An empty body removes it. */
 export async function saveReplyDraft(db: Db, member: SignedInMember, ticketId: Id, input: ReplyDraftInput, now: Date): Promise<ReplyDraft | null> {
   const ticket = await getTicketSummary(db, member.workspace.id, ticketId);

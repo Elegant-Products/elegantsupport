@@ -394,6 +394,7 @@ describe("MCP tools", () => {
     const { workspaceId, cookie } = await signedInAs("agent");
     const ticketId = await addTicket(workspaceId);
     const { access_token: token } = await connectApp(cookie);
+    const draftTicketIds = async (as: string) => (await callApi("/inbox/drafts", withCookie(as))).json();
     const readDraft = async () => (await callApi(`/tickets/${ticketId}/draft`, withCookie(cookie))).json();
 
     const before = (await callTool(token, "get_conversation", { conversationId: ticketId })).value as unknown as Ticket;
@@ -406,14 +407,18 @@ describe("MCP tools", () => {
     expect(after).toMatchObject({ messageCount: before.messageCount, draft: { body: "You can have the **refund**." } });
 
     const teammate = await addAgent(workspaceId, { roleId: "agent" });
-    const theirs = await callApi(`/tickets/${ticketId}/draft`, withCookie(await signInAs(teammate)));
+    const teammateCookie = await signInAs(teammate);
+    const theirs = await callApi(`/tickets/${ticketId}/draft`, withCookie(teammateCookie));
     expect(await theirs.json()).toBeNull();
+    expect(await draftTicketIds(cookie)).toEqual([ticketId]);
+    expect(await draftTicketIds(teammateCookie)).toEqual([]);
 
     // A note leaves the reply's draft; sending the reply removes it.
     await callTool(token, "add_message", { conversationId: ticketId, kind: "note", body: "Checked." });
     expect(await readDraft()).toMatchObject({ kind: "reply" });
     await callTool(token, "add_message", { conversationId: ticketId, kind: "reply", body: "Done." });
     expect(await readDraft()).toBeNull();
+    expect(await draftTicketIds(cookie)).toEqual([]);
 
     await callTool(token, "save_reply_draft", { conversationId: ticketId, body: "Again" });
     await callTool(token, "save_reply_draft", { conversationId: ticketId, body: "" });

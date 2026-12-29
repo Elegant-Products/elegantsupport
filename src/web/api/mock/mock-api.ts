@@ -301,6 +301,7 @@ export function createMockApi(): ApiClient {
         }
         return message;
       }),
+    listDraftTicketIds: () => respond("listDraftTicketIds", () => [...replyDrafts.keys()]),
     getReplyDraft: (ticketId) => respond("getReplyDraft", () => replyDrafts.get(ticketId) ?? null),
     saveReplyDraft: (ticketId, { kind, body }) =>
       respond("saveReplyDraft", () => {
