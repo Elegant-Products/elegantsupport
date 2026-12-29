@@ -92,6 +92,20 @@ describe("the help centre's pages", () => {
     expect((await page("/articles/paying-by-card-or-bank")).status).toBe(404);
   });
 
+  it("send an address with a slash at the end to the page without it, on this site only", async () => {
+    const moves = [
+      ["/", "/help"],
+      ["/articles/install/", "/help/articles/install"],
+      ["/collections/billing/?from=email", "/help/collections/billing?from=email"],
+      ["//example.com/", "/help/example.com"],
+    ];
+    for (const [path, newAddress] of moves) {
+      const response = await callHelpCentre(path, { redirect: "manual" });
+      expect(response.status).toBe(301);
+      expect(response.headers.get("Location")).toBe(newAddress);
+    }
+  });
+
   it("list every public page in the sitemap, with when it last changed, and nothing private", async () => {
     const collection = await addKbCategory(workspaceId, { name: "Sitemap" });
     const empty = await addKbCategory(workspaceId, { name: "Nothing yet" });

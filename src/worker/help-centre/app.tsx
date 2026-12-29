@@ -87,13 +87,16 @@ function keepPrivate(context: HelpCentreContext): void {
   context.header("X-Robots-Tag", "noindex");
 }
 
+/** A page's path from its address, without /help. One slash at the start: a path like "//example.com" would lead to another site. */
+function pagePathOf(url: URL): string {
+  return url.pathname.slice(HELP_CENTRE_ROUTE.length).replace(/^\/+/, "/");
+}
+
 /** The page a preview link opened, without the token in its address. */
 function addressWithoutToken(requestUrl: string, page: PageContext): string {
   const url = new URL(requestUrl);
   url.searchParams.delete(PREVIEW_PARAM);
-  // One slash at the start: a path like "//example.com" would lead to another site.
-  const path = url.pathname.slice(HELP_CENTRE_ROUTE.length).replace(/^\/+/, "/");
-  return `${pageLink(page, path)}${url.search}`;
+  return `${pageLink(page, pagePathOf(url))}${url.search}`;
 }
 
 /** A preview link: its token goes into the preview cookie, then the same page again without it. */
@@ -337,6 +340,16 @@ helpCentreApp.post("/contact", async (context) => {
     throw error;
   }
   return sendPage(context, <ContactSentPage page={page} email={values.email} />);
+});
+
+/** An address with a slash at the end moves for good to the page without it. */
+helpCentreApp.get("*", (context, next) => {
+  const url = new URL(context.req.url);
+  if (!url.pathname.endsWith("/")) {
+    return next();
+  }
+  const path = pagePathOf(url).replace(/\/+$/, "");
+  return Promise.resolve(context.redirect(`${pageLink(context.var.page, path)}${url.search}`, 301));
 });
 
 helpCentreApp.all("*", (context) => notFoundPage(context));
