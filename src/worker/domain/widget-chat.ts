@@ -215,7 +215,7 @@ export async function uploadWidgetFile(env: Env, db: Db, workspaceId: Id, file: 
   return { id: stored.id, fileName: stored.fileName, sizeBytes: stored.sizeBytes, contentType: stored.contentType };
 }
 
-/** The customer writes in the chat. Like every customer message it goes through addCustomerMessage: the inbox updates, rules run and the assignee hears about it. */
+/** The customer writes in the chat. Like every customer message it goes through addCustomerMessage: the inbox updates, rules run and the assignee, or the whole chat team while there is none, hears about it. */
 export async function sendWidgetMessage(env: Env, db: Db, session: ChatSession, input: WidgetMessageInput, now: Date): Promise<WidgetChat> {
   const ticket = await loadChatTicket(db, session);
   if (hasEnded(ticket)) {

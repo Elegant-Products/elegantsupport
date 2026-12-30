@@ -5,6 +5,7 @@ import { runTogether, type Db, type Statement } from "../db/client";
 import { customers, tickets } from "../db/schema";
 import { runAutomations } from "../hooks/automations";
 import { notifyAgent, publishLiveEvent } from "../hooks/realtime";
+import { notifyAnsweringAgents } from "./chat-team";
 import { endSnooze } from "./snooze";
 import { emitConversationEvent } from "./ticket-effects";
 import { getTicketSummary } from "./ticket-records";
@@ -73,9 +74,14 @@ function reopenStatements(db: Db, workspaceId: Id, ticket: TicketSummary, now: D
   return [reopen, ...event];
 }
 
-/** The assignee hears about the message: that it reopened their ticket, or just that it came in. */
-async function tellAssignee(env: Env, db: Db, workspaceId: Id, ticket: TicketSummary, authorName: string, body: string, reopened: boolean): Promise<void> {
-  if (ticket.assignee.kind !== "agent") {
+/**
+ * The assignee hears about the message: that it reopened their ticket, or just that it came in.
+ * A chat nobody has taken has a customer waiting, so everyone who answers chats hears instead.
+ */
+async function tellAgents(env: Env, db: Db, workspaceId: Id, ticket: TicketSummary, authorName: string, body: string, reopened: boolean): Promise<void> {
+  const { assignee } = ticket;
+  const isUntakenChat = ticket.channel === "chat" && assignee.kind === "none";
+  if (assignee.kind !== "agent" && !isUntakenChat) {
     return;
   }
   let kind: NotificationKind = "customer_message";
@@ -84,7 +90,12 @@ async function tellAssignee(env: Env, db: Db, workspaceId: Id, ticket: TicketSum
     kind = "ticket_reopened";
     title = `${authorName} replied to a closed ticket`;
   }
-  await notifyAgent(env, db, workspaceId, { agentId: ticket.assignee.agentId, kind, ticketId: ticket.id, title, body: firstLine(body) });
+  const notification = { kind, ticketId: ticket.id, title, body: firstLine(body) };
+  if (assignee.kind === "agent") {
+    await notifyAgent(env, db, workspaceId, { ...notification, agentId: assignee.agentId });
+    return;
+  }
+  await notifyAnsweringAgents(env, db, workspaceId, notification);
 }
 
 /** A saved customer message, with what announceCustomerMessage needs to know about the ticket before it. */
@@ -150,7 +161,7 @@ export async function saveCustomerMessage(db: Db, workspaceId: Id, ticketId: Id,
   return { messageId: added.messageId, ticket, authorName: author.name, body: input.body, reopened: reopens, isReply };
 }
 
-/** Runs the rules a saved message sets off, emits its webhook events and tells the assignee and open dashboards. */
+/** Runs the rules a saved message sets off, emits its webhook events and tells its agents and open dashboards. */
 export async function announceCustomerMessage(env: Env, db: Db, workspaceId: Id, saved: SavedCustomerMessage): Promise<void> {
   const before = saved.ticket;
   const after = await getTicketSummary(db, workspaceId, before.id);
@@ -162,6 +173,6 @@ export async function announceCustomerMessage(env: Env, db: Db, workspaceId: Id,
     await runAutomations(env, db, workspaceId, "customer_replied", before.id);
     await emitConversationEvent(env, db, workspaceId, "conversation.customer_replied", after, { messageId: saved.messageId });
   }
-  await tellAssignee(env, db, workspaceId, after, saved.authorName, saved.body, saved.reopened);
+  await tellAgents(env, db, workspaceId, after, saved.authorName, saved.body, saved.reopened);
   await publishLiveEvent(env, workspaceId, { type: "ticket_changed", ticketId: before.id });
 }

@@ -22,7 +22,7 @@
     },
     "customer_message": {
       "label": "Customer replies",
-      "description": "A customer writes on a ticket or chat assigned to you."
+      "description": "A customer writes on a ticket or chat assigned to you, or on an unassigned chat."
     },
     "ticket_assigned": {
       "label": "Assigned to me",
@@ -34,7 +34,7 @@
     },
     "ticket_reopened": {
       "label": "Reopened tickets",
-      "description": "A customer replies to a closed ticket assigned to you."
+      "description": "A customer replies to a closed ticket assigned to you, or to an unassigned closed chat."
     },
     "snooze_ended": {
       "label": "Snoozes ending",

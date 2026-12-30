@@ -200,6 +200,26 @@ describe("the open chat", () => {
     expect(ticket.messageCount).toBe(3);
   });
 
+  it("alerts everyone who answers chats to a follow-up until someone takes the chat, then only them", async () => {
+    const { workspaceId, cookie, embedKey } = await widgetWorkspace();
+    const teammateCookie = await signInAs(await addAgent(workspaceId));
+    const { token } = await startChat(embedKey);
+    const ticketId = await chatTicketId(token);
+    const followUps = async (agentCookie: string) => {
+      const notified = (await (await callApi("/notifications", withCookie(agentCookie))).json()) as Array<{ kind: string; body: string }>;
+      return notified.filter((notification) => notification.kind === "customer_message").map((notification) => notification.body);
+    };
+
+    await callWidget("/widget/chat/messages", "POST", { body: "Anyone there?", attachmentIds: [] }, { token });
+    expect(await followUps(cookie)).toEqual(["Anyone there?"]);
+    expect(await followUps(teammateCookie)).toEqual(["Anyone there?"]);
+
+    await callApi(`/tickets/${ticketId}/chat/accept`, jsonRequest("POST", {}, cookie));
+    await callWidget("/widget/chat/messages", "POST", { body: "Thanks!", attachmentIds: [] }, { token });
+    expect((await followUps(cookie)).sort()).toEqual(["Anyone there?", "Thanks!"]);
+    expect(await followUps(teammateCookie)).toEqual(["Anyone there?"]);
+  });
+
   it("marks the AI teammate's replies as the AI's", async () => {
     const { workspaceId, embedKey } = await widgetWorkspace();
     const { token } = await startChat(embedKey);

@@ -498,10 +498,10 @@ export type LiveRecords = "tags" | "savedReplies" | "trash";
 /**
  * What a notification is about:
  * - "chat_started": a customer started a chat from the website widget.
- * - "customer_message": a customer wrote on a ticket or chat assigned to you.
+ * - "customer_message": a customer wrote on a ticket or chat assigned to you, or on a chat nobody has taken.
  * - "ticket_assigned": a ticket was assigned to you.
  * - "mention": a teammate @mentioned you in an internal note.
- * - "ticket_reopened": a customer replied to a closed ticket assigned to you, which reopened it.
+ * - "ticket_reopened": a customer replied to a closed ticket assigned to you, or a closed chat nobody has taken, which reopened it.
  * - "snooze_ended": a ticket assigned to you came back from Snoozed.
  * - "rating_bad": a customer rated a conversation assigned to you as Bad.
  */

@@ -1,9 +1,8 @@
 import type { Id, StoredWidgetSettings, WidgetChatSession, WidgetContactMessage } from "../../shared/types";
 import { runTogether, type Db } from "../db/client";
-import { notifyAgent } from "../hooks/realtime";
 import { runAfterAnswer } from "../lib/after-answer";
 import { RequestError } from "../lib/errors";
-import { answeringAgents } from "./chat-team";
+import { notifyAnsweringAgents } from "./chat-team";
 import { checkedFormValues } from "./contact-form";
 import { announceCustomerConversation, saveCustomerConversation, type CustomerConversation } from "./customer-conversations";
 import { getTicketSummary } from "./ticket-records";
@@ -74,7 +73,5 @@ async function announceChat(env: Env, db: Db, workspaceId: Id, conversation: Cus
   const { ticketId } = conversation;
   const { subject } = await getTicketSummary(db, workspaceId, ticketId);
   const title = `${conversation.customer.name} started a chat`;
-  for (const agent of await answeringAgents(db, workspaceId)) {
-    await notifyAgent(env, db, workspaceId, { agentId: agent.id, kind: "chat_started", ticketId, title, body: subject });
-  }
+  await notifyAnsweringAgents(env, db, workspaceId, { kind: "chat_started", ticketId, title, body: subject });
 }
