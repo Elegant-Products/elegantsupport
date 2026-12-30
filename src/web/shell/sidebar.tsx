@@ -10,6 +10,7 @@ import { ShortcutHint } from "../shortcuts/shortcut-hint";
 import { SetupSidebarLink } from "../setup/setup-sidebar-link";
 import { BrandMark } from "./brand-mark";
 import { devToolsAvailable } from "../lib/dev-tools";
+import { IconCount, InlineCount } from "./side-counts";
 import { footerRowClasses, itemTitleClasses, navItemClasses } from "./sidebar-classes";
 import { useSidebarCollapsed } from "./use-sidebar";
 import { WorkspaceTitle } from "./workspace-title";
@@ -102,7 +103,7 @@ function SidebarItem({ item }: { item: NavItem }) {
       <NavLink to={item.path} className={({ isActive }) => navItemClasses(isActive)}>
         <span className="relative flex shrink-0">
           <Icon className="size-[18px]" />
-          {showCount ? <IconCount count={unassigned} /> : null}
+          {showCount ? <IconCount count={unassigned} railOnly /> : null}
         </span>
         <span className={itemTitleClasses}>{t(item.labelKey)}</span>
         {showCount ? <InlineCount count={unassigned} /> : null}
@@ -110,23 +111,6 @@ function SidebarItem({ item }: { item: NavItem }) {
       </NavLink>
       {isOpen && Subnav ? <Subnav /> : null}
     </Fragment>
-  );
-}
-
-/** The inbox's unassigned count at the end of the row, full width only. */
-function InlineCount({ count }: { count: number }) {
-  return <span className="rounded-full bg-white px-1.5 text-[11px] leading-5 font-semibold text-deep tabular-nums rail:hidden">{count}</span>;
-}
-
-/** The same count on the icon's top-right corner, on the rail only. */
-function IconCount({ count }: { count: number }) {
-  return (
-    <span
-      aria-hidden="true"
-      className="absolute -top-1.5 -right-2.5 hidden h-4 min-w-4 items-center justify-center rounded-full bg-white px-1 text-[10px] leading-none font-semibold text-deep tabular-nums rail:flex"
-    >
-      {count}
-    </span>
   );
 }
 

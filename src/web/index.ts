@@ -75,5 +75,6 @@ export { AuthCard } from "./screens/auth/auth-card";
 export { PasswordRules } from "./screens/auth/password-rules";
 export { builtInRoleName, roleLabel } from "./screens/people/staff/roles";
 export { BrandMark } from "./shell/brand-mark";
+export { IconCount } from "./shell/side-counts";
 export { WorkspaceTitle } from "./shell/workspace-title";
 export { useTrashActions, type TrashTarget } from "./trash/use-trash-actions";
