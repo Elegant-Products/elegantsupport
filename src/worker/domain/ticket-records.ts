@@ -71,10 +71,14 @@ function toMergedInto(row: SummaryRow): TicketRef | null {
   return { id: row.ticket.mergedIntoTicketId, number: row.mergedIntoNumber };
 }
 
-/** A reply to an emailed ticket goes to the address itself; any other channel needs the code the widget emails. */
+/**
+ * An emailed ticket's customer wrote from the address, unless it was only in the email's
+ * Reply-To, where a website form puts what its visitor typed. Any other channel needs the
+ * code the widget emails.
+ */
 function isCustomerEmailConfirmed(row: SummaryRow): boolean {
   if (row.ticket.channel === "email") {
-    return true;
+    return !row.ticket.customerFromReplyTo;
   }
   return row.visitorVerifiedEmail !== null && row.visitorVerifiedEmail.toLowerCase() === row.customerEmail.toLowerCase();
 }

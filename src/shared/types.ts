@@ -260,8 +260,9 @@ export interface TicketSummary {
   /** When it was moved to Trash; null while it isn't in Trash. */
   trashedAt: string | null;
   /**
-   * Whether the customer has shown the address is theirs: the ticket came by email, or the
-   * widget's visitor typed the code sent to it. An address typed into a chat or form proves nothing.
+   * Whether the customer has shown the address is theirs: the ticket came by email from it, or
+   * the widget's visitor typed the code sent to it. An address typed into a chat or form proves
+   * nothing, and neither does an email's Reply-To, where website forms put it.
    */
   customerEmailConfirmed: boolean;
 }
@@ -339,7 +340,7 @@ export interface Message {
   signature: string | null;
   /** Whether an email reply reached the customer. Null for everything that doesn't go by email, and for a reply not sent yet. */
   delivery: MessageDelivery | null;
-  /** The address a customer's email came from when it isn't the ticket customer's own (someone else on the thread, or a forged sender). Null otherwise. */
+  /** The address a customer's email came from when it isn't the ticket customer's own (someone else on the thread, a forged sender, or a website form that names the customer in Reply-To). Null otherwise. */
   sentBy: string | null;
   /** A customer's email whose original is kept, so it can be read as it was sent (readOriginalEmail). */
   hasOriginalEmail: boolean;

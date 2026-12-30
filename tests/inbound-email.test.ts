@@ -3,6 +3,7 @@ import { and, asc, eq, sql } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import type { OriginalEmail } from "../src/shared/types";
 import { attachments, customers, emailMessages, mailboxes, messages, tickets } from "../src/worker/db/schema";
+import { mayEmailAutomatically } from "../src/worker/domain/automatic-replies";
 import { getFullTicket } from "../src/worker/domain/ticket-records";
 import { splitLinks } from "../src/shared/links";
 import { htmlToText, withoutQuotedHistory } from "../src/worker/email/reply-text";
@@ -78,6 +79,52 @@ describe("an email to a mailbox", () => {
     expect(stored[0]).toMatchObject({ fileName: "screenshot.png", contentType: "image/png", width: 1, height: 1 });
     expect(stored[0].storageKey.startsWith(`${workspaceId}/attachments/`)).toBe(true);
     expect(await env.FILES.get(stored[0].storageKey)).not.toBeNull();
+  });
+});
+
+describe("a website form's email, with the visitor in Reply-To", () => {
+  const FORM_SENDER = "David Frank via Acme <contact@acme-site.example>";
+  const FORM_BODY = "Reason: Something else\nFrom: David Frank <david@example.com>\n\nI can't log in.";
+
+  it("starts the visitor's ticket with the whole message, and says which address sent it", async () => {
+    const workspaceId = await addWorkspace();
+    const mailbox = await addMailbox(workspaceId);
+    await customerWrites(mailbox, { from: FORM_SENDER, headers: ["Reply-To: David Frank <David@Example.com>"], body: FORM_BODY });
+    await customerWrites(mailbox, { from: FORM_SENDER, headers: ["Reply-To: Tim Cole <tim@example.com>"] });
+
+    const people = await db.select().from(customers).where(eq(customers.workspaceId, workspaceId));
+    expect(people.map((person) => person.email).sort()).toEqual(["david@example.com", "tim@example.com"]);
+    const david = people.find((person) => person.email === "david@example.com");
+    const ticket = (await ticketsOf(workspaceId)).find((row) => row.customerId === david?.id);
+    const full = await getFullTicket(db, workspaceId, ticket?.id ?? "");
+    expect(full).toMatchObject({ customerName: "David Frank", customerEmailConfirmed: false });
+    expect(full.messages[0]).toMatchObject({ authorName: "David Frank", sentBy: "contact@acme-site.example", body: FORM_BODY });
+  });
+
+  it("gets no automatic reply until the visitor has written in from the address", async () => {
+    const workspaceId = await addWorkspace();
+    const mailbox = await addMailbox(workspaceId);
+    const formEmail = { from: FORM_SENDER, headers: ["Reply-To: david@example.com"] };
+    await customerWrites(mailbox, { ...formEmail, messageId: "form@example.com" });
+    const [ticket] = await ticketsOf(workspaceId);
+    const summary = await getFullTicket(db, workspaceId, ticket.id);
+    expect(await mayEmailAutomatically(db, workspaceId, summary)).toBe("unverifiedAddress");
+
+    await customerWrites(mailbox, { from: "david@example.com", inReplyTo: "form@example.com" });
+    expect(await ticketsOf(workspaceId)).toHaveLength(1);
+    expect(await mayEmailAutomatically(db, workspaceId, summary)).toBe("yes");
+  });
+
+  it("goes by From when Reply-To repeats it or is one of our own mailboxes", async () => {
+    const workspaceId = await addWorkspace();
+    const mailbox = await addMailbox(workspaceId);
+    await customerWrites(mailbox, { from: "marco@example.com", headers: ["Reply-To: Marco@example.com"] });
+    await customerWrites(mailbox, { from: "marco@example.com", headers: [`Reply-To: ${mailbox.supportAddress}`] });
+    const people = await db.select().from(customers).where(eq(customers.workspaceId, workspaceId));
+    expect(people.map((person) => person.email)).toEqual(["marco@example.com"]);
+    for (const ticket of await ticketsOf(workspaceId)) {
+      expect(ticket.customerFromReplyTo).toBe(false);
+    }
   });
 });
 

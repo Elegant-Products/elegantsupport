@@ -29,6 +29,8 @@ export interface CustomerConversationInput {
   mailboxId?: Id;
   /** `name` may be empty: the customer then goes by the start of their address. */
   customer: { email: string; name: string };
+  /** The address an email came from, when the customer is its Reply-To instead; null otherwise. */
+  sentFrom: string | null;
   /** May be empty: the message's first line stands in. */
   subject: string;
   body: string;
@@ -187,6 +189,7 @@ function insertTicket(db: Db, workspaceId: Id, ticketId: Id, mailboxId: Id, cust
     unread: true,
     ...chatColumns(input.channel, now),
     turnstilePassed: input.turnstilePassed,
+    customerFromReplyTo: input.sentFrom !== null,
     widgetVisitorId: input.widgetVisitorId,
     snoozedUntil: null,
     mergedIntoTicketId: null,
@@ -213,7 +216,7 @@ export async function saveCustomerConversation(db: Db, workspaceId: Id, input: C
   const added = addThreadMessage(
     db,
     workspaceId,
-    { ticketId, kind: "customer", authorId: customer.id, authorName: customer.name, body: input.body, signature: null, senderEmail: null, files },
+    { ticketId, kind: "customer", authorId: customer.id, authorName: customer.name, body: input.body, signature: null, senderEmail: input.sentFrom, files },
     now,
   );
   await runTogether(db, [takeTicketNumber(db, workspaceId), insertTicket(db, workspaceId, ticketId, mailboxId, customer.id, input, now), ...added.statements]);

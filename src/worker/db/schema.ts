@@ -359,6 +359,8 @@ export const tickets = sqliteTable(
     chatCustomerTyping: integer("chat_customer_typing", { mode: "boolean" }).notNull(),
     /** The contact form or chat that started it passed Turnstile (domain/automatic-replies.ts). */
     turnstilePassed: integer("turnstile_passed", { mode: "boolean" }).notNull().default(false),
+    /** An email started it for its Reply-To address, not its sender: a website form's visitor. The address is unconfirmed. */
+    customerFromReplyTo: integer("customer_from_reply_to", { mode: "boolean" }).notNull().default(false),
     /** The website widget visitor who started it (domain/widget-visitors.ts); null for email and the help centre's form. */
     widgetVisitorId: text("widget_visitor_id").references(() => widgetVisitors.id, { onDelete: "set null" }),
     snoozedUntil: text("snoozed_until"),
@@ -424,7 +426,7 @@ export const messages = sqliteTable(
     deliveryProblem: text("delivery_problem"),
     /** Postmark's MessageID for the reply, which its bounce and spam complaint webhooks name. */
     providerMessageId: text("provider_message_id"),
-    /** A customer email's sender, when that isn't the ticket's customer (domain/customer-messages.ts). */
+    /** A customer email's sender, when that isn't the ticket's customer (domain/customer-messages.ts, domain/inbound-email.ts). */
     senderEmail: text("sender_email"),
     createdAt: text("created_at").notNull(),
   },

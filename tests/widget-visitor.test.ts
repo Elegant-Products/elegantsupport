@@ -64,6 +64,7 @@ async function emailTicket(workspaceId: string, email: string): Promise<string> 
       subject: "Invoice question",
       body: "Where is my invoice?",
       attachmentIds: [],
+      sentFrom: null,
       turnstilePassed: false,
       widgetVisitorId: null,
     },

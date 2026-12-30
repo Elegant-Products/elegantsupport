@@ -57,6 +57,7 @@ async function contactFormTicket(workspaceId: string, email: string, turnstilePa
     subject: "Hello",
     body: "Hello",
     attachmentIds: [],
+    sentFrom: null,
     turnstilePassed,
     widgetVisitorId: null,
   };

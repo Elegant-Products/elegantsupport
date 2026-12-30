@@ -176,6 +176,7 @@ describe("starting a conversation", () => {
         subject: "Thanks",
         body: "Thanks!",
         attachmentIds: [],
+        sentFrom: null,
         turnstilePassed: false,
         widgetVisitorId: null,
       },

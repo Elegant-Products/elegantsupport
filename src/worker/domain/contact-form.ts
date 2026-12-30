@@ -44,6 +44,7 @@ export async function receiveContactForm(
       subject: input.subject,
       body: input.message,
       attachmentIds: [],
+      sentFrom: null,
       turnstilePassed,
       widgetVisitorId,
     },

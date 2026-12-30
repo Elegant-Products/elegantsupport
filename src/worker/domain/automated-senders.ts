@@ -1,8 +1,8 @@
-import { and, asc, eq, isNotNull, isNull } from "drizzle-orm";
+import { and, asc, eq, isNotNull, isNull, or } from "drizzle-orm";
 import PostalMime from "postal-mime";
 import type { Id } from "../../shared/types";
 import type { Db } from "../db/client";
-import { emailMessages, messages } from "../db/schema";
+import { emailMessages, messages, tickets } from "../db/schema";
 
 /**
  * Whether a customer is really a program: a report, an alert or a newsletter that
@@ -34,12 +34,16 @@ export function isUnreadAddress(address: string): boolean {
   return NO_REPLY_ANYWHERE.test(localPart) || MAIL_SYSTEM_AT_START.test(localPart);
 }
 
-/** The first email in the ticket that came from the customer's own address, as kept in R2. Null when there is none. */
+/**
+ * The first email in the ticket that came from the customer's own address, or that started
+ * the ticket for its Reply-To address, as kept in R2. Null when there is none.
+ */
 async function firstEmailKey(db: Db, workspaceId: Id, ticketId: Id, customerId: Id): Promise<string | null> {
   const [first] = await db
     .select({ storageKey: emailMessages.originalStorageKey })
     .from(emailMessages)
     .innerJoin(messages, eq(messages.id, emailMessages.messageId))
+    .innerJoin(tickets, eq(tickets.id, emailMessages.ticketId))
     .where(
       and(
         eq(emailMessages.workspaceId, workspaceId),
@@ -47,7 +51,7 @@ async function firstEmailKey(db: Db, workspaceId: Id, ticketId: Id, customerId: 
         eq(emailMessages.direction, "inbound"),
         isNotNull(emailMessages.originalStorageKey),
         eq(messages.authorId, customerId),
-        isNull(messages.senderEmail),
+        or(isNull(messages.senderEmail), eq(tickets.customerFromReplyTo, true)),
       ),
     )
     .orderBy(asc(emailMessages.createdAt))

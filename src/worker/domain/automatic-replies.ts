@@ -8,8 +8,9 @@ import { isoTime } from "../lib/time";
 import { isUnreadAddress } from "./automated-senders";
 
 /**
- * "yes", or why not: a no-reply or bounce address, the ticket's daily limit, or a contact
- * form or chat address that didn't pass Turnstile and hasn't written in by email.
+ * "yes", or why not: a no-reply or bounce address, the ticket's daily limit, or an address
+ * from a contact form, a chat or an email's Reply-To that didn't pass Turnstile and hasn't
+ * written in by email.
  */
 export type AutomaticReplyVerdict = "yes" | "unreadAddress" | "dailyLimit" | "unverifiedAddress";
 
@@ -22,6 +23,8 @@ export type AutomaticReplyVerdict = "yes" | "unreadAddress" | "dailyLimit" | "un
  * there only gets an automatic email when the form or chat passed Turnstile (a person,
  * not a script, sent it; it doesn't prove the address is theirs) or the address has
  * written in by email before. Otherwise a script could make the helpdesk email strangers.
+ * The same goes for an email whose customer is its Reply-To: a website form puts whatever
+ * its visitor typed there.
  *
  * No automatic reply goes to a no-reply or bounce address, where it would go nowhere or
  * start a loop. And a ticket gets at most MAX_AUTOMATIC_REPLIES_PER_DAY in any 24 hours, so
@@ -46,10 +49,9 @@ export async function mayEmailAutomatically(db: Db, workspaceId: Id, ticket: Tic
   if (isUnreadAddress(await customerEmailOf(db, workspaceId, ticket.customerId))) {
     return "unreadAddress";
   }
-  if (ticket.channel === "email") {
-    return "yes";
-  }
-  if (await passedTurnstile(db, workspaceId, ticket.id)) {
+  const source = await sourceOf(db, workspaceId, ticket.id);
+  const wroteFromTheirAddress = ticket.channel === "email" && !source.customerFromReplyTo;
+  if (wroteFromTheirAddress || source.turnstilePassed) {
     return "yes";
   }
   if (await hasWrittenInByEmail(db, workspaceId, ticket.customerId)) {
@@ -66,12 +68,16 @@ async function customerEmailOf(db: Db, workspaceId: Id, customerId: Id): Promise
   return customer?.email ?? "";
 }
 
-async function passedTurnstile(db: Db, workspaceId: Id, ticketId: Id): Promise<boolean> {
+/** What is known about where the ticket's customer address came from. */
+async function sourceOf(db: Db, workspaceId: Id, ticketId: Id): Promise<{ turnstilePassed: boolean; customerFromReplyTo: boolean }> {
   const row = await db.query.tickets.findFirst({
-    columns: { turnstilePassed: true },
+    columns: { turnstilePassed: true, customerFromReplyTo: true },
     where: and(eq(tickets.workspaceId, workspaceId), eq(tickets.id, ticketId)),
   });
-  return row?.turnstilePassed === true;
+  if (!row) {
+    throw new Error(`Ticket ${ticketId} can't be found.`);
+  }
+  return row;
 }
 
 /** An email that arrived from the customer's own address (not someone else on a thread), on any of their tickets. */

@@ -38,6 +38,7 @@ export async function startWidgetChat(env: Env, db: Db, caller: WidgetCaller, me
       subject: values.subject,
       body: values.message,
       attachmentIds: [],
+      sentFrom: null,
       turnstilePassed,
       widgetVisitorId: visitor.id,
     },

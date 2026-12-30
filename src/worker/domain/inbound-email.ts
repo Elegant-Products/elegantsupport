@@ -18,9 +18,18 @@ import { getTicketSummary } from "./ticket-records";
  * attachments and the original email; then tell everyone who needs to know.
  */
 
+export interface EmailAddress {
+  /** In lower case. */
+  address: string;
+  /** Empty when the header gives none. */
+  name: string;
+}
+
 export interface InboundEmail {
   fromAddress: string;
   fromName: string;
+  /** Where the sender asks for answers, when that isn't the From address. */
+  replyTo: EmailAddress | null;
   subject: string;
   /** Its own Message-ID, without angle brackets; null when it has none. */
   headerMessageId: string | null;
@@ -58,17 +67,12 @@ export async function findMailbox(db: Db, recipient: string): Promise<MailboxRow
   return bySupport ?? null;
 }
 
-/** Our own reply coming back to us, from a mailbox's support or inbound address, would start a loop. */
-async function isOwnMail(db: Db, workspaceId: Id, fromAddress: string): Promise<boolean> {
+/** One of our mailboxes' support or inbound addresses. Taking mail from it, or answering it, would start a loop. */
+async function isOwnAddress(db: Db, workspaceId: Id, address: string): Promise<boolean> {
   const own = await db
     .select({ id: mailboxes.id })
     .from(mailboxes)
-    .where(
-      and(
-        eq(mailboxes.workspaceId, workspaceId),
-        sql`(lower(${mailboxes.supportAddress}) = ${fromAddress} OR ${mailboxes.forwardingAddress} = ${fromAddress})`,
-      ),
-    )
+    .where(and(eq(mailboxes.workspaceId, workspaceId), sql`(lower(${mailboxes.supportAddress}) = ${address} OR ${mailboxes.forwardingAddress} = ${address})`))
     .limit(1);
   return own.length > 0;
 }
@@ -178,7 +182,7 @@ export async function acceptInboundEmail(
   if (email.automatic) {
     return { kind: "ignored", reason: "automatic" };
   }
-  if (await isOwnMail(db, workspaceId, email.fromAddress)) {
+  if (await isOwnAddress(db, workspaceId, email.fromAddress)) {
     return { kind: "ignored", reason: "ownMail" };
   }
   if (await alreadyReceived(db, workspaceId, email.headerMessageId)) {
@@ -203,7 +207,19 @@ export async function acceptInboundEmail(
   return { kind: "added", ticketId, newTicket: false };
 }
 
+/**
+ * Who a new conversation is with. A website form emails from the site's own address, with
+ * the visitor in Reply-To, so Reply-To wins over From. sentFrom then keeps the From address.
+ */
+async function customerOf(db: Db, workspaceId: Id, email: InboundEmail): Promise<{ customer: { email: string; name: string }; sentFrom: string | null }> {
+  if (email.replyTo !== null && !(await isOwnAddress(db, workspaceId, email.replyTo.address))) {
+    return { customer: { email: email.replyTo.address, name: email.replyTo.name }, sentFrom: email.fromAddress };
+  }
+  return { customer: { email: email.fromAddress, name: email.fromName }, sentFrom: null };
+}
+
 async function startConversation(env: Env, db: Db, mailbox: MailboxRow, email: InboundEmail, attachmentIds: Id[], now: Date): Promise<Id> {
+  const { customer, sentFrom } = await customerOf(db, mailbox.workspaceId, email);
   const conversation = await createCustomerConversation(
     env,
     db,
@@ -211,7 +227,8 @@ async function startConversation(env: Env, db: Db, mailbox: MailboxRow, email: I
     {
       channel: "email",
       mailboxId: mailbox.id,
-      customer: { email: email.fromAddress, name: email.fromName },
+      customer,
+      sentFrom,
       subject: email.subject,
       body: email.body,
       attachmentIds,

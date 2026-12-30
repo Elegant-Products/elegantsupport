@@ -1,6 +1,6 @@
 import PostalMime, { type Address, type Attachment as MimePart, type Email } from "postal-mime";
 import { openDb } from "../db/client";
-import { acceptInboundEmail, findMailbox, type InboundEmail } from "../domain/inbound-email";
+import { acceptInboundEmail, findMailbox, type EmailAddress, type InboundEmail } from "../domain/inbound-email";
 import type { IncomingFile } from "../domain/files";
 import { splitPlusAddress } from "./addresses";
 import { htmlToText, withoutQuotedHistory } from "./reply-text";
@@ -46,15 +46,25 @@ export function isAutomaticEmail(email: Email, envelopeFrom: string): boolean {
   return precedence !== null && AUTOMATIC_PRECEDENCE.has(precedence.toLowerCase());
 }
 
-function sender(address: Address | undefined, envelopeFrom: string): { address: string; name: string } {
-  let mailbox = address;
+/** The address in a From or Reply-To header (a group's first one); null when it has none. */
+function addressIn(header: Address | undefined): EmailAddress | null {
+  let mailbox = header;
   if (mailbox?.group) {
     mailbox = mailbox.group[0];
   }
   if (!mailbox?.address) {
-    return { address: envelopeFrom.toLowerCase(), name: "" };
+    return null;
   }
   return { address: mailbox.address.toLowerCase(), name: mailbox.name };
+}
+
+/** Reply-To's address when it names someone other than the sender. Many mail programs just repeat From there. */
+function otherReplyTo(email: Email, fromAddress: string): EmailAddress | null {
+  const replyTo = addressIn(email.replyTo?.[0]);
+  if (replyTo === null || !replyTo.address.includes("@") || replyTo.address === fromAddress) {
+    return null;
+  }
+  return replyTo;
 }
 
 function withoutBrackets(id: string): string {
@@ -99,7 +109,7 @@ function bodyOf(email: Email): string {
 
 export async function parseInboundEmail(original: Uint8Array, envelopeFrom: string): Promise<InboundEmail> {
   const email = await PostalMime.parse(original);
-  const from = sender(email.from, envelopeFrom);
+  const from = addressIn(email.from) ?? { address: envelopeFrom.toLowerCase(), name: "" };
   let headerMessageId: string | null = null;
   if (email.messageId) {
     headerMessageId = withoutBrackets(email.messageId);
@@ -107,6 +117,7 @@ export async function parseInboundEmail(original: Uint8Array, envelopeFrom: stri
   return {
     fromAddress: from.address,
     fromName: from.name,
+    replyTo: otherReplyTo(email, from.address),
     subject: email.subject ?? "",
     headerMessageId,
     referencedIds: referencedIds(email),
