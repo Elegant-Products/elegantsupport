@@ -1,5 +1,6 @@
 import { and, eq } from "drizzle-orm";
 import type { Id, LiveEvent, NotificationKind } from "../../shared/types";
+import { findMemberships } from "../auth/memberships";
 import type { Db } from "../db/client";
 import { tickets } from "../db/schema";
 import { deliverNotification, findRecipient, type Delivered, type Recipient } from "../domain/notifications";
@@ -48,6 +49,7 @@ export interface AgentNotification {
  * Sends one notification to one agent, through the channels their notification
  * preferences allow: the bell (stored in D1), email, a push notification to each device
  * they turned push on for, and the live event that updates the bell and plays the sound.
+ * Their dashboard may be on another of their workspaces, so those hear of it too.
  * An agent who isn't active gets nothing.
  */
 export async function notifyAgent(env: Env, db: Db, workspaceId: Id, notification: AgentNotification): Promise<void> {
@@ -69,7 +71,30 @@ export async function notifyAgent(env: Env, db: Db, workspaceId: Id, notificatio
   if (reachesDashboard) {
     const event: LiveEvent = { type: "notification_created", notification: delivered.notification, delivery };
     await realtimeOf(env, workspaceId).publish(event, notification.agentId);
+    await tellOtherWorkspaces(env, db, workspaceId, recipient, delivered);
   }
+}
+
+/** The same alert for the person's dashboards that are open on another of their workspaces, naming this one. */
+async function tellOtherWorkspaces(env: Env, db: Db, workspaceId: Id, recipient: Recipient, delivered: Delivered): Promise<void> {
+  const memberships = await findMemberships(db, recipient.userId);
+  const here = memberships.find((member) => member.workspace.id === workspaceId);
+  if (!here) {
+    return;
+  }
+  const event: LiveEvent = {
+    type: "notification_elsewhere",
+    workspaceName: here.workspace.name,
+    notification: delivered.notification,
+    delivery: delivered.delivery,
+  };
+  const sending: Promise<void>[] = [];
+  for (const member of memberships) {
+    if (member !== here) {
+      sending.push(realtimeOf(env, member.workspace.id).publishUnstored(event, member.agent.id));
+    }
+  }
+  await Promise.all(sending);
 }
 
 /** The title as the subject; the body, then which ticket it is about. */

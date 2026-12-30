@@ -251,7 +251,8 @@ export function createMockApi(): ApiClient {
         hasConversations: store.tickets.length > 0,
       })),
     // The mock has tickets in one workspace only.
-    getUnreadTotal: () => respond("getUnreadTotal", () => countUnreadForAgent(visibleTickets(), data.currentAgentId)),
+    getUnreadByWorkspace: () =>
+      respond("getUnreadByWorkspace", () => [{ workspaceId: store.workspace.id, unread: countUnreadForAgent(visibleTickets(), data.currentAgentId) }]),
     listTickets: (filter, offset) => respond("listTickets", () => pageOf(ticketsMatching(visibleTickets(), filter).map(summarise), dashboardPage(offset))),
     getTicket: (ticketId) =>
       respond("getTicket", () => {
@@ -359,6 +360,8 @@ export function createMockApi(): ApiClient {
     listNotifications: () => respond("listNotifications", notificationsNewestFirst),
     markNotificationsRead: (notificationIds) => respond("markNotificationsRead", () => markRead(notificationIds)),
     markAllNotificationsRead: () => respond("markAllNotificationsRead", markAllRead),
+    // Every ticket the mock has is in the one workspace, so one it can't find is nowhere else either.
+    enterTicketWorkspace: () => respond("enterTicketWorkspace", () => notFound("ticket")),
     // The demo has no server to push from, so push is never on for a device here.
     getPushPublicKey: () =>
       respond("getPushPublicKey", () => {

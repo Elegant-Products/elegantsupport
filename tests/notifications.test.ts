@@ -6,7 +6,7 @@ import { agents, notifications, tickets } from "../src/worker/db/schema";
 import { notifyAgent } from "../src/worker/hooks/realtime";
 import { newId } from "../src/worker/lib/ids";
 import { openLiveStream } from "./support/event-stream";
-import { addAgent, addTicket, addWorkspace, callApi, db, jsonRequest, signInAs, withCookie } from "./support/world";
+import { addAgent, addTicket, addWorkspace, callApi, db, joinWorkspace, jsonRequest, signInAs, withCookie } from "./support/world";
 
 async function signedInWorkspace() {
   const workspaceId = await addWorkspace();
@@ -147,6 +147,43 @@ describe("notifyAgent", () => {
     expect(await stream.receives("live")).toBe(false);
     expect(await list(cookie)).toEqual([]);
     expect(me.agentId).not.toBe(teammate.agentId);
+    await stream.close();
+  });
+
+  it("reaches the person's dashboard on another workspace, naming this one, and isn't kept there", async () => {
+    const { me, cookie } = await signedInWorkspace();
+    const secondWorkspace = await addWorkspace("Second brand");
+    const meInSecond = await joinWorkspace(me, secondWorkspace);
+    const ticketId = await addTicket(secondWorkspace);
+    const stream = await openLiveStream(cookie);
+    await stream.next("ready");
+
+    await notifyAgent(env, db, secondWorkspace, notification(meInSecond.agentId, ticketId));
+
+    const event = (await stream.next("live")).data as LiveEvent;
+    expect(event).toMatchObject({ type: "notification_elsewhere", workspaceName: "Second brand", notification: { title: "Marco replied", ticketId } });
+    // The bell is this workspace's own.
+    expect(await list(cookie)).toEqual([]);
+    await stream.close();
+
+    const reconnected = await openLiveStream(cookie, "0");
+    expect((await reconnected.next("ready")).id).toBe("0");
+    expect(await reconnected.receives("live")).toBe(false);
+    await reconnected.close();
+  });
+
+  it("tells no one else in the person's other workspaces", async () => {
+    const { workspaceId, me } = await signedInWorkspace();
+    const teammate = await addAgent(workspaceId);
+    const teammateCookie = await signInAs(teammate);
+    const secondWorkspace = await addWorkspace("Second brand");
+    const meInSecond = await joinWorkspace(me, secondWorkspace);
+    const stream = await openLiveStream(teammateCookie);
+    await stream.next("ready");
+
+    await notifyAgent(env, db, secondWorkspace, notification(meInSecond.agentId, await addTicket(secondWorkspace)));
+
+    expect(await stream.receives("live")).toBe(false);
     await stream.close();
   });
 

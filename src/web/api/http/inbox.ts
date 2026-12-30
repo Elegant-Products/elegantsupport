@@ -13,6 +13,7 @@ import type {
   Tag,
   Ticket,
   TicketSummary,
+  WorkspaceUnread,
 } from "../../../shared/types";
 import type { ApiClient } from "../client";
 import { queryString, requestJson } from "./request";
@@ -34,7 +35,7 @@ async function bulkUpdateTickets(ticketIds: Id[], change: BulkTicketChange): Pro
 export const inboxApi: Pick<
   ApiClient,
   | "getInboxCounts"
-  | "getUnreadTotal"
+  | "getUnreadByWorkspace"
   | "listTickets"
   | "getTicket"
   | "updateTicket"
@@ -57,7 +58,7 @@ export const inboxApi: Pick<
   | "search"
 > = {
   getInboxCounts: () => requestJson<InboxCounts>("GET", "/inbox/counts"),
-  getUnreadTotal: () => requestJson<number>("GET", "/inbox/unread-total"),
+  getUnreadByWorkspace: () => requestJson<WorkspaceUnread[]>("GET", "/inbox/unread-by-workspace"),
   listTickets: (filter, offset) =>
     requestJson<ListPage<TicketSummary>>(
       "GET",

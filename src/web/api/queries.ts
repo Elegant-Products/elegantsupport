@@ -58,7 +58,7 @@ export const keys = {
   tags: ["tags"] as QueryKey,
   inboxCounts: ["inbox-counts"] as QueryKey,
   // Under "inbox-counts", so it refreshes whenever those do.
-  unreadTotal: ["inbox-counts", "unread-total"] as QueryKey,
+  unreadByWorkspace: ["inbox-counts", "unread-by-workspace"] as QueryKey,
   tickets: ["tickets"] as QueryKey,
   ticketList: (filter: TicketFilter) => ["tickets", "list", filter] as QueryKey,
   ticket: (ticketId: Id) => ["tickets", "detail", ticketId] as QueryKey,
@@ -124,16 +124,19 @@ export const useTags = () => useQuery({ queryKey: keys.tags, queryFn: api.listTa
 export const useInboxCounts = () => useQuery({ queryKey: keys.inboxCounts, queryFn: api.getInboxCounts });
 
 /** Live events cover only the open workspace, so the others' tickets are asked for this often. */
-const UNREAD_TOTAL_REFRESH_MS = 60_000;
+const UNREAD_REFRESH_MS = 60_000;
 
-/** The number for the desktop or mobile app's icon. It keeps refreshing while the app's window is hidden; a browser has no icon, so it never asks. */
-export function useUnreadTotal() {
+/**
+ * Unread tickets in each of the person's workspaces, for the workspace switcher and the number
+ * on the desktop or mobile app's icon. In those apps it keeps refreshing while the window is hidden.
+ */
+export function useUnreadByWorkspace({ enabled }: { enabled: boolean }) {
   return useQuery({
-    queryKey: keys.unreadTotal,
-    queryFn: api.getUnreadTotal,
-    enabled: isInNativeApp,
-    refetchInterval: UNREAD_TOTAL_REFRESH_MS,
-    refetchIntervalInBackground: true,
+    queryKey: keys.unreadByWorkspace,
+    queryFn: api.getUnreadByWorkspace,
+    enabled,
+    refetchInterval: UNREAD_REFRESH_MS,
+    refetchIntervalInBackground: isInNativeApp,
   });
 }
 
@@ -206,8 +209,8 @@ export function useTicket(ticketId: Id | undefined) {
     queryKey: keys.ticket(ticketId ?? ""),
     queryFn: async () => {
       const ticket = await api.getTicket(ticketId ?? "");
-      // Opening it marked it read, so the number on the app's icon may have dropped.
-      void queryClient.invalidateQueries({ queryKey: keys.unreadTotal });
+      // Opening it marked it read, so its workspace's unread number may have dropped.
+      void queryClient.invalidateQueries({ queryKey: keys.unreadByWorkspace });
       return ticket;
     },
     enabled: Boolean(ticketId),
@@ -694,6 +697,8 @@ export function useLiveEvents(onEvent: (event: LiveEvent) => void) {
         if (event.delivery.inApp) {
           void queryClient.invalidateQueries({ queryKey: keys.notifications });
         }
+      } else if (event.type === "notification_elsewhere") {
+        void queryClient.invalidateQueries({ queryKey: keys.unreadByWorkspace });
       } else if (event.type === "records_changed") {
         void queryClient.invalidateQueries({ queryKey: keyForRecords(event.records) });
       } else if (event.type === "customer_typing") {
@@ -711,6 +716,9 @@ export function useLiveEvents(onEvent: (event: LiveEvent) => void) {
 }
 
 // ---------- Notifications ----------
+
+/** For a ticket in another of the person's workspaces. The page loads again there, since everything on screen belongs to this one. */
+export const useEnterTicketWorkspace = () => useMutation({ mutationFn: api.enterTicketWorkspace, onSuccess: () => window.location.reload() });
 
 /** Shows the matching notifications as read straight away. Returns the list as it was, to put back if saving fails. */
 function showAsRead(queryClient: QueryClient, shouldMark: (notification: Notification) => boolean): Notification[] | undefined {

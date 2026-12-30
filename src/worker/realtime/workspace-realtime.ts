@@ -167,6 +167,14 @@ export class WorkspaceRealtime extends DurableObject<Env> {
     }
   }
 
+  /** Sends the event to one agent's dashboards without storing it: it is about another workspace, whose content isn't kept here. */
+  publishUnstored(event: LiveEvent, agentId: Id): void {
+    const message = sseMessage(SSE_EVENTS.live, event);
+    for (const socket of this.agentSockets(agentId)) {
+      socket.send(message);
+    }
+  }
+
   private store(event: LiveEvent, onlyAgentId: Id | null): number {
     const row = this.ctx.storage.sql
       .exec<{ seq: number }>("INSERT INTO events (agent_id, payload) VALUES (?, ?) RETURNING seq", onlyAgentId, JSON.stringify(event))

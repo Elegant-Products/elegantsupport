@@ -7,6 +7,8 @@
   "markAllReadFailed": "We couldn't mark them as read. Check your connection and try again.",
   "openFailed": "That ticket didn't open. It may have been deleted, or the connection dropped. Try again.",
   "unread": "Unread",
+  "elsewhere": "{{workspace}}: {{title}}",
+  "open": "Open",
   "updates_one": "{{count}} update",
   "updates_other": "{{count}} updates",
   "empty": {

@@ -12,6 +12,7 @@ export const liveApi: Pick<
   | "listNotifications"
   | "markNotificationsRead"
   | "markAllNotificationsRead"
+  | "enterTicketWorkspace"
   | "getPushPublicKey"
   | "listPushDevices"
   | "registerPushDevice"
@@ -24,6 +25,7 @@ export const liveApi: Pick<
   listNotifications: () => requestJson<Notification[]>("GET", "/notifications"),
   markNotificationsRead: (notificationIds) => requestJson<void>("POST", "/notifications/read", { notificationIds }),
   markAllNotificationsRead: () => requestJson<void>("POST", "/notifications/read-all", {}),
+  enterTicketWorkspace: (ticketId) => requestJson<void>("POST", "/me/enter-ticket-workspace", { ticketId }),
   getPushPublicKey: async () => (await requestJson<{ publicKey: string }>("GET", "/push/key")).publicKey,
   listPushDevices: () => requestJson<PushDevice[]>("GET", "/push/devices"),
   registerPushDevice: (input) => requestJson<PushDevice>("POST", "/push/devices", input),

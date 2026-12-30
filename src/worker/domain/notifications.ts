@@ -71,6 +71,7 @@ export interface NotificationInput {
 
 /** Who a notification goes to, as far as delivering it needs to know. */
 export interface Recipient {
+  userId: Id;
   email: string;
   availability: AgentAvailability;
   preferences: AgentPreferences;
@@ -79,7 +80,7 @@ export interface Recipient {
 /** An active agent of the workspace who isn't in Trash; anyone else gets nothing. */
 export async function findRecipient(db: Db, workspaceId: Id, agentId: Id): Promise<Recipient | null> {
   const rows = await db
-    .select({ email: users.email, availability: agents.availability, preferences: agents.preferences })
+    .select({ userId: users.id, email: users.email, availability: agents.availability, preferences: agents.preferences })
     .from(agents)
     .innerJoin(users, eq(users.id, agents.userId))
     .where(and(eq(agents.workspaceId, workspaceId), eq(agents.id, agentId), eq(agents.status, "active"), isNull(agents.trashedAt)))

@@ -453,6 +453,12 @@ export interface BulkTicketFailure {
   reason: string;
 }
 
+/** One of the signed-in person's workspaces, and how many tickets there they have to read (countUnreadForAgent). */
+export interface WorkspaceUnread {
+  workspaceId: Id;
+  unread: number;
+}
+
 /** What a teammate is doing on a ticket right now. */
 export type PresenceActivity = "viewing" | "replying";
 
@@ -477,6 +483,8 @@ export type LiveEvent =
   | { type: "customer_typing"; ticketId: Id; typing: boolean }
   | { type: "chat_arrived"; ticketId: Id; customerName: string }
   | { type: "notification_created"; notification: Notification; delivery: NotificationDelivery }
+  /** The same, from another workspace the person belongs to. Its ticket opens at /tickets/:ticketId, which moves them there. */
+  | { type: "notification_elsewhere"; workspaceName: string; notification: Notification; delivery: NotificationDelivery }
   /** A list other than the tickets changed: tags, saved replies, or what is in Trash. */
   | { type: "records_changed"; records: LiveRecords }
   /** The connection was down longer than the server keeps events, so some were missed: fetch everything again. */

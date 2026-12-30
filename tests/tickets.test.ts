@@ -91,10 +91,10 @@ describe("ticket lists", () => {
   });
 });
 
-describe("the unread total on the app's icon", () => {
-  const unreadTotal = async (cookie: string) => (await callApi("/inbox/unread-total", withCookie(cookie))).json();
+describe("the unread number of each workspace", () => {
+  const unreadByWorkspace = async (cookie: string) => (await callApi("/inbox/unread-by-workspace", withCookie(cookie))).json();
 
-  it("adds up unread tickets that are the person's or nobody's, over every workspace they belong to", async () => {
+  it("counts unread tickets that are the person's or nobody's, in every workspace they belong to", async () => {
     const { workspaceId, me, cookie } = await signedInWorkspace();
     const opened = await addTicket(workspaceId);
     await addTicket(workspaceId, { assigneeAgentId: me.agentId });
@@ -106,10 +106,40 @@ describe("the unread total on the app's icon", () => {
     await addTicket(secondWorkspace, { assigneeAgentId: meInSecond.agentId });
     // Someone else's workspace never counts.
     await addTicket(await addWorkspace("Not mine"));
-    expect(await unreadTotal(cookie)).toBe(3);
+    expect(await unreadByWorkspace(cookie)).toEqual([
+      { workspaceId, unread: 2 },
+      { workspaceId: secondWorkspace, unread: 1 },
+    ]);
 
     await callApi(`/tickets/${opened}`, withCookie(cookie));
-    expect(await unreadTotal(cookie)).toBe(2);
+    expect(await unreadByWorkspace(cookie)).toEqual([
+      { workspaceId, unread: 1 },
+      { workspaceId: secondWorkspace, unread: 1 },
+    ]);
+  });
+});
+
+describe("opening a notification's ticket from another workspace", () => {
+  const enterWorkspaceOf = (ticketId: string, cookie: string) => callApi("/me/enter-ticket-workspace", jsonRequest("POST", { ticketId }, cookie));
+
+  it("moves the session to the ticket's workspace", async () => {
+    const { me, cookie } = await signedInWorkspace();
+    const secondWorkspace = await addWorkspace("Second brand");
+    await joinWorkspace(me, secondWorkspace);
+    const ticketId = await addTicket(secondWorkspace);
+    expect((await callApi(`/tickets/${ticketId}`, withCookie(cookie))).status).toBe(404);
+
+    expect((await enterWorkspaceOf(ticketId, cookie)).status).toBe(204);
+    expect((await callApi(`/tickets/${ticketId}`, withCookie(cookie))).status).toBe(200);
+  });
+
+  it("goes nowhere for a workspace the person isn't in", async () => {
+    const { workspaceId, cookie } = await signedInWorkspace();
+    const own = await addTicket(workspaceId);
+    const theirs = await addTicket(await addWorkspace("Not mine"));
+    expect((await enterWorkspaceOf(theirs, cookie)).status).toBe(404);
+    expect((await callApi(`/tickets/${theirs}`, withCookie(cookie))).status).toBe(404);
+    expect((await callApi(`/tickets/${own}`, withCookie(cookie))).status).toBe(200);
   });
 });
 

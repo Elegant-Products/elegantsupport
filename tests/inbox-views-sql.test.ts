@@ -4,7 +4,7 @@ import { countInboxViews, countUnreadForAgent, isInView, orderForView } from "..
 import type { Id, InboxView, LiveChat, TicketStatus, TicketSummary } from "../src/shared/types";
 import { tickets } from "../src/worker/db/schema";
 import { selectTicketSummaries } from "../src/worker/domain/ticket-records";
-import { getInboxCounts, getUnreadTotal, listTickets } from "../src/worker/domain/tickets";
+import { getInboxCounts, getUnreadByWorkspace, listTickets } from "../src/worker/domain/tickets";
 import { memberFor } from "./support/email-world";
 import { addAgent, addTag, addTicket, addWorkspace, db } from "./support/world";
 
@@ -107,7 +107,7 @@ describe("the inbox in SQL", () => {
     const { member, everything } = await inboxOfEveryKind();
     const expected = countUnreadForAgent(everything, member.agent.id);
     expect(expected).toBeGreaterThan(0);
-    expect(await getUnreadTotal(db, member.agent.userId)).toBe(expected);
+    expect(await getUnreadByWorkspace(db, member.agent.userId)).toEqual([{ workspaceId: member.workspace.id, unread: expected }]);
   });
 
   it("pages a view in SQL, each page after the last, with the view's total", async () => {

@@ -1,7 +1,8 @@
 import { and, asc, count, desc, eq, inArray, isNotNull, isNull, ne, notInArray, or, type SQL, sql } from "drizzle-orm";
-import type { Assignee, Id, InboxCounts, InboxView, Ticket, TicketFilter, TicketPatch, TicketSummary } from "../../shared/types";
+import type { Assignee, Id, InboxCounts, InboxView, Ticket, TicketFilter, TicketPatch, TicketSummary, WorkspaceUnread } from "../../shared/types";
 import { runTogether, selectByIds, type Db, type Statement } from "../db/client";
 import { findMemberships } from "../auth/memberships";
+import { moveSession } from "../auth/sessions";
 import { agents, customers, tags, tickets, ticketTags } from "../db/schema";
 import type { SignedInMember } from "../env";
 import type { ListPage, PageRequest } from "../../shared/pages";
@@ -154,17 +155,34 @@ async function countUnreadInWorkspace(db: Db, member: SignedInMember): Promise<n
 }
 
 /**
- * The number on the desktop and mobile apps' icon: the person's unread tickets, added up over
- * every workspace they belong to. A workspace where their role can't work on tickets adds none.
+ * The person's unread tickets in each workspace they belong to: the numbers in the workspace
+ * switcher, and added up, the one on the desktop and mobile apps' icon. A workspace where
+ * their role can't work on tickets has none.
  */
-export async function getUnreadTotal(db: Db, userId: Id): Promise<number> {
-  let total = 0;
+export async function getUnreadByWorkspace(db: Db, userId: Id): Promise<WorkspaceUnread[]> {
+  const unreadByWorkspace: WorkspaceUnread[] = [];
   for (const member of await findMemberships(db, userId)) {
+    let unread = 0;
     if (hasPermission(member, "workTickets")) {
-      total += await countUnreadInWorkspace(db, member);
+      unread = await countUnreadInWorkspace(db, member);
     }
+    unreadByWorkspace.push({ workspaceId: member.workspace.id, unread });
   }
-  return total;
+  return unreadByWorkspace;
+}
+
+/**
+ * Moves the session to the workspace a ticket is in, for a notification from another one of
+ * the person's workspaces. A ticket in a workspace they don't belong to is a 404.
+ */
+export async function enterTicketWorkspace(db: Db, member: SignedInMember, sessionToken: string, ticketId: Id): Promise<void> {
+  const ticket = await db.query.tickets.findFirst({ columns: { workspaceId: true }, where: eq(tickets.id, ticketId) });
+  const memberships = await findMemberships(db, member.agent.userId);
+  const target = memberships.find((membership) => membership.workspace.id === ticket?.workspaceId);
+  if (!target) {
+    throw notFound("ticket");
+  }
+  await moveSession(db, sessionToken, target.workspace.id);
 }
 
 // ---------- One ticket ----------

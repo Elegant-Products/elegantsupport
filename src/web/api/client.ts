@@ -88,6 +88,7 @@ import type {
   SiteConnectionRequest,
   SiteWorkspace,
   TicketLicenceRef,
+  WorkspaceUnread,
 } from "../../shared/types";
 import type { ListPage } from "../../shared/pages";
 
@@ -159,8 +160,8 @@ export interface ApiClient {
 
   // Tickets
   getInboxCounts(): Promise<InboxCounts>;
-  /** Unread tickets that are the signed-in person's or nobody's, added up over every workspace they belong to. */
-  getUnreadTotal(): Promise<number>;
+  /** Unread tickets that are the signed-in person's or nobody's, in each workspace they belong to. */
+  getUnreadByWorkspace(): Promise<WorkspaceUnread[]>;
   /** One page of a view, LIST_PAGE_SIZE tickets starting at `offset`, and the view's total. */
   listTickets(filter: TicketFilter, offset: number): Promise<ListPage<TicketSummary>>;
   getTicket(ticketId: Id): Promise<Ticket>;
@@ -200,6 +201,8 @@ export interface ApiClient {
   listNotifications(): Promise<Notification[]>;
   markNotificationsRead(notificationIds: Id[]): Promise<void>;
   markAllNotificationsRead(): Promise<void>;
+  /** Moves the session to the workspace the ticket is in, when the person belongs to it. Reload the page afterwards. */
+  enterTicketWorkspace(ticketId: Id): Promise<void>;
   /** The key a browser subscribes to push with. */
   getPushPublicKey(): Promise<string>;
   /** The devices the signed-in agent turned push on for. */
