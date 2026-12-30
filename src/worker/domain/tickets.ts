@@ -1,6 +1,7 @@
-import { and, asc, count, desc, eq, inArray, isNotNull, isNull, ne, notInArray, type SQL, sql } from "drizzle-orm";
+import { and, asc, count, desc, eq, inArray, isNotNull, isNull, ne, notInArray, or, type SQL, sql } from "drizzle-orm";
 import type { Assignee, Id, InboxCounts, InboxView, Ticket, TicketFilter, TicketPatch, TicketSummary } from "../../shared/types";
 import { runTogether, selectByIds, type Db, type Statement } from "../db/client";
+import { findMemberships } from "../auth/memberships";
 import { agents, customers, tags, tickets, ticketTags } from "../db/schema";
 import type { SignedInMember } from "../env";
 import type { ListPage, PageRequest } from "../../shared/pages";
@@ -8,6 +9,7 @@ import { notFound, RequestError } from "../lib/errors";
 import { getFullTicket, getTicketSummary, ticketSummaryQuery, toTicketSummaries } from "./ticket-records";
 import { endChat } from "./live-chat";
 import { statusColumns } from "./ticket-status";
+import { hasPermission } from "./workspace";
 import { afterTicketChange, agentChanger, type TicketChanger } from "./ticket-effects";
 
 /**
@@ -139,6 +141,30 @@ export async function getInboxCounts(db: Db, member: SignedInMember): Promise<In
 async function workspaceHasConversations(db: Db, workspaceId: Id): Promise<boolean> {
   const rows = await db.select({ id: tickets.id }).from(tickets).where(eq(tickets.workspaceId, workspaceId)).limit(1);
   return rows.length > 0;
+}
+
+/** One workspace's unread tickets for the agent: countUnreadForAgent (shared/inbox-views.ts) in SQL. */
+async function countUnreadInWorkspace(db: Db, member: SignedInMember): Promise<number> {
+  const isTheirs = or(inView("mine", member.agent.id), inView("unassigned", member.agent.id));
+  const [counted] = await db
+    .select({ unread: count() })
+    .from(tickets)
+    .where(and(eq(tickets.workspaceId, member.workspace.id), eq(tickets.unread, true), isNull(tickets.trashedAt), isTheirs));
+  return counted.unread;
+}
+
+/**
+ * The number on the desktop and mobile apps' icon: the person's unread tickets, added up over
+ * every workspace they belong to. A workspace where their role can't work on tickets adds none.
+ */
+export async function getUnreadTotal(db: Db, userId: Id): Promise<number> {
+  let total = 0;
+  for (const member of await findMemberships(db, userId)) {
+    if (hasPermission(member, "workTickets")) {
+      total += await countUnreadInWorkspace(db, member);
+    }
+  }
+  return total;
 }
 
 // ---------- One ticket ----------

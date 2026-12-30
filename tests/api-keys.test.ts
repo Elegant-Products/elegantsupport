@@ -100,6 +100,12 @@ describe("API keys", () => {
     expect((await callApi("/tickets?view=all", withKey("es_live_not-a-real-key"))).status).toBe(401);
   });
 
+  it("can't read the unread total, which covers every workspace the person belongs to", async () => {
+    const { adminCookie } = await workspaceWithAdmin();
+    const { secret } = await createKey(adminCookie);
+    expect((await callApi("/inbox/unread-total", withKey(secret))).status).toBe(403);
+  });
+
   it("only reach their own workspace", async () => {
     const mine = await workspaceWithAdmin();
     const theirs = await workspaceWithAdmin();

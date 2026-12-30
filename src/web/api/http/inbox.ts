@@ -34,6 +34,7 @@ async function bulkUpdateTickets(ticketIds: Id[], change: BulkTicketChange): Pro
 export const inboxApi: Pick<
   ApiClient,
   | "getInboxCounts"
+  | "getUnreadTotal"
   | "listTickets"
   | "getTicket"
   | "updateTicket"
@@ -56,6 +57,7 @@ export const inboxApi: Pick<
   | "search"
 > = {
   getInboxCounts: () => requestJson<InboxCounts>("GET", "/inbox/counts"),
+  getUnreadTotal: () => requestJson<number>("GET", "/inbox/unread-total"),
   listTickets: (filter, offset) =>
     requestJson<ListPage<TicketSummary>>(
       "GET",

@@ -111,3 +111,18 @@ export function countInboxViews(tickets: TicketSummary[], currentAgentId: Id): O
     snoozed: countInView(tickets, "snoozed", currentAgentId),
   };
 }
+
+/**
+ * How many tickets the agent has to read: unread ones assigned to them or to nobody, leaving
+ * out snoozed and closed ones. The number on the apps' icon. `tickets` leaves out Trash.
+ */
+export function countUnreadForAgent(tickets: TicketSummary[], currentAgentId: Id): number {
+  let count = 0;
+  for (const ticket of tickets) {
+    const isTheirs = isInView(ticket, "mine", currentAgentId) || isInView(ticket, "unassigned", currentAgentId);
+    if (ticket.unread && isTheirs) {
+      count += 1;
+    }
+  }
+  return count;
+}

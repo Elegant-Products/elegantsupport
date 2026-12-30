@@ -1,10 +1,10 @@
 import { eq, isNull } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { countInboxViews, isInView, orderForView } from "../src/shared/inbox-views";
+import { countInboxViews, countUnreadForAgent, isInView, orderForView } from "../src/shared/inbox-views";
 import type { Id, InboxView, LiveChat, TicketStatus, TicketSummary } from "../src/shared/types";
 import { tickets } from "../src/worker/db/schema";
 import { selectTicketSummaries } from "../src/worker/domain/ticket-records";
-import { getInboxCounts, listTickets } from "../src/worker/domain/tickets";
+import { getInboxCounts, getUnreadTotal, listTickets } from "../src/worker/domain/tickets";
 import { memberFor } from "./support/email-world";
 import { addAgent, addTag, addTicket, addWorkspace, db } from "./support/world";
 
@@ -101,6 +101,13 @@ describe("the inbox in SQL", () => {
     const { member, everything } = await inboxOfEveryKind();
     const counts = await getInboxCounts(db, member);
     expect(counts).toEqual({ ...countInboxViews(everything, member.agent.id), hasConversations: true });
+  });
+
+  it("counts the agent's unread tickets as countUnreadForAgent does, without Trash", async () => {
+    const { member, everything } = await inboxOfEveryKind();
+    const expected = countUnreadForAgent(everything, member.agent.id);
+    expect(expected).toBeGreaterThan(0);
+    expect(await getUnreadTotal(db, member.agent.userId)).toBe(expected);
   });
 
   it("pages a view in SQL, each page after the last, with the view's total", async () => {

@@ -2,7 +2,7 @@ import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import type { InboxCounts, Ticket, TicketSummary } from "../src/shared/types";
 import { tags, tickets } from "../src/worker/db/schema";
-import { addAgent, addTag, addTicket, addWorkspace, callApi, db, jsonRequest, signInAs, withCookie } from "./support/world";
+import { addAgent, addTag, addTicket, addWorkspace, callApi, db, joinWorkspace, jsonRequest, signInAs, withCookie } from "./support/world";
 import type { ListPage } from "../src/shared/pages";
 
 const HOUR_MS = 60 * 60_000;
@@ -88,6 +88,28 @@ describe("ticket lists", () => {
     const { cookie } = await signedInWorkspace();
     const counts = (await (await callApi("/inbox/counts", withCookie(cookie))).json()) as InboxCounts;
     expect(counts.hasConversations).toBe(false);
+  });
+});
+
+describe("the unread total on the app's icon", () => {
+  const unreadTotal = async (cookie: string) => (await callApi("/inbox/unread-total", withCookie(cookie))).json();
+
+  it("adds up unread tickets that are the person's or nobody's, over every workspace they belong to", async () => {
+    const { workspaceId, me, cookie } = await signedInWorkspace();
+    const opened = await addTicket(workspaceId);
+    await addTicket(workspaceId, { assigneeAgentId: me.agentId });
+    const teammate = await addAgent(workspaceId);
+    await addTicket(workspaceId, { assigneeAgentId: teammate.agentId });
+
+    const secondWorkspace = await addWorkspace("Second brand");
+    const meInSecond = await joinWorkspace(me, secondWorkspace);
+    await addTicket(secondWorkspace, { assigneeAgentId: meInSecond.agentId });
+    // Someone else's workspace never counts.
+    await addTicket(await addWorkspace("Not mine"));
+    expect(await unreadTotal(cookie)).toBe(3);
+
+    await callApi(`/tickets/${opened}`, withCookie(cookie));
+    expect(await unreadTotal(cookie)).toBe(2);
   });
 });
 

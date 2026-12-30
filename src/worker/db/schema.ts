@@ -375,6 +375,7 @@ export const tickets = sqliteTable(
       .on(table.workspaceId, table.closedAt)
       .where(sql`closed_at IS NOT NULL`),
     index("tickets_workspace_created").on(table.workspaceId, table.createdAt),
+    index("tickets_workspace_unread").on(table.workspaceId, table.unread),
     index("tickets_customer").on(table.customerId),
     index("tickets_widget_visitor")
       .on(table.widgetVisitorId)

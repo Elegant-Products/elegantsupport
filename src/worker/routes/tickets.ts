@@ -2,13 +2,13 @@ import { Hono } from "hono";
 import { z } from "zod";
 import type { BulkTicketChange, NewConversationInput, TicketFilter } from "../../shared/types";
 import { MAX_BULK_TICKETS_PER_REQUEST } from "../../shared/bulk";
-import { requirePermission } from "../auth/middleware";
+import { requirePermission, requireSession } from "../auth/middleware";
 import { bulkUpdateTickets } from "../domain/bulk";
 import { startConversation } from "../domain/conversations";
 import { mergeTicket } from "../domain/merge";
 import { addAgentMessage } from "../domain/replies";
 import { getReplyDraft, listDraftTicketIds, saveReplyDraft } from "../domain/reply-drafts";
-import { getInboxCounts, listTickets, openTicket, updateTicket } from "../domain/tickets";
+import { getInboxCounts, getUnreadTotal, listTickets, openTicket, updateTicket } from "../domain/tickets";
 import type { AppEnv } from "../env";
 import {
   assigneeSchema,
@@ -45,6 +45,11 @@ ticketRoutes.get("/tickets", canWorkTickets, queryParams(ticketListSchema), asyn
 
 ticketRoutes.get("/inbox/counts", canWorkTickets, async (context) => {
   return context.json(await getInboxCounts(context.var.db, context.var.member));
+});
+
+/** Reads every workspace the person belongs to, so it takes their session and never an API key, which is for one workspace. */
+ticketRoutes.get("/inbox/unread-total", requireSession, async (context) => {
+  return context.json(await getUnreadTotal(context.var.db, context.var.member.agent.userId));
 });
 
 /** The ids of the tickets the signed-in teammate has a draft on. */

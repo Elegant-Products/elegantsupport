@@ -159,6 +159,8 @@ export interface ApiClient {
 
   // Tickets
   getInboxCounts(): Promise<InboxCounts>;
+  /** Unread tickets that are the signed-in person's or nobody's, added up over every workspace they belong to. */
+  getUnreadTotal(): Promise<number>;
   /** One page of a view, LIST_PAGE_SIZE tickets starting at `offset`, and the view's total. */
   listTickets(filter: TicketFilter, offset: number): Promise<ListPage<TicketSummary>>;
   getTicket(ticketId: Id): Promise<Ticket>;

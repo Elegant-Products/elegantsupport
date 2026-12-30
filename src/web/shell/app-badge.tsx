@@ -1,12 +1,14 @@
 import { useEffect } from "react";
-import { useNotifications } from "../api/queries";
+import { useUnreadTotal } from "../api/queries";
 import { setAppUnreadCount } from "../lib/native-app";
-import { countUnreadGroups, groupNotifications } from "../notifications/group-notifications";
 
-/** Keeps the number on the desktop or mobile app's icon the same as the bell's, and clears it on sign-out. */
+/**
+ * Keeps the number on the desktop or mobile app's icon: unread tickets that are the agent's
+ * or nobody's, in every workspace they belong to. Clears it on sign-out.
+ */
 export function AppBadge() {
-  const notifications = useNotifications();
-  const unreadCount = countUnreadGroups(groupNotifications(notifications.data ?? []));
+  const unreadTotal = useUnreadTotal();
+  const unreadCount = unreadTotal.data ?? 0;
 
   useEffect(() => {
     setAppUnreadCount(unreadCount);

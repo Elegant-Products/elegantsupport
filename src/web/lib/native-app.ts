@@ -62,6 +62,9 @@ declare global {
 
 const nativeApp = window.elegantSupportApp ?? null;
 
+/** Whether this page is open in the desktop or mobile app, not a browser. */
+export const isInNativeApp = nativeApp !== null;
+
 /** The desktop app this page is open in, or null. */
 export const desktopApp: DesktopApp | null = nativeApp?.kind === "desktop" ? nativeApp : null;
 

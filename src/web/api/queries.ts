@@ -38,6 +38,7 @@ import type {
 import { api, type AcceptInviteInput } from "./index";
 import { turnOffPush, turnOnPush } from "../notifications/push";
 import { putBackLists, showChangeInLists, snapshotLists, withChange, withPatch } from "./ticket-cache";
+import { isInNativeApp } from "../lib/native-app";
 import { inIdOrder } from "../lib/reorder";
 import type { ListPage } from "../../shared/pages";
 
@@ -56,6 +57,8 @@ export const keys = {
   mailboxes: ["mailboxes"] as QueryKey,
   tags: ["tags"] as QueryKey,
   inboxCounts: ["inbox-counts"] as QueryKey,
+  // Under "inbox-counts", so it refreshes whenever those do.
+  unreadTotal: ["inbox-counts", "unread-total"] as QueryKey,
   tickets: ["tickets"] as QueryKey,
   ticketList: (filter: TicketFilter) => ["tickets", "list", filter] as QueryKey,
   ticket: (ticketId: Id) => ["tickets", "detail", ticketId] as QueryKey,
@@ -119,6 +122,21 @@ export const useRoles = () => useQuery({ queryKey: keys.roles, queryFn: api.list
 export const useMailboxes = () => useQuery({ queryKey: keys.mailboxes, queryFn: api.listMailboxes });
 export const useTags = () => useQuery({ queryKey: keys.tags, queryFn: api.listTags });
 export const useInboxCounts = () => useQuery({ queryKey: keys.inboxCounts, queryFn: api.getInboxCounts });
+
+/** Live events cover only the open workspace, so the others' tickets are asked for this often. */
+const UNREAD_TOTAL_REFRESH_MS = 60_000;
+
+/** The number for the desktop or mobile app's icon. It keeps refreshing while the app's window is hidden; a browser has no icon, so it never asks. */
+export function useUnreadTotal() {
+  return useQuery({
+    queryKey: keys.unreadTotal,
+    queryFn: api.getUnreadTotal,
+    enabled: isInNativeApp,
+    refetchInterval: UNREAD_TOTAL_REFRESH_MS,
+    refetchIntervalInBackground: true,
+  });
+}
+
 export const useSavedReplies = () => useQuery({ queryKey: keys.savedReplies, queryFn: api.listSavedReplies });
 export const useKbCategories = () => useQuery({ queryKey: keys.kbCategories, queryFn: api.listKbCategories });
 /** Read again on coming back to the tab: the allowed websites are saved as a whole list, so the form starts from the latest one. */
@@ -183,7 +201,17 @@ export function useTickets(filter: TicketFilter) {
 }
 
 export function useTicket(ticketId: Id | undefined) {
-  return useQuery({ queryKey: keys.ticket(ticketId ?? ""), queryFn: () => api.getTicket(ticketId ?? ""), enabled: Boolean(ticketId) });
+  const queryClient = useQueryClient();
+  return useQuery({
+    queryKey: keys.ticket(ticketId ?? ""),
+    queryFn: async () => {
+      const ticket = await api.getTicket(ticketId ?? "");
+      // Opening it marked it read, so the number on the app's icon may have dropped.
+      void queryClient.invalidateQueries({ queryKey: keys.unreadTotal });
+      return ticket;
+    },
+    enabled: Boolean(ticketId),
+  });
 }
 
 /** The matching customers a page at a time, like useTickets. */

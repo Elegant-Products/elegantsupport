@@ -19,7 +19,7 @@ import { bulkUpdateTickets } from "./bulk";
 import { deleteForever, listTrash, moveToTrash, notTrashed, restoreAllFromTrash, restoreFromTrash } from "./trash";
 import { registerCoreTrashKinds } from "./trash-kinds";
 import { ticketsMatching } from "./ticket-views";
-import { countInboxViews, newestFirst } from "../../../shared/inbox-views";
+import { countInboxViews, countUnreadForAgent, newestFirst } from "../../../shared/inbox-views";
 import { checkNameIsFree } from "./names";
 import { startConversation } from "./conversations";
 import { mergeTickets } from "./merge";
@@ -250,6 +250,8 @@ export function createMockApi(): ApiClient {
         // Whether the workspace has ever had a conversation, for the first-run empty inbox.
         hasConversations: store.tickets.length > 0,
       })),
+    // The mock has tickets in one workspace only.
+    getUnreadTotal: () => respond("getUnreadTotal", () => countUnreadForAgent(visibleTickets(), data.currentAgentId)),
     listTickets: (filter, offset) => respond("listTickets", () => pageOf(ticketsMatching(visibleTickets(), filter).map(summarise), dashboardPage(offset))),
     getTicket: (ticketId) =>
       respond("getTicket", () => {
