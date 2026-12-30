@@ -23,7 +23,6 @@ import { AttachButton, AttachmentTray, DropOverlay, useFileDrop } from "./attach
 import { useMessageAttachments } from "./use-message-attachments";
 import { CollisionWarning } from "./ticket-presence";
 import { useReportTicketPresence } from "../../api/presence";
-import { useTicketChanges } from "./use-ticket-changes";
 import { SignaturePreview } from "./signature-preview";
 import { replyGoesByEmail } from "../../../shared/signature";
 
@@ -35,7 +34,7 @@ export function Composer({ ticket, savedDraft }: { ticket: Ticket; savedDraft: R
   return <ReplyComposer ticket={ticket} savedDraft={savedDraft} />;
 }
 
-/** What happens once a message is saved: nothing more, close the ticket, or end the chat. */
+/** What else a send does: nothing more, close the ticket with it, or end the chat once it's saved. */
 type AfterSend = "nothing" | "close" | "endChat";
 
 /**
@@ -59,7 +58,6 @@ function ReplyComposer({ ticket, savedDraft }: { ticket: Ticket; savedDraft: Rep
   const [sendingAfter, setSendingAfter] = useState<AfterSend | null>(null);
   const fileDrop = useFileDrop(addFiles);
   const addMessage = useAddMessage();
-  const changes = useTicketChanges(ticket);
   const endChat = useEndChat();
   const draftAiReply = useDraftAiReply();
   const textareaRef = useRef<HTMLTextAreaElement>(null);
@@ -119,11 +117,13 @@ function ReplyComposer({ ticket, savedDraft }: { ticket: Ticket; savedDraft: Rep
     attachments.clear();
     setSendingAfter(afterSend);
     addMessage.mutate(
-      { ticketId: ticket.id, kind: mode, body: sentText.trim(), attachments: sentFiles },
+      { ticketId: ticket.id, kind: mode, body: sentText.trim(), attachments: sentFiles, closeTicket: afterSend === "close" },
       {
         onSuccess: () => {
           announceSent(afterSend);
-          finishAfterSend(afterSend);
+          if (afterSend === "endChat") {
+            finishChat();
+          }
         },
         onError: () => {
           setBody(sentText);
@@ -151,15 +151,6 @@ function ReplyComposer({ ticket, savedDraft }: { ticket: Ticket; savedDraft: Rep
       return;
     }
     showToast(t("composer.sent"));
-  }
-
-  function finishAfterSend(afterSend: AfterSend) {
-    if (afterSend === "close") {
-      changes.closeAfterSending();
-    }
-    if (afterSend === "endChat") {
-      finishChat();
-    }
   }
 
   function finishChat() {
@@ -263,8 +254,6 @@ function ReplyComposer({ ticket, savedDraft }: { ticket: Ticket; savedDraft: Rep
   const endError = errorMessage(endChat.error, t("chat.endFailed"));
   // Gone by itself once the files finish uploading or the failed ones are removed.
   const filesError = filesHeldSend ? blockingFilesError() : null;
-  // The reply went out; only the close that follows it failed.
-  const closeError = errorMessage(changes.error, t("composer.closeFailed"));
   const rows = inLiveChat ? 2 : 4;
 
   const hint = modeHint();
@@ -327,7 +316,6 @@ function ReplyComposer({ ticket, savedDraft }: { ticket: Ticket; savedDraft: Rep
         {draft.saveFailed ? <InlineMessage tone="error">{t("composer.draftNotSaved")}</InlineMessage> : null}
         {aiError ? <InlineMessage tone="error">{aiError}</InlineMessage> : null}
         {endError ? <InlineMessage tone="error">{endError}</InlineMessage> : null}
-        {closeError ? <InlineMessage tone="error">{closeError}</InlineMessage> : null}
 
         <div className="flex flex-wrap items-center justify-end gap-2">
           <p className={footerTextClasses}>

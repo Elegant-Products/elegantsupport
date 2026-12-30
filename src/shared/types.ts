@@ -410,6 +410,8 @@ export interface NewMessageInput {
   kind: "reply" | "note";
   body: string;
   attachmentIds: Id[];
+  /** Send and close: the ticket closes once the reply is saved. Only for replies. */
+  closeTicket?: boolean;
 }
 
 /** Who a new conversation goes to: an existing customer, or an email address that becomes a new customer. */

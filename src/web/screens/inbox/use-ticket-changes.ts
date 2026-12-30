@@ -7,10 +7,10 @@ import { errorMessage } from "../../lib/validation";
 
 /**
  * The changes an agent makes to a ticket's properties, each with its toast.
- * The header (Close, Reopen, Shift+M, Unsnooze), the properties card, the
- * Snooze dialog and the composer's Send and close all change the ticket
- * through this, so the messages can't drift apart. Every change shows
- * straight away; the toast follows once it's saved.
+ * The header (Close, Reopen, Shift+M, Unsnooze), the properties card and the
+ * Snooze dialog all change the ticket through this, so the messages can't
+ * drift apart. Every change shows straight away; the toast follows once it's
+ * saved. The composer's Send and close goes with the reply (useAddMessage).
  */
 export function useTicketChanges(ticket: TicketSummary) {
   const ticketId = ticket.id;
@@ -75,11 +75,6 @@ export function useTicketChanges(ticket: TicketSummary) {
     void update({ snoozedUntil: null }, t("snooze.woken"));
   }
 
-  /** Send and close: no toast of its own, because the composer's "Sent" toast already covers it. */
-  function closeAfterSending() {
-    updateTicket.mutate({ ticketId, patch: { status: "closed" } });
-  }
-
   return {
     setStatus,
     setPriority,
@@ -88,7 +83,6 @@ export function useTicketChanges(ticket: TicketSummary) {
     setTags,
     snooze,
     unsnooze,
-    closeAfterSending,
     saving: updateTicket.isPending,
     error: updateTicket.error,
   };

@@ -270,7 +270,7 @@ export function createMockApi(): ApiClient {
     mergeTicket: (sourceId, targetId) => respond("mergeTicket", () => presentTicket(mergeTickets(sourceId, targetId))),
     // Bulk actions in the ticket list
     bulkUpdateTickets: (ticketIds, change) => respond("bulkUpdateTickets", () => bulkUpdateTickets(ticketIds, change)),
-    addMessage: (ticketId, { kind, body, attachmentIds }) =>
+    addMessage: (ticketId, { kind, body, attachmentIds, closeTicket }) =>
       respond("addMessage", () => {
         const ticket = findTicket(ticketId);
         // The same refusals as the Worker (domain/replies.ts → addAgentMessage).
@@ -301,6 +301,9 @@ export function createMockApi(): ApiClient {
         }
         if (kind === "reply") {
           simulateCustomerReply(ticket);
+        }
+        if (kind === "reply" && closeTicket) {
+          updateTicketFields(ticket, { status: "closed" });
         }
         return message;
       }),

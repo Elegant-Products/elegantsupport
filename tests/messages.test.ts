@@ -25,6 +25,18 @@ describe("adding a message", () => {
     expect(ticket.messageCount).toBe(2);
   });
 
+  it("Send and close saves the reply and closes the ticket in one request, open or already closed", async () => {
+    const { workspaceId, cookie } = await signedInAs();
+    for (const status of ["open", "closed"] as const) {
+      const ticketId = await addTicket(workspaceId, { status });
+      const response = await post(`/tickets/${ticketId}/messages`, { ...reply("All done."), closeTicket: true }, cookie);
+      expect(response.status).toBe(201);
+      const ticket = await getTicket(cookie, ticketId);
+      expect(ticket.status).toBe("closed");
+      expect(ticket.preview).toBe("All done.");
+    }
+  });
+
   it("a note leaves the status and the preview alone", async () => {
     const { workspaceId, cookie } = await signedInAs();
     const ticketId = await addTicket(workspaceId, { status: "closed", body: "Original question" });

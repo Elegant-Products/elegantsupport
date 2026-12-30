@@ -11,7 +11,7 @@ import { agentChanger, emitConversationEvent, afterTicketChange } from "./ticket
 import { removeSentDraft } from "./reply-drafts";
 import { getTicketSummary, selectThread } from "./ticket-records";
 import { statusColumns } from "./ticket-status";
-import { checkNotMerged, checkNotTrashed } from "./tickets";
+import { changeTicket, checkNotMerged, checkNotTrashed } from "./tickets";
 import { addThreadMessage, findUploadedFiles, type UploadedFile } from "./thread";
 
 /** An agent's replies and internal notes. */
@@ -61,7 +61,8 @@ async function findMessage(db: Db, workspaceId: Id, ticketId: Id, messageId: Id)
 /**
  * Adds a reply or a note. A reply on a closed ticket waits for the customer again, so
  * the ticket goes to Pending; a note leaves the status alone. Every reply is queued as an
- * email, which goes unless the customer is in the live chat to read it there.
+ * email, which goes unless the customer is in the live chat to read it there. Send and close
+ * closes the ticket here too, so it never depends on the agent's screen sending a second request.
  */
 export async function addAgentMessage(env: Env, db: Db, member: SignedInMember, ticketId: Id, input: NewMessageInput, now: Date): Promise<Message> {
   const workspaceId = member.workspace.id;
@@ -98,5 +99,8 @@ export async function addAgentMessage(env: Env, db: Db, member: SignedInMember, 
     await sendReplyEmail(env, db, workspaceId, ticketId, added.messageId);
   }
   await afterTicketChange(env, db, agentChanger(member), before, after, now);
+  if (input.kind === "reply" && input.closeTicket) {
+    await changeTicket(env, db, agentChanger(member), ticketId, { status: "closed" }, now);
+  }
   return findMessage(db, workspaceId, ticketId, added.messageId);
 }

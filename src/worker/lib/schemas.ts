@@ -115,6 +115,7 @@ export const newMessageSchema = z.object({
   kind: z.enum(["reply", "note"]),
   body: z.string(),
   attachmentIds: attachmentIdsSchema,
+  closeTicket: z.boolean().optional(),
 }) satisfies z.ZodType<NewMessageInput>;
 
 export const replyDraftSchema = newMessageSchema.pick({ kind: true, body: true }) satisfies z.ZodType<ReplyDraftInput>;

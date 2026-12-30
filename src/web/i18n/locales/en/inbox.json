@@ -138,7 +138,6 @@
     "draftNotSaved": "Your draft isn't saved. Check your connection and keep this page open; it saves again when you next edit it.",
     "empty": "Write a message before sending.",
     "sendFailed": "Your reply wasn't sent. Check your connection and try again.",
-    "closeFailed": "Your reply was sent, but the ticket couldn't be closed. Close it again from the header.",
     "sent": "Reply sent",
     "sentNowPending": "Reply sent. The ticket is now Pending.",
     "noteAdded": "Note added",
