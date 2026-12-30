@@ -27,6 +27,7 @@ import type {
   PushTestMessage,
   ReplyDraft,
   ReplyDraftInput,
+  ReplyFinish,
   Ticket,
   TicketLicenceRef,
   TicketFilter,
@@ -448,8 +449,7 @@ interface NewMessageInput {
   body: string;
   /** Files already uploaded with useUploadAttachment. */
   attachments: Attachment[];
-  /** Send and close. */
-  closeTicket: boolean;
+  finish: ReplyFinish | undefined;
 }
 
 function idsOf(attachments: Attachment[]): Id[] {
@@ -463,7 +463,7 @@ function idsOf(attachments: Attachment[]): Id[] {
 /** The ticket as it will look once the message is saved: Send and close closes it, and any other reply on a closed ticket moves it to Pending, as the server does. */
 function withPendingMessage(ticket: Ticket, input: NewMessageInput, author: Agent | undefined): Ticket {
   const shown: Ticket = { ...ticket, messages: [...ticket.messages, pendingMessage(input, author)] };
-  if (input.closeTicket) {
+  if (input.finish === "closeTicket") {
     return withPatch(shown, { status: "closed" });
   }
   if (input.kind === "reply" && ticket.status === "closed") {
@@ -509,7 +509,7 @@ export function useAddMessage() {
         kind: input.kind,
         body: input.body,
         attachmentIds: idsOf(input.attachments),
-        closeTicket: input.closeTicket,
+        finish: input.finish,
       }),
     onMutate: async (input) => {
       const ticketKey = keys.ticket(input.ticketId);
@@ -520,7 +520,7 @@ export function useAddMessage() {
         const author = queryClient.getQueryData<Agent>(keys.currentAgent);
         queryClient.setQueryData(ticketKey, withPendingMessage(previous, input, author));
       }
-      if (input.closeTicket) {
+      if (input.finish === "closeTicket") {
         showChangeInLists(queryClient, new Set([input.ticketId]), (listed) => withPatch(listed, { status: "closed" }), currentAgentIdFrom(queryClient));
       }
       return { previous, lists };

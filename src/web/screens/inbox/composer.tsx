@@ -1,7 +1,7 @@
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { Sparkles } from "lucide-react";
-import type { ReplyDraft, Ticket } from "../../../shared/types";
+import type { ReplyDraft, ReplyFinish, Ticket } from "../../../shared/types";
 import { useAddMessage, useDraftAiReply, useEndChat } from "../../api/queries";
 import { Button } from "../../components/button";
 import { describedBy, Textarea } from "../../components/fields";
@@ -34,9 +34,6 @@ export function Composer({ ticket, savedDraft }: { ticket: Ticket; savedDraft: R
   return <ReplyComposer ticket={ticket} savedDraft={savedDraft} />;
 }
 
-/** What else a send does: nothing more, close the ticket with it, or end the chat once it's saved. */
-type AfterSend = "nothing" | "close" | "endChat";
-
 /**
  * Write a reply or an internal note. Drafts with AI and inserts saved replies.
  * In an active chat, Enter sends and "End chat" takes the place of "Send and
@@ -55,7 +52,7 @@ function ReplyComposer({ ticket, savedDraft }: { ticket: Ticket; savedDraft: Rep
   // Sending was stopped by a file still uploading or one that failed.
   const [filesHeldSend, setFilesHeldSend] = useState(false);
   // Which send is in flight, so the button that was pressed is the one that shows the spinner.
-  const [sendingAfter, setSendingAfter] = useState<AfterSend | null>(null);
+  const [sendingWith, setSendingWith] = useState<ReplyFinish | undefined>(undefined);
   const fileDrop = useFileDrop(addFiles);
   const addMessage = useAddMessage();
   const endChat = useEndChat();
@@ -95,7 +92,7 @@ function ReplyComposer({ ticket, savedDraft }: { ticket: Ticket; savedDraft: Rep
     return null;
   }
 
-  function send(afterSend: AfterSend = "nothing") {
+  function send(finish?: ReplyFinish) {
     // The box is already empty while the message goes out, so a second press would only say "write a message".
     if (addMessage.isPending) {
       return;
@@ -115,21 +112,17 @@ function ReplyComposer({ ticket, savedDraft }: { ticket: Ticket; savedDraft: Rep
     const sentFiles = uploadedFiles;
     setBody("");
     attachments.clear();
-    setSendingAfter(afterSend);
+    setSendingWith(finish);
     addMessage.mutate(
-      { ticketId: ticket.id, kind: mode, body: sentText.trim(), attachments: sentFiles, closeTicket: afterSend === "close" },
+      { ticketId: ticket.id, kind: mode, body: sentText.trim(), attachments: sentFiles, finish },
       {
         onSuccess: () => {
-          announceSent(afterSend);
-          if (afterSend === "endChat") {
-            finishChat();
-          }
+          announceSent(finish);
         },
         onError: () => {
           setBody(sentText);
           attachments.restore(sentFiles);
         },
-        onSettled: () => setSendingAfter(null),
       },
     );
   }
@@ -138,29 +131,29 @@ function ReplyComposer({ ticket, savedDraft }: { ticket: Ticket; savedDraft: Rep
    * In a live chat the message shows up in the thread straight away, so only notes get a toast.
    * A reply on a closed ticket says it moved to Pending, unless the ticket is being closed again.
    */
-  function announceSent(afterSend: AfterSend) {
+  function announceSent(finish: ReplyFinish | undefined) {
     if (mode === "note") {
       showToast(t("composer.noteAdded"));
+      return;
+    }
+    if (finish === "endChat") {
+      showToast(t("chat.endedToast"));
       return;
     }
     if (inLiveChat) {
       return;
     }
-    if (ticketClosed && afterSend !== "close") {
+    if (ticketClosed && finish !== "closeTicket") {
       showToast(t("composer.sentNowPending"));
       return;
     }
     showToast(t("composer.sent"));
   }
 
-  function finishChat() {
-    endChat.mutate(ticket.id, { onSuccess: () => showToast(t("chat.endedToast")) });
-  }
-
-  /** Sends what's written, if anything, then ends the chat. */
+  /** Ends the chat, with what's written as its last message if there is anything. */
   function sendAndEndChat() {
     if (!hasContent) {
-      finishChat();
+      endChat.mutate(ticket.id, { onSuccess: () => showToast(t("chat.endedToast")) });
       return;
     }
     send("endChat");
@@ -236,13 +229,13 @@ function ReplyComposer({ ticket, savedDraft }: { ticket: Ticket; savedDraft: Rep
   function finishButton() {
     if (inLiveChat) {
       return (
-        <Button onClick={sendAndEndChat} loading={endChat.isPending || sendingAfter === "endChat"} disabled={addMessage.isPending}>
+        <Button onClick={sendAndEndChat} loading={endChat.isPending || (addMessage.isPending && sendingWith === "endChat")} disabled={addMessage.isPending}>
           {t("chat.end")}
         </Button>
       );
     }
     return (
-      <Button onClick={() => send("close")} loading={sendingAfter === "close"} disabled={addMessage.isPending}>
+      <Button onClick={() => send("closeTicket")} loading={addMessage.isPending && sendingWith === "closeTicket"} disabled={addMessage.isPending}>
         {t("composer.sendAndClose")}
       </Button>
     );
@@ -325,12 +318,12 @@ function ReplyComposer({ ticket, savedDraft }: { ticket: Ticket; savedDraft: Rep
           {mode === "reply" ? (
             <>
               {finishButton()}
-              <Button variant="primary" onClick={() => send()} loading={sendingAfter === "nothing"} disabled={addMessage.isPending}>
+              <Button variant="primary" onClick={() => send()} loading={addMessage.isPending && sendingWith === undefined} disabled={addMessage.isPending}>
                 {t("composer.send")}
               </Button>
             </>
           ) : (
-            <Button variant="primary" onClick={() => send()} loading={sendingAfter === "nothing"} disabled={addMessage.isPending}>
+            <Button variant="primary" onClick={() => send()} loading={addMessage.isPending && sendingWith === undefined} disabled={addMessage.isPending}>
               {t("composer.addNote")}
             </Button>
           )}

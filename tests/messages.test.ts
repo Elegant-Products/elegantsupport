@@ -29,12 +29,24 @@ describe("adding a message", () => {
     const { workspaceId, cookie } = await signedInAs();
     for (const status of ["open", "closed"] as const) {
       const ticketId = await addTicket(workspaceId, { status });
-      const response = await post(`/tickets/${ticketId}/messages`, { ...reply("All done."), closeTicket: true }, cookie);
+      const response = await post(`/tickets/${ticketId}/messages`, { ...reply("All done."), finish: "closeTicket" }, cookie);
       expect(response.status).toBe(201);
       const ticket = await getTicket(cookie, ticketId);
       expect(ticket.status).toBe("closed");
       expect(ticket.preview).toBe("All done.");
     }
+  });
+
+  it("End chat saves the last message and ends the chat in one request, with Chat ended after the message", async () => {
+    const { workspaceId, cookie } = await signedInAs();
+    const ticketId = await addTicket(workspaceId, { chat: "active" });
+    const response = await post(`/tickets/${ticketId}/messages`, { ...reply("Bye for now."), finish: "endChat" }, cookie);
+    expect(response.status).toBe(201);
+    const ticket = await getTicket(cookie, ticketId);
+    expect(ticket.chat?.status).toBe("ended");
+    expect(ticket.status).toBe("open");
+    expect(ticket.messages.at(-2)?.body).toBe("Bye for now.");
+    expect(ticket.messages.at(-1)?.event).toBe("ended");
   });
 
   it("a note leaves the status and the preview alone", async () => {

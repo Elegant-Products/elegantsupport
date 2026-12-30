@@ -270,7 +270,7 @@ export function createMockApi(): ApiClient {
     mergeTicket: (sourceId, targetId) => respond("mergeTicket", () => presentTicket(mergeTickets(sourceId, targetId))),
     // Bulk actions in the ticket list
     bulkUpdateTickets: (ticketIds, change) => respond("bulkUpdateTickets", () => bulkUpdateTickets(ticketIds, change)),
-    addMessage: (ticketId, { kind, body, attachmentIds, closeTicket }) =>
+    addMessage: (ticketId, { kind, body, attachmentIds, finish }) =>
       respond("addMessage", () => {
         const ticket = findTicket(ticketId);
         // The same refusals as the Worker (domain/replies.ts → addAgentMessage).
@@ -295,15 +295,18 @@ export function createMockApi(): ApiClient {
           ticket.preview = fileNames(attachments);
         }
         // A reply on a closed ticket waits for the customer again. A note leaves the status alone.
-        if (kind === "reply" && ticket.status === "closed") {
+        if (kind === "reply" && ticket.status === "closed" && finish !== "closeTicket") {
           ticket.status = "pending";
           runAutomations("status_changed", ticket);
         }
+        if (kind === "reply" && finish === "closeTicket") {
+          updateTicketFields(ticket, { status: "closed" });
+        }
+        if (kind === "reply" && finish === "endChat" && ticket.chat && ticket.chat.status !== "ended") {
+          endLiveChat(ticket, ticket.chat);
+        }
         if (kind === "reply") {
           simulateCustomerReply(ticket);
-        }
-        if (kind === "reply" && closeTicket) {
-          updateTicketFields(ticket, { status: "closed" });
         }
         return message;
       }),

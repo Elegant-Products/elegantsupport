@@ -251,7 +251,7 @@ export async function checkTags(db: Db, workspaceId: Id, tagIds: Id[] | undefine
 }
 
 /** The ticket's own columns that the patch changes. Closing a ticket also ends its snooze: it has nothing to come back for. */
-function changedColumns(patch: TicketPatch, before: TicketSummary, now: Date): Partial<typeof tickets.$inferInsert> {
+export function changedColumns(patch: TicketPatch, before: TicketSummary, now: Date): Partial<typeof tickets.$inferInsert> {
   let columns: Partial<typeof tickets.$inferInsert> = {};
   if (patch.status && patch.status !== before.status) {
     columns = statusColumns(patch.status, now);

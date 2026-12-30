@@ -1,17 +1,17 @@
 import { and, eq } from "drizzle-orm";
 import { TOO_LARGE_FOR_ONE_EMAIL_MESSAGE, tooLargeForItsEmail } from "../../shared/attachments";
 import { fillSignature, replyGoesByEmail } from "../../shared/signature";
-import type { Id, LiveChat, Message, NewMessageInput } from "../../shared/types";
+import type { Id, LiveChat, Message, NewMessageInput, ReplyFinish, TicketStatus, TicketSummary } from "../../shared/types";
 import { runTogether, type Db, type Statement } from "../db/client";
 import { agents, tickets, users } from "../db/schema";
 import { sendReplyEmail } from "../hooks/email";
 import type { SignedInMember } from "../env";
 import { RequestError } from "../lib/errors";
 import { agentChanger, emitConversationEvent, afterTicketChange } from "./ticket-effects";
+import { endChat } from "./live-chat";
 import { removeSentDraft } from "./reply-drafts";
 import { getTicketSummary, selectThread } from "./ticket-records";
-import { statusColumns } from "./ticket-status";
-import { changeTicket, checkNotMerged, checkNotTrashed } from "./tickets";
+import { changedColumns, checkNotMerged, checkNotTrashed } from "./tickets";
 import { addThreadMessage, findUploadedFiles, type UploadedFile } from "./thread";
 
 /** An agent's replies and internal notes. */
@@ -58,11 +58,42 @@ async function findMessage(db: Db, workspaceId: Id, ticketId: Id, messageId: Id)
   return message;
 }
 
+/** Send and close closes the ticket. Any other reply on a closed ticket waits for the customer again. */
+function statusAfterReply(status: TicketStatus, finish: ReplyFinish | undefined): TicketStatus {
+  if (finish === "closeTicket") {
+    return "closed";
+  }
+  if (status === "closed") {
+    return "pending";
+  }
+  return status;
+}
+
+/** What a reply changes on its ticket: its status, and its live chat when the reply ends it or closes the ticket. */
+function ticketChangesOf(db: Db, member: SignedInMember, before: TicketSummary, finish: ReplyFinish | undefined, now: Date): Statement[] {
+  const workspaceId = member.workspace.id;
+  const statements: Statement[] = [];
+  const chatIsLive = before.chat !== null && before.chat.status !== "ended";
+  if (finish !== undefined && chatIsLive) {
+    statements.push(...endChat(db, workspaceId, { id: member.agent.id, name: member.agent.name }, before.id, now));
+  }
+  const columns = changedColumns({ status: statusAfterReply(before.status, finish) }, before, now);
+  if (Object.keys(columns).length > 0) {
+    statements.push(
+      db
+        .update(tickets)
+        .set(columns)
+        .where(and(eq(tickets.workspaceId, workspaceId), eq(tickets.id, before.id))),
+    );
+  }
+  return statements;
+}
+
 /**
  * Adds a reply or a note. A reply on a closed ticket waits for the customer again, so
  * the ticket goes to Pending; a note leaves the status alone. Every reply is queued as an
- * email, which goes unless the customer is in the live chat to read it there. Send and close
- * closes the ticket here too, so it never depends on the agent's screen sending a second request.
+ * email, which goes unless the customer is in the live chat to read it there. Send and
+ * close and End chat are saved with the reply, so they never wait on a second request.
  */
 export async function addAgentMessage(env: Env, db: Db, member: SignedInMember, ticketId: Id, input: NewMessageInput, now: Date): Promise<Message> {
   const workspaceId = member.workspace.id;
@@ -81,13 +112,8 @@ export async function addAgentMessage(env: Env, db: Db, member: SignedInMember, 
     now,
   );
   const statements: Statement[] = [...added.statements, removeSentDraft(db, member, ticketId, input.kind)];
-  if (input.kind === "reply" && before.status === "closed") {
-    statements.push(
-      db
-        .update(tickets)
-        .set(statusColumns("pending", now))
-        .where(and(eq(tickets.workspaceId, workspaceId), eq(tickets.id, ticketId))),
-    );
+  if (input.kind === "reply") {
+    statements.push(...ticketChangesOf(db, member, before, input.finish, now));
   }
   await runTogether(db, statements);
 
@@ -99,8 +125,5 @@ export async function addAgentMessage(env: Env, db: Db, member: SignedInMember, 
     await sendReplyEmail(env, db, workspaceId, ticketId, added.messageId);
   }
   await afterTicketChange(env, db, agentChanger(member), before, after, now);
-  if (input.kind === "reply" && input.closeTicket) {
-    await changeTicket(env, db, agentChanger(member), ticketId, { status: "closed" }, now);
-  }
   return findMessage(db, workspaceId, ticketId, added.messageId);
 }

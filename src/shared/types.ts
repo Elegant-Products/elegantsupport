@@ -406,12 +406,15 @@ export type BulkTicketChange =
   | { kind: "trash" }
   | { kind: "restore" };
 
+/** What a reply does to its ticket besides being sent: Send and close closes it, End chat ends its live chat. */
+export type ReplyFinish = "closeTicket" | "endChat";
+
 export interface NewMessageInput {
   kind: "reply" | "note";
   body: string;
   attachmentIds: Id[];
-  /** Send and close: the ticket closes once the reply is saved. Only for replies. */
-  closeTicket?: boolean;
+  /** Saved together with the reply, so one never happens without the other. A note ignores it. */
+  finish?: ReplyFinish;
 }
 
 /** Who a new conversation goes to: an existing customer, or an email address that becomes a new customer. */
