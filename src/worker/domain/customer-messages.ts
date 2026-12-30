@@ -76,7 +76,8 @@ function reopenStatements(db: Db, workspaceId: Id, ticket: TicketSummary, now: D
 
 /**
  * The assignee hears about the message: that it reopened their ticket, or just that it came in.
- * A chat nobody has taken has a customer waiting, so everyone who answers chats hears instead.
+ * A chat nobody has taken has a customer waiting, so everyone who answers chats hears instead,
+ * but not by email: that would be one to each of them for every line the customer types.
  */
 async function tellAgents(env: Env, db: Db, workspaceId: Id, ticket: TicketSummary, authorName: string, body: string, reopened: boolean): Promise<void> {
   const { assignee } = ticket;
@@ -95,7 +96,7 @@ async function tellAgents(env: Env, db: Db, workspaceId: Id, ticket: TicketSumma
     await notifyAgent(env, db, workspaceId, { ...notification, agentId: assignee.agentId });
     return;
   }
-  await notifyAnsweringAgents(env, db, workspaceId, notification);
+  await notifyAnsweringAgents(env, db, workspaceId, { ...notification, withoutEmail: true });
 }
 
 /** A saved customer message, with what announceCustomerMessage needs to know about the ticket before it. */

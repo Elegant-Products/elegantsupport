@@ -43,6 +43,8 @@ export interface AgentNotification {
   ticketId: Id;
   title: string;
   body: string;
+  /** Never sent by email, whatever the agent's preferences say. */
+  withoutEmail?: boolean;
 }
 
 /**
@@ -58,7 +60,7 @@ export async function notifyAgent(env: Env, db: Db, workspaceId: Id, notificatio
     return;
   }
   const delivered = await deliverNotification(db, workspaceId, recipient, notification, new Date());
-  if (delivered.channels.email) {
+  if (delivered.channels.email && !notification.withoutEmail) {
     await emailNotification(env, db, workspaceId, recipient, delivered);
   }
   const { delivery } = delivered;

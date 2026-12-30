@@ -1,11 +1,12 @@
 import { env } from "cloudflare:workers";
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { describe, expect, it, vi } from "vitest";
 import type { Ticket, WidgetChat, WidgetChatSession, WidgetConfig } from "../src/shared/types";
 import { AI_AUTHOR_ID, AI_AUTHOR_NAME } from "../src/worker/ai/author";
+import { SYSTEM_EMAIL_JOB } from "../src/worker/hooks/email";
 import { hashToken } from "../src/worker/auth/tokens";
 import { runTogether } from "../src/worker/db/client";
-import { agents, outbox, users, widgetChatSessions } from "../src/worker/db/schema";
+import { agents, jobs, outbox, users, widgetChatSessions } from "../src/worker/db/schema";
 import { addThreadMessage } from "../src/worker/domain/thread";
 import { getFullTicket } from "../src/worker/domain/ticket-records";
 import { jobHandlers } from "../src/worker/jobs/handlers";
@@ -200,7 +201,7 @@ describe("the open chat", () => {
     expect(ticket.messageCount).toBe(3);
   });
 
-  it("alerts everyone who answers chats to a follow-up until someone takes the chat, then only them", async () => {
+  it("alerts everyone who answers chats to a follow-up without email until someone takes the chat, then only them", async () => {
     const { workspaceId, cookie, embedKey } = await widgetWorkspace();
     const teammateCookie = await signInAs(await addAgent(workspaceId));
     const { token } = await startChat(embedKey);
@@ -210,13 +211,24 @@ describe("the open chat", () => {
       return notified.filter((notification) => notification.kind === "customer_message").map((notification) => notification.body);
     };
 
+    // Counted by their text: the new chat's own emails may still be on their way.
+    const emailsSaying = async (text: string) => {
+      const queued = await db
+        .select()
+        .from(jobs)
+        .where(and(eq(jobs.workspaceId, workspaceId), eq(jobs.kind, SYSTEM_EMAIL_JOB)));
+      return queued.filter((job) => JSON.stringify(job.payload).includes(text)).length;
+    };
+
     await callWidget("/widget/chat/messages", "POST", { body: "Anyone there?", attachmentIds: [] }, { token });
     expect(await followUps(cookie)).toEqual(["Anyone there?"]);
     expect(await followUps(teammateCookie)).toEqual(["Anyone there?"]);
+    expect(await emailsSaying("Anyone there?")).toBe(0);
 
     await callApi(`/tickets/${ticketId}/chat/accept`, jsonRequest("POST", {}, cookie));
     await callWidget("/widget/chat/messages", "POST", { body: "Thanks!", attachmentIds: [] }, { token });
     expect((await followUps(cookie)).sort()).toEqual(["Anyone there?", "Thanks!"]);
+    expect(await emailsSaying("Thanks!")).toBe(1);
     expect(await followUps(teammateCookie)).toEqual(["Anyone there?"]);
   });
 
