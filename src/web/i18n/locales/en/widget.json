@@ -22,6 +22,7 @@
     "matching": "Articles that might help",
     "contactTitle": "Send us a message",
     "contactBody": "We'll reply by email.",
+    "newConversation": "Start a new conversation",
     "online": "We're online and usually reply in a few minutes.",
     "away": "We're away right now. Leave a message and we'll email you.",
     "articlesFailed": "Articles couldn't load. Keep typing to try again.",

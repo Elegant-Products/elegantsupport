@@ -18,6 +18,8 @@ export interface HomeActions {
   onAsk: () => void;
   /** Opens the form, or the open chat when there is one. */
   onContact: () => void;
+  /** Opens the form while a chat is open. The new conversation takes its place; the old one stays in the visitor's list. */
+  onNewConversation: () => void;
   /** The form starts a live chat, rather than an email conversation. */
   liveChat: boolean;
   teamOnline: boolean;

@@ -91,7 +91,12 @@ export function MessagesTab({ actions, history, listVersion, onOpenConversation 
   return (
     <div className="flex flex-col gap-3.5 p-[18px]">
       <TabTitle title={t("tabs.messages")} />
-      {chat.started ? <OpenChatCard chat={chat} brandColor={brandColor} selected={openItem?.kind === "chat"} /> : null}
+      {chat.started ? (
+        <>
+          <OpenChatCard chat={chat} brandColor={brandColor} selected={openItem?.kind === "chat"} />
+          <ContactButton actions={actions} />
+        </>
+      ) : null}
       {history ? (
         <HistoryStep
           live={history}
@@ -104,7 +109,7 @@ export function MessagesTab({ actions, history, listVersion, onOpenConversation 
         />
       ) : null}
       {showsNone ? <p className="text-[14px] text-widget-muted">{t("history.empty")}</p> : null}
-      <ContactButton actions={actions} />
+      {chat.started ? null : <ContactButton actions={actions} />}
     </div>
   );
 }

@@ -95,23 +95,21 @@ export function ArticleRow({ article, actions }: { article: WidgetArticleSummary
   );
 }
 
-/** The one way to reach the team. An open chat has its own card, so the button goes. */
+/** The way to reach the team. An open chat has its own card, so beside it the button starts another conversation. */
 export function ContactButton({ actions }: { actions: HomeActions }) {
   const { t } = useTranslation("widget");
-  if (actions.chat.started) {
-    return null;
-  }
+  const { started } = actions.chat;
   return (
     <div className="flex flex-col gap-2">
       <button
         type="button"
-        onClick={actions.onContact}
+        onClick={started ? actions.onNewConversation : actions.onContact}
         className="flex items-center justify-center gap-2 rounded-[10px] border border-widget-line p-3 text-[14px] font-semibold hover:bg-widget-sunken"
       >
         <MessageCircle className="size-[18px] shrink-0" style={{ color: actions.brandColor }} aria-hidden="true" />
-        {t("home.contactTitle")}
+        {started ? t("home.newConversation") : t("home.contactTitle")}
       </button>
-      <ReplyTime liveChat={actions.liveChat} teamOnline={actions.teamOnline} />
+      {started ? null : <ReplyTime liveChat={actions.liveChat} teamOnline={actions.teamOnline} />}
     </div>
   );
 }

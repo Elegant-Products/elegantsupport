@@ -72,7 +72,9 @@ export function WidgetFlow({ brand, frame, sideBySide, settings, rating, source,
   const { brandColor } = brand;
   const draft = useContactDraft(source.history?.embedKey ?? null);
   const formIsBeside = sideBySide && !chat.started;
-  const detailIsBeside = sideBySide && DETAIL_STEPS.includes(step);
+  // With a chat open, the form starts another conversation: it covers the chat, like an article does.
+  const formIsDetail = step === "form" && chat.started;
+  const detailIsBeside = sideBySide && (DETAIL_STEPS.includes(step) || formIsDetail);
   // Going back to the chat puts it over the detail, which stays open for the small size.
   const detailCoversChat = detailIsBeside && !chat.shown;
   const { setCovered } = chat;
@@ -154,6 +156,15 @@ export function WidgetFlow({ brand, frame, sideBySide, settings, rating, source,
       chat.show();
       return;
     }
+    openForm();
+  }
+
+  function startNewConversation() {
+    chat.leave();
+    openForm();
+  }
+
+  function openForm() {
     draft.startWith(question);
     setStep("form");
     // Already in sight beside the tabs, it only needs the focus.
@@ -212,6 +223,7 @@ export function WidgetFlow({ brand, frame, sideBySide, settings, rating, source,
     onOpenArticle: openArticle,
     onAsk: askQuestion,
     onContact: contact,
+    onNewConversation: startNewConversation,
     liveChat: settings.liveChat,
     teamOnline,
     openItem,
@@ -300,6 +312,11 @@ export function WidgetFlow({ brand, frame, sideBySide, settings, rating, source,
     return null;
   }
 
+  /** What covers the chat beside the tabs. */
+  function screenOverChat(): ReactNode {
+    return formIsDetail ? form(null) : detailScreen();
+  }
+
   // Enlarged halfway through the form: it carries on beside the tabs.
   const formMovedBeside = step === "form" && formIsBeside;
   const showsStart = step === "start" || formMovedBeside || detailIsBeside;
@@ -308,7 +325,7 @@ export function WidgetFlow({ brand, frame, sideBySide, settings, rating, source,
     <>
       {showsStart ? startScreen() : null}
       {detailIsBeside ? null : detailScreen()}
-      {step === "form" && !formIsBeside ? form(restart) : null}
+      {step === "form" && !formIsBeside && !detailIsBeside ? form(restart) : null}
       {step === "history" && source.history ? (
         <HistoryStep
           live={source.history}
@@ -356,7 +373,7 @@ export function WidgetFlow({ brand, frame, sideBySide, settings, rating, source,
       currentTab={showsStart ? tab : null}
       onTab={openTab}
       sideBySide={sideBySide}
-      detail={detailCoversChat ? detailScreen() : null}
+      detail={detailCoversChat ? screenOverChat() : null}
       onLeaveDetail={contact}
       teamOnline={teamOnline}
     />
