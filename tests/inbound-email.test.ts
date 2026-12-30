@@ -256,6 +256,13 @@ describe("cutting quoted history", () => {
     expect(withoutQuotedHistory(spanish)).toBe("¡Gracias!");
   });
 
+  it("cuts at the old email's headers, but keeps a form's From line and the message under it", () => {
+    const outlook = "Thanks!\n\nFrom: Sara <sara@acme.com>\nSent: Tuesday, 1 December 2026 20:51\nTo: Marco\nSubject: Re: Help\n\nHi Marco";
+    expect(withoutQuotedHistory(outlook)).toBe("Thanks!");
+    const form = "Reason: Something else\nFrom: David Frank <david@example.com>\n\nI can't log in.\nTo: be clear, since Monday.";
+    expect(withoutQuotedHistory(form)).toBe(form);
+  });
+
   it("keeps a line that only starts like a quote header", () => {
     expect(withoutQuotedHistory("Le plan est bon.\nEl martes funciona.")).toBe("Le plan est bon.\nEl martes funciona.");
   });

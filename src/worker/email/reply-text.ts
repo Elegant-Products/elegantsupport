@@ -22,7 +22,6 @@ const QUOTE_HEADERS = [
   // Outlook
   /^-{2,}\s*Original Message\s*-{2,}\s*$/i,
   /^_{10,}\s*$/,
-  /^From:\s.+$/,
 ];
 
 /** RFC 3676's signature line, "-- ", and the "Sent from my iPhone" family. */
@@ -37,9 +36,29 @@ function isQuoteHeader(text: string): boolean {
   return false;
 }
 
+/**
+ * Outlook and forwarded mail copy the old email's headers: "From:", then "Sent:" or "Date:"
+ * and "To:" on the lines right under it. "From:" alone is the customer's or a website
+ * form's own text, as in "From: Sara <sara@acme.com>" above the message.
+ */
+function startsCopiedHeaders(lines: string[], index: number): boolean {
+  if (!/^From:\s.+$/.test(lines[index].trim())) {
+    return false;
+  }
+  for (const line of lines.slice(index + 1)) {
+    if (line.trim() === "") {
+      return false;
+    }
+    if (/^(Sent|Date|To):\s/.test(line.trim())) {
+      return true;
+    }
+  }
+  return false;
+}
+
 function startsQuote(lines: string[], index: number): boolean {
   const line = lines[index].trim();
-  if (isQuoteHeader(line)) {
+  if (isQuoteHeader(line) || startsCopiedHeaders(lines, index)) {
     return true;
   }
   // Gmail wraps a long header ("On … wrote:", "Am … schrieb …:") over two lines.
