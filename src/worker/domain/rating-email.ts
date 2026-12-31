@@ -1,6 +1,6 @@
 import { SATISFACTION_SCORES } from "../../shared/satisfaction";
 import type { SatisfactionScore } from "../../shared/types";
-import { escapeHtml } from "../lib/html";
+import { escapeHtml, htmlButton } from "../lib/html";
 
 /**
  * The rating email, worded like the preview in Settings → Satisfaction ratings
@@ -40,10 +40,6 @@ function closingLine(askForComment: boolean): string {
     return "One click is all it takes, and you can add a comment after.";
   }
   return "One click is all it takes.";
-}
-
-function htmlButton(href: string, label: string): string {
-  return `<a href="${escapeHtml(href)}" style="display:inline-block;margin:0 8px 8px 0;padding:10px 18px;border:1px solid #d4d4d8;border-radius:8px;color:#18181b;text-decoration:none;font-weight:600">${escapeHtml(label)}</a>`;
 }
 
 export function ratingEmail(input: RatingEmailInput): RatingEmail {

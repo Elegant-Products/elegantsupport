@@ -4,6 +4,8 @@ import type { Db } from "../db/client";
 import { jobs, tickets, ticketViews } from "../db/schema";
 import { deliverSystemEmail } from "../hooks/email";
 import { enqueueJob, type JobHandler } from "../jobs/run-jobs";
+import { appOrigin } from "../lib/app-url";
+import { escapeHtml, htmlButton } from "../lib/html";
 import { minutesFrom } from "../lib/time";
 import { findRecipient } from "./notifications";
 
@@ -81,9 +83,20 @@ export const sendNotificationEmail: JobHandler = async (db, env, job) => {
     return;
   }
   const subject = unseen[unseen.length - 1].title;
-  const text = `${alertsAsText(unseen)}\n\n#${ticket.number}: ${ticket.subject}`;
-  await deliverSystemEmail(env, db, { workspaceId, to: recipient.email, subject, text });
+  const email = alertEmail(alertsAsText(unseen), `#${ticket.number}: ${ticket.subject}`, `${appOrigin(env)}/tickets/${ticketId}`);
+  await deliverSystemEmail(env, db, { workspaceId, to: recipient.email, subject, ...email });
 };
+
+/** The link opens the ticket in whichever of the agent's workspaces it is in (web/screens/inbox/ticket-link-page.tsx). */
+function alertEmail(alertText: string, ticketLine: string, ticketLink: string): { text: string; html: string } {
+  const text = `${alertText}\n\n${ticketLine}\n\nOpen ticket: ${ticketLink}`;
+  const html = `<div style="font-family:system-ui,sans-serif;font-size:14px;line-height:1.6;color:#18181b">
+<p style="white-space:pre-wrap">${escapeHtml(alertText)}</p>
+<p style="color:#71717a">${escapeHtml(ticketLine)}</p>
+<p>${htmlButton(ticketLink, "Open ticket")}</p>
+</div>`;
+  return { text, html };
+}
 
 /**
  * A new chat is everyone's, so anyone opening or taking it is enough. Every other alert

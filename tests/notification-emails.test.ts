@@ -8,6 +8,7 @@ import { NOTIFICATION_EMAIL_JOB } from "../src/worker/domain/notification-emails
 import { notifyAgent } from "../src/worker/hooks/realtime";
 import { jobHandlers } from "../src/worker/jobs/handlers";
 import { runDueJobs } from "../src/worker/jobs/run-jobs";
+import { appOrigin } from "../src/worker/lib/app-url";
 import { minutesFrom } from "../src/worker/lib/time";
 import { addAgent, addTicket, addWorkspace, callApi, db, jsonRequest, signInAs, type TestAgent } from "./support/world";
 
@@ -62,6 +63,15 @@ describe("an alert's email", () => {
     expect(sent.subject).toBe("Marco Rossi replied");
     expect(sent.textBody).toContain("The export works now.\nOne more question:\n\ncan I run it weekly?\nMarco\n\n#");
     expect(sent.textBody).toContain("Lifetime licence");
+    expect(sent.textBody).toContain(`Open ticket: ${appOrigin(env)}/tickets/${ticketId}`);
+    expect(sent.htmlBody).toContain(`href="${appOrigin(env)}/tickets/${ticketId}"`);
+  });
+
+  it("shows what the customer typed as text, never as HTML", async () => {
+    const { workspaceId, me, ticketId } = await assignedTicket();
+    await customerWrites(workspaceId, ticketId, 'Is <a href="https://example.com">this</a> yours?');
+    const [sent] = await emailsAfter(6, me);
+    expect(sent.htmlBody).not.toContain('<a href="https://example.com"');
   });
 
   it("isn't sent when the agent has seen the ticket since", async () => {
