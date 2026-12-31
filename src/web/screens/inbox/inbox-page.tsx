@@ -3,6 +3,7 @@ import { TicketList } from "./ticket-list";
 import { Conversation } from "./conversation";
 import { ConversationSidebar } from "./conversation-sidebar";
 import { useTicket } from "../../api/queries";
+import { RatingQuestionProvider } from "./rating-question";
 import { useInboxFilter } from "./use-inbox-filter";
 import { inboxContainer } from "./inbox-layout";
 import { cx } from "../../lib/cx";
@@ -21,10 +22,12 @@ export function InboxPage() {
   const ticket = useTicket(ticketId);
 
   return (
-    <div className={cx(inboxContainer, "flex h-full min-h-0")}>
-      <TicketList filter={filter} selectedTicketId={ticketId} />
-      <Conversation ticketId={ticketId} />
-      {ticket.data ? <ConversationSidebar ticket={ticket.data} /> : null}
-    </div>
+    <RatingQuestionProvider>
+      <div className={cx(inboxContainer, "flex h-full min-h-0")}>
+        <TicketList filter={filter} selectedTicketId={ticketId} />
+        <Conversation ticketId={ticketId} />
+        {ticket.data ? <ConversationSidebar ticket={ticket.data} /> : null}
+      </div>
+    </RatingQuestionProvider>
   );
 }

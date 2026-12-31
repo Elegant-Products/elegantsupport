@@ -268,7 +268,7 @@ export function createMockApi(): ApiClient {
     mergeTicket: (sourceId, targetId) => respond("mergeTicket", () => presentTicket(mergeTickets(sourceId, targetId))),
     // Bulk actions in the ticket list
     bulkUpdateTickets: (ticketIds, change) => respond("bulkUpdateTickets", () => bulkUpdateTickets(ticketIds, change)),
-    addMessage: (ticketId, { kind, body, attachmentIds, finish }) =>
+    addMessage: (ticketId, { kind, body, attachmentIds, finish, askForRating }) =>
       respond("addMessage", () => {
         const ticket = findTicket(ticketId);
         // The same refusals as the Worker (domain/replies.ts → addAgentMessage).
@@ -298,7 +298,7 @@ export function createMockApi(): ApiClient {
           runAutomations("status_changed", ticket);
         }
         if (kind === "reply" && finish === "closeTicket") {
-          updateTicketFields(ticket, { status: "closed" });
+          updateTicketFields(ticket, { status: "closed", askForRating });
         }
         if (kind === "reply" && finish === "endChat" && ticket.chat && ticket.chat.status !== "ended") {
           endLiveChat(ticket, ticket.chat);

@@ -315,7 +315,7 @@ export async function changeTicket(env: Env, db: Db, changer: TicketChanger, tic
   await runTogether(db, statements);
 
   const after = await getTicketSummary(db, workspaceId, ticketId);
-  await afterTicketChange(env, db, changer, before, after, now);
+  await afterTicketChange(env, db, changer, before, after, now, patch.askForRating);
   return after;
 }
 

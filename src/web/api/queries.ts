@@ -444,6 +444,8 @@ interface NewMessageInput {
   /** Files already uploaded with useUploadAttachment. */
   attachments: Attachment[];
   finish: ReplyFinish | undefined;
+  /** For "closeTicket": false closes without asking the customer for a rating. */
+  askForRating: boolean | undefined;
 }
 
 function idsOf(attachments: Attachment[]): Id[] {
@@ -504,6 +506,7 @@ export function useAddMessage() {
         body: input.body,
         attachmentIds: idsOf(input.attachments),
         finish: input.finish,
+        askForRating: input.askForRating,
       }),
     onMutate: async (input) => {
       const ticketKey = keys.ticket(input.ticketId);

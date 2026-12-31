@@ -50,10 +50,10 @@ export function TicketHeader({ ticket }: { ticket: Ticket }) {
 
   function closeOrReopen() {
     if (ticket.status === "closed") {
-      changes.setStatus("open");
+      void changes.setStatus("open");
       return;
     }
-    changes.setStatus("closed");
+    void changes.setStatus("closed");
   }
 
   /** Snoozing moves on to the next ticket, as the snoozed one leaves this view. In Snoozed itself it stays. */

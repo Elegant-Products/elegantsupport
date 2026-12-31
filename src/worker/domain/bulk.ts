@@ -39,7 +39,7 @@ function patchFor(ticket: TicketSummary, change: Exclude<BulkTicketChange, { kin
     case "assign":
       return { assignee: change.assignee };
     case "status":
-      return { status: change.status };
+      return { status: change.status, askForRating: change.askForRating };
     case "priority":
       return { priority: change.priority };
     case "addTag":

@@ -10,7 +10,7 @@
     "panelTitle": "Ratings",
     "panelDescription": "Customers answer with one click: Good, Okay or Bad.",
     "enabled": "Ask customers to rate conversations",
-    "enabledHint": "Closed tickets get a short email, unless nobody replied or the sender is automated. Customers who end a live chat are asked in the widget straight away.",
+    "enabledHint": "When you close a ticket, you choose whether the customer gets a short email. Tickets closed by a rule or by auto-close always send it, unless nobody replied or the sender is automated. Customers who end a live chat are asked in the widget straight away.",
     "question": "Question",
     "questionHint": "Shown above the three choices, in the email and in the widget.",
     "questionRequired": "Write the question customers are asked.",
@@ -26,6 +26,13 @@
       "days_other": "{{count}} days after the ticket is closed"
     },
     "saved": "Satisfaction settings saved"
+  },
+  "ask": {
+    "title": "Send a satisfaction request?",
+    "body_one": "The customer gets an email asking them to rate the help they received.",
+    "body_other": "The customers of these {{count}} tickets get an email asking them to rate the help they received. Tickets nobody answered, or already rated, are left out.",
+    "dontSend": "Don't send",
+    "send": "Send"
   },
   "preview": {
     "title": "Email preview",

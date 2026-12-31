@@ -1,7 +1,7 @@
 import { env } from "cloudflare:workers";
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import type { CustomerRating, SatisfactionSettings } from "../src/shared/types";
+import type { CustomerRating, SatisfactionSettings, TicketPatch } from "../src/shared/types";
 import { hashToken } from "../src/worker/auth/tokens";
 import { customers, jobs, messages, outbox, ratingRequests, tickets } from "../src/worker/db/schema";
 import { ratingEmail } from "../src/worker/domain/rating-email";
@@ -39,6 +39,15 @@ async function ratingEmailsAfterClosing(workspaceId: string, ticketId: string): 
   const requests = await db.select().from(ratingRequests).where(eq(ratingRequests.ticketId, ticketId));
   return requests.length;
 }
+
+async function waitingRatingJobs(workspaceId: string, ticketId: string): Promise<number> {
+  const waiting = await db
+    .select()
+    .from(jobs)
+    .where(and(eq(jobs.workspaceId, workspaceId), eq(jobs.kind, "satisfaction.ask"), eq(jobs.status, "pending")));
+  return waiting.filter((job) => (job.payload as { ticketId: string }).ticketId === ticketId).length;
+}
+
 const ORIGIN = "https://helpdesk.example.com";
 
 /** A rating link for the ticket, as the email would carry it. */
@@ -154,6 +163,53 @@ describe("asking for a rating", () => {
       .from(jobs)
       .where(and(eq(jobs.workspaceId, workspaceId), eq(jobs.status, "pending")));
     expect(queued).toHaveLength(0);
+  });
+
+  it("follows the agent's choice, whichever way the ticket is closed", async () => {
+    const { workspaceId, adminCookie } = await workspaceWithAdmin();
+    const close = (ticketId: string, askForRating?: boolean) =>
+      callApi(`/tickets/${ticketId}`, jsonRequest("PATCH", { status: "closed", askForRating }, adminCookie));
+    const sendAndClose = (ticketId: string, askForRating?: boolean) =>
+      callApi(
+        `/tickets/${ticketId}/messages`,
+        jsonRequest("POST", { kind: "reply", body: "All done.", attachmentIds: [], finish: "closeTicket", askForRating }, adminCookie),
+      );
+    const closeInBulk = (ticketId: string, askForRating?: boolean) =>
+      callApi("/tickets/bulk", jsonRequest("POST", { ticketIds: [ticketId], change: { kind: "status", status: "closed", askForRating } }, adminCookie));
+
+    for (const closeTicket of [close, sendAndClose, closeInBulk]) {
+      const notAsked = await addTicket(workspaceId);
+      expect((await closeTicket(notAsked, false)).ok).toBe(true);
+      expect((await getFullTicket(db, workspaceId, notAsked)).status).toBe("closed");
+      expect(await waitingRatingJobs(workspaceId, notAsked)).toBe(0);
+
+      const asked = await addTicket(workspaceId);
+      expect((await closeTicket(asked, true)).ok).toBe(true);
+      expect(await waitingRatingJobs(workspaceId, asked)).toBe(1);
+    }
+
+    // Left out, as an API caller may, the customer is asked.
+    const byDefault = await addTicket(workspaceId);
+    await close(byDefault);
+    expect(await waitingRatingJobs(workspaceId, byDefault)).toBe(1);
+  });
+
+  it("lets the latest close decide, without touching other tickets", async () => {
+    const { workspaceId, adminCookie } = await workspaceWithAdmin();
+    const change = (ticketId: string, patch: TicketPatch) => callApi(`/tickets/${ticketId}`, jsonRequest("PATCH", patch, adminCookie));
+    const ticketId = await addTicket(workspaceId);
+    const other = await addTicket(workspaceId);
+    await change(other, { status: "closed", askForRating: true });
+
+    await change(ticketId, { status: "closed", askForRating: true });
+    await change(ticketId, { status: "open" });
+    await change(ticketId, { status: "closed", askForRating: true });
+    expect(await waitingRatingJobs(workspaceId, ticketId)).toBe(1);
+
+    await change(ticketId, { status: "open" });
+    await change(ticketId, { status: "closed", askForRating: false });
+    expect(await waitingRatingJobs(workspaceId, ticketId)).toBe(0);
+    expect(await waitingRatingJobs(workspaceId, other)).toBe(1);
   });
 
   it("asks only when a person or the AI teammate answered", async () => {

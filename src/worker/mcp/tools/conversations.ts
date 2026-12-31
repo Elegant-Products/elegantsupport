@@ -145,7 +145,7 @@ const updateConversation = defineTool({
     'Assignee is { "kind": "agent", "agentId": "…" }, { "kind": "ai" } for the AI teammate, or { "kind": "none" }. ' +
     "tagIds replaces the whole set of tags. " +
     "snoozedUntil hides it until that time (ISO 8601 in UTC); null wakes it now. " +
-    "Closing may email the customer a satisfaction survey, as it does from the inbox.",
+    "Closing may email the customer a satisfaction survey; askForRating false closes without it.",
   input: ticketPatchSchema.extend({ conversationId }),
   readOnly: false,
   destructive: true,

@@ -1,9 +1,10 @@
 import { useTranslation } from "react-i18next";
-import type { Assignee, Id, TicketPatch, TicketPriority, TicketStatus, TicketSummary } from "../../../shared/types";
+import type { Assignee, Id, Ticket, TicketPatch, TicketPriority, TicketStatus } from "../../../shared/types";
 import { useUpdateTicket } from "../../api/queries";
 import { useToast } from "../../components/toast";
 import { formatDateTime } from "../../lib/format";
 import { errorMessage } from "../../lib/validation";
+import { closingCanAskForRating, useRatingQuestion } from "./rating-question";
 
 /**
  * The changes an agent makes to a ticket's properties, each with its toast.
@@ -12,11 +13,12 @@ import { errorMessage } from "../../lib/validation";
  * drift apart. Every change shows straight away; the toast follows once it's
  * saved. The composer's Send and close goes with the reply (useAddMessage).
  */
-export function useTicketChanges(ticket: TicketSummary) {
+export function useTicketChanges(ticket: Ticket) {
   const ticketId = ticket.id;
   const { t } = useTranslation("inbox");
   const updateTicket = useUpdateTicket();
   const { showToast } = useToast();
+  const askAboutRating = useRatingQuestion();
 
   /**
    * Saves the change. If that fails the ticket goes back to how it was, and a toast says so with
@@ -35,8 +37,17 @@ export function useTicketChanges(ticket: TicketSummary) {
     }
   }
 
-  function setStatus(status: TicketStatus) {
-    void update({ status }, t("ticket.statusChanged", { status: t(`common:status.${status}`) }));
+  /** Closing first asks whether the customer gets a satisfaction request. */
+  async function setStatus(status: TicketStatus) {
+    const patch: TicketPatch = { status };
+    if (status === "closed" && closingCanAskForRating(ticket)) {
+      const answer = await askAboutRating(1);
+      if (answer === "keepOpen") {
+        return;
+      }
+      patch.askForRating = answer === "send";
+    }
+    await update(patch, t("ticket.statusChanged", { status: t(`common:status.${status}`) }));
   }
 
   function setPriority(priority: TicketPriority) {

@@ -1,7 +1,7 @@
 import type { AutomationTrigger, Id, WebhookEvent } from "../../shared/types";
 import type { Db } from "../db/client";
 import { runAutomationRules } from "../domain/automation-engine";
-import { scheduleRatingEmail } from "../domain/rating-requests";
+import { cancelRatingEmail, scheduleRatingEmail } from "../domain/rating-requests";
 import { emitEvent } from "../domain/webhooks";
 
 /**
@@ -47,5 +47,14 @@ export async function askForRating(_env: Env, db: Db, workspaceId: Id, ticketId:
     await scheduleRatingEmail(db, workspaceId, ticketId, new Date());
   } catch (error) {
     console.error("Elegant Support couldn't queue the rating email", { workspaceId, ticketId, error });
+  }
+}
+
+/** A ticket was closed with "Don't send": an earlier close's rating email, if one still waits, isn't sent either. */
+export async function closeWithoutRating(db: Db, workspaceId: Id, ticketId: Id): Promise<void> {
+  try {
+    await cancelRatingEmail(db, workspaceId, ticketId);
+  } catch (error) {
+    console.error("Elegant Support couldn't cancel the rating email", { workspaceId, ticketId, error });
   }
 }

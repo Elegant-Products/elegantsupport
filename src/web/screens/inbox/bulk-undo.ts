@@ -55,7 +55,8 @@ export function undoSteps(changed: TicketSummary[], change: BulkTicketChange): B
       return stepsByValue(
         changed,
         (ticket) => ticket.status,
-        (ticket) => ({ kind: "status", status: ticket.status }),
+        // Tickets that were closed before go back without asking their customers for a rating again.
+        (ticket) => ({ kind: "status", status: ticket.status, askForRating: false }),
       );
     case "priority":
       return stepsByValue(

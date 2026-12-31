@@ -27,7 +27,9 @@ function withTag(tagIds: Id[], tagId: Id): Id[] {
 
 /** The ticket as the server will return it after the patch (worker/domain/tickets.ts → changeTicket). Works on a summary or a whole ticket. */
 export function withPatch<AnyTicket extends TicketSummary>(ticket: AnyTicket, patch: TicketPatch): AnyTicket {
-  const patched = { ...ticket, ...patch };
+  // askForRating is about the close, not something the ticket keeps.
+  const { askForRating: _askForRating, ...properties } = patch;
+  const patched = { ...ticket, ...properties };
   if (patch.status === "closed") {
     // A closed ticket has nothing to come back for, so its snooze ends, and so does its live chat.
     patched.snoozedUntil = null;

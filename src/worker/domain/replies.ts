@@ -124,6 +124,6 @@ export async function addAgentMessage(env: Env, db: Db, member: SignedInMember, 
   if (input.kind === "reply") {
     await sendReplyEmail(env, db, workspaceId, ticketId, added.messageId);
   }
-  await afterTicketChange(env, db, agentChanger(member), before, after, now);
+  await afterTicketChange(env, db, agentChanger(member), before, after, now, input.askForRating);
   return findMessage(db, workspaceId, ticketId, added.messageId);
 }

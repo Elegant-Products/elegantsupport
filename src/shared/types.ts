@@ -392,6 +392,8 @@ export interface TicketPatch {
   tagIds?: Id[];
   /** A time in the future snoozes the ticket until then; null brings it back now. */
   snoozedUntil?: string | null;
+  /** Read only when the change closes the ticket: false closes it without emailing the customer to rate the conversation. Left out, they are asked. */
+  askForRating?: boolean;
 }
 
 /**
@@ -400,7 +402,7 @@ export interface TicketPatch {
  */
 export type BulkTicketChange =
   | { kind: "assign"; assignee: Assignee }
-  | { kind: "status"; status: TicketStatus }
+  | { kind: "status"; status: TicketStatus; askForRating?: boolean }
   | { kind: "priority"; priority: TicketPriority }
   | { kind: "addTag"; tagId: Id }
   | { kind: "removeTag"; tagId: Id }
@@ -416,6 +418,8 @@ export interface NewMessageInput {
   attachmentIds: Id[];
   /** Saved together with the reply, so one never happens without the other. A note ignores it. */
   finish?: ReplyFinish;
+  /** For "closeTicket", as in TicketPatch. */
+  askForRating?: boolean;
 }
 
 /** Who a new conversation goes to: an existing customer, or an email address that becomes a new customer. */

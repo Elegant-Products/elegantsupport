@@ -23,7 +23,13 @@ export function TicketProperties({ ticket }: { ticket: Ticket }) {
   return (
     <SidebarCard title={t("details.overview")} icon={<Info className="size-4" />}>
       <PropertyList>
-        <Select variant="row" label={t("ticket.status")} value={ticket.status} options={statusOptions(t)} onChange={changes.setStatus} />
+        <Select
+          variant="row"
+          label={t("ticket.status")}
+          value={ticket.status}
+          options={statusOptions(t)}
+          onChange={(status) => void changes.setStatus(status)}
+        />
         <Select variant="row" label={t("ticket.priority")} value={ticket.priority} options={priorityOptions(t)} onChange={changes.setPriority} />
         <AgentRow ticket={ticket} changes={changes} />
         <TicketTagsRow ticket={ticket} onChange={changes.setTags} />

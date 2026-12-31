@@ -1,9 +1,9 @@
-import { and, eq, gt } from "drizzle-orm";
+import { and, eq, gt, sql } from "drizzle-orm";
 import type { Id } from "../../shared/types";
 import { hashToken, randomToken } from "../auth/tokens";
 import type { Db } from "../db/client";
 import { inOpenWorkspace } from "../db/open-workspaces";
-import { customers, mailboxes, ratingRequests, tickets, workspaces } from "../db/schema";
+import { customers, jobs, mailboxes, ratingRequests, tickets, workspaces } from "../db/schema";
 import { formatAddress, withPlusTag } from "../email/addresses";
 import { sendFromMailbox } from "../email/mailbox-sender";
 import { PermanentSendError } from "../email/postmark";
@@ -38,8 +38,27 @@ interface RatingJobPayload {
   ticketId: Id;
 }
 
-/** Called when a ticket closes: queues the rating email, unless ratings are off or the conversation was already rated. */
+/** Takes back the ticket's rating email if it's still waiting. */
+export async function cancelRatingEmail(db: Db, workspaceId: Id, ticketId: Id): Promise<void> {
+  await db
+    .delete(jobs)
+    .where(
+      and(
+        eq(jobs.workspaceId, workspaceId),
+        eq(jobs.kind, RATING_JOB_KIND),
+        eq(jobs.status, "pending"),
+        sql`json_extract(${jobs.payload}, '$.ticketId') = ${ticketId}`,
+      ),
+    );
+}
+
+/**
+ * Called when a ticket closes: queues the rating email, unless ratings are off or the
+ * conversation was already rated. It replaces one still waiting from an earlier close, so
+ * a ticket closed twice asks once.
+ */
 export async function scheduleRatingEmail(db: Db, workspaceId: Id, ticketId: Id, now: Date): Promise<void> {
+  await cancelRatingEmail(db, workspaceId, ticketId);
   if ((await ratingRefusal(db, workspaceId, ticketId)) !== null) {
     return;
   }

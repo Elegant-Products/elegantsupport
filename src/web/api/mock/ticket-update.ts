@@ -53,13 +53,14 @@ export function updateTicketFields(ticket: Ticket, patch: TicketPatch): void {
     endLiveChat(ticket, chat);
   }
   const statusBefore = ticket.status;
-  applyTicketPatch(ticket, patch);
+  const { askForRating: wantsRating = true, ...properties } = patch;
+  applyTicketPatch(ticket, properties);
   // A closed ticket has nothing to come back for.
   if (patch.status === "closed") {
     ticket.snoozedUntil = null;
   }
-  // Closing a ticket asks the customer to rate it (satisfaction.ts).
-  if (statusBefore !== "closed" && ticket.status === "closed") {
+  // Closing a ticket asks the customer to rate it (satisfaction.ts), unless the agent said not to.
+  if (statusBefore !== "closed" && ticket.status === "closed" && wantsRating) {
     askForRating(ticket);
   }
   if (ticket.status !== statusBefore) {

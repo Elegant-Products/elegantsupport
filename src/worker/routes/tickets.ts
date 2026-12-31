@@ -71,7 +71,7 @@ ticketRoutes.patch("/tickets/:ticketId", canWorkTickets, jsonBody(ticketPatchSch
 
 const bulkChangeSchema = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("assign"), assignee: assigneeSchema }),
-  z.object({ kind: z.literal("status"), status: ticketStatusSchema }),
+  z.object({ kind: z.literal("status"), status: ticketStatusSchema, askForRating: z.boolean().optional() }),
   z.object({ kind: z.literal("priority"), priority: z.enum(["low", "normal", "high", "urgent"]) }),
   z.object({ kind: z.literal("addTag"), tagId: z.string().min(1) }),
   z.object({ kind: z.literal("removeTag"), tagId: z.string().min(1) }),

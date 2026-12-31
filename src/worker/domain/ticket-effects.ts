@@ -3,7 +3,7 @@ import type { Assignee, Id, TicketSummary, WebhookEvent } from "../../shared/typ
 import type { Db } from "../db/client";
 import { customers } from "../db/schema";
 import type { SignedInMember } from "../env";
-import { askForRating, emitWebhookEvent, runAutomations } from "../hooks/automations";
+import { askForRating, closeWithoutRating, emitWebhookEvent, runAutomations } from "../hooks/automations";
 import { notifyAgent, publishLiveEvent } from "../hooks/realtime";
 import { scheduleSnoozeEnd } from "./snooze";
 
@@ -93,10 +93,13 @@ export async function tellNewAssignee(env: Env, db: Db, workspaceId: Id, ticket:
   });
 }
 
-async function afterStatusChange(env: Env, db: Db, changer: TicketChanger, before: TicketSummary, after: TicketSummary): Promise<void> {
+async function afterStatusChange(env: Env, db: Db, changer: TicketChanger, before: TicketSummary, after: TicketSummary, wantsRating: boolean): Promise<void> {
   const workspaceId = changer.workspaceId;
-  if (after.status === "closed") {
+  if (after.status === "closed" && wantsRating) {
     await askForRating(env, db, workspaceId, after.id);
+  }
+  if (after.status === "closed" && !wantsRating) {
+    await closeWithoutRating(db, workspaceId, after.id);
   }
   if (!changer.byRule) {
     await runAutomations(env, db, workspaceId, "status_changed", after.id);
@@ -112,10 +115,19 @@ async function afterAssigneeChange(env: Env, db: Db, workspaceId: Id, after: Tic
   await tellNewAssignee(env, db, workspaceId, after, actor);
 }
 
-export async function afterTicketChange(env: Env, db: Db, changer: TicketChanger, before: TicketSummary, after: TicketSummary, now: Date): Promise<void> {
+/** What follows a saved change. `wantsRating` counts only when the change closed the ticket: false leaves its customer without a rating email. */
+export async function afterTicketChange(
+  env: Env,
+  db: Db,
+  changer: TicketChanger,
+  before: TicketSummary,
+  after: TicketSummary,
+  now: Date,
+  wantsRating = true,
+): Promise<void> {
   const workspaceId = changer.workspaceId;
   if (after.status !== before.status) {
-    await afterStatusChange(env, db, changer, before, after);
+    await afterStatusChange(env, db, changer, before, after, wantsRating);
   }
   if (!sameAssignee(before.assignee, after.assignee)) {
     await afterAssigneeChange(env, db, workspaceId, after, changer.actor);

@@ -107,6 +107,7 @@ export const ticketPatchSchema = z.object({
   assignee: assigneeSchema.optional(),
   tagIds: tagIdsSchema.optional(),
   snoozedUntil: z.iso.datetime().nullable().optional(),
+  askForRating: z.boolean().optional(),
 }) satisfies z.ZodType<TicketPatch>;
 
 export const attachmentIdsSchema = z.array(z.string().min(1)).max(MAX_FILES_PER_MESSAGE);
@@ -116,6 +117,7 @@ export const newMessageSchema = z.object({
   body: z.string(),
   attachmentIds: attachmentIdsSchema,
   finish: z.enum(["closeTicket", "endChat"]).optional(),
+  askForRating: z.boolean().optional(),
 }) satisfies z.ZodType<NewMessageInput>;
 
 export const replyDraftSchema = newMessageSchema.pick({ kind: true, body: true }) satisfies z.ZodType<ReplyDraftInput>;

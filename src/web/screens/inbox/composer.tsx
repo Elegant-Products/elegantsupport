@@ -21,6 +21,7 @@ import { SavedRepliesMenu, ToolbarAction } from "./composer-toolbar";
 import { useReplyInserter } from "./reply-insert";
 import { AttachButton, AttachmentTray, DropOverlay, useFileDrop } from "./attachment-picker";
 import { useMessageAttachments } from "./use-message-attachments";
+import { closingCanAskForRating, useRatingQuestion } from "./rating-question";
 import { CollisionWarning } from "./ticket-presence";
 import { useReportTicketPresence } from "../../api/presence";
 import { SignaturePreview } from "./signature-preview";
@@ -57,6 +58,7 @@ function ReplyComposer({ ticket, savedDraft }: { ticket: Ticket; savedDraft: Rep
   const addMessage = useAddMessage();
   const endChat = useEndChat();
   const draftAiReply = useDraftAiReply();
+  const askAboutRating = useRatingQuestion();
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const { bindings } = useShortcutBindings();
   const sendCombo = bindings["ticket.send"];
@@ -92,7 +94,7 @@ function ReplyComposer({ ticket, savedDraft }: { ticket: Ticket; savedDraft: Rep
     return null;
   }
 
-  function send(finish?: ReplyFinish) {
+  async function send(finish?: ReplyFinish) {
     // The box is already empty while the message goes out, so a second press would only say "write a message".
     if (addMessage.isPending) {
       return;
@@ -107,6 +109,14 @@ function ReplyComposer({ ticket, savedDraft }: { ticket: Ticket; savedDraft: Rep
     if (filesNotReady) {
       return;
     }
+    let askForRating: boolean | undefined;
+    if (finish === "closeTicket" && closingCanAskForRating(ticket, true)) {
+      const answer = await askAboutRating(1);
+      if (answer === "keepOpen") {
+        return;
+      }
+      askForRating = answer === "send";
+    }
     // Clear the box straight away; the message is already in the thread. Put the text and files back if sending fails.
     const sentText = body;
     const sentFiles = uploadedFiles;
@@ -114,7 +124,7 @@ function ReplyComposer({ ticket, savedDraft }: { ticket: Ticket; savedDraft: Rep
     attachments.clear();
     setSendingWith(finish);
     addMessage.mutate(
-      { ticketId: ticket.id, kind: mode, body: sentText.trim(), attachments: sentFiles, finish },
+      { ticketId: ticket.id, kind: mode, body: sentText.trim(), attachments: sentFiles, finish, askForRating },
       {
         onSuccess: () => {
           announceSent(finish);
@@ -156,7 +166,7 @@ function ReplyComposer({ ticket, savedDraft }: { ticket: Ticket; savedDraft: Rep
       endChat.mutate(ticket.id, { onSuccess: () => showToast(t("chat.endedToast")) });
       return;
     }
-    send("endChat");
+    void send("endChat");
   }
 
   function insert(text: string) {
@@ -169,12 +179,12 @@ function ReplyComposer({ ticket, savedDraft }: { ticket: Ticket; savedDraft: Rep
     const plainEnter = event.key === "Enter" && !event.shiftKey && !event.metaKey && !event.ctrlKey && !event.altKey;
     if (enterSends && plainEnter && !event.nativeEvent.isComposing) {
       event.preventDefault();
-      send();
+      void send();
     }
   }
 
   useShortcut("ticket.focusReply", () => textareaRef.current?.focus());
-  useShortcut("ticket.send", () => send());
+  useShortcut("ticket.send", () => void send());
   useReplyInserter(insert);
   const fieldId = useId();
   const hintId = useId();
@@ -235,7 +245,7 @@ function ReplyComposer({ ticket, savedDraft }: { ticket: Ticket; savedDraft: Rep
       );
     }
     return (
-      <Button onClick={() => send("closeTicket")} loading={addMessage.isPending && sendingWith === "closeTicket"} disabled={addMessage.isPending}>
+      <Button onClick={() => void send("closeTicket")} loading={addMessage.isPending && sendingWith === "closeTicket"} disabled={addMessage.isPending}>
         {t("composer.sendAndClose")}
       </Button>
     );
@@ -318,12 +328,12 @@ function ReplyComposer({ ticket, savedDraft }: { ticket: Ticket; savedDraft: Rep
           {mode === "reply" ? (
             <>
               {finishButton()}
-              <Button variant="primary" onClick={() => send()} loading={addMessage.isPending && sendingWith === undefined} disabled={addMessage.isPending}>
+              <Button variant="primary" onClick={() => void send()} loading={addMessage.isPending && sendingWith === undefined} disabled={addMessage.isPending}>
                 {t("composer.send")}
               </Button>
             </>
           ) : (
-            <Button variant="primary" onClick={() => send()} loading={addMessage.isPending && sendingWith === undefined} disabled={addMessage.isPending}>
+            <Button variant="primary" onClick={() => void send()} loading={addMessage.isPending && sendingWith === undefined} disabled={addMessage.isPending}>
               {t("composer.addNote")}
             </Button>
           )}

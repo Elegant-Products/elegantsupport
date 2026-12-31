@@ -6,6 +6,7 @@ import { useAgents, useCurrentAgent } from "../../api/queries";
 import { IconButton } from "../../components/button";
 import { Menu, MenuItem, MenuLabel } from "../../components/menu";
 import { agentOptions, assigneeFromValue, assigneeValue, priorityOptions, statusOptions, tagOptions } from "./ticket-options";
+import { useRatingQuestion } from "./rating-question";
 import type { useBulkActions } from "./use-bulk-actions";
 
 /**
@@ -83,10 +84,25 @@ export function AssignMenu({ selected, run }: BulkMenuProps) {
 
 export function StatusMenu({ selected, run }: BulkMenuProps) {
   const { t } = useTranslation("bulk");
+  const askAboutRating = useRatingQuestion();
+
+  /** One question for all of them. Tickets that are closed already don't count. */
+  async function close() {
+    const closing = selected.filter((ticket) => ticket.status !== "closed");
+    let askForRating = false;
+    if (closing.length > 0) {
+      const answer = await askAboutRating(closing.length);
+      if (answer === "keepOpen") {
+        return;
+      }
+      askForRating = answer === "send";
+    }
+    await run({ kind: "status", status: "closed", askForRating }, (count) => t("done.closed", { count }));
+  }
 
   function pick(status: TicketStatus) {
     if (status === "closed") {
-      void run({ kind: "status", status }, (count) => t("done.closed", { count }));
+      void close();
       return;
     }
     void run({ kind: "status", status }, (count) => t("done.status", { count, status: t(`common:status.${status}`) }));

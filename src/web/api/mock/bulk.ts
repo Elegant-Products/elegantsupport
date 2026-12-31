@@ -49,7 +49,7 @@ function applyChange(ticket: Ticket, change: BulkTicketChange): void {
       updateTicketFields(ticket, { assignee: change.assignee });
       break;
     case "status":
-      updateTicketFields(ticket, { status: change.status });
+      updateTicketFields(ticket, { status: change.status, askForRating: change.askForRating });
       break;
     case "priority":
       updateTicketFields(ticket, { priority: change.priority });
