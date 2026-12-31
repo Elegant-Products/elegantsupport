@@ -1,4 +1,5 @@
 import { and, eq } from "drizzle-orm";
+import { stripMarkdown } from "../../shared/markdown";
 import { firstLine } from "../../shared/message-preview";
 import type { Id, NotificationKind, TicketSummary } from "../../shared/types";
 import { runTogether, type Db, type Statement } from "../db/client";
@@ -76,6 +77,7 @@ function reopenStatements(db: Db, workspaceId: Id, ticket: TicketSummary, now: D
 
 /**
  * The assignee hears about the message: that it reopened their ticket, or just that it came in.
+ * The bell and push show its first line; the email has all of it.
  * A chat nobody has taken has a customer waiting, so everyone who answers chats hears instead,
  * but not by email: that would be one to each of them for every line the customer types.
  */
@@ -91,7 +93,7 @@ async function tellAgents(env: Env, db: Db, workspaceId: Id, ticket: TicketSumma
     kind = "ticket_reopened";
     title = `${authorName} replied to a closed ticket`;
   }
-  const notification = { kind, ticketId: ticket.id, title, body: firstLine(body) };
+  const notification = { kind, ticketId: ticket.id, title, body: firstLine(body), emailBody: stripMarkdown(body).trim() };
   if (assignee.kind === "agent") {
     await notifyAgent(env, db, workspaceId, { ...notification, agentId: assignee.agentId });
     return;
