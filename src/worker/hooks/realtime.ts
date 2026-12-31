@@ -1,11 +1,9 @@
-import { and, eq } from "drizzle-orm";
 import type { Id, LiveEvent, NotificationKind } from "../../shared/types";
 import { findMemberships } from "../auth/memberships";
 import type { Db } from "../db/client";
-import { tickets } from "../db/schema";
+import { queueNotificationEmail } from "../domain/notification-emails";
 import { deliverNotification, findRecipient, type Delivered, type Recipient } from "../domain/notifications";
 import { pushToAgent } from "../domain/push";
-import { sendSystemEmail } from "./email";
 
 /**
  * Realtime, called by every other area. Owned by the realtime area; everyone else
@@ -43,13 +41,16 @@ export interface AgentNotification {
   ticketId: Id;
   title: string;
   body: string;
+  /** What the email says instead of `body`, like the whole message where the bell shows its first line. */
+  emailBody?: string;
   /** Never sent by email, whatever the agent's preferences say. */
   withoutEmail?: boolean;
 }
 
 /**
  * Sends one notification to one agent, through the channels their notification
- * preferences allow: the bell (stored in D1), email, a push notification to each device
+ * preferences allow: the bell (stored in D1), email (after a few minutes, unless they
+ * see the ticket first: domain/notification-emails.ts), a push notification to each device
  * they turned push on for, and the live event that updates the bell and plays the sound.
  * Their dashboard may be on another of their workspaces, so those hear of it too.
  * An agent who isn't active gets nothing.
@@ -61,7 +62,9 @@ export async function notifyAgent(env: Env, db: Db, workspaceId: Id, notificatio
   }
   const delivered = await deliverNotification(db, workspaceId, recipient, notification, new Date());
   if (delivered.channels.email && !notification.withoutEmail) {
-    await emailNotification(env, db, workspaceId, recipient, delivered);
+    const { kind, title, body, createdAt } = delivered.notification;
+    const alert = { kind, title, body: notification.emailBody ?? body, createdAt };
+    await queueNotificationEmail(db, workspaceId, notification.agentId, notification.ticketId, alert);
   }
   const { delivery } = delivered;
   if (delivery.push) {
@@ -97,18 +100,4 @@ async function tellOtherWorkspaces(env: Env, db: Db, workspaceId: Id, recipient:
     }
   }
   await Promise.all(sending);
-}
-
-/** The title as the subject; the body, then which ticket it is about. */
-async function emailNotification(env: Env, db: Db, workspaceId: Id, recipient: Recipient, delivered: Delivered): Promise<void> {
-  const { notification } = delivered;
-  const ticket = await db.query.tickets.findFirst({
-    columns: { number: true, subject: true },
-    where: and(eq(tickets.workspaceId, workspaceId), eq(tickets.id, notification.ticketId)),
-  });
-  let text = notification.body;
-  if (ticket) {
-    text += `\n\n#${ticket.number}: ${ticket.subject}`;
-  }
-  await sendSystemEmail(env, { workspaceId, to: recipient.email, subject: notification.title, text });
 }

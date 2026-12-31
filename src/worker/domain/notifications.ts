@@ -2,8 +2,9 @@ import { and, desc, eq, inArray, isNull } from "drizzle-orm";
 import { channelsFor, deliveryFor } from "../../shared/notification-preferences";
 import type { AgentAvailability, AgentPreferences, Id, Notification, NotificationChannels, NotificationDelivery, NotificationKind } from "../../shared/types";
 import { chunkIds, runTogether, type Db, type Statement } from "../db/client";
-import { agents, notifications, tickets, users } from "../db/schema";
+import { agents, notifications, tickets, ticketViews, users } from "../db/schema";
 import type { SignedInMember } from "../env";
+import { notFound } from "../lib/errors";
 import { newId } from "../lib/ids";
 import { isoTime } from "../lib/time";
 
@@ -50,6 +51,35 @@ export async function markNotificationsRead(db: Db, member: SignedInMember, noti
     );
   }
   await runTogether(db, statements);
+}
+
+/**
+ * The agent has the ticket on screen: it is read, and so are their notifications about it,
+ * and an email still waiting to tell them isn't needed. The dashboard says so only while
+ * it can be seen, so loading a ticket never marks it.
+ */
+export async function markTicketRead(db: Db, member: SignedInMember, ticketId: Id, now: Date): Promise<void> {
+  const workspaceId = member.workspace.id;
+  const agentId = member.agent.id;
+  const ticket = await db.query.tickets.findFirst({ columns: { id: true }, where: and(eq(tickets.workspaceId, workspaceId), eq(tickets.id, ticketId)) });
+  if (!ticket) {
+    throw notFound("ticket");
+  }
+  const viewedAt = isoTime(now);
+  await runTogether(db, [
+    db
+      .update(tickets)
+      .set({ unread: false })
+      .where(and(eq(tickets.workspaceId, workspaceId), eq(tickets.id, ticketId))),
+    db
+      .update(notifications)
+      .set({ read: true })
+      .where(and(eq(notifications.workspaceId, workspaceId), eq(notifications.agentId, agentId), eq(notifications.ticketId, ticketId))),
+    db
+      .insert(ticketViews)
+      .values({ workspaceId, ticketId, agentId, viewedAt })
+      .onConflictDoUpdate({ target: [ticketViews.ticketId, ticketViews.agentId], set: { viewedAt } }),
+  ]);
 }
 
 export async function markAllNotificationsRead(db: Db, member: SignedInMember): Promise<void> {

@@ -465,6 +465,26 @@ export const replyDrafts = sqliteTable(
   ],
 );
 
+/** When each teammate last had the ticket on screen (domain/notification-emails.ts). */
+export const ticketViews = sqliteTable(
+  "ticket_views",
+  {
+    workspaceId: workspaceId(),
+    ticketId: text("ticket_id")
+      .notNull()
+      .references(() => tickets.id, { onDelete: "cascade" }),
+    agentId: text("agent_id")
+      .notNull()
+      .references(() => agents.id, { onDelete: "cascade" }),
+    viewedAt: text("viewed_at").notNull(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.ticketId, table.agentId] }),
+    index("ticket_views_agent").on(table.agentId),
+    index("ticket_views_workspace").on(table.workspaceId),
+  ],
+);
+
 /** A file in R2. message_id is null between the upload and the message it goes with. */
 export const attachments = sqliteTable(
   "attachments",

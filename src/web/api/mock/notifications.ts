@@ -51,9 +51,9 @@ export function deliverNotification(
   return { notification, delivery };
 }
 
-export function markRead(notificationIds: Id[]): void {
+export function markReadForTicket(ticketId: Id): void {
   for (const notification of store.notifications) {
-    if (notificationIds.includes(notification.id)) {
+    if (notification.ticketId === ticketId) {
       notification.read = true;
     }
   }

@@ -164,6 +164,7 @@ export interface ApiClient {
   getUnreadByWorkspace(): Promise<WorkspaceUnread[]>;
   /** One page of a view, LIST_PAGE_SIZE tickets starting at `offset`, and the view's total. */
   listTickets(filter: TicketFilter, offset: number): Promise<ListPage<TicketSummary>>;
+  /** Loading a ticket doesn't mark it read: markTicketRead does. */
   getTicket(ticketId: Id): Promise<Ticket>;
   updateTicket(ticketId: Id, patch: TicketPatch): Promise<Ticket>;
   /** Moves every message of the source ticket into the target (same customer) and closes the source. Can't be undone. Returns the target. */
@@ -199,7 +200,8 @@ export interface ApiClient {
   // Notifications
   /** The signed-in agent's notifications, newest first. */
   listNotifications(): Promise<Notification[]>;
-  markNotificationsRead(notificationIds: Id[]): Promise<void>;
+  /** The agent has the ticket on screen: marks it and their notifications about it read. */
+  markTicketRead(ticketId: Id): Promise<void>;
   markAllNotificationsRead(): Promise<void>;
   /** Moves the session to the workspace the ticket is in, when the person belongs to it. Reload the page afterwards. */
   enterTicketWorkspace(ticketId: Id): Promise<void>;

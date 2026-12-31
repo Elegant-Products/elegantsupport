@@ -205,15 +205,9 @@ export function useTickets(filter: TicketFilter) {
 }
 
 export function useTicket(ticketId: Id | undefined) {
-  const queryClient = useQueryClient();
   return useQuery({
     queryKey: keys.ticket(ticketId ?? ""),
-    queryFn: async () => {
-      const ticket = await api.getTicket(ticketId ?? "");
-      // Opening it marked it read, so its workspace's unread number may have dropped.
-      void queryClient.invalidateQueries({ queryKey: keys.unreadByWorkspace });
-      return ticket;
-    },
+    queryFn: () => api.getTicket(ticketId ?? ""),
     enabled: Boolean(ticketId),
   });
 }
@@ -763,18 +757,23 @@ function putBack(queryClient: QueryClient, previous: Notification[] | undefined)
   }
 }
 
-/** Marks some notifications read. The bell updates straight away; if saving fails, it goes back. */
-export function useMarkNotificationsRead() {
+/** Marks a ticket and its notifications read. The bell updates straight away; if saving fails, it goes back. */
+export function useMarkTicketRead() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: api.markNotificationsRead,
-    onMutate: async (notificationIds: Id[]) => {
+    mutationFn: api.markTicketRead,
+    onMutate: async (ticketId: Id) => {
       await queryClient.cancelQueries({ queryKey: keys.notifications });
-      const previous = showAsRead(queryClient, (notification) => notificationIds.includes(notification.id));
+      const previous = showAsRead(queryClient, (notification) => notification.ticketId === ticketId);
       return { previous };
     },
-    onError: (_error, _notificationIds, context) => putBack(queryClient, context?.previous),
-    onSettled: () => queryClient.invalidateQueries({ queryKey: keys.notifications }),
+    onError: (_error, _ticketId, context) => putBack(queryClient, context?.previous),
+    onSettled: () => {
+      void queryClient.invalidateQueries({ queryKey: keys.notifications });
+      // Its workspace's unread number may have dropped, and its row loses the unread dot.
+      void queryClient.invalidateQueries({ queryKey: keys.unreadByWorkspace });
+      void queryClient.invalidateQueries({ queryKey: ["tickets", "list"] });
+    },
   });
 }
 

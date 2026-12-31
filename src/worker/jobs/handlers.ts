@@ -1,6 +1,7 @@
 import { FIRST_ANSWER_JOB, firstAnswerJob } from "../ai/first-answer";
 import { AUTO_CLOSE_JOB, autoCloseJob } from "../domain/auto-close";
 import { DATA_EXPORT_JOB, dataExportJob } from "../domain/data-export-job";
+import { NOTIFICATION_EMAIL_JOB, sendNotificationEmail } from "../domain/notification-emails";
 import { RATING_JOB_KIND, sendRatingEmail } from "../domain/rating-requests";
 import { endSnoozeJob, SNOOZE_END_JOB } from "../domain/snooze";
 import { deliverWebhookEvent, WEBHOOK_JOB_KIND } from "../domain/webhook-delivery";
@@ -18,6 +19,8 @@ export const jobHandlers: Record<string, JobHandler> = {
   [REPLY_EMAIL_JOB]: sendReplyEmailJob,
   [SYSTEM_EMAIL_JOB]: sendSystemEmailJob,
   [ACCOUNT_EMAIL_JOB]: sendAccountEmailJob,
+  // An alert to an agent, unless they saw the ticket while it waited.
+  [NOTIFICATION_EMAIL_JOB]: sendNotificationEmail,
   // Satisfaction ratings: the rating email, after the workspace's delay.
   [RATING_JOB_KIND]: sendRatingEmail,
   // Webhooks: one signed delivery of one event to one endpoint, retried with backoff.

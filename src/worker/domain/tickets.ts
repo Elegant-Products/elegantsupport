@@ -187,14 +187,9 @@ export async function enterTicketWorkspace(db: Db, member: SignedInMember, sessi
 
 // ---------- One ticket ----------
 
-/** Opening a ticket marks it read. A ticket in Trash still opens, so the screen can say so and offer to restore it. */
+/** One ticket with its thread. One in Trash still opens, so the screen can say so and offer to restore it. */
 export async function openTicket(db: Db, member: SignedInMember, ticketId: Id): Promise<Ticket> {
-  const workspaceId = member.workspace.id;
-  await db
-    .update(tickets)
-    .set({ unread: false })
-    .where(and(eq(tickets.workspaceId, workspaceId), eq(tickets.id, ticketId)));
-  return getFullTicket(db, workspaceId, ticketId);
+  return getFullTicket(db, member.workspace.id, ticketId);
 }
 
 // ---------- Changing a ticket ----------

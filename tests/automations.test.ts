@@ -296,8 +296,8 @@ describe("the automation engine", () => {
 
     await runAutomationRules(env, db, workspaceId, "conversation_created", ticketId, DURING_HOURS);
     const queued = await db.select().from(jobs).where(eq(jobs.workspaceId, workspaceId));
-    // email.system is Mei's "assigned to you" notification email (her default preferences).
-    expect(queued.map((job) => job.kind).sort()).toEqual(["email.system", "satisfaction.ask", "webhook.deliver"]);
+    // email.notification is Mei's "assigned to you" notification email (her default preferences).
+    expect(queued.map((job) => job.kind).sort()).toEqual(["email.notification", "satisfaction.ask", "webhook.deliver"]);
   });
 
   it("runs status rules when an agent changes the status", async () => {

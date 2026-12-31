@@ -1,6 +1,7 @@
 import { Hono } from "hono";
 import { z } from "zod";
-import { listNotifications, markAllNotificationsRead, markNotificationsRead } from "../domain/notifications";
+import { requirePermission } from "../auth/middleware";
+import { listNotifications, markAllNotificationsRead, markNotificationsRead, markTicketRead } from "../domain/notifications";
 import type { AppEnv } from "../env";
 import { jsonBody } from "../lib/validation";
 
@@ -17,6 +18,12 @@ notificationRoutes.get("/notifications", async (context) => {
 
 notificationRoutes.post("/notifications/read", jsonBody(markReadSchema), async (context) => {
   await markNotificationsRead(context.var.db, context.var.member, context.req.valid("json").notificationIds);
+  return context.body(null, 204);
+});
+
+/** Under /notifications, which the cloud keeps open while a workspace is read-only. */
+notificationRoutes.post("/notifications/tickets/:ticketId/read", requirePermission("workTickets"), async (context) => {
+  await markTicketRead(context.var.db, context.var.member, context.req.param("ticketId"), new Date());
   return context.body(null, 204);
 });
 

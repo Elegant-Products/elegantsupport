@@ -25,7 +25,7 @@ export function NotificationPanel({ onClose }: { onClose: () => void }) {
     return lookUpTicket.isPending && lookUpTicket.variables === group.ticketId;
   }
 
-  /** Opens the group's ticket in the view it belongs to. Opening the ticket marks its notifications read (useReadTicketNotifications). */
+  /** Opens the group's ticket in the view it belongs to. Opening the ticket marks its notifications read (useReadTicketOnScreen). */
   function open(group: NotificationGroup) {
     lookUpTicket.mutate(group.ticketId, {
       onSuccess: (ticket) => {

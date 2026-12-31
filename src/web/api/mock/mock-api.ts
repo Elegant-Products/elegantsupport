@@ -11,7 +11,7 @@ import { respond } from "./simulate";
 import { searchEverything } from "./search";
 import { appendMessage, currentAgent, findRole, findTicket, newId, notFound, rememberAvailability, rememberPreferences, store } from "./store";
 import { simulateCustomerReply, subscribe } from "./live-chat";
-import { markAllRead, markRead, notificationsNewestFirst } from "./notifications";
+import { markAllRead, markReadForTicket, notificationsNewestFirst } from "./notifications";
 import { presentTeam, saveTeam } from "./teams";
 import { presentTicket, summarise } from "./tickets";
 import { checkNotMerged, checkNotTrashed, endLiveChat, updateTicketFields } from "./ticket-update";
@@ -257,9 +257,7 @@ export function createMockApi(): ApiClient {
     getTicket: (ticketId) =>
       respond("getTicket", () => {
         // A ticket in Trash still opens, so the screen can say so and offer to restore it.
-        const ticket = findTicket(ticketId);
-        ticket.unread = false;
-        return presentTicket(ticket);
+        return presentTicket(findTicket(ticketId));
       }),
     updateTicket: (ticketId, patch) =>
       respond("updateTicket", () => {
@@ -364,7 +362,11 @@ export function createMockApi(): ApiClient {
 
     // ---------- Notifications ----------
     listNotifications: () => respond("listNotifications", notificationsNewestFirst),
-    markNotificationsRead: (notificationIds) => respond("markNotificationsRead", () => markRead(notificationIds)),
+    markTicketRead: (ticketId) =>
+      respond("markTicketRead", () => {
+        findTicket(ticketId).unread = false;
+        markReadForTicket(ticketId);
+      }),
     markAllNotificationsRead: () => respond("markAllNotificationsRead", markAllRead),
     // Every ticket the mock has is in the one workspace, so one it can't find is nowhere else either.
     enterTicketWorkspace: () => respond("enterTicketWorkspace", () => notFound("ticket")),

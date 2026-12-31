@@ -3,7 +3,7 @@ import { and, eq } from "drizzle-orm";
 import { describe, expect, it, vi } from "vitest";
 import type { Ticket, WidgetChat, WidgetChatSession, WidgetConfig } from "../src/shared/types";
 import { AI_AUTHOR_ID, AI_AUTHOR_NAME } from "../src/worker/ai/author";
-import { SYSTEM_EMAIL_JOB } from "../src/worker/hooks/email";
+import { NOTIFICATION_EMAIL_JOB } from "../src/worker/domain/notification-emails";
 import { hashToken } from "../src/worker/auth/tokens";
 import { runTogether } from "../src/worker/db/client";
 import { agents, jobs, outbox, users, widgetChatSessions } from "../src/worker/db/schema";
@@ -216,7 +216,7 @@ describe("the open chat", () => {
       const queued = await db
         .select()
         .from(jobs)
-        .where(and(eq(jobs.workspaceId, workspaceId), eq(jobs.kind, SYSTEM_EMAIL_JOB)));
+        .where(and(eq(jobs.workspaceId, workspaceId), eq(jobs.kind, NOTIFICATION_EMAIL_JOB)));
       return queued.filter((job) => JSON.stringify(job.payload).includes(text)).length;
     };
 

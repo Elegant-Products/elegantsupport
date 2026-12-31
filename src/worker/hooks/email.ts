@@ -46,7 +46,7 @@ export interface SystemEmail {
 }
 
 /**
- * Queues email that isn't part of a conversation, like notifications. It comes from
+ * Queues email that isn't part of a conversation. It comes from
  * SYSTEM_EMAIL_FROM (wrangler.jsonc). Never put a link's token in one: the queued job
  * keeps the email as it is. Emails with a link go through sendAccountEmail.
  */

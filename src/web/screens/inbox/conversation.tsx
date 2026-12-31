@@ -15,7 +15,7 @@ import { avatarForPerson } from "../../lib/agent-avatar";
 import { firstName, formatDateTime, relativeTime } from "../../lib/format";
 import { cx } from "../../lib/cx";
 import { isNotFound } from "../../lib/validation";
-import { useReadTicketNotifications } from "../../notifications/use-read-ticket-notifications";
+import { useReadTicketOnScreen } from "../../notifications/use-read-ticket-on-screen";
 import { RestoreButton } from "../../trash/restore-button";
 import { TrashedNotice } from "../../trash/trashed-notice";
 import { TicketHeader, TicketTitle } from "./ticket-header";
@@ -32,7 +32,7 @@ export function Conversation({ ticketId }: { ticketId: string | undefined }) {
   const ticket = useTicket(ticketId);
   // Loaded before the composer shows, so a saved draft never arrives on top of what the agent started typing.
   const replyDraft = useReplyDraft(ticketId);
-  useReadTicketNotifications(ticket.data?.id);
+  useReadTicketOnScreen(ticket.data);
 
   if (!ticketId) {
     return (

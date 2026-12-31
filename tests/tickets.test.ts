@@ -111,7 +111,7 @@ describe("the unread number of each workspace", () => {
       { workspaceId: secondWorkspace, unread: 1 },
     ]);
 
-    await callApi(`/tickets/${opened}`, withCookie(cookie));
+    await callApi(`/notifications/tickets/${opened}/read`, jsonRequest("POST", {}, cookie));
     expect(await unreadByWorkspace(cookie)).toEqual([
       { workspaceId, unread: 1 },
       { workspaceId: secondWorkspace, unread: 1 },
@@ -144,12 +144,22 @@ describe("opening a notification's ticket from another workspace", () => {
 });
 
 describe("opening a ticket", () => {
-  it("returns the thread and marks the ticket read", async () => {
+  it("returns the thread, and marks the ticket read only once it is on screen", async () => {
     const { workspaceId, cookie } = await signedInWorkspace();
     const ticketId = await addTicket(workspaceId, { body: "The export stops at 1,000 rows." });
     const ticket = (await (await callApi(`/tickets/${ticketId}`, withCookie(cookie))).json()) as Ticket;
-    expect(ticket.unread).toBe(false);
+    expect(ticket.unread).toBe(true);
     expect(ticket.messages.map((message) => message.body)).toEqual(["The export stops at 1,000 rows."]);
+
+    expect((await callApi(`/notifications/tickets/${ticketId}/read`, jsonRequest("POST", {}, cookie))).status).toBe(204);
+    const seen = (await (await callApi(`/tickets/${ticketId}`, withCookie(cookie))).json()) as Ticket;
+    expect(seen.unread).toBe(false);
+  });
+
+  it("marks only a ticket of the agent's own workspace", async () => {
+    const { cookie } = await signedInWorkspace();
+    const theirs = await addTicket(await addWorkspace("Not mine"));
+    expect((await callApi(`/notifications/tickets/${theirs}/read`, jsonRequest("POST", {}, cookie))).status).toBe(404);
   });
 });
 
