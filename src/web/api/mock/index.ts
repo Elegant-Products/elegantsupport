@@ -13,3 +13,4 @@ export { startsAsNewWorkspace } from "./new-workspace";
 export { setHelpCentreHost } from "./help-centre";
 export { readStartingIdentity } from "./starting-identity";
 export { scoresSince } from "./satisfaction";
+export { liveWidgetSite } from "./widget";
