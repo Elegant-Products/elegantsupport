@@ -114,8 +114,9 @@ describe("the widget's config", () => {
   });
 
   it("notes every website it loads on, and Allow puts a refused one on the list", async () => {
-    const { embedKey, me } = await widgetWorkspace();
-    const cookie = await signInAs(me);
+    const { workspaceId, embedKey } = await widgetWorkspace();
+    const admin = await addAgent(workspaceId, { roleId: "admin" });
+    const cookie = await signInAs(admin);
     await config(embedKey, "https://www.lumenplugins.com");
     await config(embedKey, "https://shop.lumenplugins.com");
     await config(embedKey, "http://localhost:3000");
