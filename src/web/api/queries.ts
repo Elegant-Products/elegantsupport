@@ -89,6 +89,7 @@ export const keys = {
   customerPurchases: (customerId: Id) => ["purchases", customerId] as QueryKey,
   licenceSites: (ref: TicketLicenceRef) => ["licence-sites", ref] as QueryKey,
   widgetSettings: ["widget-settings"] as QueryKey,
+  widgetSites: ["widget-sites"] as QueryKey,
   apiKeys: ["api-keys"] as QueryKey,
   mcpServerUrl: ["mcp-server-url"] as QueryKey,
   mcpConnections: ["mcp-connections"] as QueryKey,
@@ -145,6 +146,18 @@ export const useSavedReplies = () => useQuery({ queryKey: keys.savedReplies, que
 export const useKbCategories = () => useQuery({ queryKey: keys.kbCategories, queryFn: api.listKbCategories });
 /** Read again on coming back to the tab: the allowed websites are saved as a whole list, so the form starts from the latest one. */
 export const useWidgetSettings = () => useQuery({ queryKey: keys.widgetSettings, queryFn: api.getWidgetSettings, refetchOnWindowFocus: true });
+/** How often a page waiting for the widget to appear looks again. */
+const WIDGET_SITES_POLL_MS = 4000;
+
+/** The websites the widget has loaded on. `waiting` keeps looking, for a page open while someone installs it. */
+export function useWidgetSites({ waiting }: { waiting: boolean }) {
+  return useQuery({
+    queryKey: keys.widgetSites,
+    queryFn: api.listWidgetSites,
+    refetchOnWindowFocus: true,
+    refetchInterval: waiting ? WIDGET_SITES_POLL_MS : false,
+  });
+}
 export const useAiSettings = () => useQuery({ queryKey: keys.aiSettings, queryFn: api.getAiSettings });
 export const useFluentCartSettings = () => useQuery({ queryKey: keys.fluentCartSettings, queryFn: api.getFluentCartSettings });
 export const useApiKeys = () => useQuery({ queryKey: keys.apiKeys, queryFn: api.listApiKeys });
@@ -837,7 +850,8 @@ export function useOriginalEmail(messageId: Id) {
   return useQuery({ queryKey: keys.originalEmail(messageId), queryFn: () => api.readOriginalEmail(messageId) });
 }
 
-export const useSaveWidgetSettings = () => useApiMutation(api.saveWidgetSettings, [keys.widgetSettings]);
+export const useSaveWidgetSettings = () => useApiMutation(api.saveWidgetSettings, [keys.widgetSettings, keys.widgetSites]);
+export const useAllowWidgetSite = () => useApiMutation(api.allowWidgetSite, [keys.widgetSettings, keys.widgetSites]);
 
 // ---------- Satisfaction ratings ----------
 

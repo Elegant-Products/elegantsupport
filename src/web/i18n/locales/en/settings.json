@@ -327,6 +327,15 @@
       "empty": "No websites yet. Add the site where you pasted the snippet.",
       "remove": "Remove {{domain}}"
     },
+    "sites": {
+      "label": "Where your widget is",
+      "waiting": "We haven't seen your widget on a website yet. Open a page that has the snippet and it shows up here.",
+      "live": "Live",
+      "seen": "Last seen {{date}}",
+      "refused": "We found your widget on {{site}}, but that website isn't allowed to show it yet.",
+      "allow": "Allow {{site}}",
+      "allowFailed": "We couldn't allow this website. Try again."
+    },
     "look": {
       "title": "Look",
       "description": "How the widget appears on your site.",

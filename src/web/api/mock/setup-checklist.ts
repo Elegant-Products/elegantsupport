@@ -1,6 +1,7 @@
 import type { CoreSetupStepId, SetupChecklist } from "../../../shared/types";
 import { currentAgent, store } from "./store";
 import { notTrashed } from "./trash";
+import { liveWidgetSite } from "./widget";
 
 /**
  * The first-run checklist. Each step counts as done when the workspace's own
@@ -17,9 +18,9 @@ function hasMailboxReceivingMail(): boolean {
   return false;
 }
 
-/** The widget is on a site once it is switched on and at least one site may show it. */
-function hasWidgetOnASite(): boolean {
-  return store.widgetSettings.enabled && store.widgetSettings.allowedDomains.length > 0;
+/** The widget is installed once it has loaded on a website that may show it. */
+function hasLiveWidget(): boolean {
+  return liveWidgetSite() !== null;
 }
 
 /** Anyone besides the signed-in agent, invited or already joined. */
@@ -58,7 +59,7 @@ function hasSentAReply(): boolean {
 
 const checks: Array<{ stepId: CoreSetupStepId; isDone: () => boolean }> = [
   { stepId: "connectEmail", isDone: hasMailboxReceivingMail },
-  { stepId: "installWidget", isDone: hasWidgetOnASite },
+  { stepId: "installWidget", isDone: hasLiveWidget },
   { stepId: "inviteTeam", isDone: hasTeammates },
   { stepId: "publishArticle", isDone: hasPublishedArticle },
   { stepId: "setUpProfile", isDone: hasSetUpProfile },

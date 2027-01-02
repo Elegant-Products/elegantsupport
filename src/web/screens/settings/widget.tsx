@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
 import type { WidgetFieldRule, WidgetLayout, WidgetSettings, WidgetSettingsInput } from "../../../shared/types";
-import { WIDGET_LAUNCHER_LABEL_MAX_LENGTH, WIDGET_WELCOME_MAX_LENGTH } from "../../../shared/widget";
+import { WIDGET_LAUNCHER_LABEL_MAX_LENGTH, WIDGET_WELCOME_MAX_LENGTH, widgetSnippet } from "../../../shared/widget";
 import {
   useAiSettings,
   useCurrentAgent,
@@ -29,6 +29,7 @@ import { useHelpCentreSettings } from "../../help-centre/queries";
 import { FormFooter } from "./settings-parts";
 import { SectionPage } from "../../components/section-layout";
 import { useDomainStaging, WidgetDomains } from "./widget-domains";
+import { WidgetSites } from "./widget-sites";
 import { LayoutPicture } from "./widget-layout-picture";
 import { useAwayUntil } from "../../widget/use-away-until";
 
@@ -88,11 +89,6 @@ function editableFrom(settings: WidgetSettings): EditableSettings {
   };
 }
 
-/** What a customer pastes into their site: the install's widget.js with this workspace's embed key. */
-function installSnippet(settings: WidgetSettings): string {
-  return `<script src="${settings.scriptUrl}" data-workspace="${settings.embedKey}" async></script>`;
-}
-
 function WidgetForm({ saved }: { saved: WidgetSettings }) {
   const { t } = useTranslation("settings");
   const { showToast } = useToast();
@@ -123,7 +119,7 @@ function WidgetForm({ saved }: { saved: WidgetSettings }) {
   }
 
   const saveError = errorMessage(saveWidget.error, t("common:states.saveFailed"));
-  const snippet = installSnippet(saved);
+  const snippet = widgetSnippet(saved);
 
   return (
     <div className="grid grid-cols-1 items-start gap-6 @3xl:grid-cols-[minmax(0,1fr)_398px]">
@@ -137,6 +133,7 @@ function WidgetForm({ saved }: { saved: WidgetSettings }) {
           />
           <CopyField label={t("widget.install.snippet")} value={snippet} />
           <WidgetDomains domains={settings.allowedDomains} onChange={(domains) => change("allowedDomains", domains)} staging={domainStaging} />
+          <WidgetSites />
         </Panel>
 
         <Panel title={t("widget.look.title")} description={t("widget.look.description")}>

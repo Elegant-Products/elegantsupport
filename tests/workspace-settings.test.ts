@@ -2,7 +2,7 @@ import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { DEFAULT_AGENT_PREFERENCES } from "../src/shared/agent-preferences";
 import type { Agent, AgentPreferences, SetupChecklist, Workspace } from "../src/shared/types";
-import { kbArticles, kbCategories, mailboxes, messages, users, workspaceSettings } from "../src/worker/db/schema";
+import { kbArticles, kbCategories, mailboxes, messages, users, widgetSites, workspaceSettings } from "../src/worker/db/schema";
 import { addAgent, addTicket, addWorkspace, callApi, db, jsonRequest, signInAs, withCookie } from "./support/world";
 
 async function signedIn(roleId = "admin") {
@@ -108,17 +108,19 @@ describe("the setup checklist", () => {
     await db
       .insert(workspaceSettings)
       .values({ workspaceId, kind: "widget", value: { enabled: true, allowedDomains: ["example.com"] }, updatedAt: new Date().toISOString() });
-    await db
-      .insert(kbCategories)
-      .values({
-        id: `kc_${crypto.randomUUID()}`,
-        workspaceId,
-        name: "Start",
-        slug: `start-${crypto.randomUUID()}`,
-        description: "",
-        icon: "rocket",
-        position: 0,
-      });
+    // An allowed website isn't enough: the widget has to have loaded on it.
+    expect((await checklist(cookie)).completedSteps).not.toContain("installWidget");
+    const seenAt = new Date().toISOString();
+    await db.insert(widgetSites).values({ id: `ws_${crypto.randomUUID()}`, workspaceId, hostname: "www.example.com", firstSeenAt: seenAt, lastSeenAt: seenAt });
+    await db.insert(kbCategories).values({
+      id: `kc_${crypto.randomUUID()}`,
+      workspaceId,
+      name: "Start",
+      slug: `start-${crypto.randomUUID()}`,
+      description: "",
+      icon: "rocket",
+      position: 0,
+    });
     const [category] = await db.select().from(kbCategories).where(eq(kbCategories.workspaceId, workspaceId));
     await db.insert(kbArticles).values({
       id: `kb_${crypto.randomUUID()}`,

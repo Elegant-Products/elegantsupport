@@ -1,8 +1,8 @@
-import { allowedDomainFor, siteHostnameOf, withAnswer, WORKSPACE_KEY_PARAM } from "../../../shared/site-connection";
+import { siteHostnameOf, withAnswer, WORKSPACE_KEY_PARAM } from "../../../shared/site-connection";
 import type { SiteConnectionDecision, SiteConnectionRequest, SiteWorkspace } from "../../../shared/types";
-import { isAllowedHost } from "../../../shared/widget";
 import { ApiError } from "../client";
 import { store } from "./store";
+import { allowWidgetSite } from "./widget";
 
 /** /connect-site in the mock: one workspace, and Allow really adds the site to its allowed websites. */
 
@@ -21,10 +21,7 @@ export function getSiteConnection(returnUrl: string): SiteConnectionRequest {
 
 export function allowSiteConnection(returnUrl: string): SiteConnectionDecision {
   const site = siteOf(returnUrl);
-  const { allowedDomains, embedKey } = store.widgetSettings;
-  if (!isAllowedHost(site, allowedDomains)) {
-    store.widgetSettings = { ...store.widgetSettings, allowedDomains: [...allowedDomains, allowedDomainFor(site)] };
-  }
+  const { embedKey } = allowWidgetSite(site);
   return { redirectTo: withAnswer(returnUrl, WORKSPACE_KEY_PARAM, embedKey) };
 }
 

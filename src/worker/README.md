@@ -270,6 +270,7 @@ curl -X POST "http://localhost:<port>/cdn-cgi/handler/email?from=ava@example.com
 - `GET /api/widget/turnstile-frame?key=&origin=`: the spam check's frame, for the widget and the help centre's Contact us (see "Cloudflare Turnstile").
 - The live chat: see "Widget chat" below.
 - `GET /api/settings/widget` adds `scriptUrl`, APP_URL's `/widget.js`, for the install snippet.
+- **Where the widget is** (`domain/widget-sites.ts`, table `widget_sites`): `GET /api/widget/config` notes the website that asked, at most once a day each, also one that isn't allowed. `GET /api/settings/widget/sites` lists them with `allowed`, and `POST /api/settings/widget/allowed-sites` (`manageSettings`) adds one website to the allowed ones. The setup checklist's Install the widget is done once an allowed website has loaded it.
 
 **Connecting a WordPress site** (`/connect-site`, `domain/site-connection.ts`): the WordPress plugin sends the browser here with `return_url`, an address in its own wp-admin. The site is that address's host, so a page can't name one site and return to another (`shared/site-connection.ts`). `GET /api/site-connection` says which site is asking and lists the person's workspaces where they manage settings; `POST /api/site-connection/allow` adds the site to the chosen one's allowed websites and answers with the return address plus `workspace_key`, the public embed key. Signed-in people only, no API keys. The chosen workspace may not be the session's, so its membership, permission and member guards are checked here.
 

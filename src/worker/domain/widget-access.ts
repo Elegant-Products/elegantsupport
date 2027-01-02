@@ -61,7 +61,8 @@ export async function findSatisfactionSettings(db: Db, workspaceId: Id): Promise
 
 // ---------- Allowed websites ----------
 
-function hostnameOf(origin: string): string | null {
+/** The website an Origin header names, or null when it isn't an address. */
+export function hostnameOf(origin: string): string | null {
   try {
     return new URL(origin).hostname.toLowerCase();
   } catch {

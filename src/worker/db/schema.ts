@@ -831,6 +831,19 @@ export const widgetChatSessions = sqliteTable(
   (table) => [index("widget_chat_sessions_ticket").on(table.ticketId)],
 );
 
+/** The websites the widget has loaded on, allowed or not (domain/widget-sites.ts). */
+export const widgetSites = sqliteTable(
+  "widget_sites",
+  {
+    id: text("id").primaryKey(),
+    workspaceId: workspaceId(),
+    hostname: text("hostname").notNull(),
+    firstSeenAt: text("first_seen_at").notNull(),
+    lastSeenAt: text("last_seen_at").notNull(),
+  },
+  (table) => [uniqueIndex("widget_sites_workspace_hostname").on(table.workspaceId, table.hostname), index("widget_sites_last_seen").on(table.lastSeenAt)],
+);
+
 /**
  * A website widget's returning visitor. The widget keeps the token in the visitor's
  * browser; it shows the tickets the visitor started from there, and once they type the

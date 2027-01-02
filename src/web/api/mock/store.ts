@@ -98,6 +98,7 @@ export const store = {
   aiSettings: { ...data.aiSettings },
   fluentCart: { ...data.fluentCartSettings },
   widgetSettings: { ...data.widgetSettings },
+  widgetSites: [...data.widgetSites],
   preferences: loadStartingPreferences(),
   apiKeys: [...data.apiKeys],
   mcpConnections: [...data.mcpConnections],

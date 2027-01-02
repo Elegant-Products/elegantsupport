@@ -43,7 +43,7 @@ import * as mailboxes from "./mailboxes";
 import { acceptInvite, addDemoInvitees, getInvite, getPasswordResetLink, requestPasswordReset, resetPassword } from "./account";
 import { setSetupChecklistDismissed, setupChecklist } from "./setup-checklist";
 import { forgetPublicCategory, helpCentrePreview, helpCentreSettings, saveHelpCentreSettings } from "./help-centre";
-import { withScriptUrl } from "./widget";
+import { allowWidgetSite, listWidgetSites, withScriptUrl } from "./widget";
 import { automationStore } from "./automations-store";
 import { saveBusinessHours } from "./business-hours";
 import { listRules, registerAutomationRuleTrashKind, reorderRules, saveRule } from "./automation-rules";
@@ -551,6 +551,8 @@ export function createMockApi(): ApiClient {
         store.widgetSettings = { ...store.widgetSettings, ...changes };
         return withScriptUrl(store.widgetSettings);
       }),
+    listWidgetSites: () => respond("listWidgetSites", listWidgetSites),
+    allowWidgetSite: (hostname) => respond("allowWidgetSite", () => allowWidgetSite(hostname)),
 
     // ---------- Satisfaction ratings ----------
     getSatisfactionSettings: () => respond("getSatisfactionSettings", getSatisfactionSettings),

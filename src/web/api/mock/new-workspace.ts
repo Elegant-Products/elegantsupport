@@ -45,6 +45,7 @@ export function emptyForNewWorkspace(store: MockStore): void {
   store.aiSettings = { ...store.aiSettings, enabled: false, keyHint: null };
   store.fluentCart = { connected: false, storeUrl: "", username: "", licenceActions: false };
   store.widgetSettings = { ...store.widgetSettings, allowedDomains: [] };
+  store.widgetSites = [];
   store.apiKeys = [];
   store.mcpConnections = [];
   store.notifications = [];

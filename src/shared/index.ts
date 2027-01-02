@@ -26,6 +26,7 @@ export * from "./satisfaction";
 export * from "./search";
 export * from "./sender-domain";
 export * from "./signature";
+export * from "./site-connection";
 export * from "./trash";
 export * from "./webhooks";
 export * from "./widget";

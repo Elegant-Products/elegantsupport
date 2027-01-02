@@ -3,18 +3,9 @@ import { useTranslation } from "react-i18next";
 import { Globe, Plus, X } from "lucide-react";
 import { Button, IconButton } from "../../components/button";
 import { describedBy, FieldShell, TextInput } from "../../components/fields";
-import { isWebsiteHostname } from "../../../shared/widget";
+import { hostnameFromTyped, isWebsiteHostname } from "../../../shared/widget";
 
 const DOMAIN_FIELD_ID = "widget-domain";
-
-/** Accepts "https://www.elegantproducts.ai/pricing" and keeps "www.elegantproducts.ai". */
-function hostnameFrom(value: string): string {
-  return value
-    .trim()
-    .toLowerCase()
-    .replace(/^https?:\/\//, "")
-    .replace(/\/.*$/, "");
-}
 
 /**
  * The address typed into the "Allowed websites" field, which counts as
@@ -35,7 +26,7 @@ export function useDomainStaging(domains: string[], onChange: (domains: string[]
 
   /** The list with the typed address on the end. Null, with the reason shown under the field, when the address can't be added. */
   function domainsWithDraft(): string[] | null {
-    const hostname = hostnameFrom(draft);
+    const hostname = hostnameFromTyped(draft);
     // The same rule the server checks the allowed sites with.
     if (!isWebsiteHostname(hostname)) {
       setError(t("widget.domains.invalid"));

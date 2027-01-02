@@ -12,6 +12,7 @@ import {
   signInFailures,
   storeLookups,
   widgetChatSessions,
+  widgetSites,
   widgetVisitors,
 } from "../db/schema";
 import { isoTime } from "../lib/time";
@@ -40,6 +41,8 @@ const OUTBOX_RETENTION_DAYS = 7;
 const READ_NOTIFICATION_RETENTION_DAYS = 90;
 /** A store's answer is used for ten minutes (domain/stores.ts); a day's are kept to show while a store can't be reached. */
 const STORE_LOOKUP_RETENTION_DAYS = 1;
+/** A website the widget hasn't loaded on for this long no longer has it. */
+const WIDGET_SITE_RETENTION_DAYS = 90;
 
 /** Rows one delete removes, and how many deletes one table gets per sweep: up to 10,000 rows a table a day. */
 const ROWS_PER_DELETE = 1000;
@@ -81,6 +84,12 @@ function pruneRules(now: Date): PruneRule[] {
       table: widgetChatSessions,
       key: widgetChatSessions.tokenHash,
       condition: lte(widgetChatSessions.expiresAt, nowText),
+    },
+    {
+      name: "websites without the widget any more",
+      table: widgetSites,
+      key: widgetSites.id,
+      condition: lt(widgetSites.lastSeenAt, daysBefore(now, WIDGET_SITE_RETENTION_DAYS)),
     },
     { name: "expired rating links", table: ratingRequests, key: ratingRequests.id, condition: lte(ratingRequests.expiresAt, nowText) },
     { name: "done jobs", table: jobs, key: jobs.id, condition: finishedJobsBefore("done", daysBefore(now, DONE_JOB_RETENTION_DAYS)) },

@@ -1275,6 +1275,15 @@ export interface WidgetSettings {
   scriptUrl: string;
 }
 
+/** A website the widget's snippet has loaded on. */
+export interface WidgetSite {
+  hostname: string;
+  /** To the day: a website is noted once a day. */
+  lastSeenAt: string;
+  /** Whether it is on the allowed websites. If not, the widget doesn't show there. */
+  allowed: boolean;
+}
+
 /** The widget's settings as the workspace keeps them: everything but the script's address, which the install decides. */
 export type StoredWidgetSettings = Omit<WidgetSettings, "scriptUrl">;
 

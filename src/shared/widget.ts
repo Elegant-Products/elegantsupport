@@ -15,6 +15,20 @@ export function isWebsiteHostname(value: string): boolean {
   return WEBSITE_HOSTNAME_PATTERN.test(value);
 }
 
+/** Accepts "https://www.elegantproducts.ai/pricing" and keeps "www.elegantproducts.ai". */
+export function hostnameFromTyped(value: string): string {
+  return value
+    .trim()
+    .toLowerCase()
+    .replace(/^https?:\/\//, "")
+    .replace(/\/.*$/, "");
+}
+
+/** What a customer pastes into their site: the install's widget.js with this workspace's embed key. */
+export function widgetSnippet(widget: { scriptUrl: string; embedKey: string }): string {
+  return `<script src="${widget.scriptUrl}" data-workspace="${widget.embedKey}" async></script>`;
+}
+
 /** The site itself or its www. address: "elegantproducts.ai" allows https://www.elegantproducts.ai too. Other subdomains are listed on their own. */
 export function isAllowedHost(hostname: string, allowedDomains: string[]): boolean {
   for (const domain of allowedDomains) {

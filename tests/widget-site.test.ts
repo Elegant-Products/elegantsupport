@@ -1,7 +1,7 @@
 import { env } from "cloudflare:workers";
 import { eq } from "drizzle-orm";
-import { describe, expect, it } from "vitest";
-import type { Ticket, WidgetArticle, WidgetArticleSummary, WidgetCollection, WidgetConfig, WidgetContactMessage } from "../src/shared/types";
+import { describe, expect, it, vi } from "vitest";
+import type { Ticket, WidgetArticle, WidgetArticleSummary, WidgetCollection, WidgetConfig, WidgetContactMessage, WidgetSite } from "../src/shared/types";
 import { agents, customers, kbArticles, tickets, workspaces } from "../src/worker/db/schema";
 import { saveBusinessHours } from "../src/worker/domain/business-hours";
 import { selectWorkspaceByEmbedKey } from "../src/worker/domain/widget-access";
@@ -10,7 +10,7 @@ import { writeSettingsDocument } from "../src/worker/domain/workspace-settings";
 import { turnOnAi } from "./support/ai-world";
 import { addKbArticle, addKbCategory } from "./support/knowledge-base-world";
 import { addSatisfaction, addWidget, callWidget } from "./support/widget-world";
-import { addAgent, addWorkspace, callApi, db, signInAs, withCookie } from "./support/world";
+import { addAgent, addWorkspace, callApi, db, jsonRequest, signInAs, withCookie } from "./support/world";
 
 /** widget.js's own calls: config, article suggestions, an article and the contact form. */
 
@@ -111,6 +111,24 @@ describe("the widget's config", () => {
     expect((await config(embedKey, "https://www.lumenplugins.com")).status).toBe(200);
     const sameOrigin = await callApi(`/widget/config?key=${embedKey}`);
     expect(sameOrigin.status).toBe(200);
+  });
+
+  it("notes every website it loads on, and Allow puts a refused one on the list", async () => {
+    const { embedKey, me } = await widgetWorkspace();
+    const cookie = await signInAs(me);
+    await config(embedKey, "https://www.lumenplugins.com");
+    await config(embedKey, "https://shop.lumenplugins.com");
+    await config(embedKey, "http://localhost:3000");
+
+    const sites = async () => (await (await callApi("/settings/widget/sites", withCookie(cookie))).json()) as WidgetSite[];
+    await vi.waitFor(async () => expect(await sites()).toHaveLength(2));
+    const refused = (await sites()).find((site) => site.hostname === "shop.lumenplugins.com");
+    expect(refused?.allowed).toBe(false);
+
+    const allowed = await callApi("/settings/widget/allowed-sites", jsonRequest("POST", { hostname: "shop.lumenplugins.com" }, cookie));
+    expect(allowed.status).toBe(200);
+    expect((await sites()).every((site) => site.allowed)).toBe(true);
+    expect((await config(embedKey, "https://shop.lumenplugins.com")).status).toBe(200);
   });
 
   it("refuses an unknown key and a widget that's turned off", async () => {

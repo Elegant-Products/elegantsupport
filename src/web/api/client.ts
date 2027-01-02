@@ -71,6 +71,7 @@ import type {
   NewConversationInput,
   WidgetSettings,
   WidgetSettingsInput,
+  WidgetSite,
   Workspace,
   WorkspacePatch,
   ProfilePatch,
@@ -270,6 +271,10 @@ export interface ApiClient {
   // Website widget
   getWidgetSettings(): Promise<WidgetSettings>;
   saveWidgetSettings(changes: Partial<WidgetSettingsInput>): Promise<WidgetSettings>;
+  /** The websites the widget has loaded on, allowed or not. */
+  listWidgetSites(): Promise<WidgetSite[]>;
+  /** Adds one website to the allowed ones. */
+  allowWidgetSite(hostname: string): Promise<WidgetSettings>;
 
   // Satisfaction ratings
   getSatisfactionSettings(): Promise<SatisfactionSettings>;

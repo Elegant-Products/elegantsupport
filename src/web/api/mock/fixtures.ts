@@ -23,6 +23,7 @@ import type {
   Ticket,
   TicketChannel,
   StoredWidgetSettings,
+  WidgetSite,
   Workspace,
 } from "../../../shared/types";
 import { fillSignature } from "../../../shared/signature";
@@ -1439,6 +1440,13 @@ export const widgetSettings: StoredWidgetSettings = {
   liveChat: true,
   aiFirstResponder: true,
 };
+
+/** Where the widget was seen: both websites it may show on, and one that still has to be allowed. */
+export const widgetSites: Omit<WidgetSite, "allowed">[] = [
+  { hostname: "getassistant.io", lastSeenAt: ago(2 * HOUR) },
+  { hostname: "app.getassistant.io", lastSeenAt: ago(5 * HOUR) },
+  { hostname: "help.getassistant.io", lastSeenAt: ago(1 * DAY) },
+];
 
 /** The help centre's address isn't seeded: the mock works it out (see help-centre.ts). */
 export const helpCentreSettings: HelpCentreSettingsInput = {

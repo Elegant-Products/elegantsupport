@@ -1,8 +1,9 @@
 import { and, count, eq, isNull } from "drizzle-orm";
-import type { CoreSetupStepId, SetupChecklist, StoredWidgetSettings } from "../../shared/types";
+import type { CoreSetupStepId, SetupChecklist } from "../../shared/types";
 import type { Db } from "../db/client";
-import { agents, kbArticles, mailboxes, messages, users, workspaceSettings } from "../db/schema";
+import { agents, kbArticles, mailboxes, messages, users } from "../db/schema";
 import type { SignedInMember } from "../env";
+import { widgetProgressOf } from "./widget-sites";
 
 /**
  * The first-run checklist, worked out from the workspace's own data with the mock's
@@ -22,16 +23,11 @@ async function hasMailboxReceivingMail(db: Db, member: SignedInMember): Promise<
   return rows.length > 0;
 }
 
-/** The widget is on a site once it is switched on and at least one site may show it. No saved settings yet means neither. */
-async function hasWidgetOnASite(db: Db, member: SignedInMember): Promise<boolean> {
-  const row = await db.query.workspaceSettings.findFirst({
-    where: and(eq(workspaceSettings.workspaceId, member.workspace.id), eq(workspaceSettings.kind, "widget")),
-  });
-  if (!row) {
-    return false;
-  }
-  const widget = row.value as Pick<StoredWidgetSettings, "enabled" | "allowedDomains">;
-  return widget.enabled && widget.allowedDomains.length > 0;
+/** The widget is installed once it has loaded on a website that may show it. */
+async function hasLiveWidget(db: Db, member: SignedInMember): Promise<boolean> {
+  const progress = await widgetProgressOf(db, [member.workspace.id]);
+  const widget = progress.get(member.workspace.id);
+  return widget !== undefined && widget.liveSite !== null;
 }
 
 /** Anyone besides the signed-in agent, invited or already joined. */
@@ -74,7 +70,7 @@ async function hasSentAReply(db: Db, member: SignedInMember): Promise<boolean> {
 
 const checks: Array<{ stepId: CoreSetupStepId; isDone: StepCheck }> = [
   { stepId: "connectEmail", isDone: hasMailboxReceivingMail },
-  { stepId: "installWidget", isDone: hasWidgetOnASite },
+  { stepId: "installWidget", isDone: hasLiveWidget },
   { stepId: "inviteTeam", isDone: hasTeammates },
   { stepId: "publishArticle", isDone: hasPublishedArticle },
   { stepId: "setUpProfile", isDone: hasSetUpProfile },
