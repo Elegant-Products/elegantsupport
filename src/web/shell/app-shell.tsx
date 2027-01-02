@@ -2,6 +2,7 @@ import { useEffect } from "react";
 import { Outlet } from "react-router";
 import { useRefreshSetupChecklistOnWrites } from "../api/queries";
 import { openEmbeddedPalette, showsOnlyThePage } from "../embed";
+import { ExtensionSlot } from "../extensions";
 import { CommandPalette } from "../search/command-palette";
 import { GlobalShortcuts } from "../shortcuts/global-shortcuts";
 import { ShortcutsModal } from "../shortcuts/shortcuts-modal";
@@ -24,6 +25,7 @@ export function AppShell() {
       {showsOnlyThePage ? null : <Sidebar />}
       <div className="flex min-w-0 flex-1 flex-col">
         {showsOnlyThePage ? null : <TopBar />}
+        {showsOnlyThePage ? null : <ExtensionSlot name="shell.notice" />}
         <main className="min-h-0 flex-1 overflow-y-auto">
           <Outlet />
         </main>

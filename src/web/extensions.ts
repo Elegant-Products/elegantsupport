@@ -206,6 +206,26 @@ export interface DeleteForeverWarning {
  * The top of the sidebar. The open app shows its one workspace's name; an
  * extension can replace it, for example with a switcher between workspaces.
  */
+/** What a shell gate gets: the signed-in frame with the page in it. */
+export interface ShellGateProps {
+  children: ReactNode;
+}
+
+let shellGate: ComponentType<ShellGateProps> | null = null;
+
+/**
+ * Wraps every page inside the signed-in frame, so a host can hold people back from it, like
+ * the cloud does until a new workspace's owner has finished setup. It renders its children to
+ * let them in. Pages outside the frame (sign-in, /connect-site) never pass through it.
+ */
+export function setShellGate(component: ComponentType<ShellGateProps>): void {
+  shellGate = component;
+}
+
+export function getShellGate(): ComponentType<ShellGateProps> | null {
+  return shellGate;
+}
+
 let sidebarHeader: ComponentType | null = null;
 
 export function setSidebarHeader(component: ComponentType): void {
@@ -395,11 +415,13 @@ export function getSetupSteps(): SetupStep[] {
  *   with the role and the people who have it, for editing or trashing it.
  * - "settings.helpCentre.address": under the help centre's address in
  *   Settings → Help centre, for an extension that changes the address.
+ * - "shell.notice": a bar under the top bar, on every page in the frame.
  */
 export interface SlotProps {
   "people.roles.actions": object;
   "people.customRole.actions": { role: Role; members: Agent[] };
   "settings.helpCentre.address": object;
+  "shell.notice": object;
   /** Below Settings → General's form: the cloud's Delete workspace. */
   "settings.workspace.end": { workspace: Workspace };
   /** On /connect-store, when the person can't open the website's workspace: how to reach the host's support. */
@@ -414,6 +436,7 @@ const slots: SlotComponents = {
   "people.roles.actions": [],
   "people.customRole.actions": [],
   "settings.helpCentre.address": [],
+  "shell.notice": [],
   "settings.workspace.end": [],
   "connectStore.noAccess": [],
 };

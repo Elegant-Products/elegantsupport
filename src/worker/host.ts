@@ -47,6 +47,11 @@ export type { IncomingFile } from "./domain/files";
 export { htmlToText } from "./email/reply-text";
 export { sendEmail } from "./email/send";
 
+// ---------- The website widget ----------
+export { readWidgetSettings, withScriptUrl } from "./domain/widget-settings";
+export { widgetProgressOf, type WidgetProgress } from "./domain/widget-sites";
+export { widgetSites } from "./db/schema";
+
 // ---------- Trash and background jobs ----------
 export type { TrashedRecord, TrashKindRules } from "./domain/trash";
 export { enqueueJob, hasNoLiveJob, isLastAttempt, jobStatement, type JobHandler, type JobOwner, type JobRow } from "./jobs/run-jobs";
@@ -69,7 +74,7 @@ export { installTurnstileKey, verifyTurnstile } from "./lib/turnstile";
 // ---------- Auth ----------
 export { requireMember, requirePermission, requireSession } from "./auth/middleware";
 export { hashPassword } from "./auth/passwords";
-export { hashToken, randomToken } from "./auth/tokens";
+export { hashToken, randomToken, sixDigitCode } from "./auth/tokens";
 export { createSession, findSessionAccount, moveSession, type SessionAccount } from "./auth/sessions";
 export { readSessionToken, setSessionCookie } from "./auth/session-cookie";
 

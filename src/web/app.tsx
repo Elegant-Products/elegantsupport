@@ -2,7 +2,7 @@ import { useState } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { createBrowserRouter, Navigate, RouterProvider, type RouteObject } from "react-router";
 import { ToastProvider } from "./components/toast";
-import { AppShell } from "./shell/app-shell";
+import { GatedShell } from "./shell/gated-shell";
 import { InboxPage } from "./screens/inbox/inbox-page";
 import { NewConversationPage } from "./screens/inbox/new-conversation-page";
 import { TicketLinkPage } from "./screens/inbox/ticket-link-page";
@@ -133,7 +133,7 @@ function buildRoutes(): RouteObject[] {
     ...extraRoutes.filter((route) => !route.insideShell).map((route) => ({ path: route.path, element: route.element })),
     ...(usesMockApi ? embedRoutes() : []),
     // A page that crashes shows its error inside the shell, so the sidebar and top bar keep working.
-    { path: "/", element: <AppShell />, children: [{ errorElement: <SectionRouteError />, children: shellChildren }] },
+    { path: "/", element: <GatedShell />, children: [{ errorElement: <SectionRouteError />, children: shellChildren }] },
   ];
 
   // Anything the shell's own error element doesn't catch (the shell itself, sign-in) lands here.

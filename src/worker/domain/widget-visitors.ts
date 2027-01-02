@@ -1,6 +1,6 @@
 import { and, eq, gt } from "drizzle-orm";
 import type { Id, WidgetVisitorCodeRequest, WidgetVisitorCodeSent } from "../../shared/types";
-import { hashToken, randomToken } from "../auth/tokens";
+import { hashToken, randomToken, sixDigitCode } from "../auth/tokens";
 import type { Db } from "../db/client";
 import { inOpenWorkspace } from "../db/open-workspaces";
 import { mailboxes, widgetVisitors, workspaces } from "../db/schema";
@@ -120,12 +120,6 @@ function checkEmail(email: string): string {
   return trimmed;
 }
 
-/** Six digits, from the platform's secure random numbers. */
-function newCode(): string {
-  const [random] = crypto.getRandomValues(new Uint32Array(1));
-  return String(random % 1_000_000).padStart(6, "0");
-}
-
 /**
  * Emails a sign-in code to the address and keeps its hash on the visitor, with this
  * browser's visitor kept (or added), so their conversations stay theirs. A new code
@@ -138,7 +132,7 @@ export async function sendVisitorCode(env: Env, db: Db, input: WidgetVisitorCode
   await checkHuman(env, db, { workspaceId: workspace.id, settings }, { turnstileToken: input.turnstileToken, ip: caller.ip });
 
   const { visitor, token } = await visitorForBrowser(db, workspace.id, input.visitorToken, now);
-  const code = newCode();
+  const code = sixDigitCode();
   await db
     .update(widgetVisitors)
     .set({

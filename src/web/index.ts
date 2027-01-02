@@ -72,6 +72,9 @@ export * from "./lib/validation";
 
 // ---------- Pieces of open screens that extensions reuse ----------
 export { AuthCard } from "./screens/auth/auth-card";
+export { InviteAgentModal } from "./screens/people/staff/agent-invite-modal";
+export { AddMailboxModal } from "./screens/settings/mailbox-add-modal";
+export { RefusedWidgetSite } from "./screens/settings/widget-sites";
 export { PasswordRules } from "./screens/auth/password-rules";
 export { builtInRoleName, roleLabel } from "./screens/people/staff/roles";
 export { BrandMark } from "./shell/brand-mark";

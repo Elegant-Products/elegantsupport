@@ -15,6 +15,12 @@ export function randomToken(): string {
   return bytesToHex(crypto.getRandomValues(new Uint8Array(32)));
 }
 
+/** An emailed code people type: six digits, from the platform's secure random numbers. Short enough to guess, so count wrong tries. */
+export function sixDigitCode(): string {
+  const [random] = crypto.getRandomValues(new Uint32Array(1));
+  return String(random % 1_000_000).padStart(6, "0");
+}
+
 /**
  * What the database keeps instead of a token. The tokens are 256 random bits, so a
  * plain SHA-256 can't be reversed or guessed; no secret pepper is needed, which keeps
